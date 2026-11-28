@@ -3669,6 +3669,9 @@
   .field label{font-size:.7813rem;font-weight:700;color:#5a6258;}
 
   /* report tables: quiet header, clear rows, strong totals */
+  .rp-scroll .rp-table thead th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border);}
+  .rp-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--green) 2%,var(--card));}
+  .rp-table td.n,.rp-table td.num,.rp-table .num{font-variant-numeric:tabular-nums;}
   .rp-table thead th{background:#faf8f3;color:#5a6258;font-size:.75rem;font-weight:800;border-bottom:1px solid var(--border);}
   .rp-table td{border-bottom:1px solid var(--border-soft);}
   .rp-table tbody tr:hover td{background:color-mix(in srgb,var(--green) 4%,var(--card));}
@@ -5661,7 +5664,8 @@
   .si-stage{position:relative;z-index:0;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;color:#F2EEE4;
     padding:calc(14px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left));}
   .si-stage .lg3d-word{--w:min(220px,62vw);flex:none;margin-bottom:4px;}
-  .si-emblem{--e:84px;flex:none;width:var(--e);height:var(--e);margin:0 0 10px;background-repeat:no-repeat;background-size:calc(var(--e) * 555 / 240) auto;background-position:calc(var(--e) * -153 / 240) calc(var(--e) * -50 / 240);filter:drop-shadow(0 8px 22px rgba(0,0,0,.38));animation:siEmblemIn .7s cubic-bezier(.2,.9,.25,1) both;}
+  .si-stage .si-hero{display:none !important;}
+  .si-emblem{--e:min(124px,34vw);flex:none;width:var(--e);height:var(--e);margin:0 0 10px;background-repeat:no-repeat;background-size:calc(var(--e) * 555 / 240) auto;background-position:calc(var(--e) * -153 / 240) calc(var(--e) * -50 / 240);filter:drop-shadow(0 8px 22px rgba(0,0,0,.38));animation:siEmblemIn .7s cubic-bezier(.2,.9,.25,1) both;}
   @keyframes siEmblemIn{from{opacity:0;transform:scale(.86);}to{opacity:1;transform:none;}}
   @media (prefers-reduced-motion:reduce){ .si-emblem{animation:none;} }
   .si-hero{position:relative;flex:none;width:min(42vw,19vh,172px);margin:2px 0 4px;animation:siHeroIn .9s cubic-bezier(.2,.9,.25,1) both;}
@@ -5746,12 +5750,13 @@
   .si .login-card .field:nth-of-type(1){animation-delay:.48s;} .si .login-card .field:nth-of-type(2){animation-delay:.54s;}
   .si .login-card button.btn{animation-delay:.62s;} .si .login-card .login-forgot{animation-delay:.7s;}
   @media (max-width:899px){ .si .login-card:has(#loginMsg .msg) .si-sub{display:none;} .si .login-card:has(#loginMsg .msg) .si-h{margin-bottom:10px;} }
-  @media (max-height:700px) and (max-width:899px){ .si-hero{width:min(26vw,92px);} .si-stage .lg3d-word{--w:170px;} .si-emblem{--e:56px;margin-bottom:6px;} }
+  @media (max-height:700px) and (max-width:899px){ .si-hero{width:min(26vw,92px);} .si-stage .lg3d-word{--w:170px;} .si-emblem{--e:88px;margin-bottom:6px;} }
   @media (min-width:900px){
     .brand-page.si{flex-direction:row;background:radial-gradient(60% 60% at 42% 46%,#3a5b42 0%,rgba(58,91,66,0) 70%),linear-gradient(160deg,#22382a 0%,#14241a 100%);}
     .si-stage{flex:1.2 1 0;min-width:0;min-height:100vh;align-items:flex-start;justify-content:space-between;text-align:start;padding:44px clamp(36px,5vw,72px) 40px;}
     .si-stage .lg3d-word{--w:280px;}
-    .si-emblem{--e:120px;}
+    .si-emblem{--e:min(230px,24vw);align-self:center;margin:auto 0 18px;}
+    .si-stage .lg3d-word{--w:min(460px,40vw) !important;align-self:center;margin-bottom:auto;}
     .si-hero{align-self:center;width:min(31vw,50vh,400px);margin:0;}
     .si-copy{display:flex;flex-direction:column;gap:6px;}
     .si-name{font-size:clamp(34px,3.5vw,54px);line-height:1.1;margin:0;text-align:start;}
@@ -9376,6 +9381,7 @@ function renderShell(){
   var main = el('<main></main>');
   if (state.msg) main.appendChild(el('<div id="msgBox" class="msg '+(state.msg.type==='ok'?'ok':'err')+'">'+esc(state.msg.text)+'</div>'));
   var body = el('<div id="screenBody" class="'+(state.navDir ? (state.navDir > 0 ? 'nav-fwd' : 'nav-back') : 'fade-up')+'"></div>');
+  secBarWatch_(body);
   var justNavigated = !!state.navDir;
   state.navDir = 0;
   // phone: a large title with today's Gregorian date opens every screen, and the bar
@@ -14103,6 +14109,22 @@ function enhanceCollapsibles_(root){
 
 // The dashboard's section bar (2026-11-29): one button per section title on the page, sticky under the
 // header; the section in view is marked. Built after the page is drawn, so it always matches what is there.
+// Any screen (2026-11-29): watch the screen for section titles and keep one section bar in step with them.
+// Rebuilt only when the titles change, so the bar's own insertion never loops.
+function secBarWatch_(body){
+  if (!window.MutationObserver) return;
+  var sig = '', tm = 0;
+  new MutationObserver(function(){
+    clearTimeout(tm);
+    tm = setTimeout(function(){
+      if (!body.isConnected) return;
+      var ts = qsa('.sec-title', body), now = ts.map(function(x){ return x.textContent; }).join('|');
+      if (now === sig) return;
+      sig = now;
+      if (ts.length >= 3) dashSectionBar_(body); else { var o = qs('.dsb', body); if (o) o.remove(); }
+    }, 250);
+  }).observe(body, { childList: true, subtree: true });
+}
 function dashSectionBar_(body){
   var old = qs('.dsb', body); if (old) old.remove();
   var titles = qsa('.sec-title', body);
@@ -14114,8 +14136,8 @@ function dashSectionBar_(body){
     b.addEventListener('click', function(){ var y = ti.getBoundingClientRect().top + window.pageYOffset - 120; window.scrollTo({ top: y, behavior: 'smooth' }); });
     bar.appendChild(b);
   });
-  var first = qs('.df-bar', body);
-  body.insertBefore(bar, first ? first.nextSibling : body.firstChild);
+  var first = qs('.df-bar', body) || qs(':scope > .card.no-collapse:first-child', body);
+  body.insertBefore(bar, first && first.parentNode === body ? first.nextSibling : body.firstChild);
   if (window.IntersectionObserver) {
     var btns = qsa('button', bar), io = new IntersectionObserver(function(es){
       es.forEach(function(e){ if (!e.isIntersecting) return; var k = titles.indexOf(e.target); btns.forEach(function(b, j){ b.classList.toggle('on', j === k); }); });
