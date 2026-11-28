@@ -3331,6 +3331,13 @@
   #eDraftNote:empty{display:none;}
   .pl-estnote{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:var(--amber-pale,#fff4dc);color:var(--amber-dark,#7a5200);font-size:.8125rem}
   .pl-est{color:var(--amber-dark,#7a5200);font-weight:700}
+  .ns-fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;}
+  .ns-fold > summary::-webkit-details-marker{display:none;}
+  .ns-fold > summary h2{margin:0;display:flex;align-items:center;gap:8px;}
+  .ns-fold > summary::after{content:'';margin-inline-start:auto;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(calc(var(--fx,1) * -45deg));transition:transform .2s ease;opacity:.6;}
+  .ns-fold[open] > summary::after{transform:rotate(45deg);}
+  .ns-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--danger-bg);color:var(--danger);font-size:.75rem;font-weight:800;}
+  .ns-fold[open] > summary{margin-bottom:8px;}
   .card.mxb-card{background:var(--danger-bg) !important;border:1px solid var(--danger) !important;color:var(--danger)}
   .mxb-card h3{margin:0 0 2px;font-size:.9375rem;font-weight:700}
   .mxb-card .mxb-sub{margin:0 0 8px;font-size:.8125rem;opacity:.85}
@@ -6622,7 +6629,7 @@ var L = {
       sc_hi:'Before saving', sc_title:'The system will record this day as', sc_diff:'The screen showed {p}. This is the exact figure that will be saved.', sc_back:'Back to the form', sc_save:'Save the day',
       av_hint:'Admin: cancel this whole transaction, every line, whoever entered it. If it is in a handover nobody has received yet, that handover is cancelled too and its other days go back to be sent again. Nothing is deleted: it stays in the audit trail.', av_btn:'Cancel the whole transaction', av_confirm:'Cancel every line of this transaction, with its bank deposit and any handover not yet received?', av_done:'Cancelled: {n} lines, {h} handovers', err_entryHandedOn:'This day is in a handover already received or passed on ({no}). Settle it through that handover instead.',
       hp_title:'Here is what you hold now', hp_held:'Cash with you now', hp_heldN:'from {n} received handovers not yet passed on', hp_nothing:'Nothing left with you. All handed on.', hp_coming:'Still on its way to you ({n})', hp_received:'Received {amount} SAR', hp_banked:'Deposited {amount} SAR',
-      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
+      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
       mm_screens:'Screens', navs_deputyReview:'Approvals', navs_users:'Users', navs_areaBulk:'Area upload', navs_reconciliation:'Bank', navs_customers:'Customers', navs_comparison:'Compare', navs_profit:'Profit',
       en_line0:'Every riyal you hand over on time keeps Best Gas strong. Thank you for today.', en_line1:'A clear day starts with one small step. You have got this.',
       en_line2:'Your care with the numbers is what customers never see, and always feel.', en_line3:'Good work is quiet. Today it adds up to something big.',
@@ -6651,7 +6658,7 @@ var L = {
       sc_hi:'قبل الحفظ', sc_title:'سيُسجّل النظام هذا اليوم هكذا', sc_diff:'الشاشة عرضت {p}. هذا هو الرقم الدقيق الذي سيُحفظ.', sc_back:'العودة إلى النموذج', sc_save:'حفظ اليوم',
       av_hint:'للمسؤول: إلغاء هذه المعاملة كاملة بكل أسطرها أيًّا كان مُدخِلها. إن كانت في تسليم لم يُستلم بعد، يُلغى التسليم أيضًا وتعود أيامه الأخرى لتُرسل من جديد. لا يُحذف شيء: يبقى في سجل التدقيق.', av_btn:'إلغاء المعاملة كاملة', av_confirm:'إلغاء كل أسطر هذه المعاملة مع إيداعها البنكي وأي تسليم لم يُستلم بعد؟', av_done:'أُلغي: {n} سطر، {h} تسليم', err_entryHandedOn:'هذا اليوم في تسليم تم استلامه أو تمريره ({no}). عالجه من خلال ذلك التسليم.',
       hp_title:'هذا ما لديك الآن', hp_held:'النقدية التي معك الآن', hp_heldN:'من {n} تسليمات استلمتها ولم تُسلَّم بعد', hp_nothing:'لا يوجد لديك شيء. سُلّم كل شيء.', hp_coming:'ما زال في الطريق إليك ({n})', hp_received:'استلمت {amount} ر.س', hp_banked:'أودعت {amount} ر.س',
-      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
+      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
       mm_screens:'الشاشات', navs_deputyReview:'الاعتمادات', navs_users:'المستخدمون', navs_areaBulk:'رفع المنطقة', navs_reconciliation:'البنك', navs_comparison:'المقارنة', navs_profit:'الأرباح', navs_customers:'العملاء',
       en_line0:'كل ريال تسلّمه في وقته يقوّي شركتنا. شكرًا لك على اليوم.', en_line1:'اليوم الواضح يبدأ بخطوة صغيرة. أنت قدّها.',
       en_line2:'دقتك في الأرقام لا يراها العميل، لكنه يشعر بها دائمًا.', en_line3:'العمل الجيد هادئ، واليوم يصنع فرقًا كبيرًا.',
@@ -6681,7 +6688,7 @@ var L = {
       sc_hi:'محفوظ کرنے سے پہلے', sc_title:'سسٹم یہ دن اس طرح درج کرے گا', sc_diff:'اسکرین نے {p} دکھایا۔ یہی درست رقم محفوظ ہو گی۔', sc_back:'فارم پر واپس', sc_save:'دن محفوظ کریں',
       av_hint:'ایڈمن: یہ پورا لین دین منسوخ کریں، ہر سطر، جس نے بھی درج کیا ہو۔ اگر یہ کسی ایسی ترسیل میں ہے جو ابھی وصول نہیں ہوئی تو وہ ترسیل بھی منسوخ ہو گی اور اس کے دوسرے دن دوبارہ بھیجنے کے لیے واپس جائیں گے۔ کچھ حذف نہیں ہوتا: یہ آڈٹ ریکارڈ میں رہتا ہے۔', av_btn:'پورا لین دین منسوخ کریں', av_confirm:'اس لین دین کی ہر سطر، اس کی بینک جمع اور ابھی وصول نہ ہونے والی ترسیل منسوخ کریں؟', av_done:'منسوخ: {n} سطریں، {h} ترسیل', err_entryHandedOn:'یہ دن ایسی ترسیل میں ہے جو وصول یا آگے جا چکی ({no})۔ اسے اسی ترسیل کے ذریعے نمٹائیں۔',
       hp_title:'اب آپ کے پاس یہ ہے', hp_held:'ابھی آپ کے پاس نقدی', hp_heldN:'{n} وصول شدہ ترسیل سے، جو ابھی آگے نہیں گئیں', hp_nothing:'آپ کے پاس کچھ باقی نہیں۔ سب آگے دے دیا گیا۔', hp_coming:'ابھی آپ کی طرف راستے میں ({n})', hp_received:'{amount} ریال وصول ہوئے', hp_banked:'{amount} ریال جمع ہوئے',
-      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
+      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
       mm_screens:'اسکرینیں', navs_deputyReview:'منظوریاں', navs_users:'صارفین', navs_areaBulk:'ایریا اپ لوڈ', navs_reconciliation:'بینک', navs_comparison:'موازنہ', navs_profit:'منافع', navs_customers:'گاہک',
       en_line0:'وقت پر دیا گیا ہر ریال کمپنی کو مضبوط رکھتا ہے۔ آج کے لیے شکریہ۔', en_line1:'اچھا دن ایک چھوٹے قدم سے شروع ہوتا ہے۔ آپ کر سکتے ہیں۔',
       en_line2:'اعداد میں آپ کی احتیاط گاہک نہیں دیکھتا، مگر ہمیشہ محسوس کرتا ہے۔', en_line3:'اچھا کام خاموش ہوتا ہے، آج یہ بڑا فرق بنائے گا۔',
@@ -9910,8 +9917,9 @@ function nsShortList_(rows){
 function invShortCard_(rows){
   var list = nsShortList_(rows);
   if (!list) return null;
-  var card = el('<section class="card ns-card no-collapse" id="invShort"><h2>' + icon_('alert') + '<span>' + esc(t('ns_cardTitle')) + '</span></h2><p class="muted inv-eq-hint">' + esc(t('ns_cardHint')) + '</p></section>');
-  card.appendChild(list);
+  // folded by default unless a line was asked for (the owner, 2026-11-29)
+  var card = el('<section class="card ns-card no-collapse" id="invShort"><details class="ns-fold"' + (INV_FOCUS_ ? ' open' : '') + '><summary><h2>' + icon_('alert') + '<span>' + esc(t('ns_cardTitle')) + '</span><span class="ns-count">' + qsa('.ns-row', list).length + '</span></h2></summary><p class="muted inv-eq-hint">' + esc(t('ns_cardHint')) + '</p></details></section>');
+  qs('details', card).appendChild(list);
   if (INV_FOCUS_) INV_FOCUS_ = null;
   return card;
 }
@@ -12559,7 +12567,7 @@ function rpTableCard_(title, cols, rows, foot, onRow){
   });
   function aoa(){ return [cols.map(function(c){ return c.h; })].concat(rows.map(function(r){ return cols.map(function(c){ var v = c.v(r); return v == null ? '' : v; }); }))
     .concat(foot ? [cols.map(function(c, i){ return i === 0 ? t('rp_total') : !c.num ? '' : (c.v(foot) == null ? '' : c.v(foot)); })] : []); }
-  qs('.rp-head', card).appendChild(exButtons_(function(){ return [Object.assign({ name: title, rows: aoa() }, rpSheetMeta_(cols))]; }, function(){ return title; }, function(){ return { note: card._note || '', filters: card._filters || [] }; }));
+  qs('.rp-head', card).appendChild(exButtons_(function(){ return [Object.assign({ name: title, rows: card._aoa() }, rpSheetMeta_(cols))]; }, function(){ return title; }, function(){ return { note: card._note || '', filters: card._filters || [] }; }));
   card._aoa = aoa;
   card._meta = rpSheetMeta_(cols);
   card._title = title;
@@ -12626,6 +12634,37 @@ function reportTabs_(entries, res, note, filters){
 
   var tabs = [
     { key: 'pivot', label: t('pv_tab'), card: function(){ return pivotCard_(entries); } },
+    // products x branches x days (the owner, 2026-11-29): a summary (each branch's products for the
+    // period) and the detail (each day's branch and product), both downloadable whole
+    { key: 'pbd', label: t('pbd_tab'), card: function(){
+        var sum = {}, det = {};
+        entries.forEach(function(e){
+          if (!e.productId) return;
+          var l = byId(meta.locations, e.locationId), q = Number(e.qty || 0), amt = Number(e.cashSales || 0) + Number(e.posSales || 0);
+          var base = { city: l ? l.city : '', area: l ? clusterName(l.clusterId) : '', branch: l ? l.name : t('report_unspecified'), product: productName_(e.productId) || t('report_unspecified') };
+          var ks = e.locationId + '|' + e.productId, kd = e.date + '|' + ks;
+          var s1 = sum[ks] || (sum[ks] = Object.assign({ qty: 0, sales: 0, days: {} }, base));
+          s1.qty += q; s1.sales += amt; s1.days[e.date] = 1;
+          var d1 = det[kd] || (det[kd] = Object.assign({ date: e.date, qty: 0, sales: 0 }, base));
+          d1.qty += q; d1.sales += amt;
+        });
+        function byPlace(a, b){ return String(a.city).localeCompare(String(b.city), 'ar') || String(a.branch).localeCompare(String(b.branch), 'ar') || String(a.product).localeCompare(String(b.product), 'ar'); }
+        var sRows = Object.keys(sum).map(function(k){ var r = sum[k]; r.nDays = Object.keys(r.days).length; return r; }).sort(byPlace);
+        var dRows = Object.keys(det).map(function(k){ return det[k]; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || byPlace(a, b); });
+        function r2(v){ return Math.round(v * 100) / 100; }
+        var tot = { city: '', area: '', branch: '', product: '', date: '', qty: sRows.reduce(function(a, r){ return a + r.qty; }, 0), sales: sRows.reduce(function(a, r){ return a + r.sales; }, 0), nDays: '' };
+        var place = [{ h: t('lv_city'), v: function(r){ return r.city; } }, { h: t('lv_area'), v: function(r){ return r.area; } }, { h: t('lv_branch'), v: function(r){ return r.branch; } }, { h: t('report_product'), v: function(r){ return r.product; } }];
+        var nums = [{ h: t('rp_qty'), num: true, int: true, v: function(r){ return r2(r.qty); } }, { h: t('eq_sales'), num: true, v: function(r){ return r2(r.sales); } }];
+        var sCard = rpTableCard_(t('pbd_summary'), place.concat(nums, [{ h: t('pbd_days'), num: true, int: true, v: function(r){ return r.nDays; } }]), sRows, tot);
+        var dCols = [{ h: t('rp_date'), v: function(r){ return r.date; } }].concat(place, nums);
+        var dCard = rpTableCard_(t('pbd_detail'), dCols, dRows.slice(0, 400), tot);
+        if (dRows.length > 400) qs('.rp-head', dCard).insertAdjacentHTML('afterend', '<p class="muted rp-cap">'+esc(t('rp_ledgerCap').replace('{n}', 400).replace('{total}', dRows.length))+'</p>');
+        // the detail file always holds every row, whatever the screen shows
+        dCard._aoa = function(){ return [dCols.map(function(c){ return c.h; })].concat(dRows.map(function(r){ return dCols.map(function(c){ return c.v(r); }); })).concat([dCols.map(function(c, i){ return i === 0 ? t('rp_total') : c.num && !c.int ? c.v(tot) : c.num ? r2(tot.qty) : ''; })]); };
+        var w = el('<div class="pbd"></div>'); w.appendChild(sCard); w.appendChild(dCard);
+        w._title = t('pbd_summary'); w._aoa = sCard._aoa; w._meta = sCard._meta;
+        w._more = function(){ return [{ name: t('pbd_detail'), rows: dCard._aoa() }]; };
+        return w; } },
     { key: 'branches', label: t('rp_tabBranches'), card: function(){ return rpTableCard_(t('rp_tabBranches'),
         [{ h: t('admin_location'), v: function(r){ return r.name; } }, { h: t('admin_cluster'), v: function(r){ var l = byId(meta.locations, r.key); return l ? clusterName(l.clusterId) : ''; } }].concat(moneyCols, [countCol]),
         branches, total, function(r){ drill(r.name, r.entries); }); } },
@@ -26063,7 +26102,8 @@ function invLiveCard_(opts){
       '<div class="inv-live-foot"><span class="muted">'+esc(t('inv_liveAsOf').replace('{t}', at))+(Object.keys(branches).length > 1 ? ' · '+esc(t('inv_liveBranches').replace('{n}', Object.keys(branches).length)) : '')+(nUn ? ' · '+esc(t('inv_liveUncounted').replace('{n}', nUn)) : '')+'</span>' +
       (total ? '<span>'+esc(t('inv_liveTotal'))+' <b>'+money(Math.abs(total))+' '+esc(t('ui_sar'))+'</b></span>' : '')+'</div>';
     var nsl = nsShortList_(rows);
-    if (nsl) { var nsh = el('<div class="ns-live"><b>'+icon_('alert')+esc(t('ns_cardTitle'))+'</b></div>'); nsh.appendChild(nsl); box.insertBefore(nsh, box.firstChild); }
+    // folded by default (the owner, 2026-11-29): the title and how many lines, opened on a tap
+    if (nsl) { var nsN = qsa('.ns-row', nsl).length; var nsh = el('<details class="ns-live ns-fold"><summary><b>'+icon_('alert')+esc(t('ns_cardTitle'))+'</b><span class="ns-count">'+nsN+'</span></summary></details>'); nsh.appendChild(nsl); box.insertBefore(nsh, box.firstChild); }
   }
   // quiet: the minute's refresh shows no loading cover. A newer request wins;
   // one asked for while another runs goes out as soon as it lands.
