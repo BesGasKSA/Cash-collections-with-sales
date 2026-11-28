@@ -40,7 +40,7 @@ function company(r) { return r.nodes.filter(function (n) { return n.key === 'com
 console.log('--- October: the ledger month ---');
 var oct = rep('2026-10-01', '2026-10-31'), To = company(oct);
 near(To.ovh, 9300, 'the ledger rent replaces the lease, plus head office: overheads');
-near(To.fixed, 3000, 'the store\'s other item still runs');
+near(To.fixed, 0, 'a running line the ledger does not name stays out too: the ledger is the whole month');
 near(To.estimated, 0, 'nothing is estimated in a ledger month');
 check(!oct.estimate['2026-10'] && oct.actualMonths.indexOf('2026-10') >= 0, 'October is reported as a ledger month');
 
@@ -48,7 +48,7 @@ console.log('--- November: estimated from October ---');
 var nov = rep('2026-11-01', '2026-11-10'), Tn = company(nov);
 near(Tn.ovh, (3100 + 6200) / 31 * 10, 'ten days of October\'s daily average, no lease on top');
 near(Tn.estimated, (3100 + 6200) / 31 * 10, 'all of it marked estimated');
-near(Tn.fixed, 3000 / 30 * 10, 'an item not in the ledger keeps its own monthly line');
+near(Tn.fixed, 0, 'and stays out of the estimated days');
 check(nov.estimate['2026-11'] === '2026-10', 'November names October as its basis');
 var day = 0; nov.units.forEach(function (u) { day += u.series.ovh[0]; });
 near(day, (3100 + 6200) / 31, 'each day carries one day of the average');

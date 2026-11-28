@@ -862,7 +862,10 @@ function profitCompute_(from, to, basis, vatIncl) {
     var ser = null, total = 0, eser = null, etotal = 0, k = itemKey(l);
     spans.forEach(function (s) {
       if (costActiveIn_(l, s.month)) {
-        var replaced = !l.oneOff && (actualAt[s.month + '|' + k] || (estBasis[s.month] && actualAt[estBasis[s.month] + '|' + k]));
+        // the ledger is the whole month (2026-11-29, the owner: no cost counted twice): in a month loaded from the
+        // ledger, and in the days estimated from one, only the ledger's own lines count. A running or hand-typed
+        // line counts only in months before the first ledger month; its cost is somewhere in the ledger after that.
+        var replaced = !l.actual && !!(actualMonth[s.month] || estBasis[s.month]);
         if (!replaced) {
           if (!ser) ser = zeros();
           s.cols.forEach(function (c2) { ser[c2[0]] += Number(l.amount) * c2[1] / s.dim; });
