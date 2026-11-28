@@ -3338,6 +3338,75 @@
   .ns-fold[open] > summary::after{transform:rotate(45deg);}
   .ns-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--danger-bg);color:var(--danger);font-size:.75rem;font-weight:800;}
   .ns-fold[open] > summary{margin-bottom:8px;}
+  /* ---- profit cockpit (2026-11-29) ---- */
+  .pl-hero{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#23372A 0%,#3B5540 55%,#4D6D51 100%) !important;color:#F2EEE4;border:0 !important;padding:22px 24px !important;position:relative;overflow:hidden;}
+  .pl-hero::after{content:'';position:absolute;inset:auto -60px -80px auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.28),rgba(224,181,74,0) 70%);pointer-events:none;}
+  .pl-hero.loss{background:linear-gradient(135deg,#4A1C18 0%,#7A2A22 60%,#9C3A2E 100%) !important;}
+  .pl-hero-k{font-size:.8125rem;font-weight:700;opacity:.8;letter-spacing:.01em;}
+  .pl-hero-v{display:flex;align-items:baseline;gap:8px;margin:4px 0 6px;}
+  .pl-hero-v .num{font-size:clamp(2rem,6vw,3rem);font-weight:800;line-height:1;letter-spacing:-.01em;}
+  .pl-hero-v small{font-size:.875rem;opacity:.75;font-weight:700;}
+  .pl-hero-sub{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:.8125rem;}
+  .pl-hero-sub .muted{color:rgba(242,238,228,.7);}
+  .pl-hero-m{background:rgba(242,238,228,.14);padding:3px 10px;border-radius:999px;font-weight:700;}
+  .pl-hero-est{background:rgba(224,181,74,.22);color:#F6DD9C;padding:3px 10px;border-radius:999px;font-weight:700;}
+  .pl-hero .pl-delta.up{color:#B9E4BF;} .pl-hero .pl-delta.down{color:#FFB4A8;}
+  .pl-hero-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;flex:1 1 420px;max-width:640px;position:relative;z-index:1;}
+  .pl-hero-chips > div{background:rgba(242,238,228,.1);border:1px solid rgba(242,238,228,.14);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;}
+  .pl-hero-chips span{font-size:.6875rem;opacity:.75;font-weight:600;}
+  .pl-hero-chips b{font-size:1rem;font-weight:800;}
+  .pl-hero-chips b .pl-amt,.pl-hero-chips b *{color:inherit !important;}
+  .pl-br{display:flex;gap:8px;align-items:stretch;margin-top:10px;}
+  .pl-br-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .pl-br-plot{position:relative;width:100%;height:190px;border-bottom:1px solid #E4DED0;}
+  .pl-br-plot i{position:absolute;left:12%;right:12%;border-radius:5px;background:linear-gradient(180deg,#6A8F6E,#3F5B43);}
+  .pl-br-col.less .pl-br-plot i{background:repeating-linear-gradient(135deg,#E8B4AC 0 6px,#D98E83 6px 12px);}
+  .pl-br-col.tot.last .pl-br-plot i{background:linear-gradient(180deg,#D9A93F,#B57A12);}
+  .pl-br-col.tot.neg .pl-br-plot i{background:linear-gradient(180deg,#C24A3F,#8E2A22);}
+  .pl-br-plot em{position:absolute;left:0;right:0;text-align:center;font-style:normal;font-size:.6875rem;font-weight:800;color:#23372A;white-space:nowrap;}
+  .pl-br-col.less .pl-br-plot em{color:#9C3A2E;}
+  .pl-br-n{font-size:.6875rem;font-weight:700;color:#3B4A40;text-align:center;line-height:1.2;min-height:2.4em;}
+  .pl-br-p{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .pl-dp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+  .pl-dp-tot{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.75rem;color:#7A8277;font-weight:600;}
+  .pl-dp-tot b{font-size:1.125rem;color:#23372A;}
+  .pl-dp-plot{position:relative;display:flex;gap:3px;height:210px;margin:14px 0 24px;}
+  .pl-dp-zero{position:absolute;left:0;right:0;height:1px;background:#9AA39A;z-index:1;}
+  .pl-dp-col{position:relative;flex:1 1 0;min-width:0;}
+  .pl-dp-col i{position:absolute;left:8%;right:8%;border-radius:3px;background:linear-gradient(180deg,#6A8F6E,#4D6D51);}
+  .pl-dp-col.neg i{background:linear-gradient(180deg,#C24A3F,#9C3A2E);}
+  .pl-dp-col.est i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 3px,transparent 3px 7px),linear-gradient(180deg,#6A8F6E,#4D6D51);}
+  .pl-dp-col.est.neg i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 3px,transparent 3px 7px),linear-gradient(180deg,#C24A3F,#9C3A2E);}
+  .pl-dp-col.best i{background:linear-gradient(180deg,#D9A93F,#B57A12);}
+  .pl-dp-col em{position:absolute;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-style:normal;font-size:.5625rem;font-weight:800;color:#3B5540;white-space:nowrap;}
+  .pl-dp-col.neg em{color:#9C3A2E;}
+  .pl-dp-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.5625rem;color:#7A8277;font-weight:700;}
+  .pl-dp{position:relative;}
+  .pl-dp-run{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2;}
+  .pl-dp-run polyline{fill:none;stroke:#C98A1B;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;opacity:.9;}
+  .pl-legend i.est{background:repeating-linear-gradient(135deg,#4D6D51 0 3px,#A9BFAB 3px 6px);}
+  .pl-legend i.run{background:none;border-top:2px dashed #C98A1B;height:0;margin-top:5px;}
+  .pl-lg2-h,.pl-lg2-row{display:grid;grid-template-columns:28px minmax(0,1.6fr) minmax(64px,.7fr) minmax(56px,.6fr) minmax(0,1.6fr);gap:10px;align-items:center;}
+  .pl-lg2-h{font-size:.6875rem;font-weight:700;color:#7A8277;padding:6px 8px;border-bottom:1px solid #E4DED0;}
+  .pl-lg2-row{width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #F0ECE2;padding:9px 8px;cursor:pointer;border-radius:8px;font:inherit;color:inherit;}
+  .pl-lg2-row:hover{background:#F6F4EE;}
+  .pl-lg2-row .r{font-weight:800;color:#7A8277;font-size:.8125rem;}
+  .pl-lg2-row .t{display:flex;flex-direction:column;min-width:0;} .pl-lg2-row .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .pl-lg2-row .t small{color:#7A8277;font-size:.6875rem;}
+  .pl-lg2-row .num{font-variant-numeric:tabular-nums;font-size:.8125rem;}
+  .pl-mpill{display:inline-block;padding:2px 8px;border-radius:999px;background:#EEF2EC;color:#3B5540;font-weight:800;font-size:.75rem;}
+  .pl-mpill.good{background:#DDEFD9;color:#1F6B3A;} .pl-mpill.neg{background:var(--danger-bg);color:var(--danger);}
+  .pl-lg2-row .v{display:flex;align-items:center;gap:8px;min-width:0;} .pl-lg2-row .bar{flex:1 1 auto;height:8px;border-radius:999px;background:#EEF2EC;overflow:hidden;}
+  .pl-lg2-row .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);}
+  .pl-lg2-row.neg .bar i{background:linear-gradient(90deg,#D98E83,#9C3A2E);}
+  .pl-lg2-row .v b{white-space:nowrap;font-size:.8125rem;}
+  @media (max-width:640px){ .pl-lg2-h,.pl-lg2-row{grid-template-columns:22px minmax(0,1.4fr) minmax(52px,.6fr) minmax(0,1.2fr);} .pl-lg2-h > :nth-child(3),.pl-lg2-row > :nth-child(3){display:none;} .pl-br-plot{height:150px;} .pl-dp-plot{height:180px;} }
+  .pl-more > summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;}
+  .pl-more > summary::-webkit-details-marker{display:none;}
+  .pl-more > summary h2{margin:0;display:flex;align-items:center;gap:8px;}
+  .pl-more > summary h2::after{content:'';width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(calc(var(--fx,1) * -45deg));opacity:.55;transition:transform .2s;}
+  .pl-more[open] > summary h2::after{transform:rotate(45deg);}
+  .pl-more-in{margin-top:12px;display:flex;flex-direction:column;gap:12px;}
+  @media (prefers-reduced-motion:reduce){ .pl-dp-col i,.pl-br-plot i{transition:none;animation:none;} }
   .card.mxb-card{background:var(--danger-bg) !important;border:1px solid var(--danger) !important;color:var(--danger)}
   .mxb-card h3{margin:0 0 2px;font-size:.9375rem;font-weight:700}
   .mxb-card .mxb-sub{margin:0 0 8px;font-size:.8125rem;opacity:.85}
@@ -6629,7 +6698,7 @@ var L = {
       sc_hi:'Before saving', sc_title:'The system will record this day as', sc_diff:'The screen showed {p}. This is the exact figure that will be saved.', sc_back:'Back to the form', sc_save:'Save the day',
       av_hint:'Admin: cancel this whole transaction, every line, whoever entered it. If it is in a handover nobody has received yet, that handover is cancelled too and its other days go back to be sent again. Nothing is deleted: it stays in the audit trail.', av_btn:'Cancel the whole transaction', av_confirm:'Cancel every line of this transaction, with its bank deposit and any handover not yet received?', av_done:'Cancelled: {n} lines, {h} handovers', err_entryHandedOn:'This day is in a handover already received or passed on ({no}). Settle it through that handover instead.',
       hp_title:'Here is what you hold now', hp_held:'Cash with you now', hp_heldN:'from {n} received handovers not yet passed on', hp_nothing:'Nothing left with you. All handed on.', hp_coming:'Still on its way to you ({n})', hp_received:'Received {amount} SAR', hp_banked:'Deposited {amount} SAR',
-      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
+      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_ck_perDay:'Profit per day', pl_ck_margin:'{p} net margin', pl_ck_vsPrev:'against the period before', pl_ck_estPart:'includes {a} of estimated costs', pl_ck_bridge:'From sales to profit', pl_ck_bridgeSub:'What each step takes off, as a share of sales', pl_ck_sales:'Sales', pl_ck_dayProfit:'Net profit by day', pl_ck_monthProfit:'Net profit by month', pl_ck_dayProfitSub:'Above the line a profit, below it a loss; hatched days use estimated costs', pl_ck_running:'Running total', pl_ck_league:'Who makes the profit', pl_ck_marginShort:'Margin', pl_ck_more:'Full statement and details', pl_ck_moreSub:'Income statement, key figures and every measure', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
       mm_screens:'Screens', navs_deputyReview:'Approvals', navs_users:'Users', navs_areaBulk:'Area upload', navs_reconciliation:'Bank', navs_customers:'Customers', navs_comparison:'Compare', navs_profit:'Profit',
       en_line0:'Every riyal you hand over on time keeps Best Gas strong. Thank you for today.', en_line1:'A clear day starts with one small step. You have got this.',
       en_line2:'Your care with the numbers is what customers never see, and always feel.', en_line3:'Good work is quiet. Today it adds up to something big.',
@@ -6658,7 +6727,7 @@ var L = {
       sc_hi:'قبل الحفظ', sc_title:'سيُسجّل النظام هذا اليوم هكذا', sc_diff:'الشاشة عرضت {p}. هذا هو الرقم الدقيق الذي سيُحفظ.', sc_back:'العودة إلى النموذج', sc_save:'حفظ اليوم',
       av_hint:'للمسؤول: إلغاء هذه المعاملة كاملة بكل أسطرها أيًّا كان مُدخِلها. إن كانت في تسليم لم يُستلم بعد، يُلغى التسليم أيضًا وتعود أيامه الأخرى لتُرسل من جديد. لا يُحذف شيء: يبقى في سجل التدقيق.', av_btn:'إلغاء المعاملة كاملة', av_confirm:'إلغاء كل أسطر هذه المعاملة مع إيداعها البنكي وأي تسليم لم يُستلم بعد؟', av_done:'أُلغي: {n} سطر، {h} تسليم', err_entryHandedOn:'هذا اليوم في تسليم تم استلامه أو تمريره ({no}). عالجه من خلال ذلك التسليم.',
       hp_title:'هذا ما لديك الآن', hp_held:'النقدية التي معك الآن', hp_heldN:'من {n} تسليمات استلمتها ولم تُسلَّم بعد', hp_nothing:'لا يوجد لديك شيء. سُلّم كل شيء.', hp_coming:'ما زال في الطريق إليك ({n})', hp_received:'استلمت {amount} ر.س', hp_banked:'أودعت {amount} ر.س',
-      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
+      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_ck_perDay:'الربح في اليوم', pl_ck_margin:'هامش صافٍ {p}', pl_ck_vsPrev:'مقارنة بالفترة السابقة', pl_ck_estPart:'منها {a} تكاليف تقديرية', pl_ck_bridge:'من المبيعات إلى الربح', pl_ck_bridgeSub:'ما يقتطعه كل بند، كنسبة من المبيعات', pl_ck_sales:'المبيعات', pl_ck_dayProfit:'صافي الربح يومًا بيوم', pl_ck_monthProfit:'صافي الربح شهرًا بشهر', pl_ck_dayProfitSub:'فوق الخط ربح وتحته خسارة؛ الأيام المظللة بتكاليف تقديرية', pl_ck_running:'المجموع التراكمي', pl_ck_league:'من يصنع الربح', pl_ck_marginShort:'الهامش', pl_ck_more:'القائمة الكاملة والتفاصيل', pl_ck_moreSub:'قائمة الدخل والمؤشرات وكل المقاييس', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
       mm_screens:'الشاشات', navs_deputyReview:'الاعتمادات', navs_users:'المستخدمون', navs_areaBulk:'رفع المنطقة', navs_reconciliation:'البنك', navs_comparison:'المقارنة', navs_profit:'الأرباح', navs_customers:'العملاء',
       en_line0:'كل ريال تسلّمه في وقته يقوّي شركتنا. شكرًا لك على اليوم.', en_line1:'اليوم الواضح يبدأ بخطوة صغيرة. أنت قدّها.',
       en_line2:'دقتك في الأرقام لا يراها العميل، لكنه يشعر بها دائمًا.', en_line3:'العمل الجيد هادئ، واليوم يصنع فرقًا كبيرًا.',
@@ -6688,7 +6757,7 @@ var L = {
       sc_hi:'محفوظ کرنے سے پہلے', sc_title:'سسٹم یہ دن اس طرح درج کرے گا', sc_diff:'اسکرین نے {p} دکھایا۔ یہی درست رقم محفوظ ہو گی۔', sc_back:'فارم پر واپس', sc_save:'دن محفوظ کریں',
       av_hint:'ایڈمن: یہ پورا لین دین منسوخ کریں، ہر سطر، جس نے بھی درج کیا ہو۔ اگر یہ کسی ایسی ترسیل میں ہے جو ابھی وصول نہیں ہوئی تو وہ ترسیل بھی منسوخ ہو گی اور اس کے دوسرے دن دوبارہ بھیجنے کے لیے واپس جائیں گے۔ کچھ حذف نہیں ہوتا: یہ آڈٹ ریکارڈ میں رہتا ہے۔', av_btn:'پورا لین دین منسوخ کریں', av_confirm:'اس لین دین کی ہر سطر، اس کی بینک جمع اور ابھی وصول نہ ہونے والی ترسیل منسوخ کریں؟', av_done:'منسوخ: {n} سطریں، {h} ترسیل', err_entryHandedOn:'یہ دن ایسی ترسیل میں ہے جو وصول یا آگے جا چکی ({no})۔ اسے اسی ترسیل کے ذریعے نمٹائیں۔',
       hp_title:'اب آپ کے پاس یہ ہے', hp_held:'ابھی آپ کے پاس نقدی', hp_heldN:'{n} وصول شدہ ترسیل سے، جو ابھی آگے نہیں گئیں', hp_nothing:'آپ کے پاس کچھ باقی نہیں۔ سب آگے دے دیا گیا۔', hp_coming:'ابھی آپ کی طرف راستے میں ({n})', hp_received:'{amount} ریال وصول ہوئے', hp_banked:'{amount} ریال جمع ہوئے',
-      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
+      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_ck_perDay:'یومیہ منافع', pl_ck_margin:'خالص مارجن {p}', pl_ck_vsPrev:'پچھلی مدت کے مقابلے', pl_ck_estPart:'جن میں {a} تخمینی اخراجات', pl_ck_bridge:'فروخت سے منافع تک', pl_ck_bridgeSub:'ہر مرحلہ فروخت کا کتنا حصہ کم کرتا ہے', pl_ck_sales:'فروخت', pl_ck_dayProfit:'روزانہ خالص منافع', pl_ck_monthProfit:'ماہانہ خالص منافع', pl_ck_dayProfitSub:'لائن کے اوپر منافع، نیچے نقصان؛ دھاری دار دن تخمینی اخراجات کے ساتھ', pl_ck_running:'مجموعی کل', pl_ck_league:'منافع کون بناتا ہے', pl_ck_marginShort:'مارجن', pl_ck_more:'مکمل گوشوارہ اور تفصیل', pl_ck_moreSub:'آمدنی کا گوشوارہ، اہم اعداد اور ہر پیمانہ', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
       mm_screens:'اسکرینیں', navs_deputyReview:'منظوریاں', navs_users:'صارفین', navs_areaBulk:'ایریا اپ لوڈ', navs_reconciliation:'بینک', navs_comparison:'موازنہ', navs_profit:'منافع', navs_customers:'گاہک',
       en_line0:'وقت پر دیا گیا ہر ریال کمپنی کو مضبوط رکھتا ہے۔ آج کے لیے شکریہ۔', en_line1:'اچھا دن ایک چھوٹے قدم سے شروع ہوتا ہے۔ آپ کر سکتے ہیں۔',
       en_line2:'اعداد میں آپ کی احتیاط گاہک نہیں دیکھتا، مگر ہمیشہ محسوس کرتا ہے۔', en_line3:'اچھا کام خاموش ہوتا ہے، آج یہ بڑا فرق بنائے گا۔',
@@ -26963,6 +27032,105 @@ function plEstNote_(res){
   var basis = []; ms.forEach(function(m){ if (basis.indexOf(e[m]) < 0) basis.push(e[m]); });
   return el('<p class="pl-estnote" role="note"><span aria-hidden="true">≈</span> '+esc(t('pl_estNote').replace('{months}', ms.map(plMonthName_).join('، ')).replace('{basis}', basis.map(plMonthName_).join('، ')))+'</p>');
 }
+// ---------- the profit cockpit (2026-11-29, the owner: "very advanced and very clear") ----------
+// One screen that answers "did we make money, where, and why": the net profit with its margin and change,
+// the bridge from sales down to profit, each day's profit (estimated days hatched), and the places ranked.
+function plShort_(v){
+  var a = Math.abs(v), sg = v < 0 ? '-' : '';
+  if (a >= 1e6) return sg + (Math.round(a / 1e4) / 100).toLocaleString('en-US') + 'M';
+  if (a >= 1e3) return sg + (Math.round(a / 100) / 10).toLocaleString('en-US') + 'K';
+  return sg + Math.round(a).toLocaleString('en-US');
+}
+function plPctTxt_(part, whole){ return whole ? (Math.round(part / whole * 1000) / 10).toLocaleString('en-US') + '%' : '\u2014'; }
+function plHero_(res, F, prev, days){
+  var T = F.T, rev = T.net + T.deliveryIncome, loss = T.profit < 0, est = T.estimated > 0.5;
+  var d = prev && Math.abs(prev.profit) > 0.5 ? (T.profit - prev.profit) / Math.abs(prev.profit) * 100 : null;
+  var chips = [
+    [t('pl_net'), money(T.net)],
+    [t('pl_gmPct'), plPctTxt_(T.gm, rev)],
+    [t('pl_cmPct'), plPctTxt_(T.cm, rev)],
+    [t('pl_ck_perDay'), plAmt_(T.profit / Math.max(1, days))],
+    [t('pl_costPerDay'), money((T.fixed + T.ovh) / Math.max(1, days))]
+  ];
+  return el('<section class="card pl-hero no-collapse' + (loss ? ' loss' : '') + '" data-noexport="1">' +
+    '<div class="pl-hero-main"><div class="pl-hero-k">' + esc(t(loss ? 'pl_netLoss' : 'pl_profit')) + ' \u00B7 ' + esc(plNodeName_(F)) + '</div>' +
+      '<div class="pl-hero-v"><bdi dir="ltr" class="num">' + money(Math.abs(T.profit)) + '</bdi><small>' + esc(t('ui_sar')) + '</small></div>' +
+      '<div class="pl-hero-sub"><span class="pl-hero-m">' + esc(t('pl_ck_margin').replace('{p}', plPctTxt_(T.profit, rev))) + '</span>' +
+        (d == null ? '' : '<span class="pl-delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '\u25B2' : '\u25BC') + ' <bdi dir="ltr">' + Math.abs(Math.round(d * 10) / 10).toLocaleString('en-US') + '%</bdi></span> <span class="muted">' + esc(t('pl_ck_vsPrev')) + '</span>') +
+        (est ? '<span class="pl-hero-est">\u2248 ' + esc(t('pl_ck_estPart').replace('{a}', money(T.estimated))) + '</span>' : '') + '</div></div>' +
+    '<div class="pl-hero-chips">' + chips.map(function(c){ return '<div><span>' + esc(c[0]) + '</span><b>' + c[1] + '</b></div>'; }).join('') + '</div></section>');
+}
+// the bridge: sales, what comes off, and what is left at each step
+function plBridge_(F){
+  var T = F.T, rev = T.net + T.deliveryIncome, direct = T.commission + T.expenses + T.fixed;
+  var steps = [
+    { k: 'pl_ck_sales', v: rev, total: true },
+    { k: 'pl_cogs', v: -T.cogs },
+    { k: 'pl_gm', v: T.gm, total: true },
+    { k: 'pl_directCosts', v: -direct },
+    { k: 'pl_cm', v: T.cm, total: true },
+    { k: 'pl_overheads', v: -T.ovh },
+    { k: T.profit < 0 ? 'pl_netLoss' : 'pl_profit', v: T.profit, total: true, last: true }
+  ];
+  var hi = Math.max(rev, 1), lo = Math.min(0, T.profit, T.cm, T.gm), span = hi - lo, run = 0;
+  var cols = steps.map(function(st){
+    var a, b;
+    if (st.total) { a = 0; b = st.v; run = st.v; } else { a = run; b = run + st.v; run = b; }
+    var top = (hi - Math.max(a, b)) / span * 100, h = Math.max(0.6, Math.abs(b - a) / span * 100);
+    var cls = st.total ? (st.v < 0 ? 'tot neg' : st.last ? 'tot last' : 'tot') : 'less';
+    return '<div class="pl-br-col ' + cls + '"><div class="pl-br-plot"><i style="top:' + top.toFixed(2) + '%;height:' + h.toFixed(2) + '%"></i>' +
+      '<em style="top:calc(' + top.toFixed(2) + '% - 16px)"><bdi dir="ltr">' + (st.total ? '' : '\u2212') + plShort_(Math.abs(st.v)) + '</bdi></em></div>' +
+      '<span class="pl-br-n">' + esc(t(st.k)) + '</span><span class="pl-br-p">' + (st.k === 'pl_ck_sales' ? '100%' : plPctTxt_(Math.abs(st.v), rev)) + '</span></div>';
+  }).join('');
+  return el('<section class="card pl-bridge no-collapse" data-noexport="1"><h2>' + esc(t('pl_ck_bridge')) + '</h2><p class="muted pl-sub">' + esc(t('pl_ck_bridgeSub')) + '</p><div class="pl-br">' + cols + '</div></section>');
+}
+// each day's net profit: green above the line, red below, estimated days hatched; the running total under it
+function plDayProfit_(res, F, S){
+  var vals = S.profit, n = vals.length;
+  if (!n) return null;
+  var mx = Math.max.apply(null, vals.map(Math.abs).concat([1])), pos = Math.max.apply(null, vals.concat([0])), neg = Math.min.apply(null, vals.concat([0]));
+  var range = (pos - neg) || 1, BAND = 76, zero = 12 + (-neg) / range * BAND, best = -Infinity, worst = Infinity;
+  vals.forEach(function(v){ if (v > best) best = v; if (v < worst) worst = v; });
+  var cols = vals.map(function(v, i){
+    var b = res.buckets[i], est = plIsEst_(res, b), h = Math.abs(v) / range * BAND;
+    var lab = res.bucket === 'day' ? String(Number(b.slice(8))) : plMonthName_(b, true);
+    var tip = (res.bucket === 'day' ? plDayName_(b) : plMonthName_(b)) + ' \u00B7 ' + (v < 0 ? t('pl_loss') + ' ' : '') + money(Math.abs(v)) + (est ? ' \u00B7 ' + t('pl_estTag') : '');
+    return '<div class="pl-dp-col' + (v < 0 ? ' neg' : '') + (est ? ' est' : '') + (v === best && v > 0 ? ' best' : '') + (v === worst && v < 0 ? ' worst' : '') + '" title="' + esc(tip) + '">' +
+      '<i style="' + (v >= 0 ? 'bottom:' + zero.toFixed(2) + '%;' : 'top:' + (100 - zero).toFixed(2) + '%;') + 'height:' + h.toFixed(2) + '%"></i>' +
+      '<em style="' + (v >= 0 ? 'bottom:calc(' + (zero + h).toFixed(2) + '% + 3px)' : 'top:calc(' + (100 - zero + h).toFixed(2) + '% + 3px)') + '"><bdi dir="ltr">' + (Math.abs(v) > 0.5 ? plShort_(v) : '') + '</bdi></em>' +
+      '<span class="pl-dp-d">' + esc(lab) + '</span></div>';
+  }).join('');
+  var pts = [], acc = 0, accs = vals.map(function(v){ acc += v; return acc; }), amx = Math.max.apply(null, accs.map(Math.abs).concat([1]));
+  accs.forEach(function(a, i){ pts.push(((i + 0.5) / n * 100).toFixed(2) + ',' + (100 - zero - a / amx * (a >= 0 ? (88 - zero) : (zero - 12))).toFixed(2)); });
+  var anyEst = res.buckets.some(function(b){ return plIsEst_(res, b); });
+  var box = el('<section class="card pl-dp no-collapse" data-noexport="1"><div class="pl-dp-head"><div><h2>' + esc(t(res.bucket === 'day' ? 'pl_ck_dayProfit' : 'pl_ck_monthProfit')) + '</h2>' +
+    '<p class="muted pl-sub">' + esc(t('pl_ck_dayProfitSub')) + '</p></div>' +
+    '<div class="pl-dp-tot"><span>' + esc(t('pl_ck_running')) + '</span><b>' + plAmt_(acc) + '</b></div></div>' +
+    '<div class="pl-dp-plot"><div class="pl-dp-zero" style="bottom:' + zero.toFixed(2) + '%"></div>' + cols +
+    '<svg class="pl-dp-run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/></svg></div>' +
+    '<p class="pl-legend"><span><i class="pos"></i>' + esc(t('pl_legendUp')) + '</span><span><i class="neg"></i>' + esc(t('pl_legendDown')) + '</span>' +
+    (anyEst ? '<span><i class="est"></i>' + esc(t('pl_estTag')) + '</span>' : '') + '<span><i class="run"></i>' + esc(t('pl_ck_running')) + '</span></p></section>');
+  return box;
+}
+// the places under the focus, ranked by net profit, with sales, margin and a bar
+function plLeague_(kids, onPick){
+  if (!kids.length) return null;
+  var list = kids.slice().sort(function(a, b){ return b.T.profit - a.T.profit; });
+  var mx = Math.max.apply(null, list.map(function(k){ return Math.abs(k.T.profit); }).concat([1]));
+  var box = el('<section class="card pl-lg2 no-collapse"><h2>' + esc(t('pl_ck_league')) + ' <span class="rp-n">' + list.length + '</span></h2>' +
+    '<div class="pl-lg2-h"><span>#</span><span>' + esc(t('pv_level')) + '</span><span class="num">' + esc(t('pl_net')) + '</span><span class="num">' + esc(t('pl_ck_marginShort')) + '</span><span>' + esc(t('pl_profit')) + '</span></div><div class="pl-lg2-rows"></div></section>');
+  list.forEach(function(k, i){
+    var T = k.T, rev = T.net + T.deliveryIncome, m = rev ? T.profit / rev * 100 : 0;
+    var row = el('<button type="button" class="pl-lg2-row' + (T.profit < 0 ? ' neg' : '') + '"><span class="r">' + (i + 1) + '</span>' +
+      '<span class="t"><b>' + esc(plNodeName_(k)) + '</b><small>' + esc(plLevelLabel_(k)) + (T.estimated > 0.5 ? ' \u00B7 \u2248' : '') + '</small></span>' +
+      '<span class="num">' + plShort_(T.net) + '</span>' +
+      '<span class="num"><span class="pl-mpill' + (m < 0 ? ' neg' : m >= 10 ? ' good' : '') + '">' + (Math.round(m * 10) / 10).toLocaleString('en-US') + '%</span></span>' +
+      '<span class="v"><span class="bar"><i style="width:' + (Math.abs(T.profit) / mx * 100).toFixed(1) + '%"></i></span><b>' + plAmt_(T.profit) + '</b></span></button>');
+    row.addEventListener('click', function(){ onPick(k); });
+    qs('.pl-lg2-rows', box).appendChild(row);
+  });
+  return box;
+}
 function plSeries_(res, key){
   var ix = plIndex_(res), under = {}, n = res.buckets.length;
   (function walk(k){ var nd = ix.by[k]; if (!nd) return; if (nd.level === 'unit') under[k] = true; (ix.kids[k] || []).forEach(function(c){ walk(c.key); }); })(key);
@@ -27894,8 +28062,15 @@ function renderProfit(body){
     var revenue = T.net + T.deliveryIncome, direct = T.commission + T.expenses + T.fixed;
     out.innerHTML = '';
     var estN0 = plEstNote_(res); if (estN0) { var estC0 = el('<div class="card no-collapse"></div>'); estC0.appendChild(estN0); out.appendChild(estC0); }
-    // the smart dashboard (2026-10-26): the focused place against the report's own previous period
-    try { sdMount_(body, sdPlModel_(res, F, prev, ix.kids[F.key] || [], function(k){ focusOn(k.key); }), out); } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
+    // the cockpit (2026-11-29): the answer first, the full statement folded under it
+    var S0 = plSeries_(res, F.key);
+    out.appendChild(plHero_(res, F, prev, days));
+    out.appendChild(plBridge_(F));
+    var dpc = plDayProfit_(res, F, S0); if (dpc) out.appendChild(dpc);
+    var lgc = plLeague_(ix.kids[F.key] || [], function(k){ focusOn(k.key); }); if (lgc) out.appendChild(lgc);
+    var more = el('<details class="card pl-more no-collapse"><summary><h2>' + esc(t('pl_ck_more')) + '</h2><span class="muted">' + esc(t('pl_ck_moreSub')) + '</span></summary><div class="pl-more-in"></div></details>');
+    var moreIn = qs('.pl-more-in', more);
+    var outReal = out; out = { appendChild: function(n){ moreIn.appendChild(n); } };
     // the staircase: four figures, and what comes off between them
     var steps = [['pl_net', T.net, 'pl_topLine'], ['pl_gm', T.gm, ''], ['pl_cm', T.cm, ''], [T.profit < 0 ? 'pl_netLoss' : 'pl_profit', T.profit, 'pl_bottomLine']];
     var less = [
@@ -27944,6 +28119,7 @@ function renderProfit(body){
     out.appendChild(ch);
     plChart_(qs('.pl-ch', ch), labels, S[PL_.measure], { short: short, title: t('pl_m_' + PL_.measure), totalLabel: t('pl_m_' + PL_.measure) });
 
+    out = outReal; out.appendChild(more);
     // where the money goes
     var spend = [['pl_cogs', T.cogs], ['pl_g_vehicle', T.fixedVehicle], ['pl_g_staff', T.fixedStaff], ['pl_g_premises', T.fixedPremises], ['pl_g_operations', T.fixedOperations + T.expenses],
       ['pl_g_admin', T.fixedAdmin], ['pl_commission', T.commission], ['pl_ovhLocation', T.ovhLocation], ['pl_ovhCluster', T.ovhCluster], ['pl_ovhCity', T.ovhCity], ['pl_ovhCompany', T.ovhCompany]]
@@ -27955,9 +28131,9 @@ function renderProfit(body){
       }).join('') + '</div><p class="muted pl-foot">'+esc(t('pl_pctOfSales'))+'</p>' : '<div class="muted rp-empty">'+esc(t('pl_noCostsYet'))+'</div>') + '</section>');
     out.appendChild(sp);
 
-    // the places under this one, best first
+    // the places under this one: the cockpit's league above replaces the old list (kept for the export below)
     var kids = (ix.kids[F.key] || []).slice().sort(function(a, b){ return b.T[PL_.measure] - a.T[PL_.measure]; });
-    if (kids.length) {
+    if (false) {
       var kMax = Math.max.apply(null, kids.map(function(k){ return Math.abs(k.T[PL_.measure]); }).concat([1]));
       var lg = el('<section class="card pl-league"><h2>'+esc(t('pl_leagueTitle').replace('{m}', t('pl_m_' + PL_.measure)))+' <span class="rp-n">'+kids.length+'</span></h2><div class="pl-rows"></div></section>');
       kids.forEach(function(k, i){
@@ -28274,7 +28450,7 @@ function renderProfit(body){
   plQuickSync_();
   qs('#plMonth', bar).addEventListener('change', function(){
     var v = this.value;
-    setTimeout(plChips_, 0);
+    setTimeout(plQuickSync_, 0);
     if (v === 'p:all') {
       firstDay_().then(function(day){
         if (qs('#plMonth', bar).value !== 'p:all') return;
