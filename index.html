@@ -11585,11 +11585,13 @@ function mbStatement_(c, name){
 }
 // every money part is summed in cents (eqCents_), so a figure equals the drawer that opens from it (2026-10-18)
 function eqTotals_(entries, byEntry){
-  var keys = Object.keys(EQ_PARTS_), o = { count: 0, creditQty: 0 }, C = eqCents_(entries, byEntry);
+  var keys = Object.keys(EQ_PARTS_), o = { count: 0, creditQty: 0, qty: 0 }, C = eqCents_(entries, byEntry);
   keys.forEach(function(k){ o[k] = C.T[k] / 100; });
   (entries || []).forEach(function(e){
     if (!e) return;
     (e.creditItems || []).forEach(function(it){ var n = Number(it.qty || 0); if (n > 0) o.creditQty += n; });
+    // units sold on the line (2026-11-29): the pivot's quantity figure
+    if (e.productId) o.qty += Number(e.qty || 0);
     o.count++;
   });
   return o;
@@ -12335,7 +12337,7 @@ function exEnhance_(table){
 // the whole tree with Excel's own row grouping (it folds the same way), the
 // PDF prints what is open on screen.
 var PV_DIMS_ = ['city', 'area', 'branch', 'owner', 'source', 'product', 'customer', 'date', 'enteredBy', 'status', 'tx'];
-var PV_MEASURES_ = ['sales', 'cashSales', 'posSales', 'additions', 'dCredit', 'dDiscount', 'creditQty', 'dTransfer', 'dDelivery', 'dCommission', 'dExpense', 'dBanked', 'deductions', 'net', 'stOpen', 'stSubmitted', 'stApproved', 'count'];
+var PV_MEASURES_ = ['qty', 'sales', 'cashSales', 'posSales', 'additions', 'dCredit', 'dDiscount', 'creditQty', 'dTransfer', 'dDelivery', 'dCommission', 'dExpense', 'dBanked', 'deductions', 'net', 'stOpen', 'stSubmitted', 'stApproved', 'count'];
 // where a saved day stands (2026-10-06): open, handed over and waiting, approved
 var PV_ST_ = { stOpen: 'el_open', stSubmitted: 'el_submitted', stApproved: 'el_approved' };
 function pvStatus_(e){ var s = e.__src || e; return s.lockState || (s.voided ? 'voided' : s.consumedBy ? 'submitted' : 'open'); }
@@ -12460,9 +12462,9 @@ function pvName_(dim, key, e){
   }
   return lvName_(dim, key, e);
 }
-function pvLabel_(m){ return m === 'count' ? t('rp_count') : m === 'creditQty' ? t('pv_creditQty') : PV_ST_[m] ? t(PV_ST_[m]) : t(EQ_PARTS_[m].label); }
+function pvLabel_(m){ return m === 'count' ? t('rp_count') : m === 'qty' ? t('rp_qty') : m === 'creditQty' ? t('pv_creditQty') : PV_ST_[m] ? t(PV_ST_[m]) : t(EQ_PARTS_[m].label); }
 // counts and quantities are whole numbers, amounts keep their halalas
-function pvFmt_(m, v){ return m === 'count' || m === 'creditQty' ? Number(v || 0).toLocaleString('en-US') : money(v); }
+function pvFmt_(m, v){ return m === 'count' || m === 'creditQty' || m === 'qty' ? Number(v || 0).toLocaleString('en-US') : money(v); }
 function pvVal_(T, m){ return m === 'count' ? T.count : T[m]; }
 function pvTree_(entries, dims, depth, parent){
   if (depth >= dims.length) return [];
@@ -12518,7 +12520,7 @@ function pivotCard_(entries, opts){
   }
   // no minus sign on screen: a figure below zero shows its size in red
   function cell(n, m, cls){
-    var whole = m === 'count' || m === 'creditQty', v = Number(m === 'count' ? n.count : n[m] || 0), neg = !whole && v < -0.004;
+    var whole = m === 'count' || m === 'creditQty' || m === 'qty', v = Number(m === 'count' ? n.count : n[m] || 0), neg = !whole && v < -0.004;
     return '<td class="n num'+(cls ? ' ' + cls : '')+(neg ? ' pv-neg' : '')+'">'+esc(whole ? v.toLocaleString('en-US') : money(neg ? -v : v))+'</td>';
   }
 
@@ -12812,7 +12814,8 @@ function reportTabs_(entries, res, note, filters){
         var tot = { city: '', area: '', branch: '', product: '', date: '', qty: sRows.reduce(function(a, r){ return a + r.qty; }, 0), sales: sRows.reduce(function(a, r){ return a + r.sales; }, 0), nDays: '' };
         var place = [{ h: t('lv_city'), v: function(r){ return r.city; } }, { h: t('lv_area'), v: function(r){ return r.area; } }, { h: t('lv_branch'), v: function(r){ return r.branch; } }, { h: t('report_product'), v: function(r){ return r.product; } }];
         var nums = [{ h: t('rp_qty'), num: true, int: true, v: function(r){ return r2(r.qty); } }, { h: t('eq_sales'), num: true, v: function(r){ return r2(r.sales); } }];
-        var sCard = rpTableCard_(t('pbd_summary'), place.concat(nums, [{ h: t('pbd_days'), num: true, int: true, v: function(r){ return r.nDays; } }]), sRows, tot);
+        // the summary is a pivot (the owner, 2026-11-29): branch > product > day, each level opens; levels and figures can be changed
+        var sCard = pivotCard_(entries.filter(function(e){ return !!e.productId; }), { key: 'bgc_pvPbd', def: { dims: ['branch', 'product', 'date'], measures: ['qty', 'sales', 'count'] }, title: t('pbd_summary') });
         var dCols = [{ h: t('rp_date'), v: function(r){ return r.date; } }].concat(place, nums);
         var dCard = rpTableCard_(t('pbd_detail'), dCols, dRows.slice(0, 400), tot);
         if (dRows.length > 400) qs('.rp-head', dCard).insertAdjacentHTML('afterend', '<p class="muted rp-cap">'+esc(t('rp_ledgerCap').replace('{n}', 400).replace('{total}', dRows.length))+'</p>');
