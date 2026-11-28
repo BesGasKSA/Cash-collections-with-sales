@@ -1,0 +1,14 @@
+{
+  "name": "bestgas-cash-collection-supabase",
+  "private": true,
+  "description": "Dev/test tooling for the Supabase port (not deployed). The Edge Function itself imports pinned npm: specifiers.",
+  "scripts": {
+    "build": "node ../tools/build-edge-bundle.js",
+    "test": "node ../tests/run-supabase.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.15",
+    "@electric-sql/pglite-socket": "0.2.18",
+    "postgres": "3.4.9"
+  }
+}

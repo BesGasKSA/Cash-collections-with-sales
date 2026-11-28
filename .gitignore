@@ -10,3 +10,10 @@ drivers/
 customers/
 translations/
 .git-commit-msg.txt
+
+# Supabase port: derived files and local tooling
+supabase/functions/api/_gen/
+supabase/node_modules/
+supabase/.temp/
+supabase/.branches/
+supabase/.env*
