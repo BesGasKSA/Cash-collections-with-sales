@@ -3295,7 +3295,23 @@ var MISSING_MAIL_FLAG_ = 'MISSING_ENTRIES_MAILED';
 var MISSING_HQ_ROLES_ = ['admin', 'finance', 'operations_manager', 'deputy_operations_manager'];
 function riyadhDayOf_(d) { return Utilities.formatDate(d, 'Asia/Riyadh', 'yyyy-MM-dd'); }
 function yesterdayRiyadh_() { return riyadhDayOf_(new Date(Date.now() - 864e5)); }
+// Speed (2026-11-29): a past day's list hardly changes, so it is worked out once and kept 15 minutes, keyed on
+// the day and the versions of the branches, stores and areas (a branch switched off shows at once); a late
+// entry for that day shows within the 15 minutes. Today is always worked out fresh.
 function missingEntryRows_(date) {
+  if (String(date) >= todayRiyadh_()) return missingEntryRowsFresh_(date);
+  var cache = null, key = null;
+  try {
+    cache = CacheService.getScriptCache();
+    key = 'mxb_' + date + '_' + [SHEETS.LOCATIONS, SHEETS.STORES, SHEETS.CLUSTERS].map(version_).join('.');
+    var hit = cacheGetBig_(cache, key);
+    if (hit) return JSON.parse(hit);
+  } catch (e) { key = null; }
+  var rows = missingEntryRowsFresh_(date);
+  if (key) { try { cachePutBig_(cache, key, JSON.stringify(rows), 900); } catch (e) { /* the cache is a convenience */ } }
+  return rows;
+}
+function missingEntryRowsFresh_(date) {
   var has = Object.create(null), areas = Object.create(null), mgr = Object.create(null);
   readSheet(SHEETS.ENTRIES).forEach(function (e) { if (!e.voided && String(e.date) === date && e.locationId) has[e.locationId] = true; });
   readSheet(SHEETS.CLUSTERS).forEach(function (c) { areas[c.id] = c; });
@@ -3344,7 +3360,7 @@ function missingEntriesDigest_(date, force) {
   date = String(date || yesterdayRiyadh_());
   var props = PropertiesService.getScriptProperties();
   if (!force && props.getProperty(MISSING_MAIL_FLAG_) === date) return { ok: true, skipped: 'already_sent', date: date };
-  var rows = missingEntryRows_(date);
+  var rows = missingEntryRowsFresh_(date);   // the mail always reads the day afresh
   // claimed before sending: a second run (a retried trigger) must not mail twice
   props.setProperty(MISSING_MAIL_FLAG_, date);
   if (!rows.length) { logAudit_('missing_entries_digest', 'system', date + ': every active branch posted'); return { ok: true, date: date, sent: 0, rows: rows }; }

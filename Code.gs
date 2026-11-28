@@ -917,7 +917,9 @@ var CACHEABLE_READ_ACTIONS_ = {
   listAudit: 1, getReconciliation: 1, listAreaBulkBatches: 1, listRiskItems: 1,
   listCosts: 1, getCostReport: 1, getProfitReport: 1
 };
-var RESP_CACHE_TTL_SEC = 120;
+// 10 minutes (was 2, raised 2026-11-29 for speed): every key carries every sheet's version, so any write
+// already makes a new key; only "hours since" figures in a cached answer can be up to 10 minutes old
+var RESP_CACHE_TTL_SEC = 600;
 
 function dataVersion_() {
   var parts = [];
