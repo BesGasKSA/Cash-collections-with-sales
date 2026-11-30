@@ -573,7 +573,9 @@ function todayRiyadh_() {
 // stays open, so a second handover in the same day still works. Future dates
 // are never accepted.
 function entryDateError_(sourceType, sourceId, date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return 'invalid_date';
+  // a real calendar day from 2020 on (security review 2026-11-30): 2026-02-31 or 2026-11-00 passed the
+  // pattern before, and a day that does not exist also slipped past the closed-day check below
+  if (!invDateOk_(String(date || ''))) return 'invalid_date';
   var today = todayRiyadh_();
   if (date > today) return 'future_date';
   if (date < today) {
@@ -3336,7 +3338,7 @@ function missingRowsFor_(user, rows) {
 // read-only: the active branches with nothing posted on a day (default yesterday)
 function actionMissingEntryBranches_(req, user) {
   var date = String(req.date || yesterdayRiyadh_());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'invalid_date' };
+  if (!invDateOk_(date)) return { ok: false, error: 'invalid_date' };
   if (date > todayRiyadh_()) return { ok: false, error: 'future_date' };
   return { ok: true, date: date, branches: missingRowsFor_(user, missingEntryRows_(date)).map(function (r) {
     return { locationId: r.locationId, code: r.code, name: r.name, city: r.city, clusterId: r.clusterId, areaName: r.areaName };
@@ -3384,7 +3386,7 @@ function missingEntriesDaily_() { try { missingEntriesDigest_(yesterdayRiyadh_()
 function actionRunMissingEntriesCheck_(req, user) {
   requireManager_(user);
   var date = String(req.date || yesterdayRiyadh_());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayRiyadh_()) return { ok: false, error: 'invalid_date' };
+  if (!invDateOk_(date) || date > todayRiyadh_()) return { ok: false, error: 'invalid_date' };
   var res = missingEntriesDigest_(date, true);
   logAudit_('run_missing_entries_check', user.id, date);
   return { ok: true, date: date, branches: res.rows.length, sent: res.sent || 0 };

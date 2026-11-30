@@ -868,8 +868,11 @@ function doGet(e) {
   try { resetExecMemo_(); if (!scriptProps_()[TX_FLAG_]) txNumbersBackfill_(); }
   catch (err) { try { logAudit_('tx_numbers_failed', 'system', String(err && err.message || err)); } catch (e2) {} }
   // names still without their other languages, a slice per ping
-  var tr = null;
-  try { resetExecMemo_(); tr = translationsCatchUpStep_(); }
+  // at most one slice every 5 minutes, whoever pings (security review 2026-11-30): this address answers
+  // anyone without a sign-in, and each slice calls Google Translate and reads the sheets
+  var tr = null, trSkip = false;
+  try { var trCache = CacheService.getScriptCache(); if (trCache.get('trStepRan')) trSkip = true; else trCache.put('trStepRan', '1', 300); } catch (eC) { /* no cache: run as before */ }
+  if (!trSkip) try { resetExecMemo_(); tr = translationsCatchUpStep_(); }
   catch (err) { try { logAudit_('translations_catchup_failed', 'system', String(err && err.message || err)); } catch (e2) {} }
   return json_({ ok: true, service: 'bestgas-cash-collection', translations: tr });
 }

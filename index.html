@@ -16607,6 +16607,14 @@ function downloadAreaBulkCsvTemplate_(clusterId){
   var header = 'date,locationName,sourceType,sourceName,product,qty,unitPrice,paymentMethod,deliveryFee,deliveryNote,creditSales,creditCustomer,' + NON_SALES_COLUMNS + ',cylindersOut,cylindersIn,note';
   var d = new Date().toISOString().slice(0,10);
   var blanks = ',,,,,,,,,';
+  // names go in quoted, and a leading = + - @ is neutralised, so a name can neither shift the columns nor
+  // run as a formula when the file is opened in Excel (security review 2026-11-30)
+  function cq(v){ v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r']/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  sampleLocation = cq(sampleLocation);
+  if (sampleStore) sampleStore = { name: cq(sampleStore.name) };
+  if (sampleCar) sampleCar = { label: cq(sampleCar.label) };
+  if (goodsProduct) goodsProduct = { name: cq(goodsProduct.name) };
+  if (serviceProduct) serviceProduct = { name: cq(serviceProduct.name) };
   var sample1 = d+','+sampleLocation+',store,'+(sampleStore?sampleStore.name:'Store name')+','+(goodsProduct?goodsProduct.name:'Product name')+',10,50,cash,,,,'+blanks+',10,0,';
   var sample2 = d+','+sampleLocation+',car,'+(sampleCar?sampleCar.label:'Car name')+','+(goodsProduct?goodsProduct.name:'Product name')+',4,50,cash,23,Delivery to customer,100,Al-Rashid Trading'+blanks+',4,0,';
   var csv = header+'\n'+sample1+'\n'+sample2+'\n';
