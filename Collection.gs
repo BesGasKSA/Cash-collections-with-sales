@@ -1067,13 +1067,14 @@ function handoffsScope_(user) {
 // list was 10.8 MB on live. Only top-level fields of rows already read for this answer are touched.
 // Big lists leave out what says nothing (2026-11-30, speed): empty values, and also zeros and false, which the
 // screens read as Number(x || 0) / !x anyway (about a third of the entries' bytes). The fields where a zero and
-// a missing value mean different things keep their zero: the client tests them with != null.
-var LEAN_KEEP_ZERO_ = { amount: 1, originalAmount: 1, shortfall: 1, receivedAmount: 1, unitPrice: 1, carried: 1 };
+// a missing value mean different things keep their zero: the client tests them with != null. canVoid is the
+// server's own decision, so its false is said out loud too.
+var LEAN_KEEP_ZERO_ = { amount: 1, originalAmount: 1, shortfall: 1, receivedAmount: 1, unitPrice: 1, carried: 1, canVoid: 1 };
 function leanRows_(rows) {
   rows.forEach(function (r) {
     Object.keys(r).forEach(function (k) {
       var v = r[k];
-      if (v === null || v === undefined || v === '' || v === false || (v === 0 && !LEAN_KEEP_ZERO_[k])) delete r[k];
+      if (v === null || v === undefined || v === '' || ((v === false || v === 0) && !LEAN_KEEP_ZERO_[k])) delete r[k];
     });
   });
   return rows;
