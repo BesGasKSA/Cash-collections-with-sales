@@ -1065,8 +1065,17 @@ function handoffsScope_(user) {
 // The two biggest lists go out without their empty fields (2026-11-06, speed): a blank or null field reads the
 // same on the client when it is missing (every check there is a truthiness or == null test), and the entries
 // list was 10.8 MB on live. Only top-level fields of rows already read for this answer are touched.
+// Big lists leave out what says nothing (2026-11-30, speed): empty values, and also zeros and false, which the
+// screens read as Number(x || 0) / !x anyway (about a third of the entries' bytes). The fields where a zero and
+// a missing value mean different things keep their zero: the client tests them with != null.
+var LEAN_KEEP_ZERO_ = { amount: 1, originalAmount: 1, shortfall: 1, receivedAmount: 1, unitPrice: 1, carried: 1 };
 function leanRows_(rows) {
-  rows.forEach(function (r) { Object.keys(r).forEach(function (k) { var v = r[k]; if (v === null || v === undefined || v === '') delete r[k]; }); });
+  rows.forEach(function (r) {
+    Object.keys(r).forEach(function (k) {
+      var v = r[k];
+      if (v === null || v === undefined || v === '' || v === false || (v === 0 && !LEAN_KEEP_ZERO_[k])) delete r[k];
+    });
+  });
   return rows;
 }
 function actionListEntries_(req, user) {
@@ -3910,11 +3919,12 @@ function dashboardAllInner_(req, user) {
   // outside the filter is not "waiting for the deputy"
   var scopedIds = readSheet(SHEETS.HANDOFFS).filter(function (h) { return isCompanyWide_(user.role) || ((h.fromUserId === user.id || h.toUserId === user.id) && inActiveArea_(user, h)); }).map(function (h) { return h.id; });
   // half of an entry's fields are empty: left out, the answer shrinks by about half
-  if (report.entries) report.entries = report.entries.map(function (e) {
+  // (zeros and false too since 2026-11-30, the same rule as every big list: leanRows_)
+  if (report.entries) report.entries = leanRows_(report.entries.map(function (e) {
     var o = {};
-    for (var k in e) if (e.hasOwnProperty(k) && e[k] !== null && e[k] !== '' && e[k] !== undefined) o[k] = e[k];
+    for (var k in e) if (e.hasOwnProperty(k)) o[k] = e[k];
     return o;
-  });
+  }));
   return { ok: true, report: report, handoffs: handoffs, dashboard: dashboard, handoffIds: scopedIds };
 }
 
