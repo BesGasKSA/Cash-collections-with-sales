@@ -6145,7 +6145,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-11-30 16:59 · 5015320';
+var BUILD_ID = '2026-11-30 17:10 · f083ba2';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 var ICON_SRC = LOGO_SRC; // same asset — see the comment above LOGO_B64
 // The sign-in mark (2026-09-30): the logo's round emblem as a coin with a
@@ -14788,6 +14788,143 @@ function sdRiskModel_(items, onOpen){
   return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_openRisk'), g: t('sd_g_severity') }), rows: sev }],
     insights: sdInsights_({ kpis: kpis, counts: openL.length ? [{ key: 'openRisk', n: openL.length, vars: { h: high.length }, tone: high.length ? 'bad' : 'warn', open: onOpen }] : [] }) };
 }
+// ---- the last five screens' glance (2026-11-30): Stock, Deputy approvals, Area upload, Admin, Users ----
+(function(){
+  var add = {
+    en: { sd_g_role:'role', sd_k_ivOpening:'Opening stock', sd_k_ivIn:'Received', sd_k_ivSales:'Sold', sd_k_ivEnding:'Ending stock', sd_k_ivShort:'Lines below zero', sd_k_ivUncounted:'Lines with no opening',
+      sd_k_dpReq:'Requests to validate', sd_k_dpReqAmt:'Requests amount', sd_k_dpBat:'Area batches to approve', sd_k_dpBatAmt:'Batches amount', sd_k_dpOld:'Oldest wait (days)',
+      sd_k_abSent:'Batches sent', sd_k_abWait:'With the deputy', sd_k_abOk:'Approved', sd_k_abRej:'Returned', sd_k_abOkAmt:'Approved net cash',
+      sd_k_adBranches:'Active branches', sd_k_adOff:'Inactive branches', sd_k_adAreas:'Areas', sd_k_adCars:'Cars', sd_k_adPos:'POS devices', sd_k_adGaps:'Chain gaps',
+      sd_k_usActive:'Active users', sd_k_usAccepted:'Accepted, not signed in yet', sd_k_usLive:'Users who can sign in', sd_k_usInvited:'Invitations open', sd_k_usExpired:'Invitations expired', sd_k_usOff:'Disabled', sd_k_usIdle:'No sign-in for 30 days',
+      sd_i_ivShort:'{n} stock lines are below zero: a purchase or refill is probably missing.', sd_i_ivUncounted:'{n} stock lines have no opening count yet.',
+      sd_i_dpWait:'{n} items wait for your approval, {a} SAR; the oldest has waited {d} days.', sd_i_abRej:'{n} batches came back and need correcting.', sd_i_abWait:'{n} batches are still with the deputy, {a} SAR.',
+      sd_i_gaps:'{n} links in the chain are missing a person or a place.', sd_i_usExpired:'{n} invitations expired before they were used.', sd_i_usIdle:'{n} active users have not signed in for 30 days.' },
+    ar: { sd_g_role:'الدور', sd_k_ivOpening:'رصيد أول المدة', sd_k_ivIn:'الوارد', sd_k_ivSales:'المبيع', sd_k_ivEnding:'رصيد آخر المدة', sd_k_ivShort:'أسطر تحت الصفر', sd_k_ivUncounted:'أسطر بلا رصيد افتتاحي',
+      sd_k_dpReq:'طلبات للاعتماد', sd_k_dpReqAmt:'مبلغ الطلبات', sd_k_dpBat:'دفعات مناطق للاعتماد', sd_k_dpBatAmt:'مبلغ الدفعات', sd_k_dpOld:'أقدم انتظار (أيام)',
+      sd_k_abSent:'الدفعات المرسلة', sd_k_abWait:'لدى النائب', sd_k_abOk:'معتمدة', sd_k_abRej:'مُعادة', sd_k_abOkAmt:'صافي النقد المعتمد',
+      sd_k_adBranches:'فروع نشطة', sd_k_adOff:'فروع موقوفة', sd_k_adAreas:'المناطق', sd_k_adCars:'السيارات', sd_k_adPos:'أجهزة نقاط البيع', sd_k_adGaps:'نواقص الربط',
+      sd_k_usActive:'مستخدمون نشطون', sd_k_usAccepted:'قبلوا ولم يدخلوا بعد', sd_k_usLive:'من يمكنهم الدخول', sd_k_usInvited:'دعوات مفتوحة', sd_k_usExpired:'دعوات منتهية', sd_k_usOff:'موقوفون', sd_k_usIdle:'لم يدخلوا منذ 30 يومًا',
+      sd_i_ivShort:'{n} أسطر مخزون تحت الصفر: غالبًا تنقصها مشتريات أو تعبئة.', sd_i_ivUncounted:'{n} أسطر مخزون بلا رصيد افتتاحي بعد.',
+      sd_i_dpWait:'{n} بنود بانتظار اعتمادك، بمبلغ {a} ريال؛ أقدمها ينتظر منذ {d} يومًا.', sd_i_abRej:'{n} دفعات أُعيدت وتحتاج تصحيحًا.', sd_i_abWait:'{n} دفعات ما زالت لدى النائب، بمبلغ {a} ريال.',
+      sd_i_gaps:'{n} روابط في السلسلة ينقصها شخص أو مكان.', sd_i_usExpired:'{n} دعوات انتهت قبل استخدامها.', sd_i_usIdle:'{n} مستخدمين نشطين لم يدخلوا منذ 30 يومًا.' },
+    ur: { sd_g_role:'کردار', sd_k_ivOpening:'ابتدائی اسٹاک', sd_k_ivIn:'وصول شدہ', sd_k_ivSales:'فروخت شدہ', sd_k_ivEnding:'آخری اسٹاک', sd_k_ivShort:'صفر سے کم لائنیں', sd_k_ivUncounted:'ابتدائی گنتی کے بغیر لائنیں',
+      sd_k_dpReq:'منظوری کی درخواستیں', sd_k_dpReqAmt:'درخواستوں کی رقم', sd_k_dpBat:'منظوری کے لیے علاقائی بیچ', sd_k_dpBatAmt:'بیچوں کی رقم', sd_k_dpOld:'سب سے پرانا انتظار (دن)',
+      sd_k_abSent:'بھیجے گئے بیچ', sd_k_abWait:'نائب کے پاس', sd_k_abOk:'منظور شدہ', sd_k_abRej:'واپس کیے گئے', sd_k_abOkAmt:'منظور شدہ خالص نقد',
+      sd_k_adBranches:'فعال برانچیں', sd_k_adOff:'غیر فعال برانچیں', sd_k_adAreas:'علاقے', sd_k_adCars:'گاڑیاں', sd_k_adPos:'POS آلات', sd_k_adGaps:'سلسلے کی کمیاں',
+      sd_k_usActive:'فعال صارفین', sd_k_usAccepted:'قبول کیا، ابھی سائن ان نہیں', sd_k_usLive:'سائن ان کر سکنے والے صارفین', sd_k_usInvited:'کھلے دعوت نامے', sd_k_usExpired:'ختم شدہ دعوت نامے', sd_k_usOff:'غیر فعال', sd_k_usIdle:'30 دن سے سائن ان نہیں',
+      sd_i_ivShort:'{n} اسٹاک لائنیں صفر سے کم ہیں: شاید خریداری یا ری فل رہ گئی ہے۔', sd_i_ivUncounted:'{n} اسٹاک لائنوں کی ابھی ابتدائی گنتی نہیں۔',
+      sd_i_dpWait:'{n} آئٹمز آپ کی منظوری کے منتظر ہیں، {a} ریال؛ سب سے پرانا {d} دن سے منتظر ہے۔', sd_i_abRej:'{n} بیچ واپس آئے اور درستی چاہتے ہیں۔', sd_i_abWait:'{n} بیچ ابھی نائب کے پاس ہیں، {a} ریال۔',
+      sd_i_gaps:'سلسلے کے {n} روابط میں کوئی شخص یا جگہ نہیں۔', sd_i_usExpired:'{n} دعوت نامے استعمال سے پہلے ختم ہو گئے۔', sd_i_usIdle:'{n} فعال صارفین نے 30 دن سے سائن ان نہیں کیا۔' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
+// Stock: the period's movement (units, or value at cost when the switch is on), and its health
+function sdInvModel_(rows, showVal){
+  var counted = rows.filter(function(r){ return !r.noOpening; }), short = rows.filter(function(r){ return r.short; }), unc = rows.filter(function(r){ return r.noOpening; });
+  var sfx = showVal ? 'Value' : '', kind = showVal ? 'money' : 'int';
+  var sum = function(list, f){ return list.reduce(function(s, r){ return s + Number(r[f + sfx] || 0); }, 0); };
+  var inn = function(r){ return ['purchases', 'returns', 'exchangeIn', 'transfersIn', 'fromPlant', 'depositBack'].reduce(function(s, f){ return s + Number(r[f + sfx] || 0); }, 0); };
+  var op = function(title, list, f){ return function(){ cardDrawer_({ title: title, qty: !showVal, items: invItems_(list, f + sfx) }); }; };
+  var kpis = [
+    { k: 'ivOpening', label: t('sd_k_ivOpening'), v: sum(counted, 'opening'), kind: kind, open: op(t('sd_k_ivOpening'), counted, 'opening') },
+    { k: 'ivIn', label: t('sd_k_ivIn'), v: counted.reduce(function(s, r){ return s + inn(r); }, 0), kind: kind, open: op(t('inv_purchases'), counted, 'purchases') },
+    { k: 'ivSales', label: t('sd_k_ivSales'), v: sum(counted, 'sales'), kind: kind, open: op(t('sd_k_ivSales'), counted, 'sales') },
+    { k: 'ivEnding', label: t('sd_k_ivEnding'), v: sum(counted, 'ending'), kind: kind, strong: true, open: op(t('sd_k_ivEnding'), counted, 'ending') },
+    { k: 'ivShort', label: t('sd_k_ivShort'), v: short.length, kind: 'int', down: true, open: short.length ? op(t('sd_k_ivShort'), short, 'ending') : null },
+    { k: 'ivUncounted', label: t('sd_k_ivUncounted'), v: unc.length, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(counted, function(r){ return r.locationId; }, function(k){ return k === '_' ? t('report_unspecified') : locationName(k); }, function(r){ return Number(r['ending' + sfx] || 0); });
+  grp.forEach(function(g){ g.open = op(g.name, g.list, 'ending'); });
+  var counts = [];
+  if (short.length) counts.push({ key: 'ivShort', n: short.length, tone: 'bad', open: op(t('sd_k_ivShort'), short, 'ending') });
+  if (unc.length) counts.push({ key: 'ivUncounted', n: unc.length });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: kind, title: sdFill_(t('sd_byGroup'), { m: t('sd_k_ivEnding'), g: t('sd_g_branch') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Deputy approvals: what waits now, requests and area batches, by area and by day
+function sdDpModel_(reqs, batches){
+  if (!reqs.length && !batches.length) return null; // nothing waits: the list's own good-news line says it
+  var bAmt = function(b){ return Number((b.breakdown || {}).netCashOwed || 0); };
+  var rAmt = reqs.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0), bSum = batches.reduce(function(s, b){ return s + bAmt(b); }, 0);
+  var all = reqs.map(function(h){ return { area: h.clusterId, day: hoDay_(h), v: Number(h.amount || 0), at: h.createdAt, h: h }; })
+    .concat(batches.map(function(b){ return { area: b.clusterId, day: String(b.handoffDate || b.createdAt || '').slice(0, 10), v: bAmt(b), at: b.resubmittedAt || b.createdAt }; }));
+  var oldAt = all.reduce(function(o, x){ return x.at && (!o || x.at < o) ? x.at : o; }, null), oldD = oldAt ? sdDaysAgo_(oldAt) : 0;
+  var opR = function(title, list){ return list.length ? function(){ cardDrawer_({ title: title, items: hoItems_(list) }); } : null; };
+  var kpis = [
+    { k: 'dpReq', label: t('sd_k_dpReq'), v: reqs.length, kind: 'int', open: opR(t('sd_k_dpReq'), reqs) },
+    { k: 'dpReqAmt', label: t('sd_k_dpReqAmt'), v: rAmt, kind: 'money', strong: true, open: opR(t('sd_k_dpReqAmt'), reqs) },
+    { k: 'dpBat', label: t('sd_k_dpBat'), v: batches.length, kind: 'int' },
+    { k: 'dpBatAmt', label: t('sd_k_dpBatAmt'), v: bSum, kind: 'money' },
+    { k: 'dpOld', label: t('sd_k_dpOld'), v: oldD, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(all, function(x){ return x.area; }, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, function(x){ return x.v; });
+  grp.forEach(function(g){ g.open = opR(g.name, g.list.filter(function(x){ return x.h; }).map(function(x){ return x.h; })); });
+  var ds = all.map(function(x){ return x.day; }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
+  all.forEach(function(x){ (byDay[x.day] = byDay[x.day] || []).push(x); });
+  var dayRows = days.map(function(d){ var l = byDay[d] || []; return { d: d, label: sdDayLabel_(d), v: l.reduce(function(s, x){ return s + x.v; }, 0), open: opR(d, l.filter(function(x){ return x.h; }).map(function(x){ return x.h; })) }; });
+  var counts = all.length ? [{ key: 'dpWait', n: all.length, tone: oldD >= 2 ? 'bad' : 'warn', vars: { a: money(rAmt + bSum), d: oldD }, open: opR(t('sd_k_dpReq'), reqs) }] : [];
+  return { kpis: kpis, charts: [{ kind: 'day', title: sdFill_(t('sd_byDay'), { m: t('sd_k_dpReqAmt') }), rows: dayRows }, { kind: 'rank', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_dpReqAmt'), g: t('sd_g_area') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Area upload: the area manager's batches, by status and by day
+function sdAbModel_(batches, onOpen){
+  if (!batches.length) return null;
+  var amt = function(b){ return Number((b.breakdown || {}).netCashOwed || 0); };
+  var by = function(st){ return batches.filter(function(b){ return st.indexOf(b.status) >= 0; }); };
+  var ok = by(['deputy_approved']), wait = by(['pending_deputy', 'approving']), rej = by(['deputy_rejected']);
+  var kpis = [
+    { k: 'abSent', label: t('sd_k_abSent'), v: batches.length, kind: 'int', open: onOpen },
+    { k: 'abWait', label: t('sd_k_abWait'), v: wait.length, kind: 'int', open: onOpen },
+    { k: 'abOk', label: t('sd_k_abOk'), v: ok.length, kind: 'int', open: onOpen },
+    { k: 'abRej', label: t('sd_k_abRej'), v: rej.length, kind: 'int', down: true, open: onOpen },
+    { k: 'abOkAmt', label: t('sd_k_abOkAmt'), v: ok.reduce(function(s, b){ return s + amt(b); }, 0), kind: 'money', strong: true, open: onOpen }
+  ];
+  var ds = batches.map(function(b){ return String(b.handoffDate || b.createdAt || '').slice(0, 10); }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
+  ok.forEach(function(b){ var d = String(b.handoffDate || b.createdAt || '').slice(0, 10); byDay[d] = (byDay[d] || 0) + amt(b); });
+  var counts = [];
+  if (rej.length) counts.push({ key: 'abRej', n: rej.length, tone: 'bad', open: onOpen });
+  if (wait.length) counts.push({ key: 'abWait', n: wait.length, vars: { a: money(wait.reduce(function(s, b){ return s + amt(b); }, 0)) }, open: onOpen });
+  return { kpis: kpis, charts: [{ kind: 'day', title: sdFill_(t('sd_byDay'), { m: t('sd_k_abOkAmt') }), rows: days.map(function(d){ return { d: d, label: sdDayLabel_(d), v: byDay[d] || 0, open: onOpen }; }) },
+      { kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_abSent'), g: t('sd_g_status') }), rows: [[t('sd_k_abWait'), wait.length], [t('sd_k_abOk'), ok.length], [t('sd_k_abRej'), rej.length]].map(function(x){ return { label: x[0], v: x[1], open: onOpen }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Admin: the shape of the company and the chain's health, from the reference data already loaded
+function sdAdminModel_(go){
+  var m = state.meta || {}, locs = m.locations || [], gaps = chainGaps_();
+  var off = locs.filter(function(l){ return l.active === false; });
+  var kpis = [
+    { k: 'adBranches', label: t('sd_k_adBranches'), v: locs.length - off.length, kind: 'int', strong: true, open: function(){ go('locations'); } },
+    { k: 'adOff', label: t('sd_k_adOff'), v: off.length, kind: 'int', open: function(){ go('locations'); } },
+    { k: 'adAreas', label: t('sd_k_adAreas'), v: (m.clusters || []).length, kind: 'int', open: function(){ go('clusters'); } },
+    { k: 'adCars', label: t('sd_k_adCars'), v: (m.cars || []).length, kind: 'int', open: function(){ go('cars'); } },
+    { k: 'adPos', label: t('sd_k_adPos'), v: (m.pos || []).length, kind: 'int', open: function(){ go('pos'); } },
+    { k: 'adGaps', label: t('sd_k_adGaps'), v: gaps.length, kind: 'int', down: true, open: function(){ go('chain'); } }
+  ];
+  var grp = sdGroup_(locs.filter(function(l){ return l.active !== false; }), function(l){ return l.clusterId; }, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, function(){ return 1; });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_adBranches'), g: t('sd_g_area') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: function(){ go('clusters'); } }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: gaps.length ? [{ key: 'gaps', n: gaps.length, tone: 'bad', open: function(){ go('chain'); } }] : [] }) };
+}
+// Users: who can sign in, who is still invited, who has gone quiet
+function sdUsersModel_(pick){
+  var us = (state.meta || {}).users || [], st = function(u){ return u.status || (u.active ? 'active' : 'disabled'); };
+  var n = function(s){ return us.filter(function(u){ return st(u) === s; }).length; };
+  var live = us.filter(function(u){ var s = st(u); return s === 'active' || s === 'accepted'; });
+  var idle = live.filter(function(u){ return !u.lastLoginAt || sdDaysAgo_(u.lastLoginAt) >= 30; }).length;
+  var kpis = [
+    { k: 'usActive', label: t('sd_k_usActive'), v: n('active'), kind: 'int', strong: true, open: function(){ pick('active'); } },
+    { k: 'usAccepted', label: t('sd_k_usAccepted'), v: n('accepted'), kind: 'int', open: function(){ pick('accepted'); } },
+    { k: 'usInvited', label: t('sd_k_usInvited'), v: n('invited'), kind: 'int', open: function(){ pick('invited'); } },
+    { k: 'usExpired', label: t('sd_k_usExpired'), v: n('invite_expired'), kind: 'int', down: true, open: function(){ pick('invite_expired'); } },
+    { k: 'usOff', label: t('sd_k_usOff'), v: n('disabled'), kind: 'int', open: function(){ pick('disabled'); } },
+    { k: 'usIdle', label: t('sd_k_usIdle'), v: idle, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(live, function(u){ return u.role; }, function(k){ return roleLabel(k); }, function(){ return 1; });
+  var counts = [];
+  if (n('invite_expired')) counts.push({ key: 'usExpired', n: n('invite_expired'), open: function(){ pick('invite_expired'); } });
+  if (idle) counts.push({ key: 'usIdle', n: idle });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_usLive'), g: t('sd_g_role') }), rows: grp.map(function(g){ return { label: g.name, v: g.v }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
 // Profitability: the focused place (its own previous period from the report's compare)
 function sdPlModel_(res, F, prev, kids, onKid){
   var T = F.T, S = plSeries_(res, F.key), pv = function(k){ return prev && prev[k] != null ? Number(prev[k]) : null; };
@@ -21110,6 +21247,7 @@ function renderAreaBulk(body){
       wrap.innerHTML = '';
       // a failed load is an error, never the good news of an empty list
       if (!res.ok){ wrap.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
+      try { sdMount_(body, sdAbModel_(res.batches, function(){ try { historyCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e3) {} })); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
       if (!res.batches.length){ wrap.innerHTML = emptyOk_(t('areaBulk_noBatches')); return; }
       res.batches.forEach(function(b){
         var badgeClass = b.status==='deputy_approved' ? 'confirmed' : b.status==='deputy_rejected' ? 'rejected' : 'pending';
@@ -21321,6 +21459,7 @@ function renderDeputyReview(body){
       var list = qs('.dpList', reqCard);
       if (!hr.ok){ list.innerHTML = '<div class="msg err">'+esc(errMsg_(hr))+'</div>'; return; }
       var waiting = (hr.handoffs||[]).filter(function(h){ return h.status === 'pending_deputy'; });
+      try { sdMount_(body, sdDpModel_(waiting, res.batches || [])); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
       cnt.r = [waiting.length, waiting.length]; recount_();
       if (!waiting.length) { list.innerHTML = emptyOk_(t('dp_none')); return; }
       var exBox = el('<div class="tbl-tools"></div>'); reqCard.insertBefore(exBox, list);
@@ -26882,6 +27021,7 @@ function renderInventory(body){
     var nsCard = invShortCard_(rows);
     if (nsCard) out.appendChild(nsCard);
     if (live) out.appendChild(invItemMoveCard_(res, rows, sumOf)); else out.appendChild(eq);
+    try { sdMount_(out, sdInvModel_(rows, showVal)); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
     if (live && canEdit && editLocs.length) out.appendChild(invCountCard_(res, editLocs, today, load));
     // every physical count, its approvals and lines (2026-11-04)
     if (live) out.appendChild(invCountsCard_(load));
@@ -29415,6 +29555,7 @@ function renderAdmin(body){
   });
   var content = el('<div id="adminContent"></div>');
   body.appendChild(content);
+  if (!adminProfile) try { sdMount_(body, usersScreen ? sdUsersModel_(function(k){ adminTab = 'users'; state.usFilter = k; render(); }) : sdAdminModel_(function(k){ adminTab = k; adminProfile = null; render(); })); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
 
   var renderers = {
     users: function(c){ if (adminProfile && adminProfile.kind === 'user') renderAdminProfile(c, 'user', adminProfile.id); else renderAdminUsers(c); },
