@@ -18007,7 +18007,7 @@ function purchMissingBox_(host, res, again, note){
 function fmtDay_(iso){
   try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : state.lang === 'ur' ? 'ur-PK-u-ca-gregory-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return iso; }
 }
-// the Entries screen reads 60 days of history plus everything open (2026-11-06, speed); '' = all of it
+// the Entries screen reads 14 days of history plus everything not yet banked (60 until 2026-11-30: 13.7 MB for an admin); '' = all of it
 var ENT_SINCE_ = null;
 function localDaysAgo_(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function renderEntries(body){
@@ -19722,7 +19722,7 @@ function renderEntries(body){
   }
 
   var entOlder = 0;
-  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(60);
+  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(14);
   var entryFilter = listFilters_({
     fields: ['text','date','area','branch','sourceType','payment','movement','status','person','amount'],
     status: [['open', t('el_open')], ['submitted', t('el_submitted')], ['approved', t('el_approved')], ['voided', t('el_voided')]],
@@ -24841,7 +24841,7 @@ function renderHandoffs(body){
         });
         // branch days the area manager entered himself travel in his request too
         if (!cl) return;
-        api('listEntries', {}, { silent: true }).then(function(er){
+        api('listEntries', { since: localDaysAgo_(14) }, { silent: true }).then(function(er){ // only his open days are read: they come whatever their date
           if (!er.ok || clusterId_() !== cid) return;
           ownEntries = er.entries || [];
           (er.entries||[]).forEach(function(e){

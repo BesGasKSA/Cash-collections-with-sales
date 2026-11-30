@@ -952,6 +952,8 @@ function responseCacheKey_(action, req, user) {
 // hand the same cash over twice. writeRow keeps a lock its caller holds.
 // Work queued with afterCashLock_ (alerts, emails) runs once the lock is released,
 // and only when the locked work finished without throwing (2026-10-18).
+// a preview only: true, not merely truthy, as every action reads it (2026-11-30)
+function dryRun_(req) { return !!req && req.dryRun === true; }
 function withCashLock_(fn) {
   // already inside: the outer call keeps the lock and sends the queued work
   if (exec_().inCashLock) return fn();
@@ -1041,16 +1043,18 @@ function route_(req) {
     deputyValidateMany: function () { var r = withCashLock_(function () { return actionDeputyValidateMany_(req, user); }); if (r && r.ok) { r.wa = (r.handoffs || []).map(waNotifyCollector_).filter(Boolean); delete r.handoffs; } return r; },
     deputyReturnHandoff: function () { return withCashLock_(function () { return actionDeputyReturnHandoff_(req, user); }); },
     createDailyEntry: function () { return withCashLock_(function () { return actionCreateEntry_(req, user); }); },
-    importDailyEntries: function () { return withCashLock_(function () { return actionImportEntries_(req, user); }); },
+    // a preview (dryRun) writes nothing, so it takes no lock (2026-11-30, speed): it used to queue every save in the
+    // company behind it, and the real save checks everything again under the lock
+    importDailyEntries: function () { return dryRun_(req) ? actionImportEntries_(req, user) : withCashLock_(function () { return actionImportEntries_(req, user); }); },
     listEntries: function () { return actionListEntries_(req, user); },
 
     // handoffs
-    createHandoff: function () { return withCashLock_(function () { healLinks_(); return actionCreateHandoff_(req, user); }); },
+    createHandoff: function () { return dryRun_(req) ? actionCreateHandoff_(req, user) : withCashLock_(function () { healLinks_(); return actionCreateHandoff_(req, user); }); },
     confirmHandoff: function () { return withCashLock_(function () { return actionConfirmHandoff_(req, user); }); },
     confirmHandoffMany: function () { return withCashLock_(function () { return actionConfirmHandoffMany_(req, user); }); },
     disputeHandoff: function () { return withCashLock_(function () { return actionDisputeHandoff_(req, user); }); },
     resolveDispute: function () { return withCashLock_(function () { return actionResolveDispute_(req, user); }); },
-    recordDeposit: function () { return withCashLock_(function () { healLinks_(); return actionRecordDeposit_(req, user); }); },
+    recordDeposit: function () { return dryRun_(req) ? actionRecordDeposit_(req, user) : withCashLock_(function () { healLinks_(); return actionRecordDeposit_(req, user); }); },
     uploadEntryPhoto: function () { return actionUploadEntryPhoto_(req, user); },
     listHandoffs: function () { return actionListHandoffs_(req, user); },
     // the command palette: read-only, the screens' own scope (2026-10-19)
@@ -1141,7 +1145,7 @@ function route_(req) {
     // area-manager bulk upload -> Deputy Operations Manager approval — a
     // toggleable exception to the normal driver/store-manager chain, see
     // CLAUDE.md and checkClusterBulkEntryScope_ (Collection.gs).
-    bulkSubmitAreaBatch: function () { return withCashLock_(function () { return actionBulkSubmitAreaBatch_(req, user); }); },
+    bulkSubmitAreaBatch: function () { return dryRun_(req) ? actionBulkSubmitAreaBatch_(req, user) : withCashLock_(function () { return actionBulkSubmitAreaBatch_(req, user); }); },
     listAreaBulkBatches: function () { return actionListAreaBulkBatches_(req, user); },
     areaBulkBatchDetail: function () { return actionAreaBulkBatchDetail_(req, user); },
     areaBatchRows: function () { return actionAreaBatchRows_(req, user); },
