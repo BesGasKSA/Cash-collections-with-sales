@@ -8789,5 +8789,18 @@ console.log('\n--- speed: the Collections data with a since window ---');
   check(rep.ok && rep.requests.length === all.requests.length, 'Collection reports still read every request');
 })();
 
+// ---- speed: live stock answers "same" to the version it already sent; short-sale lists only on short lines (2026-12-02) ----
+console.log('\n--- speed: live stock, same version and short lines ---');
+(function () {
+  var a = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  check(a.ok && typeof a.ver === 'string' && a.ver.length > 10, 'the live stock answer carries its version');
+  var b = call({ action: 'getInventoryLive', token: adminTok, locationId: null, ifVer: a.ver });
+  check(b.ok && b.same === true && !b.rows, 'asked again with that version and nothing moved: "same", no rows');
+  var c = call({ action: 'getInventoryLive', token: adminTok, locationId: null, ifVer: 'other' });
+  check(c.ok && !c.same && Array.isArray(c.rows), 'another version gets the full answer');
+  var rep = call({ action: 'getInventoryReport', token: adminTok, dateFrom: '2020-01-01', dateTo: '2099-12-31', locationId: null });
+  check(rep.ok && (rep.rows || []).every(function (r) { return r.short || !r.shortSales; }), 'sales without stock travel only with lines short now');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

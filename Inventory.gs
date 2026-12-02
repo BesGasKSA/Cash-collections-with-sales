@@ -954,14 +954,25 @@ function actionInventoryLive_(req, user) {
   var today = todayRiyadh_();
   // polled every minute by every open Home: worked out again only when the stock has changed
   var key = 'invlive_' + hmac_([user.id, req.locationId || '', activeAreaOf_(user.id) || '', today, dataVersion_()].join('|'), secret_() + '|invlive').slice(0, 96);
+  // the minute's refresh sends the version it already shows; nothing changed = a few bytes, not 1 MB (2026-12-02)
+  if (req.ifVer && String(req.ifVer) === key) return { ok: true, same: true, ver: key };
   var cache = null;
   try { cache = CacheService.getScriptCache(); var hit = cacheGetBig_(cache, key); if (hit) return JSON.parse(hit); } catch (x) { cache = null; }
   var res = actionInventoryReport_({ dateFrom: today, dateTo: today, locationId: req.locationId || null }, user);
   if (!res.ok) return res;
   res.asOf = new Date().toISOString();
   res.live = true;
+  res.ver = key;
   delete res.moves;                  // the live card shows stock, not the day's movements
+  invLeanShort_(res);
   try { if (cache) cachePutBig_(cache, key, JSON.stringify(res), 600); } catch (x) { /* the answer still stands */ }
+  return res;
+}
+
+// The sales saved without stock travel only with the lines short now: the screens list them only there
+// (nsShortList_). Every other line keeps its count (2026-12-02, speed: 700 KB of the 1.2 MB live answer).
+function invLeanShort_(res) {
+  if (res && res.ok && Array.isArray(res.rows)) res.rows.forEach(function (r) { if (!r.short && r.shortSales) delete r.shortSales; });
   return res;
 }
 

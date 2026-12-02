@@ -1133,7 +1133,7 @@ function actionListEntries_(req, user) {
   } catch (x) { /* the list still stands */ }
   // each entry's place in the chain and its share, for the Entries screen's key figures (2026-10-15)
   var coh = entryCohort_(rows).byEntry;
-  return { ok: true, entries: leanRows_(rows), cohort: coh, since: since || null, olderHidden: older };
+  return { ok: true, entries: leanRows_(rows).map(function (e) { if (e.createdAt && e.updatedAt) delete e.updatedAt; return e; }), cohort: coh, since: since || null, olderHidden: older };
 }
 
 // Cash or approvals still in motion around a person: entries they wrote

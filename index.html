@@ -20189,7 +20189,7 @@ function renderEntries(body){
   }
 
   var entOlder = 0;
-  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(14);
+  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(6);
   var entryFilter = listFilters_({
     fields: ['text','date','area','branch','sourceType','payment','movement','status','person','amount'],
     status: [['open', t('el_open')], ['submitted', t('el_submitted')], ['approved', t('el_approved')], ['voided', t('el_voided')]],
@@ -24774,14 +24774,28 @@ function crpSkeleton_(){
   return '<div class="crp-sk" aria-busy="true" aria-label="'+esc(t('loading'))+'"><div class="crp-skb sk"></div><div class="crp-skg"><div class="crp-skc sk"></div><div><div class="crp-skh sk"></div><div class="crp-skk">' +
     [1, 2, 3, 4].map(function(){ return '<div class="sk"></div>'; }).join('') + '</div><div class="crp-skp sk"></div><div class="crp-skp sk"></div></div></div></div>';
 }
+// The first day a report shows (its period, the one it compares with, a drilled day): only those requests are
+// asked for, plus every one not banked (2026-12-02, speed: 2.9 MB for an admin). '' = every request, for All and
+// for the statement, which reads every request ever made. CRP_LOADED_ is what the screen holds now.
+var CRP_LOADED_ = null;
+function crpNeed_(S){
+  if (S.rep === 'statement') return '';
+  var R = prdRange_(S.preset, localToday_(), S.from, S.to);
+  if (!R || !R.from) return '';
+  var m = R.from, P = prdShift_(S.day ? { from: S.day, to: S.day } : R, S.day ? '1d' : S.preset, 'period', 1);
+  if (P && P.from && P.from < m) m = P.from;
+  if (S.day && S.day < m) m = S.day;
+  return m;
+}
 function renderColReports(body){
-  crpState_();
+  var S0 = crpState_(), need = crpNeed_(S0);
+  CRP_LOADED_ = need;
   body.innerHTML = crpSkeleton_();
   function got(res){
     if (!res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
     crpBuild_(body, res.requests || []);
   }
-  apiCached('collectionReports', {}, body, function(res){
+  apiCached('collectionReports', need ? { since: need } : {}, body, function(res){
     // an older script without the action: the Collections data alone (no reasons, mix or corrections)
     if (!res.ok && /unknown_action/.test(String(res.error || ''))) { apiCached('collectionsData', {}, body, got); return; }
     got(res);
@@ -24844,6 +24858,9 @@ function crpBuild_(body, reqs){
   function redraw(withBar){ crpSave_(); if (withBar) paintBar(); paint(); }
   // ---- the chosen report ----
   function paint(){
+    // a period or report that needs earlier requests than the screen holds asks the server again
+    var need = crpNeed_(S);
+    if (CRP_LOADED_ !== null && CRP_LOADED_ !== '' && (need === '' || need < CRP_LOADED_)) { renderColReports(body); return; }
     var R = prdRange_(S.preset, localToday_(), S.from, S.to);
     // a day drilled to narrows the period to that day
     if (S.day) R = { from: S.day, to: S.day };
@@ -27043,14 +27060,20 @@ function invLiveCard_(opts){
   }
   // quiet: the minute's refresh shows no loading cover. A newer request wins;
   // one asked for while another runs goes out as soon as it lands.
+  var lastVer = null, lastLoc = null;
   function load(timed){
     if (!document.body.contains(card)) { if (timer) { clearInterval(timer); timer = null; } return; }
     if (timed === true && document.hidden) return;
     if (busy) { again = true; return; }
     busy = true; again = false;
     var my = ++seq, loc = typeof opts.loc === 'function' ? opts.loc() : opts.loc;
-    api('getInventoryLive', { locationId: loc || null }, { silent: timed === true }).then(function(res){
+    // the minute's refresh says which version it shows; the server answers "same" when nothing moved (2026-12-02)
+    var pl = { locationId: loc || null };
+    if (timed === true && lastVer && lastLoc === (loc || null)) pl.ifVer = lastVer;
+    api('getInventoryLive', pl, { silent: timed === true }).then(function(res){
       busy = false;
+      if (res && res.ok && res.same) { if (again) load(); return; }
+      if (my === seq && res && res.ok) { lastVer = res.ver || null; lastLoc = loc || null; }
       if (my === seq) paint(res || {});
       if (again) load();
     }, function(){ busy = false; if (again) load(); });
