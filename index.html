@@ -16745,6 +16745,8 @@ function renderHome(body){
     try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
   try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null }); } catch (eP) {}
+  // the phone's handover feed at the foot of Home: ask with the rest, not after them (one wait less, 2026-12-02)
+  try { if (msPhone_()) prefetch_('listHandoffs', { recentDays: 15 }); } catch (eP) {}
   // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
   var homeY = localYesterday_(), homeP = { dateFrom: homeY, dateTo: homeY }, homePrev = sdPrev_(homeY, homeY);
   if (isCompanyWide) try { sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(){}); } catch (eP) {}
