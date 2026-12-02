@@ -7668,7 +7668,12 @@ var READ_ACTIONS = { missingEntryBranches:1, listStockCounts:1, stockCountPrevie
 // whole list seconds apart, each a full download (entries 10.8 MB, handovers 4 MB on live). The same request
 // within 45 s now shares one download; one already on its way is joined. Any save empties it at once.
 var SHARED_READS_ = { listEntries: 1, listHandoffs: 1, getSalesReport: 1, collectionsData: 1 }, SHARED_TTL_ = 45000, SHARED_ = {};
-function sharedClear_(){ SHARED_ = {}; }
+var PREF_ = {}, PREF_TTL_ = 10000;
+// sign-in, the first load and file downloads are never shared
+var PREF_SKIP_ = { login: 1, forgotPassword: 1, setLanguage: 1, whoami: 1, bootstrap: 1, getFile: 1, traceNumber: 1, globalSearch: 1 };
+function sharedClear_(){ SHARED_ = {}; PREF_ = {}; }
+// start a read now so the screen's later call for it joins the trip (its answer is not used here)
+function prefetch_(action, payload){ try { api(action, payload || {}, { silent: true }); } catch (e) {} }
 function api(action, payload, opts){
   payload = payload || {};
   opts = opts || {};
@@ -7676,6 +7681,24 @@ function api(action, payload, opts){
   payload.token = state.token;
   // the area an area manager is working in rides on every request (area switching)
   var workArea = activeArea_(); if (workArea && payload.activeAreaId === undefined) payload.activeAreaId = workArea;
+  // Every other read (2026-12-02, speed): the same question asked twice at once shares one trip, and so does
+  // a question asked again within 10 s. Screens start their follow-up questions early (prefetch_), and the
+  // later call joins the trip already on its way: on Apps Script each trip costs 2-3 s of start-up.
+  if (!SHARED_READS_[action] && READ_ACTIONS[action] && !PREF_SKIP_[action] && !opts.fresh && state.user) {
+    var pk = action + '|' + state.user.id + '|' + JSON.stringify(payload, function(k, v){ return k === 'token' ? undefined : v; });
+    var ph = PREF_[pk], pnow = Date.now(), pStale = 0;
+    try { pStale = screenCacheStaleAt_(); } catch (e) {}
+    if (ph && ph.str && pnow - ph.at < PREF_TTL_ && !(pStale > ph.at)) return Promise.resolve(JSON.parse(ph.str));
+    if (ph && ph.p && pnow - ph.t0 < 45000) return ph.p.then(function(){ return ph.str ? JSON.parse(ph.str) : apiNet_(action, payload, opts); });
+    Object.keys(PREF_).forEach(function(k){ var x = PREF_[k]; if (x && !x.p && (!x.at || pnow - x.at >= PREF_TTL_)) delete PREF_[k]; });
+    var pslot = PREF_[pk] = { p: null, t0: pnow };
+    pslot.p = apiNet_(action, payload, opts).then(function(r){
+      pslot.p = null;
+      if (r && r.ok && PREF_[pk] === pslot) { pslot.str = JSON.stringify(r); pslot.at = Date.now(); } else if (PREF_[pk] === pslot) delete PREF_[pk];
+      return r;
+    });
+    return pslot.p;
+  }
   if (SHARED_READS_[action] && !opts.fresh && state.user) {
     var sk = action + '|' + state.user.id + '|' + JSON.stringify(payload, function(k, v){ return k === 'token' ? undefined : v; });
     var hit = SHARED_[sk], now = Date.now(), staleAt = 0;
@@ -15769,6 +15792,14 @@ function dashPayload_(){
 }
 function renderDashboard(body, animate){
   body.innerHTML = skeleton_();
+  // the panels that load after the main answer start now, alongside it (2026-12-02, speed)
+  try {
+    var preF = dashPayload_();
+    if (preF.dateFrom && preF.dateTo) prefetch_('getDashboardComparison', preF);
+    prefetch_('getHeldCashTrend', dashPayload_());
+    var preD = DASH_F_ || {}, prePr = sdPrev_(preD.from, preD.to);
+    if (prePr) sdPrevReport_(Object.assign(dashPayload_(), { dateFrom: prePr.from, dateTo: prePr.to }), function(){});
+  } catch (eP) {}
   // One combined request, drawn instantly from the last copy (apiCached).
   apiCached('getDashboardAll', dashPayload_(), body, function(all){
     if (!all.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(all))+'</div>'; return; }
@@ -16570,6 +16601,11 @@ function renderHome(body){
   if (state.user && state.user.role === 'collector') { renderCollectorHome_(body); return; }
   body.innerHTML = skeleton_();
   var isCompanyWide = ['admin','finance','accountant','operations_manager','deputy_operations_manager'].indexOf(state.user.role) >= 0;
+  // yesterday's glance tiles ask these after the main answer; start them now (2026-12-02, speed)
+  if (isCompanyWide) {
+    prefetch_('missingEntryBranches', {});
+    try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
+  } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
   if (isCompanyWide) {
     apiCached('getDashboardAll', {}, body, function(all){
       if (!all.ok) { drawHome(all, null, null); return; }
@@ -20343,7 +20379,8 @@ function renderEntries(body){
   }
   function loadEntryList(){
     var q = ENT_SINCE_ ? { since: ENT_SINCE_ } : {};
-    api('listEntries', q).then(function(res){
+    // the last copy draws at once and the fresh one follows (2026-12-02, speed): it used to wait the whole trip
+    apiCached('listEntries', q, body, function(res){
       if (res && res.ok && (res.since || '') !== (ENT_SINCE_ || '')) return;
       entOlder = res && res.ok ? Number(res.olderHidden || 0) : 0;
       entCohort = res.ok && res.cohort ? res.cohort : null;
@@ -25960,6 +25997,8 @@ function renderReport(body){
     qs('#rFilterSummary').textContent = n ? (n + ' ' + t('report_activeFilters')) : t('report_noActiveFilters');
     filterBody.hidden = true;
     filterToggle.textContent = t('report_editFilters');
+    // the shortfall card asks after the report; start it alongside (2026-12-02, speed): same keys, same order
+    if (isCompanyWide) { var preSf = {}; ['dateFrom', 'dateTo', 'city', 'clusterId', 'locationId'].forEach(function(k){ if (payload[k]) preSf[k] = payload[k]; }); prefetch_('getShortfallByEntrant', preSf); }
     apiCached('getSalesReport', payload, qs('#rResult'), function(res){
       var out = qs('#rResult');
       if(!res.ok){ out.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
