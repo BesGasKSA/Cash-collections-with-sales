@@ -70,6 +70,8 @@ var SHEETS = {
   // unit cost over time
   COST_TYPES: 'cost_types',
   COST_LINES: 'cost_lines',
+  // a month's sales and cost of goods brought in from the ledger, for months the app has no day entries for (2026-12-02)
+  HISTORY_SALES: 'history_sales',
   PRODUCT_COSTS: 'product_costs',
   // every change to a price, a cost, a delivery fee or a commission, old and new (2026-10-04)
   RATE_CHANGES: 'rate_changes',
@@ -1147,6 +1149,8 @@ function route_(req) {
     endCostLine: function () { return actionEndCostLine_(req, user); },
     voidCostLine: function () { return actionVoidCostLine_(req, user); },
     importCostLines: function () { return actionImportCostLines_(req, user); },
+    importHistorySales: function () { return actionImportHistorySales_(req, user); },
+    listHistorySales: function () { return actionListHistorySales_(req, user); },
     setProductCost: function () { return withMeta_(actionSetProductCost_(req, user), req, user); },
     setStockItemCost: function () { return withMeta_(actionSetStockItemCost_(req, user), req, user); },
     getRateHistory: function () { return actionGetRateHistory_(req, user); },

@@ -646,6 +646,66 @@ function actionImportCostLines_(req, user) {
   });
 }
 
+// ---------- sales from the ledger, for months with no day entries (2026-12-02) ----------
+// The owner: "every thing before october should match 100%". The app's day entries start in
+// October 2026; the months before have their costs from the ledger (importCostLines actual) but no
+// sales. A month's sales and cost of goods come in here, per branch (or a channel, or the company)
+// and product, with units sold: one row per place, and a month sent again replaces the whole month,
+// so nothing is ever counted twice. A month that has day entries is refused: the entries are its sales.
+var HIST_MAX_ = 1000000000;
+function histNum_(v, min) { var n = typeof v === 'number' ? v : NaN; return isFinite(n) && n >= min && Math.abs(n) <= HIST_MAX_ ? Math.round(n * 10000) / 10000 : null; }
+function actionImportHistorySales_(req, user) {
+  requireManager_(user);
+  var month = String(req.month == null ? '' : req.month);
+  if (!costMonthOk_(month)) return { ok: false, error: 'invalid_month' };
+  var rows = Array.isArray(req.rows) ? req.rows : null;
+  if (!rows || rows.length > 2000) return { ok: false, error: 'invalid_input' };
+  var locs = Object.create(null), chans = Object.create(null), prods = Object.create(null);
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) { locs[l.id] = true; });
+  readSheet(SHEETS.CHANNELS).forEach(function (c) { chans[c.id] = true; });
+  readSheet(SHEETS.PRODUCTS).forEach(function (p) { prods[p.id] = true; });
+  var byPlace = Object.create(null), seen = Object.create(null), sum = { qty: 0, net: 0, cogs: 0 };
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i] || {}, ct = String(r.centreType || ''), cid = ct === 'company' ? 'company' : String(r.centreId || ''), pid = String(r.productId || '');
+    if (ct === 'location' ? !locs[cid] : ct === 'channel' ? !chans[cid] : ct !== 'company') return { ok: false, error: 'invalid_centre', index: i };
+    if (pid && !prods[pid]) return { ok: false, error: 'invalid_product', index: i };
+    var qty = histNum_(r.qty == null ? 0 : r.qty, 0), net = histNum_(r.net == null ? 0 : r.net, -HIST_MAX_), cogs = histNum_(r.cogs == null ? 0 : r.cogs, -HIST_MAX_);
+    if (qty === null || net === null || cogs === null) return { ok: false, error: 'invalid_amount', index: i };
+    var k = ct + '|' + cid + '|' + pid;
+    if (seen[k]) return { ok: false, error: 'duplicate_line', index: i };
+    seen[k] = true;
+    var pk = ct + '|' + cid;
+    (byPlace[pk] = byPlace[pk] || { centreType: ct, centreId: cid, lines: [] }).lines.push([pid, qty, net, cogs]);
+    sum.qty += qty; sum.net += net; sum.cogs += cogs;
+  }
+  return costLocked_(function () {
+    // the day entries are a month's sales once there are any: never both
+    var first = month + '-01', last = month + '-' + costDaysIn_(month);
+    var has = readSheetRO_(SHEETS.ENTRIES).some(function (e) { return !e.voided && e.date >= first && e.date <= last; });
+    if (has) return { ok: false, error: 'month_has_entries' };
+    var old = readSheet(SHEETS.HISTORY_SALES).filter(function (h) { return h.month === month; });
+    old.forEach(function (h) { deleteRow_(SHEETS.HISTORY_SALES, h.id); });
+    var now = new Date().toISOString(), source = String(req.source || '').slice(0, 200);
+    var add = Object.keys(byPlace).map(function (pk) {
+      var b = byPlace[pk];
+      return { id: 'hist|' + month + '|' + pk, month: month, centreType: b.centreType, centreId: b.centreId, lines: b.lines, source: source, createdBy: user.id, createdAt: now };
+    });
+    costAppendMany_(SHEETS.HISTORY_SALES, add);
+    logAudit_('history_sales_import', user.id, month + ' places ' + add.length + ' (was ' + old.length + ') net ' + costR4_(sum.net) + ' cogs ' + costR4_(sum.cogs) + ' qty ' + costR4_(sum.qty));
+    return { ok: true, month: month, places: add.length, replaced: old.length, qty: costR4_(sum.qty), net: costR4_(sum.net), cogs: costR4_(sum.cogs) };
+  });
+}
+function actionListHistorySales_(req, user) {
+  requireCostRead_(user);
+  var by = Object.create(null);
+  readSheet(SHEETS.HISTORY_SALES).forEach(function (h) {
+    var m = by[h.month] || (by[h.month] = { month: h.month, places: 0, qty: 0, net: 0, cogs: 0 });
+    m.places++;
+    (h.lines || []).forEach(function (l) { m.qty += Number(l[1]) || 0; m.net += Number(l[2]) || 0; m.cogs += Number(l[3]) || 0; });
+  });
+  return { ok: true, months: Object.keys(by).sort().map(function (k) { var m = by[k]; m.qty = costR4_(m.qty); m.net = costR4_(m.net); m.cogs = costR4_(m.cogs); return m; }) };
+}
+
 // ---------- where things sit ----------
 // The store or car a day entry belongs to: a POS machine's day is its
 // owner's. Anything that cannot be placed stays on its branch ('none').
@@ -831,6 +891,26 @@ function profitCompute_(from, to, basis, vatIncl, bucket) {
       // units sold per product (2026-12-02): the CEO reports' contribution and cost per unit by product
       if (p && p.type !== 'services') { T.qty += qty * f; costAddType_(u, 'units', lineKey, qty * f); }
       u.series.gross[b] += gross * f; u.series.net[b] += net * f; u.series.other[b] += dl; u.series.cogs[b] += cogs * f; u.series.variable[b] += cm + ex;
+    });
+  });
+
+  // sales from the ledger for months with no day entries (2026-12-02): net of VAT, each month's
+  // figures spread over its days like a cost line
+  var histSpan = Object.create(null);
+  spans.forEach(function (s) { histSpan[s.month] = s; });
+  readSheet(SHEETS.HISTORY_SALES).forEach(function (h) {
+    var s = histSpan[h.month];
+    if (!s || !h.lines) return;
+    var key = h.centreType === 'location' ? 'none:' + h.centreId : h.centreType === 'channel' ? 'channel:' + h.centreId : 'none:';
+    var u = unit(key), T = u.T, f = s.days / s.dim, rate = vatIncl ? vatRateOn_(h.month + '-15', vatHist) : 0;
+    h.lines.forEach(function (l) {
+      var pid = l[0] || '', p = pid ? productsById[pid] : null, qty = Number(l[1]) * f, net = Number(l[2]) * f, cogs = Number(l[3]) * f, gross = net * (1 + rate);
+      if (!qty && !net && !cogs) return;
+      u.touched = true;
+      T.gross += gross; T.net += net; T.vat += gross - net; T.cogs += cogs;
+      costAddType_(u, 'net', pid, net); costAddType_(u, 'cogs', pid, cogs);
+      if (p && p.type !== 'services') { T.qty += qty; costAddType_(u, 'units', pid, qty); }
+      s.cols.forEach(function (c2) { var w = c2[1] / s.days; u.series.gross[c2[0]] += gross * w; u.series.net[c2[0]] += net * w; u.series.cogs[c2[0]] += cogs * w; });
     });
   });
 

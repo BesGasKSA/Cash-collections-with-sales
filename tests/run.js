@@ -8534,5 +8534,48 @@ console.log('--- speed: a big sheet is cached gzipped, and comes back the same (
   gc._debug.cache['gzO'] = '__chunks__:2'; gc._debug.cache['gzO#0'] = 'ab'; gc._debug.cache['gzO#1'] = 'cd';
   check(gc.cacheGetBig_(C, 'gzO') === 'abcd', 'what an older build cached in plain pieces still reads');
 })();
+console.log('--- sales from the ledger for months before the day entries (2026-12-02) ---');
+(function () {
+  var loc = ctx.readSheet(SHEETS.LOCATIONS)[0], loc2 = ctx.readSheet(SHEETS.LOCATIONS)[1], ch = ctx.readSheet(SHEETS.CHANNELS)[0];
+  var gas = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services'; })[0], svc = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type === 'services'; })[0];
+  check(!!loc && !!loc2 && !!gas, 'a branch and a product to test with');
+  function hs(month, rows, tok) { return call({ action: 'importHistorySales', token: tok || adminTok, month: month, rows: rows }); }
+  function rep(f, t, o) { var p = { action: 'getProfitReport', token: adminTok, dateFrom: f, dateTo: t }; Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; }); return call(p); }
+  function co(r) { return ((r.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).T || {}; }
+  var before = co(rep('2025-03-01', '2025-03-31'));
+  var rows = [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: 1000, net: 30000, cogs: 21000 },
+    { centreType: 'location', centreId: loc.id, productId: '', qty: 0, net: 500, cogs: 0 },
+    { centreType: 'location', centreId: loc2.id, productId: gas.id, qty: 400, net: 12000, cogs: 8400 },
+    { centreType: 'company', productId: '', qty: 0, net: -250, cogs: 100 }];
+  if (ch) rows.push({ centreType: 'channel', centreId: ch.id, productId: gas.id, qty: 50, net: 1500, cogs: 1050 });
+  if (svc) rows.push({ centreType: 'location', centreId: loc2.id, productId: svc.id, qty: 30, net: 300, cogs: 0 });
+  var netT = rows.reduce(function (a, r) { return a + r.net; }, 0), cogsT = rows.reduce(function (a, r) { return a + r.cogs; }, 0);
+  var goodsQ = rows.reduce(function (a, r) { return a + (r.productId === gas.id ? r.qty : 0); }, 0);
+  var r1 = hs('2025-03', rows);
+  check(r1.ok && Math.abs(r1.net - netT) < 1e-6 && Math.abs(r1.cogs - cogsT) < 1e-6, 'a month of ledger sales goes in (' + (r1.error || r1.net) + ')');
+  var c = co(rep('2025-03-01', '2025-03-31'));
+  close(c.net - (before.net || 0), netT, 'the month\'s net sales are the ledger\'s, to the halala');
+  close(c.cogs - (before.cogs || 0), cogsT, 'and its cost of goods');
+  close(c.qty - (before.qty || 0), goodsQ, 'units are the goods sold; a service is not a unit');
+  var r2 = hs('2025-03', rows);
+  check(r2.ok && r2.replaced === r1.places, 'the same month again replaces it (' + r2.replaced + ' places)');
+  close(co(rep('2025-03-01', '2025-03-31')).net, c.net, 'and never counts it twice');
+  close(co(rep('2025-03-01', '2025-03-15')).net - (before.net || 0) * 15 / 31, netT * 15 / 31, 'half a month carries its days\' share');
+  var mb = rep('2025-01-01', '2025-04-30', { bucket: 'month' });
+  close((mb.units || []).reduce(function (a, u) { return a + u.series.net[2]; }, 0), c.net, 'the month-by-month series carries it in March');
+  var locN = ((mb.nodes || []).filter(function (n) { return n.key === 'location:' + loc.id; })[0] || {});
+  close(((locN.types || {})['net|' + gas.id] || 0), 30000, 'under its branch, by product');
+  check(hs('2025-03', [{ centreType: 'location', centreId: 'nope', productId: gas.id, qty: 1, net: 1, cogs: 1 }]).error === 'invalid_centre', 'an unknown branch is refused');
+  check(hs('2025-03', [{ centreType: 'location', centreId: loc.id, productId: 'nope', qty: 1, net: 1, cogs: 1 }]).error === 'invalid_product', 'an unknown product is refused');
+  check(hs('2025-03', [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: -1, net: 1, cogs: 1 }]).error === 'invalid_amount', 'negative units are refused');
+  check(hs('2025-03', [rows[0], rows[0]]).error === 'duplicate_line', 'the same branch and product twice is refused');
+  check(hs('2026-03', rows).error === 'month_has_entries', 'a month with day entries is refused: its entries are its sales');
+  check(hs('2025-03', rows, saraTok).error === 'forbidden', 'only a manager loads them');
+  var lst = call({ action: 'listHistorySales', token: adminTok });
+  check(lst.ok && lst.months.length === 1 && lst.months[0].month === '2025-03' && Math.abs(lst.months[0].net - netT) < 1e-6, 'the months loaded are listed with their totals');
+  var r3 = hs('2025-03', []);
+  check(r3.ok && r3.places === 0, 'an empty month clears it');
+  close(co(rep('2025-03-01', '2025-03-31')).net || 0, before.net || 0, 'and the month is as before');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
