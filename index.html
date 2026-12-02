@@ -8307,9 +8307,11 @@ function siHush_(){
 // seconds starting SI_EMB_START_ after the page draws; each impact is SI_EMB_HIT_ into its animation.
 var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.5;
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
-// A deep boom per letter, synthesised with Web Audio (no sound files): a falling
-// sine thump plus a short filtered noise hit. Browsers only let a page make
-// sound after the user has touched it, so on a cold load this is often silent;
+// A cinematic "stamp" per letter, synthesised with Web Audio (no sound files),
+// voiced for phone speakers (which drop everything under ~150 Hz): a bright snap,
+// a punchy mid-range thud, a short metallic ring and a little room echo. The last
+// letter lands bigger, with a gold chord. Browsers only let a page make sound
+// after the user has touched it, so on a cold load this is often silent;
 // tapping the emblem replays the whole reveal with sound.
 var siAudio_ = null;
 function siEmbBooms_(fromTap){
@@ -8318,20 +8320,37 @@ function siEmbBooms_(fromTap){
     if (!AC) return;
     if (!siAudio_) siAudio_ = new AC();
     var ac = siAudio_;
-    if (ac.state !== 'running') { if (!fromTap) { ac.resume().catch(function(){}); if (ac.state !== 'running') return; } else ac.resume(); }
-    var t0 = ac.currentTime + SI_EMB_START_ + SI_EMB_HIT_, master = ac.createGain();
-    master.gain.value = 0.55; master.connect(ac.destination);
-    var noise = ac.createBuffer(1, Math.round(ac.sampleRate * 0.25), ac.sampleRate), d = noise.getChannelData(0);
-    for (var k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 3);
-    SI_EMB_LETTERS_.forEach(function(b, i){
-      var t = t0 + i * SI_EMB_STEP_, last = i === SI_EMB_LETTERS_.length - 1;
+    if (ac.state !== 'running') { ac.resume().catch(function(){}); if (!fromTap && ac.state !== 'running') return; }
+    var sr = ac.sampleRate, t0 = ac.currentTime + SI_EMB_START_ + SI_EMB_HIT_;
+    // master: gentle compression so every hit is equally loud and clear
+    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.2;
+    var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
+    // short room echo: a decaying noise impulse in a convolver
+    var ir = ac.createBuffer(2, Math.round(sr * 0.9), sr);
+    for (var ch = 0; ch < 2; ch++) { var irD = ir.getChannelData(ch); for (var k = 0; k < irD.length; k++) irD[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / irD.length, 4); }
+    var verb = ac.createConvolver(); verb.buffer = ir;
+    var wet = ac.createGain(); wet.gain.value = 0.22; verb.connect(wet); wet.connect(master);
+    var noise = ac.createBuffer(1, Math.round(sr * 0.08), sr), nd = noise.getChannelData(0);
+    for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+    function env(g, t, peak, dur){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+    function out(node){ node.connect(master); node.connect(verb); }
+    function tone(type, f0, f1, t, peak, dur){
       var o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(last ? 90 : 130, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.6);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 1.4 : 0.75));
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.5);
-      var n = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
-      n.buffer = noise; f.type = 'lowpass'; f.frequency.value = 900; ng.gain.value = 0.5;
-      n.connect(f); f.connect(ng); ng.connect(master); n.start(t);
+      o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+      env(g, t, peak, dur); o.connect(g); out(g); o.start(t); o.stop(t + dur + 0.05);
+    }
+    SI_EMB_LETTERS_.forEach(function(c, i){
+      var t = t0 + i * SI_EMB_STEP_, last = i === SI_EMB_LETTERS_.length - 1, up = 1 + i * 0.04;
+      // snap: band-passed noise click, the "clack" that cuts through
+      var n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain();
+      n.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.9;
+      env(ng, t, last ? 0.9 : 0.7, 0.07); n.connect(bp); bp.connect(ng); out(ng); n.start(t);
+      // thud: a falling triangle in the range phone speakers can play
+      tone('triangle', 260 * up, 110, t, last ? 0.9 : 0.75, last ? 0.5 : 0.28);
+      // ring: two short metallic partials, rising a little letter by letter
+      tone('sine', 880 * up, 0, t + 0.005, 0.16, 0.35);
+      tone('sine', 1320 * up, 0, t + 0.005, 0.09, 0.25);
+      if (last) { [523.25, 659.25, 783.99].forEach(function(f){ tone('sine', f, 0, t + 0.06, 0.12, 1.6); }); }
     });
   } catch (e) {}
 }
