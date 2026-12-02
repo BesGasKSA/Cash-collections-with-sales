@@ -2000,6 +2000,29 @@ Deputy screen filtered by `createdAt`. Live: of 216 lines of 13 Oct, 190 were ha
   as a fifth argument for it.
 - Tests: section "costing: month by month and the CEO reports" in `tests/run.js`.
 
+## Monthly IFRS P&L on the Comparison report (2026-12-02, the owner)
+
+- **Server (`Costing.gs`).** `getProfitReport {bucket:'month', typeSeries:true}` adds `tm` to each
+  unit in `res.units`: `{'<field>|<id>': [per-month amounts]}`, the same keys as node `types`
+  (`net|<productId>`, `cogs|…`, `fixedStaff|<typeId>`, `ovhCompany|<typeId>`, `dep|`, …), filled by
+  `tmAdd`/`tmSer` next to every `costAddType_` in `profitCompute_` (entries, history sales spread over
+  the month's days, cost lines, pool shares). Opt-in, month bucket only; the prev and prev-year
+  computes do not get it (their columns come from node `types`). A unit's `tm` sums equal its node
+  `types`. **Needs the Apps Script deploy**; an older server returns no `tm` and the card shows `im_old`.
+- **Client (`index.html`).** `IFRS_MAP_` is the one table that maps cost items and fields to lines
+  (IAS 1, expenses by function): items by name (`normName_`) first — الزكاة → `zakat`, فوائد التمويل
+  and رسوم بنكية → `fin` — then fields: `net`/`deliveryIncome` → revenue, `cogs` → cost of sales,
+  commission, vehicle, staff, premises, operations and location/area/city overheads → selling and
+  distribution, `fixedAdmin`/`ovhCompany` → administrative, `expenses` → other operating. Rows are
+  `IFRS_M_ROWS_`. `plIfrsMonthModel_` builds the statement (a column per month, total, period before,
+  same dates last year; each line is the sum of its items, subtotals are running sums, cents foot per
+  column with `plFoot_`, the total is the sum of the month cents). `plIfrsMonthItems_` gives the drawer
+  for any figure: subtotal → line → item → city → area → branch → unit (store/car/channel) → its
+  transactions or cost lines (`plLeafOpen_`), footed to the figure with `plItemsFoot_`. Drawn first
+  on CEO reports → Comparison, with Excel/PDF (`plIfrsMonthSheet_`, outline from depth).
+- Tests: section "the monthly IFRS statement" in `tests/run.js` (its own harness: Jan and Sep 2026
+  seeded to the owner's ledger totals; every line equals its drill-down; prev column = month before).
+
 ## Traps
 
 ### 1. A bare `<tr>` built through `el()` silently loses its content

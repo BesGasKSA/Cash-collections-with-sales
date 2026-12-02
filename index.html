@@ -3161,6 +3161,14 @@
   .ifrs-h{margin:18px 0 4px;font-size:.8125rem;font-weight:800;}
   .ifrs-notes{margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:.75rem;line-height:1.75;color:var(--muted);}
   .ifrs-notes p{margin:0 0 4px;}
+  /* the monthly statement: the line names stay in view while the months scroll */
+  .im .im-t{width:max-content;min-width:100%;}
+  .im .im-t tbody th,.im .im-t thead th:first-child{position:sticky;inset-inline-start:0;z-index:1;background:var(--card,#fff);min-width:220px;max-width:300px;white-space:normal;}
+  .im .im-t .ifrs-c{min-width:104px;}
+  .im .im-t .im-tot{font-weight:800;border-inline-start:1.5px solid var(--border);}
+  .im .im-t .im-cmp{color:var(--muted);}
+  .im .im-t thead th.im-cmp,.im .im-t td.im-cmp:first-of-type{border-inline-start:1px dashed var(--border);}
+  @media (max-width:700px){ .im .im-t tbody th,.im .im-t thead th:first-child{min-width:150px;max-width:170px;font-size:.8125rem;} .im .im-t .ifrs-c{min-width:92px;} }
   @media (prefers-reduced-motion: reduce){ .ifrs-chev{transition:none;} }
   @media print{ .ifrs-r[hidden]{display:table-row!important;} .ifrs-chev{display:none;} }
   .is-fold{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;}
@@ -28667,6 +28675,209 @@ function plIfrsSheetRows_(m, res){
   if (m.nat.length) { out.push(m.hasPrev ? [t('ifrs_natTitle'), '', ''] : [t('ifrs_natTitle'), '']); m.nat.forEach(function(r){ var row = [r.label, r2(r.cur)]; if (m.hasPrev) row.push(r2(r.prv)); out.push(row); }); }
   return out;
 }
+// ---- the monthly statement of profit or loss (2026-12-02, the owner: "in the comparison screen also we need
+// MONTHLY PnL template as per IFRS with breakdown summary for every number, every click with level of breakdown") ----
+// IAS 1, expenses by function, one column per month, the total, then the period before and the same dates a
+// year earlier. ONE table says where every figure of the profit report lands; change the mapping here only.
+//  items:  a cost item named here goes to that line, whatever group or level it was booked on;
+//  fields: everything else follows the line of the profit report it sits on (dep| and units| are notes, not lines).
+var IFRS_MAP_ = {
+  items: [
+    { names: ['الزكاة', 'زكاة', 'Zakat'], line: 'zakat' },
+    { names: ['فوائد التمويل', 'Finance costs (loan interest)', 'Finance costs'], line: 'fin' },
+    { names: ['رسوم بنكية', 'Bank charges'], line: 'fin' }
+  ],
+  fields: { net: 'rev', deliveryIncome: 'rev', cogs: 'cos', commission: 'sd', fixedVehicle: 'sd', fixedStaff: 'sd', fixedPremises: 'sd', fixedOperations: 'sd',
+    ovhLocation: 'sd', ovhCluster: 'sd', ovhCity: 'sd', fixedAdmin: 'ga', ovhCompany: 'ga', expenses: 'oth' }
+};
+// top to bottom: [line, label, sign] or ['=subtotal', label, label when it is a loss]
+var IFRS_M_ROWS_ = [['rev', 'ifrs_rev', 1], ['cos', 'ifrs_cos', -1], ['=gp', 'ifrs_gp', 'ifrs_gl'], ['sd', 'ifrs_sd', -1], ['ga', 'ifrs_ga', -1], ['oth', 'im_oth', -1],
+  ['=op', 'ifrs_op', 'ifrs_ol'], ['fin', 'im_fin', -1], ['=pbz', 'im_pbz', 'im_lbz'], ['zakat', 'im_zakat', -1], ['=pfp', 'im_pfp', 'im_lfp']];
+// the statement line of one key of the profit report ('fixedStaff|<typeId>', 'net|<productId>', ...), or null
+function ifrsLineOf_(k, meta){
+  var f = k.slice(0, k.indexOf('|')), line = IFRS_MAP_.fields[f];
+  if (!line) return null;
+  if (/^(fixed|ovh)/.test(f)) {
+    var ct = byId((meta || {}).costTypes, k.slice(f.length + 1));
+    if (ct) { var nm = normName_(ct.name || ''); IFRS_MAP_.items.forEach(function(it){ if (it.names.some(function(x){ return normName_(x) === nm; })) line = it.line; }); }
+  }
+  return line;
+}
+// one row per cost item: a cost item booked on a car and shared from a branch is one row
+function ifrsItemOf_(k){ var f = k.slice(0, k.indexOf('|')); return /^(fixed|ovh)/.test(f) ? 'ct|' + k.slice(f.length + 1) : k; }
+function ifrsItemName_(k){
+  var f = k.slice(0, k.indexOf('|')), id = k.slice(f.length + 1);
+  if (f === 'ct') return plIfrsLineName_('fixedOperations', id);
+  if (f === 'deliveryIncome') return t('pl_delivery') + ' · ' + plIfrsLineName_(f, id);
+  if (f === 'commission') return t('pl_commission') + ' · ' + plIfrsLineName_(f, id);
+  return plIfrsLineName_(f, id);
+}
+// pure: res is getProfitReport { bucket: 'month', typeSeries: true, compare, compareYear }; key is the place.
+// Returns null when the server sent no month figures by line (an older script).
+function plIfrsMonthModel_(res, key, meta){
+  var n = (res.buckets || []).length, tmBy = {}, has = false;
+  (res.units || []).forEach(function(u){ if (u.tm) { tmBy[u.key] = u.tm; has = true; } });
+  if (!has && (res.units || []).length) return null;
+  var cols = [], i; for (i = 0; i < n; i++) cols.push('c' + i);
+  var hasPrev = !!res.prevNodes, hasPy = !!res.prevYearNodes, all = cols.concat(['prv', 'py']);
+  function blank(o){ all.forEach(function(c){ o[c] = 0; }); return o; }
+  var lines = {}, rows = [];
+  IFRS_M_ROWS_.forEach(function(d){
+    var sub = d[0].charAt(0) === '=';
+    var r = blank({ L: sub ? d[0].slice(1) : d[0], labelKey: d[1], lossKey: sub ? d[2] : null, sign: sub ? 1 : d[2], cost: !sub && d[2] < 0 ? 1 : 0, measure: sub ? d[0].slice(1) : null, sub: sub ? 1 : 0, keys: [], kids: [], map: {} });
+    if (!sub) lines[r.L] = r;
+    rows.push(r);
+  });
+  rows[rows.length - 1].final = 1;
+  function item(k){
+    var L = ifrsLineOf_(k, meta); if (!L || !lines[L]) return null;
+    var line = lines[L], iid = ifrsItemOf_(k), it = line.map[iid];
+    if (!it) { it = line.map[iid] = blank({ iid: iid, label: ifrsItemName_(iid), keys: [], cost: line.cost }); line.kids.push(it); }
+    if (it.keys.indexOf(k) < 0) { it.keys.push(k); if (line.keys.indexOf(k) < 0) line.keys.push(k); }
+    return it;
+  }
+  plUnitsUnder_(res, key).forEach(function(u){
+    var tm = tmBy[u.key]; if (!tm) return;
+    Object.keys(tm).forEach(function(k){ var it = item(k); if (!it) return; tm[k].forEach(function(v, j){ it['c' + j] += Number(v || 0); }); });
+  });
+  function side(nodes, col){
+    var N = (nodes || []).filter(function(x){ return x.key === key; })[0]; if (!N) return;
+    Object.keys(N.types || {}).forEach(function(k){ var it = item(k); if (it) it[col] += Number(N.types[k] || 0); });
+  }
+  if (hasPrev) side(res.prevNodes, 'prv');
+  if (hasPy) side(res.prevYearNodes, 'py');
+  // lines are the sum of their items, subtotals the running sum of the lines above them
+  rows.forEach(function(r){
+    delete r.map;
+    r.kids.sort(function(a, b){ var sa = 0, sb = 0; cols.forEach(function(c){ sa += Math.abs(a[c]); sb += Math.abs(b[c]); }); return sb - sa || Math.abs(b.prv) - Math.abs(a.prv); });
+    if (!r.measure) all.forEach(function(c){ r[c] = r.kids.reduce(function(s, k){ return s + k[c]; }, 0); });
+  });
+  var run = blank({});
+  rows.forEach(function(r){ all.forEach(function(c){ if (r.measure) r[c] = run[c]; else run[c] += r.sign * r[c]; }); });
+  // cents: each column foots on its own (plFoot_), the total is the months added up in cents
+  all.forEach(function(c){ plFoot_(rows, c); });
+  (function tot(list){ list.forEach(function(r){ var s = 0; cols.forEach(function(c){ s += Math.round(r[c] * 100); }); r.tot = s / 100; if (r.kids) tot(r.kids); }); })(rows);
+  var byId_ = {}, flat = [];
+  rows.forEach(function(r, ri){
+    r.id = 'r' + ri; r.depth = 0; r.label = t(r.lossKey && r.tot < -0.004 ? r.lossKey : r.labelKey); byId_[r.id] = r; flat.push(r);
+    r.kids.forEach(function(k, ki){ k.id = r.id + '.' + ki; k.depth = 1; k.line = r; byId_[k.id] = k; flat.push(k); });
+  });
+  return { key: key, rows: rows, flat: flat, byId: byId_, cols: cols, buckets: res.buckets || [], hasPrev: hasPrev, hasPy: hasPy };
+}
+// the dates behind one column
+function plIfrsMonthR_(res, col){
+  if (col === 'prv') return { nodes: res.prevNodes, dateFrom: res.prevFrom, dateTo: res.prevTo, vatIncluded: res.vatIncluded };
+  if (col === 'py') return { nodes: res.prevYearNodes, dateFrom: res.prevYearFrom, dateTo: res.prevYearTo, vatIncluded: res.vatIncluded };
+  if (col === 'tot') return res;
+  var b = res.buckets[Number(col.slice(1))], a = b + '-01', z = plMonthEnd_(b);
+  return { nodes: res.nodes, dateFrom: a < res.dateFrom ? res.dateFrom : a, dateTo: z > res.dateTo ? res.dateTo : z, vatIncluded: res.vatIncluded };
+}
+// pure (but for open): the parts of one figure, each a store, car or channel under its levels.
+// A subtotal: line > item > city > area > branch; a line: item > city > area > branch; an item: city > area > branch.
+// The parts are shared in cents and land exactly on the figure shown (plItemsFoot_).
+function plIfrsMonthItems_(res, m, id, col){
+  var row = m.byId[id]; if (!row) return [];
+  var R = plIfrsMonthR_(res, col), val;
+  if (col === 'prv' || col === 'py') val = function(u, k){ return Number((u.types || {})[k] || 0); };
+  else {
+    var tmBy = {}, ci = col === 'tot' ? -1 : Number(col.slice(1));
+    (res.units || []).forEach(function(u){ if (u.tm) tmBy[u.key] = u.tm; });
+    val = function(u, k){ var a = (tmBy[u.key] || {})[k]; if (!a) return 0; return ci < 0 ? a.reduce(function(s, v){ return s + Number(v || 0); }, 0) : Number(a[ci] || 0); };
+  }
+  var parts = [];
+  if (row.measure) m.rows.slice(0, m.rows.indexOf(row)).forEach(function(r){ if (!r.measure) r.kids.forEach(function(it){ it.keys.forEach(function(k){ parts.push({ k: k, s: r.sign, line: r, it: it }); }); }); });
+  else if (row.depth === 0) row.kids.forEach(function(it){ it.keys.forEach(function(k){ parts.push({ k: k, s: 1, it: it }); }); });
+  else row.keys.forEach(function(k){ parts.push({ k: k, s: 1 }); });
+  var raw = [];
+  plUnitsUnder_(R, m.key).forEach(function(u){ parts.forEach(function(p){ var v = val(u, p.k); if (v) raw.push({ u: u, p: p, v: v * p.s, abs: v }); }); });
+  var cents = cohortCents_(raw.map(function(x){ return x.v; }), raw.map(function(x){ return x.u.key + x.p.k; }));
+  var items = raw.map(function(x, i){
+    var path = plPath_(R, x.u.key), lvl = function(l){ return path.filter(function(nn){ return nn.level === l; })[0]; }, city = lvl('city'), area = lvl('cluster'), loc = lvl('location');
+    var place = [[city ? city.key : '_', city ? plNodeName_(city) : t('report_unspecified'), 'city'], [area ? area.key : '_', area ? plNodeName_(area) : t('pl_noArea'), 'area'], [loc ? loc.key : '_', loc ? plNodeName_(loc) : t('report_unspecified'), 'branch']];
+    if (x.p.it) place.unshift([x.p.it.iid, x.p.it.label, 'item']);
+    if (x.p.line) place.unshift([x.p.line.id, x.p.line.label, 'line']);
+    var f = x.p.k.slice(0, x.p.k.indexOf('|')), fid = x.p.k.slice(f.length + 1);
+    var it = { kind: 'unit', ref: x.u, amount: cents[i] / 100, title: plNodeName_(x.u), sub: plLevelLabel_(x.u), place: place,
+      open: function(){ plLeafOpen_(R, x.u, f, fid, plIfrsLineName_(f, fid), x.abs, Math.abs(it.amount)); } };
+    return it;
+  }).filter(function(it){ return Math.abs(it.amount) > 0.004; });
+  return plItemsFoot_(items, row[col]);
+}
+function plIfrsMonthColName_(m, res, col){
+  if (col === 'tot') return t('rp_total');
+  if (col === 'prv') return t('pl_r_prevPeriod');
+  if (col === 'py') return t('pl_r_lastYear');
+  var b = m.buckets[Number(col.slice(1))]; return plMonthName_(b, true) + (plIsEst_(res, b) ? ' ≈' : '');
+}
+function plIfrsMonthColsOf_(m){ return m.cols.concat(['tot'], m.hasPrev ? ['prv'] : [], m.hasPy ? ['py'] : []); }
+function plIfrsMonthHtml_(m, res, F){
+  var co = ((state.meta || {}).config || {}).company || {}, name = (state.lang === 'en' ? co.nameEn || co.nameAr : co.nameAr || co.nameEn) || 'Best Gas';
+  var cols = plIfrsMonthColsOf_(m);
+  function cell(r, col){
+    var v = r[col], txt = plIfrsAmt_(v, r.cost), cls = 'num ifrs-c' + (col === 'tot' ? ' im-tot' : col === 'prv' || col === 'py' ? ' im-cmp' : '');
+    if (Math.abs(v) < 0.005) return '<td class="' + cls + '">' + txt + '</td>';
+    return '<td class="' + cls + '"><button type="button" class="ifrs-n" data-r="' + esc(r.id) + '" data-c="' + col + '" aria-label="' + esc(t('ifrs_open').replace('{x}', r.label + ' · ' + plIfrsMonthColName_(m, res, col))) + '"><bdi dir="ltr">' + txt + '</bdi></button></td>';
+  }
+  function row(r){
+    var kids = r.kids && r.kids.length, cls = 'ifrs-r ifrs-d' + r.depth + (r.sub ? ' ifrs-sub' : '') + (r.final ? ' ifrs-final' : '');
+    var lab = kids ? '<button type="button" class="ifrs-fold" aria-expanded="false" data-f="' + esc(r.id) + '"><span class="ifrs-chev" aria-hidden="true">' + icon_('chevron') + '</span><span>' + esc(r.label) + '</span></button>' : '<span class="ifrs-l">' + esc(r.label) + '</span>';
+    return '<tr class="' + cls + '"' + (r.depth ? ' data-p="' + esc(r.line.id) + '" hidden' : '') + '><th scope="row">' + lab + '</th>' + cols.map(function(c){ return cell(r, c); }).join('') + '</tr>';
+  }
+  var head = '<thead><tr><th scope="col"></th>' + cols.map(function(c){ return '<th scope="col" class="num' + (c === 'tot' ? ' im-tot' : c === 'prv' || c === 'py' ? ' im-cmp' : '') + '">' + esc(plIfrsMonthColName_(m, res, c)) + '</th>'; }).join('') + '</tr></thead>';
+  var dates = [t('ifrs_period').replace('{a}', res.dateFrom).replace('{b}', res.dateTo)];
+  if (m.hasPrev) dates.push(t('pl_r_prevPeriod') + ': ' + res.prevFrom + ' → ' + res.prevTo);
+  if (m.hasPy) dates.push(t('pl_r_lastYear') + ': ' + res.prevYearFrom + ' → ' + res.prevYearTo);
+  return '<div class="ifrs im"><div class="ifrs-top"><div class="ifrs-co">' + esc(name) + '</div><h3>' + esc(t('im_title')) + '</h3>' +
+    (F.level !== 'company' ? '<div class="ifrs-scope">' + esc(plNodeName_(F)) + '</div>' : '') +
+    '<div class="ifrs-per">' + esc(dates.join(' · ')) + '</div><div class="ifrs-cur">' + esc(t('ifrs_cur')) + '</div></div>' +
+    '<div class="tbl-scroll im-scroll"><table class="ifrs-t im-t" data-nosort>' + head + '<tbody>' + m.flat.map(row).join('') + '</tbody></table></div>' +
+    '<div class="ifrs-notes"><p>' + esc(t('im_tap')) + '</p><p>' + esc(t('im_map')) + '</p>' + (Object.keys(res.estimate || {}).length ? '<p>' + esc(t('im_est')) + '</p>' : '') + '</div></div>';
+}
+function plIfrsMonthWire_(host, m, res, F){
+  host.addEventListener('click', function(ev){
+    var nb = ev.target.closest('.ifrs-n');
+    if (nb) {
+      var r = m.byId[nb.getAttribute('data-r')], col = nb.getAttribute('data-c'), R = plIfrsMonthR_(res, col); if (!r) return;
+      cardDrawer_({ title: r.label + ' · ' + plIfrsMonthColName_(m, res, col).replace(' ≈', ''), sub: plNodeName_(F) + ' · ' + R.dateFrom + ' → ' + R.dateTo, items: plIfrsMonthItems_(res, m, r.id, col) });
+      return;
+    }
+    var b = ev.target.closest('.ifrs-fold'); if (!b) return;
+    var id = b.getAttribute('data-f'), on = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    qsa('tr[data-p="' + id + '"]', host).forEach(function(tr){ tr.hidden = !on; });
+  });
+}
+// Excel and PDF: the same rows, costs as positive figures under "less", subtotals signed
+function plIfrsMonthSheet_(m, res){
+  var cols = plIfrsMonthColsOf_(m), out = [[t('im_title')].concat(cols.map(function(c){ return plIfrsMonthColName_(m, res, c); }))];
+  function r2(v){ return Math.round(v * 100) / 100; }
+  m.flat.forEach(function(r){
+    var row = [(r.depth ? '      ' : r.cost ? t('pl_less') + ' ' : '') + r.label].concat(cols.map(function(c){ return r2(r[c]); }));
+    if (r.sub) row.isTotal = true;
+    out.push(row);
+  });
+  return out;
+}
+(function(){
+  var add = {
+    ar: { im_title:'قائمة الربح أو الخسارة الشهرية', im_oth:'إيرادات ومصروفات تشغيلية أخرى', im_fin:'تكاليف التمويل', im_pbz:'الربح قبل الزكاة', im_lbz:'الخسارة قبل الزكاة',
+      im_zakat:'الزكاة', im_pfp:'ربح الفترة', im_lfp:'خسارة الفترة', im_busy:'جارٍ إعداد القائمة الشهرية…',
+      im_tap:'اضغط أي رقم لترى أجزاءه التي تجمع إليه بالضبط: البند، ثم المدينة والمنطقة والفرع، ثم المحل أو السيارة أو القناة وحركاتها. واضغط اسم البند لعرض بنوده.',
+      im_map:'التصنيف حسب المعيار المحاسبي الدولي 1 (المصروفات حسب الوظيفة): تكاليف المحلات والسيارات والفروع والمناطق والمدن ضمن البيع والتوزيع، وتكاليف الإدارة العامة والمصروفات الإدارية ضمن العمومية والإدارية، ومصروفات اليومية ضمن التشغيلية الأخرى، وفوائد التمويل والرسوم البنكية ضمن تكاليف التمويل، وبند الزكاة في سطر الزكاة. قائمة إدارية غير مدققة.',
+      im_est:'≈ شهر تكاليفه مقدّرة من متوسط آخر شهر محمّل من الدفاتر.', im_old:'هذه القائمة تحتاج آخر تحديث للخادم. اطلب من مدير النظام نشره.' },
+    en: { im_title:'Monthly statement of profit or loss', im_oth:'Other operating income and expenses', im_fin:'Finance costs', im_pbz:'Profit before zakat', im_lbz:'Loss before zakat',
+      im_zakat:'Zakat', im_pfp:'Profit for the period', im_lfp:'Loss for the period', im_busy:'Preparing the monthly statement…',
+      im_tap:'Tap any figure to see the parts that add up to it exactly: the item, then city, area and branch, then the store, car or channel and its transactions. Tap a line\'s name to show its items.',
+      im_map:'Classified by IAS 1 (expenses by function): store, car, branch, area and city costs are selling and distribution; head-office and admin costs are administrative; expenses paid from the takings are other operating; loan interest and bank charges are finance costs; the zakat item is zakat. A management statement, unaudited.',
+      im_est:'≈ a month whose costs are estimated from the last month loaded from the ledger.', im_old:'This statement needs the latest server update. Ask the administrator to deploy it.' },
+    ur: { im_title:'ماہانہ نفع یا نقصان کا گوشوارہ', im_oth:'دیگر آپریٹنگ آمدنی اور اخراجات', im_fin:'مالیاتی اخراجات', im_pbz:'زکوٰۃ سے پہلے منافع', im_lbz:'زکوٰۃ سے پہلے نقصان',
+      im_zakat:'زکوٰۃ', im_pfp:'مدت کا منافع', im_lfp:'مدت کا نقصان', im_busy:'ماہانہ گوشوارہ تیار ہو رہا ہے…',
+      im_tap:'کسی بھی رقم پر ٹیپ کریں تاکہ وہ حصے دیکھیں جو ٹھیک اس کے برابر ہیں: مد، پھر شہر، علاقہ اور برانچ، پھر دکان، گاڑی یا چینل اور اس کے لین دین۔ مد کے نام پر ٹیپ کر کے اس کی تفصیل کھولیں۔',
+      im_map:'IAS 1 کے مطابق درجہ بندی (کام کے لحاظ سے اخراجات): دکان، گاڑی، برانچ، علاقہ اور شہر کے اخراجات فروخت و ترسیل میں؛ ہیڈ آفس اور انتظامی اخراجات انتظامی میں؛ وصولی سے ادا کیے گئے اخراجات دیگر آپریٹنگ میں؛ قرض پر سود اور بینک چارجز مالیاتی اخراجات میں؛ زکوٰۃ کی مد زکوٰۃ میں۔ انتظامی، غیر آڈٹ شدہ گوشوارہ۔',
+      im_est:'≈ وہ مہینہ جس کے اخراجات لیجر سے لوڈ کیے گئے آخری مہینے سے اندازہ کیے گئے ہیں۔', im_old:'اس گوشوارے کو سرور کی تازہ ترین اپڈیٹ درکار ہے۔ ایڈمنسٹریٹر سے اسے لگانے کو کہیں۔' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
 function renderProfit(body){
   body.innerHTML = '';
   if (!plCanSee_()) { state.screen = 'home'; setTimeout(render, 0); return; }
@@ -29426,6 +29637,23 @@ function renderProfit(body){
       },
       // this period against the one before and the same dates a year earlier
       cmp: function(){
+        // the monthly statement of profit or loss first (2026-12-02, the owner): a column per month, the total,
+        // the period before and the same dates last year; every figure opens the parts that add up to it
+        var imHost = el('<section class="card pl-stairs no-collapse im-card" data-noexport="1"><div class="pl-st-head"><div><h2>' + esc(t('im_title')) + '</h2><p class="muted pl-sub">' + esc(t('im_busy')) + '</p></div></div><div class="skeleton" style="height:260px"></div></section>');
+        out.appendChild(imHost);
+        var imr = monthRange();
+        plGet_('getProfitReport', { dateFrom: imr[0], dateTo: imr[1], basis: PL_.basis, compare: true, compareYear: true, bucket: 'month', typeSeries: true }).then(function(mres){
+          if (PL_.tab !== 'reports' || PL_.rep !== 'cmp' || !imHost.isConnected) return;
+          if (!mres || !mres.ok) { imHost.innerHTML = '<div class="msg err">' + esc(errMsg_(mres || {})) + '</div>'; return; }
+          var mix = plIndex_(mres), MF = mix.by[F.key] || mix.by.company, IMm = plIfrsMonthModel_(mres, MF.key, state.meta || {});
+          if (!IMm) { imHost.innerHTML = '<div class="msg warn">' + esc(t('im_old')) + '</div>'; return; }
+          imHost.innerHTML = '<div class="pl-st-head"><div><h2>' + esc(t('im_title')) + ' · ' + esc(plNodeName_(MF)) + '</h2><p class="muted pl-sub">' + esc(perWords_(mres.dateFrom, mres.dateTo)) +
+            (imr[2] ? ' · ' + esc(t('pl_moAuto').replace('{m}', plMonthName_(mres.dateTo.slice(0, 7)))) : '') + '</p></div></div>' + plIfrsMonthHtml_(IMm, mres, MF);
+          plIfrsMonthWire_(imHost, IMm, mres, MF);
+          var imFile = t('im_title') + ' ' + plNodeName_(MF) + ' ' + mres.dateFrom + ' ' + mres.dateTo, imNote = { note: plNodeName_(MF) + ' · ' + perWords_(mres.dateFrom, mres.dateTo) + ' · ' + t('ifrs_cur') };
+          function imSheet(){ return [{ name: t('im_title'), rows: plIfrsMonthSheet_(IMm, mres), outline: IMm.flat.map(function(r){ return r.depth; }), note: imNote.note, negWord: t('pl_loss') }]; }
+          qs('.pl-st-head', imHost).appendChild(plExBar_(function(){ exportXlsx_(imFile, imSheet(), imNote); }, function(){ exportPdf_(t('im_title'), imSheet(), imNote); }));
+        });
         var pv = (res.prev || {})[F.key] || null, py = (res.prevYear || {})[F.key] || null;
         var M = [['net', 'pl_net'], ['cogs', 'pl_cogs'], ['gm', 'pl_gm'], ['gmp', 'pl_gmPct'], ['fixed', 'pl_r_fixedOwn'], ['cm', 'pl_cm'], ['cmp', 'pl_cmPct'], ['ovh', 'pl_overheads'], ['profit', 'pl_profit'], ['npp', 'pl_npPct'], ['qty', 'pl_qty']];
         function val(src, k){ if (!src) return null; if (k === 'gmp') return pctNum(src.gm, src.net); if (k === 'cmp') return pctNum(src.cm, src.net); if (k === 'npp') return pctNum(src.profit, src.net); return Number(src[k] || 0); }

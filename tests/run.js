@@ -8577,5 +8577,141 @@ console.log('--- sales from the ledger for months before the day entries (2026-1
   check(r3.ok && r3.places === 0, 'an empty month clears it');
   close(co(rep('2025-03-01', '2025-03-31')).net || 0, before.net || 0, 'and the month is as before');
 })();
+console.log('--- the monthly IFRS statement: every line is its drill-down, Jan and Sep 2026 are the ledger (2026-12-02) ---');
+(function () {
+  // a system of its own, so January and September 2026 hold only the ledger figures seeded below
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(payload) { try { return ctx.route_(payload); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  (function () { var salt = ctx.randomSalt_(); ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'Im Admin', email: 'im.admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); })();
+  var adminTok = call({ action: 'login', email: 'im.admin@bestgas.sa', password: 'Bootstrap#1' }).token;
+  var ent = function (kind, data) { return call({ action: 'adminSaveEntity', token: adminTok, kind: kind, data: data }).entity; };
+  var usr = function (name, email, role) { return call({ action: 'adminCreateUser', token: adminTok, data: { name: name, email: email, role: role, phone: '0550000000' } }).user; };
+  var mgr = usr('Im Area', 'im.area@bestgas.sa', 'cluster_manager'), col = usr('Im Collector', 'im.col@bestgas.sa', 'collector');
+  var smg = usr('Im Store', 'im.store@bestgas.sa', 'store_manager'), drv = usr('Im Driver', 'im.drv@bestgas.sa', 'driver');
+  var area = ent('cluster', { name: 'Im Area', clusterManagerUserId: mgr.id });
+  ent('location', { city: 'Riyadh', name: 'Im R1', clusterId: area.id, collectorUserId: col.id });
+  ent('location', { city: 'Jeddah', name: 'Im J1', clusterId: area.id, collectorUserId: col.id });
+  ent('product', { name: 'Im Gas 12', type: 'goods' }); ent('product', { name: 'Im Gas 48', type: 'goods' });
+  ent('channel', { name: 'Im Souq' });
+  var locs0 = ctx.readSheet(SHEETS.LOCATIONS);
+  ent('car', { locationId: locs0[0].id, label: 'Im Truck', driverUserId: drv.id });
+  ent('store', { locationId: locs0[1].id, name: 'Im Store', storeManagerUserId: smg.id });
+  ctx.seedCostTypesOnce_();
+  var types = ctx.readSheet(SHEETS.COST_TYPES), tByName = function (n) { return (types.filter(function (x) { return x.name === n; })[0] || {}).id; };
+  var tyZ = tByName('الزكاة'), tyFin = tByName('فوائد التمويل'), tyBank = tByName('رسوم بنكية'), tyRent = tByName('إيجار المحل'), tyHq = tByName('إيجار المكتب الرئيسي');
+  var tySal = (types.filter(function (x) { return x.group === 'staff'; })[0] || {}).id, tyAdm = (types.filter(function (x) { return x.group === 'admin' && [tyZ, tyFin, tyHq].indexOf(x.id) < 0; })[0] || {}).id;
+  check(tyZ && tyFin && tyBank && tyRent && tyHq && tySal && tyAdm, 'the zakat, finance, bank, rent, salary and admin cost items exist');
+  var locs = ctx.readSheet(SHEETS.LOCATIONS), loc = locs[0], loc2 = locs[1], car = ctx.readSheet(SHEETS.CARS).filter(function (c) { return c.locationId === loc.id; })[0];
+  var store = ctx.readSheet(SHEETS.STORES).filter(function (s) { return s.locationId === loc2.id; })[0], ch = ctx.readSheet(SHEETS.CHANNELS)[0];
+  var gas = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services'; })[0], gas2 = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services' && p.id !== gas.id; })[0] || gas;
+  check(!!(loc && loc2 && car && store && gas), 'places and products to test with');
+  function rep(f, to, o) { var p = { action: 'getProfitReport', token: adminTok, dateFrom: f, dateTo: to }; Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; }); return call(p); }
+  function co(r) { return ((r.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).T || {}; }
+  function c2(v) { return Math.round(Number(v || 0) * 100); }
+  // the owner's ledger months (Odoo, to the halala): sales, cost of goods, expenses
+  var LEDGER = { '2026-01': { net: 16016887.05, cogs: 13413436.51, exp: 1629590.33 }, '2026-09': { net: 19040767.90, cogs: 16804414.44, exp: 1933531.04 } };
+  Object.keys(LEDGER).forEach(function (m) {
+    var T0 = co(rep(m + '-01', m + '-' + (m === '2026-09' ? '30' : '31')));
+    check(c2(T0.net) === 0 && c2(T0.cogs) === 0 && c2(T0.fixed + T0.ovh) === 0, m + ' starts empty in the test sheet');
+  });
+  // sales and cost of goods split over branches, a channel and the company; expenses over every level
+  function split(total, parts) { var cents = c2(total), out = [], left = cents; parts.forEach(function (p, i) { var v = i === parts.length - 1 ? left : Math.round(cents * p); left -= v; out.push(v / 100); }); return out; }
+  var seeded = {};
+  Object.keys(LEDGER).forEach(function (m) {
+    var L = LEDGER[m], n = split(L.net, [0.5, 0.3, 0.15, 0.04, 0.01]), g = split(L.cogs, [0.52, 0.28, 0.15, 0.05, 0]);
+    var hsRows = [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: 100000, net: n[0], cogs: g[0] },
+      { centreType: 'location', centreId: loc.id, productId: gas2.id, qty: 40000, net: n[1], cogs: g[1] },
+      { centreType: 'location', centreId: loc2.id, productId: gas.id, qty: 30000, net: n[2], cogs: g[2] },
+      { centreType: ch ? 'channel' : 'location', centreId: ch ? ch.id : loc2.id, productId: ch ? gas.id : gas2.id, qty: 9000, net: n[3], cogs: g[3] },
+      { centreType: 'company', productId: '', qty: 0, net: n[4], cogs: g[4] }];
+    var hr = call({ action: 'importHistorySales', token: adminTok, month: m, rows: hsRows });
+    check(hr.ok, m + ': ledger sales load (' + (hr.error || 'ok') + ')');
+    var e = split(L.exp, [0.30, 0.18, 0.12, 0.10, 0.08, 0.07, 0.05, 0.04, 0.06]);
+    var cl = [{ centreType: 'car', centreId: car.id, typeId: tySal, amount: e[0] }, { centreType: 'store', centreId: store.id, typeId: tyRent, amount: e[1] },
+      { centreType: 'location', centreId: loc.id, typeId: tyRent, amount: e[2] }, { centreType: 'cluster', centreId: loc.clusterId, typeId: tySal, amount: e[3] },
+      { centreType: 'city', centreId: loc.city, typeId: tyBank, amount: e[4] }, { centreType: 'company', centreId: 'company', typeId: tyHq, amount: e[5] },
+      { centreType: 'company', centreId: 'company', typeId: tyFin, amount: e[6] }, { centreType: 'company', centreId: 'company', typeId: tyZ, amount: e[7] },
+      { centreType: 'company', centreId: 'company', typeId: tyAdm, amount: e[8] }];
+    var ir = call({ action: 'importCostLines', token: adminTok, month: m, oneOff: true, actual: true, rows: cl });
+    check(ir.ok, m + ': ledger expenses load (' + (ir.error || 'ok') + ')');
+    seeded[m] = { fin: e[6] + e[4], zakat: e[7], loc: n[0] + n[1] };
+  });
+
+  // the server: what each line came to in each month adds up to its total, and to the month series
+  var R = rep('2026-01-01', '2026-09-30', { bucket: 'month', typeSeries: true, compare: true, compareYear: true });
+  check(R.ok && R.buckets.length === 9 && (R.units || []).some(function (u) { return u.tm; }), 'typeSeries sends each unit\'s lines month by month');
+  check(!(rep('2026-01-01', '2026-09-30', { bucket: 'month' }).units || []).some(function (u) { return u.tm; }), 'and only when asked');
+  var ixN = {}; R.nodes.forEach(function (nd) { ixN[nd.key] = nd; });
+  var tmBad = 0, serBad = 0;
+  R.units.forEach(function (u) {
+    var ty = (ixN[u.key] || {}).types || {};
+    Object.keys(ty).forEach(function (k) { var s = ((u.tm || {})[k] || []).reduce(function (a, v) { return a + v; }, 0); if (Math.abs(s - ty[k]) > 0.01) tmBad++; });
+    R.buckets.forEach(function (b, i) {
+      var net = 0; Object.keys(u.tm || {}).forEach(function (k) { if (k.indexOf('net|') === 0) net += u.tm[k][i]; });
+      if (Math.abs(net - u.series.net[i]) > 0.01) serBad++;
+    });
+  });
+  check(tmBad === 0, 'every unit: its lines\' months add up to the line (' + tmBad + ' off)');
+  check(serBad === 0, 'every unit: the month\'s sales by product add up to its sales series (' + serBad + ' off)');
+
+  // the client: the statement model, in the client's own code
+  var sx = vm.createContext({ t: function (k) { return k; }, money: function (v) { return Number(v || 0).toFixed(2); }, clusterName: function (x) { return x; }, productName_: function (x) { return 'P' + x; },
+    state: { meta: { costTypes: types, locations: locs, stores: ctx.readSheet(SHEETS.STORES), cars: ctx.readSheet(SHEETS.CARS), channels: ctx.readSheet(SHEETS.CHANNELS), expenseItems: [] }, lang: 'en' } });
+  var fnames = ['byId', 'normName_', 'cohortCents_', 'plIndex_', 'plPath_', 'plUnitName_', 'plNodeName_', 'plLevelLabel_', 'plUnitsUnder_', 'plFootKids_', 'plFoot_', 'plItemsFoot_', 'plIfrsLineName_',
+    'plMonthDays_', 'plMonthEnd_', 'ifrsLineOf_', 'ifrsItemOf_', 'ifrsItemName_', 'plIfrsMonthModel_', 'plIfrsMonthR_', 'plIfrsMonthItems_', 'plIfrsMonthColsOf_'];
+  var src = [clientVar_('IFRS_MAP_', '\n};'), clientVar_('IFRS_M_ROWS_', '];')].concat(fnames.map(function (n) { var s = clientFn_(n); check(!!s, 'statement: ' + n + ' exists'); return s; }));
+  vm.runInContext(src.join('\n'), sx);
+  var M = sx.plIfrsMonthModel_(R, 'company', sx.state.meta);
+  check(!!M && M.rows.length === 11 && M.cols.length === 9 && M.hasPrev && M.hasPy, 'eleven lines, nine months, the period before and last year');
+  function row(m, L) { return m.rows.filter(function (r) { return r.L === L; })[0]; }
+  ['2026-01', '2026-09'].forEach(function (mo) {
+    var col = 'c' + R.buckets.indexOf(mo), L = LEDGER[mo];
+    var opex = ['sd', 'ga', 'oth', 'fin', 'zakat'].reduce(function (a, k) { return a + c2(row(M, k)[col]); }, 0);
+    check(c2(row(M, 'rev')[col]) === c2(L.net), mo + ': revenue ' + row(M, 'rev')[col] + ' = the ledger ' + L.net);
+    check(c2(row(M, 'cos')[col]) === c2(L.cogs), mo + ': cost of sales ' + row(M, 'cos')[col] + ' = the ledger ' + L.cogs);
+    check(c2(row(M, 'gp')[col]) === c2(L.net) - c2(L.cogs), mo + ': gross profit = revenue - cost of sales');
+    check(opex === c2(L.exp), mo + ': the expense lines add up to the ledger\'s ' + L.exp + ' (' + opex / 100 + ')');
+    check(c2(row(M, 'fin')[col]) === c2(seeded[mo].fin), mo + ': loan interest and bank charges are finance costs (' + row(M, 'fin')[col] + ')');
+    check(c2(row(M, 'zakat')[col]) === c2(seeded[mo].zakat), mo + ': the zakat item is the zakat line (' + row(M, 'zakat')[col] + ')');
+    check(c2(row(M, 'pfp')[col]) === c2(L.net) - c2(L.cogs) - c2(L.exp), mo + ': profit for the period ' + row(M, 'pfp')[col]);
+  });
+  close(row(M, 'pfp')['c0'], 973860.21, 'January\'s profit is the ledger\'s 973,860.21');
+  close(row(M, 'pfp')['c8'], 302822.42, 'September\'s profit is the ledger\'s 302,822.42');
+  // every figure: its items add up to it, the lines to the subtotals, the months to the total, and the drawer to the figure
+  var cols = sx.plIfrsMonthColsOf_(M), bad = [], drawers = 0, levels = { line: 0, item: 0, city: 0 };
+  M.rows.forEach(function (r) {
+    cols.forEach(function (c) {
+      if (!r.measure && r.kids.length && r.kids.reduce(function (a, k) { return a + c2(k[c]); }, 0) !== c2(r[c])) bad.push(r.L + ' ' + c + ' items');
+    });
+    var mt = M.cols.reduce(function (a, c) { return a + c2(r[c]); }, 0); if (mt !== c2(r.tot)) bad.push(r.L + ' total');
+  });
+  var run = {}; cols.forEach(function (c) { run[c] = 0; });
+  M.rows.forEach(function (r) { cols.forEach(function (c) { if (r.measure) { if (run[c] !== c2(r[c])) bad.push(r.L + ' ' + c + ' subtotal'); } else run[c] += r.sign * c2(r[c]); }); });
+  M.flat.forEach(function (r) {
+    cols.forEach(function (c) {
+      if (Math.abs(r[c]) < 0.005) return;
+      var its = sx.plIfrsMonthItems_(R, M, r.id, c), s = its.reduce(function (a, it) { return a + c2(it.amount); }, 0);
+      drawers++;
+      if (s !== c2(r[c])) bad.push(r.id + ' ' + c + ' drawer ' + s / 100 + ' vs ' + r[c]);
+      if (its[0]) levels[its[0].place[0][2]] = (levels[its[0].place[0][2]] || 0) + 1;
+    });
+  });
+  check(bad.length === 0, 'every one of ' + drawers + ' figures: items, subtotals, total and drawer add up to the cent' + (bad.length ? ' (' + bad.slice(0, 5).join('; ') + ')' : ''));
+  check(levels.line > 0 && levels.item > 0 && levels.city > 0, 'a subtotal opens by line, a line by item, an item by city (then area, branch, store or car)');
+  var itsRev = sx.plIfrsMonthItems_(R, M, row(M, 'rev').id, 'c0');
+  check(itsRev.every(function (it) { return it.place.length === 4 && it.place[0][2] === 'item' && it.place[3][2] === 'branch'; }), 'revenue opens product > city > area > branch > the store, car or channel');
+  var locKey = 'location:' + loc.id, ML = sx.plIfrsMonthModel_(R, locKey, sx.state.meta);
+  check(!!ML && c2(row(ML, 'rev')['c0']) === c2(seeded['2026-01'].loc), 'a branch\'s own statement: its revenue is its ledger sales (' + row(ML, 'rev')['c0'] + ')');
+  // the period before, by itself: a month's statement against the month before it
+  var RS = rep('2026-09-01', '2026-09-30', { bucket: 'month', typeSeries: true, compare: true, compareYear: true }), MS = sx.plIfrsMonthModel_(RS, 'company', sx.state.meta);
+  check(RS.prevFrom === '2026-08-01' && c2(row(MS, 'rev').prv) === c2(row(M, 'rev')['c7']) && c2(row(MS, 'pfp').prv) === c2(row(M, 'pfp')['c7']), 'September\'s period before is August, as in the nine-month statement');
+  check(c2(row(MS, 'pfp').c0) === c2(row(M, 'pfp')['c8']), 'and September alone is September in the nine months');
+  check(sx.plIfrsMonthModel_({ buckets: ['2026-01'], nodes: R.nodes, units: [{ key: 'x', series: {} }] }, 'company', sx.state.meta) === null, 'an older server (no month figures by line) is told apart');
+  // leave the sheet as it was
+  Object.keys(LEDGER).forEach(function (m) { call({ action: 'importHistorySales', token: adminTok, month: m, rows: [] }); });
+  ctx.readSheet(SHEETS.COST_LINES).filter(function (l) { return l.actual && (l.fromMonth === '2026-01' || l.fromMonth === '2026-09') && !l.voided; })
+    .forEach(function (l) { call({ action: 'voidCostLine', token: adminTok, id: l.id, reason: 'test clean-up' }); });
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
