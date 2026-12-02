@@ -8,6 +8,7 @@ var vm = require('vm');
 var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
+var zlib = require('zlib');
 
 // What Google Sheets does to text written with setValues/appendRow: it reads it
 // the way a person typing would — '2026-09-30' becomes a date, '08:00' a time,
@@ -177,6 +178,9 @@ function buildContext() {
         .replace('ss', p(d.getSeconds()));
     },
     base64Encode: function (bytes) { return Buffer.from(bytes).toString('base64'); },
+    // what the big-value cache uses (cachePutBig_): a blob in, a blob out, as the real ones
+    gzip: function (blob) { return Utilities.newBlob(Array.from(zlib.gzipSync(Buffer.from(blob.getBytes()))), 'application/x-gzip'); },
+    ungzip: function (blob) { return Utilities.newBlob(Array.from(zlib.gunzipSync(Buffer.from(blob.getBytes())))); },
     base64Decode: function (str) { return Array.from(Buffer.from(str, 'base64')); },
     newBlob: function (bytesOrStr, mime, name) {
       var buf = Array.isArray(bytesOrStr) ? Buffer.from(bytesOrStr) : Buffer.from(String(bytesOrStr));

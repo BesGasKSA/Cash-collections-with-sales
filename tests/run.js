@@ -8517,5 +8517,22 @@ console.log('--- the sweep: nothing lost, nothing doubled (2026-10-30) ---');
   check(cn.ok && co.ok && cn.requests.some(function (r) { return r.id === 'swQ'; }) && co.requests.some(function (r) { return r.id === 'swQ'; }), 'both see it on Collections');
 })();
 
+console.log('--- speed: a big sheet is cached gzipped, and comes back the same (2026-12-02) ---');
+(function () {
+  var gc = harness.buildContext(), C = gc.CacheService.getScriptCache();
+  var big = JSON.stringify(Array.from({ length: 4000 }, function (_, i) { return { id: 'r' + i, name: 'فرع ' + i, note: 'x'.repeat(30), amount: i * 1.5 }; }));
+  gc.cachePutBig_(C, 'gzT', big, 600);
+  var head = gc._debug.cache['gzT'];
+  check(/^__gz__:\d+$/.test(String(head)) && Number(String(head).slice(7)) < big.length / gc.CACHE_CHUNK_CHARS / 3, 'a big value goes in gzipped, in far fewer pieces than plain (' + head + ')');
+  check(gc.cacheGetBig_(C, 'gzT') === big, 'and comes back character for character, Arabic included');
+  delete gc._debug.cache['gzT#0'];
+  check(gc.cacheGetBig_(C, 'gzT') === null, 'a missing piece is a miss, never half a value');
+  gc._debug.cache['gzT2'] = '__gz__:1'; gc._debug.cache['gzT2#0'] = 'not gzip';
+  check(gc.cacheGetBig_(C, 'gzT2') === null, 'a broken piece is a miss too');
+  gc.cachePutBig_(C, 'gzS', '{"small":1}', 600);
+  check(gc.cacheGetBig_(C, 'gzS') === '{"small":1}' && gc._debug.cache['gzS'] === '{"small":1}', 'a small value stays plain');
+  gc._debug.cache['gzO'] = '__chunks__:2'; gc._debug.cache['gzO#0'] = 'ab'; gc._debug.cache['gzO#1'] = 'cd';
+  check(gc.cacheGetBig_(C, 'gzO') === 'abcd', 'what an older build cached in plain pieces still reads');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

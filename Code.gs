@@ -234,9 +234,24 @@ function bumpVersion_(name) {
 // now split across several keys and fetched back in one getAll call.
 var CACHE_TTL_SEC = 1800;
 var CACHE_CHUNK_CHARS = 30000; // <= 100KB even if every char is 3 UTF-8 bytes
+// A big value goes in gzipped (2026-12-02, speed): the entries sheet was about 430 pieces of 30,000
+// characters, read back on every request (0.6-1.6 s on live) and crowding the handovers out of the
+// cache (read from the sheet itself, 1.3-2 s). Gzipped and base64ed it is about a tenth: a few dozen
+// pieces. Anything that fails on the way back is a miss, and the sheet is read as before.
+var CACHE_GZ_CHUNK_CHARS = 90000; // base64 is plain ASCII: one byte a character, under the 100KB cap
 function cacheGetBig_(cache, key) {
   var head = cache.get(key);
   if (head === null || head === undefined) return null;
+  if (head.indexOf('__gz__:') === 0) {
+    try {
+      var gn = Number(head.slice(7)), gkeys = [];
+      for (var g = 0; g < gn; g++) gkeys.push(key + '#' + g);
+      var gparts = cache.getAll(gkeys), b64 = [];
+      for (var q = 0; q < gkeys.length; q++) { var pc = gparts[gkeys[q]]; if (pc === null || pc === undefined) return null; b64.push(pc); }
+      var gz = Utilities.newBlob(Utilities.base64Decode(b64.join('')), 'application/x-gzip');
+      return Utilities.ungzip(gz).getDataAsString('UTF-8');
+    } catch (e) { return null; }
+  }
   if (head.indexOf('__chunks__:') !== 0) return head;
   var n = Number(head.slice(11));
   var keys = [];
@@ -251,6 +266,15 @@ function cacheGetBig_(cache, key) {
 }
 function cachePutBig_(cache, key, str, ttl) {
   if (str.length <= CACHE_CHUNK_CHARS) { cache.put(key, str, ttl); return; }
+  var b64 = null;
+  try { b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(str, 'application/json')).getBytes()); } catch (e) { b64 = null; }
+  if (b64) {
+    var gn = Math.ceil(b64.length / CACHE_GZ_CHUNK_CHARS), gchunks = {};
+    for (var g = 0; g < gn; g++) gchunks[key + '#' + g] = b64.substr(g * CACHE_GZ_CHUNK_CHARS, CACHE_GZ_CHUNK_CHARS);
+    cache.putAll(gchunks, ttl);
+    cache.put(key, '__gz__:' + gn, ttl);
+    return;
+  }
   var n = Math.ceil(str.length / CACHE_CHUNK_CHARS);
   var chunks = {};
   for (var i = 0; i < n; i++) chunks[key + '#' + i] = str.substr(i * CACHE_CHUNK_CHARS, CACHE_CHUNK_CHARS);
