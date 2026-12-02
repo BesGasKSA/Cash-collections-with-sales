@@ -1,5 +1,11 @@
-# Starts (or restarts) the API, then checks that it answers AND reaches the database. Run as administrator.
+# Starts (or restarts) the API, then checks that it answers AND reaches the database. It asks for administrator rights by itself.
 $ErrorActionPreference = 'Stop'
+$me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  # not an administrator window: open one (Windows asks to allow it) and run this there
+  Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
+  return
+}
 $log = 'C:\BestGas\api\server\logs\api.log'
 Stop-ScheduledTask -TaskName 'BestGas API' -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*server.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }

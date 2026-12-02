@@ -84,12 +84,13 @@ function ioFor(conn) {
   return {
     async async(op) {
       if (op.op === 'qs') {
-        const out = [];
-        for (const s of op.list) {
-          const rows = await conn.unsafe(s.sql, s.params || []);
-          out.push(Array.from(rows, (row) => { const o = {}; for (const k of Object.keys(row)) o[k] = plain(row[k]); return o; }));
-        }
-        return out;
+        // every statement of the batch goes out at once on this one connection (postgres.js pipelines
+        // them in order): one network round trip instead of one per statement, which is what a
+        // database 44 ms away costs. If one fails the transaction is aborted and the first error is raised.
+        const settled = await Promise.allSettled(op.list.map((s) => conn.unsafe(s.sql, s.params || [])));
+        const bad = settled.find((r) => r.status === 'rejected');
+        if (bad) throw bad.reason;
+        return settled.map((r) => Array.from(r.value, (row) => { const o = {}; for (const k of Object.keys(row)) o[k] = plain(row[k]); return o; }));
       }
       if (op.op === 'fetch') {
         return Promise.all(op.reqs.map(async (q) => {
