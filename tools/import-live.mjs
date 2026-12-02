@@ -42,6 +42,12 @@ export async function importLive({ sql, bridge, dryRun, log }) {
       at.set(id, out.length); out.push({ id, raw: r[1] === '' ? '{}' : String(r[1]), upd: String(r[2] || '') });
     }
     const clean = out.filter(Boolean);
+    // a tab outside the app's own list is copied as it is, but the database only takes plain names;
+    // an empty one with another name (Google's default Arabic "ورقة1") is left out, a full one stops the import
+    if (!TABLE[t.name] && !/^[A-Za-z0-9_ .:-]{1,100}$/.test(t.name)) {
+      if (!clean.length) { log(`skip ${t.name.padEnd(28)}       0 rows  (an empty extra tab)`); continue; }
+      throw new Error(`the tab "${t.name}" holds ${clean.length} rows but its name cannot be stored: rename it in the Sheet (English letters, numbers, _) and run again`);
+    }
     for (const r of clean) { try { JSON.parse(r.raw); } catch (e) { throw new Error(t.name + ': row ' + r.id + ' does not hold valid JSON'); } }
     data.push({ name: t.name, core: !!TABLE[t.name], rows: clean, dups, blank });
     log(`read ${t.name.padEnd(28)} ${String(clean.length).padStart(7)} rows` + (dups ? `  (${dups} duplicate id, last kept)` : '') + (blank ? `  (${blank} blank)` : ''));
