@@ -8308,10 +8308,10 @@ function siHush_(){
 // seconds starting SI_EMB_START_ after the page draws; each impact is SI_EMB_HIT_ into its animation.
 var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.5;
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
-// A cinematic fly-in per letter, synthesised with Web Audio (no sound files): a
-// whoosh that rises while the letter flies toward the coin, then a big drum hit
-// as it lands (skin slap + body + room echo), voiced for phone speakers. The last
-// letter hits harder and adds a cymbal swell. Browsers only let a page make
+// One single drum hit per letter, exactly as it lands, synthesised with Web Audio
+// (no sound files): skin slap + body + a little room echo, voiced for phone
+// speakers and pitched a step higher for each letter. Owner's request: every
+// letter one sound, nothing else. Browsers only let a page make
 // sound after the user has touched it, so on a cold load this is often silent;
 // tapping the emblem replays the whole reveal with sound.
 var siAudio_ = null;
@@ -8340,18 +8340,13 @@ function siEmbBooms_(fromTap){
       return f;
     }
     SI_EMB_LETTERS_.forEach(function(c, i){
-      var start = now + SI_EMB_START_ + i * SI_EMB_STEP_, t = start + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1;
-      // whoosh: band-passed noise sweeping up while the letter flies in
-      var fw = noiseHit('bandpass', 400, 1.4, start, last ? 0.5 : 0.35, SI_EMB_HIT_ - 0.02, 0.06);
-      fw.frequency.setValueAtTime(350, start); fw.frequency.exponentialRampToValueAtTime(2600, t);
+      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1, up = Math.pow(2, i / 12);
       // hit: skin slap + drum body
       noiseHit('lowpass', 2200, 0.7, t, last ? 0.9 : 0.7, 0.002, 0.12);
       var o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(last ? 200 : 240, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.35);
+      o.type = 'triangle'; o.frequency.setValueAtTime(220 * up, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.35);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(last ? 1 : 0.85, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 0.9 : 0.45));
       o.connect(g); out(g); o.start(t); o.stop(t + 1);
-      // last letter: a cymbal swell
-      if (last) noiseHit('highpass', 6000, 0.5, t, 0.25, 0.01, 1.8);
     });
   } catch (e) {}
 }
