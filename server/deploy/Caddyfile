@@ -1,0 +1,13 @@
+# /etc/caddy/Caddyfile : HTTPS with a free, self-renewing Let's Encrypt certificate.
+# Replace the address with the name pointed at this server (e.g. cash-api.bestgas.sa).
+cash-api.bestgas.sa {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+	request_body {
+		max_size 12MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

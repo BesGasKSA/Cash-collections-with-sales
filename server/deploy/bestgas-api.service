@@ -1,0 +1,22 @@
+# /etc/systemd/system/bestgas-api.service : keeps the API running, restarts it if it stops
+[Unit]
+Description=Best Gas cash collection API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bestgas
+WorkingDirectory=/opt/bestgas/app/server
+ExecStart=/usr/bin/node --env-file=/opt/bestgas/app/server/.env server.mjs
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production TZ=UTC
+# the process may read its own folder and nothing it does not need
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/bestgas/app/server
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

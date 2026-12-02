@@ -1,6 +1,76 @@
 # Moving the backend from Apps Script + Sheets to Supabase
 
-Status: **plan for review, 2026-11-29.** Nothing live changes until the owner approves a cut-over.
+Status: **built and tested locally, 2026-12-02. Nothing live has changed.** The owner chose a setup
+that costs nothing: Supabase Free for the database, an Oracle Cloud Always Free server in Jeddah for
+the API, and Google (already free) for mail, slips, translation and the nightly backup.
+
+## The free setup (2026-12-02, replaces "Owner decisions" and the costs below)
+
+```
+index.html (GitHub Pages)  --HTTPS-->  Oracle VM, Jeddah: Caddy (free certificate) -> server/server.mjs
+                                          |  the 11 .gs files, unchanged, in memory
+                                          v
+                                       Supabase Free: Postgres (all tables, ~15 MB of 500 MB)
+                                          ^
+Apps Script "bridge" (bridge/Bridge.gs) --+-- mail (MailApp), slips (the same Drive folder),
+                                              Google Translate, nightly backup into a Google Sheet
+```
+
+| Free limit | What we use | Why it holds |
+|---|---|---|
+| Supabase 500 MB database | ~15 MB | years of room |
+| Supabase 1 GB file storage | 0 | slips stay in Google Drive |
+| Supabase 5 GB/month egress | a few MB a day | the server keeps the tables in memory and reads only changed rows; answers to phones leave from Oracle, not Supabase |
+| Supabase pauses after 7 idle days | used daily, plus the nightly backup | never idle |
+| Supabase Free has no backups | the nightly Google Sheet copy, 7 days kept, each checked | |
+| Oracle Always Free VM | one small VM | Oracle may reclaim an Always Free VM idle for 7 days; this one is busy every day |
+
+**What was built (branch `supabase-backend`):**
+- `server/server.mjs`: the API. Same request contract as `/exec`; runs `doPost`, `doGet` and the 07:00 / 23:00 / 06:00
+  jobs through the engine; gzip; CORS for the app's origins only.
+- `bridge/Bridge.gs`: mail, slips (new ones in the same Drive folder; old ones read by their Drive id), translation,
+  the nightly backup (`nightlyBackup`, 02:00 Riyadh: every table into a new Sheet, rows + SHA-256 checked twice,
+  email on any problem, 7 kept) and `restoreBackupToSheet_` (the way back to the old backend).
+- `tools/import-live.mjs`: the move. Reads the live Sheet through the bridge, writes it in one transaction, checks
+  every table's rows and md5 inside Postgres; one mismatch rolls back everything. Safe to run again.
+- `server/deploy/`: VM setup script, systemd service, Caddyfile (HTTPS), update script.
+- Tests: `tests/run-supabase.js` (all 3906 checks of `tests/run.js` on Postgres), `tests/server-smoke.mjs` (real HTTP,
+  27 checks), `tests/import-fidelity.mjs` (the test company moved, then 10 roles x 14 screens answer identically).
+
+**Bugs the move found and fixed in the engine:** row order sorted as text (row 100 before 74); a table the code rewrites
+in a new order kept the old order in Postgres; a failing push could fail its action; login ran out of replays.
+
+### What the owner does (I cannot sign up or handle secrets)
+
+1. **Supabase**: create a free account and a project (region nearest Saudi Arabia, e.g. Frankfurt or Mumbai). Run
+   `supabase/migrations/*.sql` in its SQL editor. Copy the *Session pooler* connection string. Note: the data then
+   sits outside KSA; PDPL cross-border is the owner's call.
+2. **Oracle Cloud**: create an Always Free account (a card is asked for verification, nothing is charged), make an
+   Ampere A1 Ubuntu 24.04 VM in **Jeddah**, open ports 80/443 in its security list.
+3. **A name for the API**: add a DNS record such as `cash-api.bestgas.sa` -> the VM's public IP.
+4. On the VM: `bash setup.sh cash-api.bestgas.sa`, then fill `server/.env` (template: `server/.env.example`):
+   - `DATABASE_URL`
+   - `APP_SECRET`, copied from the live Script Property `SECRET`, so nobody is signed out and every password works
+   - `BRIDGE_URL` and `BRIDGE_SECRET`
+   - `MAIL_OFF=1`, `CRON_OFF=1` for the parallel run
+5. **Bridge**: a new Apps Script project under the account that owns the live Sheet. Paste `bridge/Bridge.gs` and
+   `appsscript.json`, set its Script Properties: `SERVER_URL`, `DEPOSITS_FOLDER_ID` (from the live project),
+   `LIVE_SHEET_ID`, `BACKUP_ALERT_EMAIL`. Run `setup()` once, then deploy it as a web app (execute as me, anyone).
+6. **Properties**: paste `bridge/live-export-props.gs` into the live project, run `exportPropsForMove` once, delete
+   the file, and put the logged id in the bridge's `PROPS_FILE_ID`.
+7. Tell me when that is done. I run `tools/import-live.mjs --dry-run`, then the import, then compare live and new
+   answers. The first check: signing in with real passwords on the moved data.
+
+### The rest of the plan
+
+Phases A (parallel run, nightly re-import and comparison), B (cut-over in a short freeze) and the rollback (now:
+`restoreBackupToSheet_` from the latest nightly copy, and `DEFAULT_API_URL` back) are as below. The client change
+(`DEFAULT_API_URL`, and a per-user switch for the parallel run) is not made yet: it is the cut-over itself.
+
+---
+
+*The original plan (2026-11-29) follows; its costs and host choice are replaced by the section above.*
+
 This replaces `docs/superpowers/plans/2026-11-09-supabase-migration.md` on the old `supabase-port`
 branch. That plan's phases still hold, but this one adds measurements and a cheaper rollback.
 
