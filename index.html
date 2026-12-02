@@ -7950,14 +7950,29 @@ function apiCached(action, payload, body, cb){
     if (freshDrawn || (body && !body.isConnected)) return;
     cb(cached, true); cachedMark(true); if (cachedAt < screenCacheStaleAt_()) staleMark(true);
   });
-  else idbGet_(key, function(str){
-    // the network may already have answered; never draw an older copy over it
-    if (!str || freshDrawn || cached || (body && !body.isConnected)) return;
-    try { cached = unwrap(str); cachedStr = JSON.stringify(cached); } catch (e) { return; }
-    cb(cached, true); cachedMark(true);
-    if (cachedAt < screenCacheStaleAt_()) staleMark(true);
-  });
-  api(action, JSON.parse(JSON.stringify(payload || {})), { silent: !!cached }).then(function(res){
+  // A big list (all handovers, a sales report) is kept in IndexedDB, not localStorage. Look there before asking
+  // the server: with a copy on the device the screen draws at once and the request runs quietly, instead of the
+  // full-screen loader covering a screen that is already drawn underneath (the owner, 2026-12-02). The look
+  // takes a few milliseconds; after 400 ms the request goes anyway.
+  var asked = false;
+  function ask(){ if (asked) return; asked = true; fetchFresh(); }
+  if (cached) ask();
+  else {
+    var idbWait = setTimeout(ask, 400);
+    idbGet_(key, function(str){
+      clearTimeout(idbWait);
+      // the network may already have answered; never draw an older copy over it
+      if (str && !freshDrawn && !cached && !(body && !body.isConnected)) {
+        try {
+          cached = unwrap(str); cachedStr = JSON.stringify(cached);
+          cb(cached, true); cachedMark(true);
+          if (cachedAt < screenCacheStaleAt_()) staleMark(true);
+        } catch (e) { cached = null; }
+      }
+      ask();
+    });
+  }
+  function fetchFresh(){ api(action, JSON.parse(JSON.stringify(payload || {})), { silent: !!cached }).then(function(res){
     staleMark(false); cachedMark(false);
     if (body && !body.isConnected) return;
     if (!res.ok) { if (!cached) cb(res, false); return; }
@@ -7970,7 +7985,7 @@ function apiCached(action, payload, body, cb){
     catch (e) { try { localStorage.removeItem(key); } catch (e2) {} idbSet_(key, keep); }
     if (cached && body && body.dataset.dirty === '1') return;
     cb(fresh, false);
-  });
+  }); }
 }
 function markDirtyOnInput_(body){
   body.addEventListener('input', function(){ body.dataset.dirty = '1'; });
@@ -14927,8 +14942,21 @@ function perDay_(d){
   var y = localYesterday_(), td = localToday_(), n = plDayName_(d) + (String(d).slice(0, 4) !== td.slice(0, 4) ? ' ' + String(d).slice(0, 4) : '');
   return d === y ? sdFill_(t('per_yesterday'), { d: n }) : d === td ? sdFill_(t('per_today'), { d: n }) : n;
 }
+// Whole calendar months read as months (the owner, 2026-12-02: "this is months comparison, why day to day"):
+// 1 Nov - 30 Nov is "November 2026", 1 Sep - 30 Nov "September - November 2026", 1 Jan - 31 Dec "2026".
+function perMonthsWords_(from, to){
+  if (!/^\d{4}-\d{2}-01$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '') || to < from) return '';
+  var y2 = Number(to.slice(0, 4)), m2 = Number(to.slice(5, 7));
+  if (Number(to.slice(8, 10)) !== new Date(Date.UTC(y2, m2, 0)).getUTCDate()) return '';
+  var y1 = Number(from.slice(0, 4)), m1 = Number(from.slice(5, 7)), loc = (typeof langLocale_ === 'function' ? langLocale_() : 'ar') + '-u-ca-gregory-nu-latn';
+  function mon(y, m, withYear){ try { return new Intl.DateTimeFormat(loc, withYear ? { month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 15))); } catch (e) { return y + '-' + (m < 10 ? '0' : '') + m; } }
+  if (m1 === 1 && m2 === 12 && y1 === y2) return String(y1);
+  if (y1 === y2 && m1 === m2) return mon(y1, m1, true);
+  return (y1 === y2 ? mon(y1, m1, false) : mon(y1, m1, true)) + ' – ' + mon(y2, m2, true);
+}
 function perWords_(from, to){
   if (!from && !to) return t('per_all');
+  var mw = perMonthsWords_(from, to); if (mw) return mw;
   if (from && (!to || to === localToday_()) && from !== to) return sdFill_(t('per_from'), { a: perDay_(from) });
   if (!from) return sdFill_(t('per_upto'), { b: perDay_(to) });
   if (from === to) return perDay_(from);
@@ -24925,7 +24953,10 @@ function renderComparison(body){
     cmpDraw_(body, S, periods, rep.entries || [], (hos.ok && hos.handoffs) || []);
   }
   apiCached('getSalesReport', span, body, function(r){ rep = r; CMP_COH_ = r && r.cohort ? r.cohort.byEntry : null; go(); });
-  apiCached('listHandoffs', {}, body, function(r){ hos = r; go(); });
+  // the handovers the compared days' cash went through, not the whole history (2026-12-02, speed): from the first
+  // compared day, with a month to spare for a handover dated earlier than some of its entries, plus all still open
+  var hoDays = Math.round((Date.parse(localToday_() + 'T00:00:00Z') - Date.parse(span.dateFrom + 'T00:00:00Z')) / 86400000) + 31;
+  apiCached('listHandoffs', hoDays >= 1 && hoDays <= 366 ? { recentDays: hoDays } : {}, body, function(r){ hos = r; go(); });
 }
 function cmpDraw_(body, S, periods, entries, handoffs){
   var meta = state.meta || {}, locOf = function(id){ return byId(meta.locations, id) || {}; };
