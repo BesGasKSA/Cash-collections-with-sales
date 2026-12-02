@@ -982,13 +982,16 @@
   .sec-title .note{margin-inline-start:auto;font-size:.75rem;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;}
   .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
   .g2 > .card, .g2 > .statement{margin-bottom:0;}
+  /* a lone panel, or the odd one out at the end, takes the whole row instead of leaving half of it empty (2026-12-02) */
+  .g2 > :last-child:nth-child(odd){grid-column:1 / -1;}
   @media (max-width:1100px){ .g2{grid-template-columns:minmax(0,1fr);} }
   .stack{display:flex;flex-direction:column;gap:18px;}
   .card{border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow-sm);}
   .card h2{font-size:.9375rem;}
 
   /* ---------- Tiles ---------- */
-  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:18px;}
+  /* auto-fit, not auto-fill: three tiles fill the row instead of leaving an empty fourth slot (2026-12-02) */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px;}
   @media (max-width:700px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;} }
   .tile{--c:var(--green);position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 14px;overflow:hidden;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:10px;min-width:0;text-align:start;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;}
   .tile::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--c);opacity:.85;}
@@ -1009,7 +1012,7 @@
   /* wider screens (2026-09-30): the icon beside the label and figure, not on a
      row of its own; the arrow at the edge; a zero figure recedes */
   @media (min-width:701px){
-    .tiles{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+    .tiles{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;}
     .tile{display:grid;grid-template-columns:36px minmax(0,1fr) 18px;column-gap:12px;row-gap:4px;align-items:start;padding:14px 14px 12px;}
     .tile .top{display:contents;}
     .tile .ic{grid-column:1;grid-row:1 / span 2;}
@@ -1020,6 +1023,8 @@
   }
   /* six figures sit as two rows of three, never four and an orphan pair */
   @media (min-width:901px){ .tiles:has(> .tile:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr));} }
+  /* five sit as three and two, the two widening to fill their row */
+  @media (min-width:901px){ .tiles:has(> .tile:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr));} .tiles:has(> .tile:nth-child(5):last-child) > .tile{grid-column:span 2;} .tiles:has(> .tile:nth-child(5):last-child) > .tile:nth-child(n+4){grid-column:span 3;} }
   .tile.is-zero .vl{color:var(--muted-2);}
   .tile.is-zero .ic{background:var(--bg);color:var(--muted-2);}
   @media (max-width:700px){ .tile{padding:13px 12px 12px;gap:8px;} .tile .vl{font-size:clamp(1.125rem,.4163rem + 2.7vw,1.125rem);} .tile .ic{width:30px;height:30px;border-radius:9px;} .tile .ic svg{width:16px;height:16px;} }
@@ -4364,6 +4369,34 @@
   .sd-kpi.strong .sd-k,.sd-kpi.strong .sd-v,.sd-kpi.strong .sd-v small{color:#F2EEE4;} .sd-kpi.strong .sd-sp polyline{stroke:#E9C877;}
   .sd-charts{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px;}
   @media (min-width:900px){ .sd-charts{grid-template-columns:1fr 1fr;} }
+  /* rows never end half empty (2026-12-02, the owner: "a lot of white and empty spaces"): a lone or
+     odd last chart takes the whole row; card strips wrap and the last row widens to fill it */
+  .sd-charts > :last-child:nth-child(odd){grid-column:1 / -1;}
+  /* the cash not deposited yet, in the top bar of every screen (2026-12-02) */
+  .rem-pill{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c-hold) 45%,transparent);
+    background:color-mix(in srgb,var(--c-hold) 14%,var(--card));color:var(--text);font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .rem-pill .rem-v{font-size:.9375rem;font-weight:800;color:color-mix(in srgb,var(--c-hold) 70%,#000);font-variant-numeric:tabular-nums;}
+  .rem-pill .rem-dot{width:8px;height:8px;border-radius:50%;background:var(--c-hold);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-hold) 22%,transparent);animation:remPulse 2s ease-in-out infinite;}
+  .rem-pill .rem-sh{display:none;}
+  .rem-pill.late{border-color:color-mix(in srgb,var(--c-danger) 50%,transparent);background:color-mix(in srgb,var(--c-danger) 10%,var(--card));}
+  .rem-pill.late .rem-v{color:var(--c-danger);} .rem-pill.late .rem-dot{background:var(--c-danger);}
+  .rem-pill.clear{border-color:var(--border);background:var(--card);} .rem-pill.clear .rem-v{color:var(--green);} .rem-pill.clear .rem-dot{background:var(--green);animation:none;}
+  .rem-pill:hover{box-shadow:var(--shadow-sm);}
+  @keyframes remPulse{50%{box-shadow:0 0 0 7px transparent;}}
+  @media (prefers-reduced-motion:reduce){ .rem-pill .rem-dot{animation:none;} }
+  @media (max-width:1100px){ .rem-pill .rem-lb{display:none;} .rem-pill .rem-sh{display:inline;} }
+  @media (max-width:700px){ .rem-pill{height:32px;padding:0 10px;gap:6px;font-size:.6875rem;} .rem-pill .rem-v{font-size:.8125rem;} }
+  @media (min-width:701px){
+    .sd-kpis, .an-grid, .inv-live-grid, .gc-tiles, .org-grid, .cmp-sm{display:flex;flex-wrap:wrap;}
+    .sd-kpis > *{flex:1 1 136px;min-width:0;}
+    .sd-kpis:has(> :nth-child(7):last-child) > *{flex-basis:calc(25% - 8px);}
+    .sd-kpis:has(> :nth-child(5):last-child) > *{flex-basis:calc(33.33% - 8px);}
+    .an-grid > *{flex:1 1 190px;min-width:0;}
+    .inv-live-grid > *{flex:1 1 150px;min-width:0;}
+    .gc-tiles > *{flex:1 1 250px;min-width:0;}
+    .org-grid > *{flex:1 1 260px;min-width:0;}
+    .cmp-sm > *{flex:1 1 170px;min-width:0;}
+  }
   .sd-chart{margin:0;padding:10px 12px;border:1px solid #E9E5DA;border-radius:14px;background:#fff;min-width:0;}
   .sd-chart figcaption{font-size:.7813rem;font-weight:800;color:#23372A;margin-bottom:8px;}
   .sd-day .sd-plot{display:flex;align-items:flex-end;gap:3px;height:190px;position:relative;padding-bottom:20px;margin-bottom:4px;background:linear-gradient(#EFEBE1,#EFEBE1) 0 calc(100% - 20px)/100% 1px no-repeat,repeating-linear-gradient(to top,transparent 0 41px,rgba(77,109,81,.07) 41px 42px) 0 0/100% calc(100% - 20px) no-repeat;}
@@ -6283,7 +6316,7 @@ var L = {
     recon_link:'ربط', recon_unlink:'إلغاء المطابقة', recon_matched:'مطابق', recon_reference:'المرجع', recon_date:'التاريخ',
     recon_col_date:'التاريخ', recon_col_amount:'المبلغ', recon_col_reference:'المرجع',
     greeting_morning:'صباح الخير', greeting_afternoon:'مساء الخير', greeting_evening:'مساء الخير', greeting_night:'مرحباً بك',
-    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية',
+    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_short:'غير مودع', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
     home_companyOutstanding:'إجمالي النقدية غير المودعة', home_openDisputes:'اعتراضات مفتوحة (الإدارة)',
     home_actionPending:'{n} تسليم بانتظار تأكيدك', home_actionDisputes:'{n} اعتراض يحتاج إلى حل',
     home_actionNone:'لا يوجد إجراء مطلوب الآن — كل شيء محدّث', home_actionCta:'عرض التسليمات ←',
@@ -6474,7 +6507,7 @@ var L = {
     recon_link:'Link', recon_unlink:'Undo match', recon_matched:'Matched', recon_reference:'Reference', recon_date:'Date',
     recon_col_date:'Date', recon_col_amount:'Amount', recon_col_reference:'Reference',
     greeting_morning:'Good morning', greeting_afternoon:'Good afternoon', greeting_evening:'Good evening', greeting_night:'Welcome',
-    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes',
+    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_short:'Not deposited', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
     home_companyOutstanding:'Total cash not yet deposited', home_openDisputes:'Open disputes (company-wide)',
     home_actionPending:'{n} handoff(s) awaiting your confirmation', home_actionDisputes:'{n} dispute(s) need resolving',
     home_actionNone:'Nothing needs your attention right now — you\'re all caught up', home_actionCta:'View handoffs →',
@@ -6661,7 +6694,7 @@ var L = {
     recon_link:'جوڑیں', recon_unlink:'مطابقت ختم کریں', recon_matched:'مطابقت شدہ', recon_reference:'ریفرنس', recon_date:'تاریخ',
     recon_col_date:'تاریخ', recon_col_amount:'رقم', recon_col_reference:'ریفرنس',
     greeting_morning:'صبح بخیر', greeting_afternoon:'دوپہر بخیر', greeting_evening:'شام بخیر', greeting_night:'خوش آمدید',
-    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات',
+    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_short:'غیر جمع شدہ', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
     home_companyOutstanding:'کل غیر جمع شدہ نقدی', home_openDisputes:'کھلے اعتراضات (پوری کمپنی)',
     home_actionPending:'{n} ترسیل آپ کی تصدیق کے منتظر ہیں', home_actionDisputes:'{n} اعتراضات کو حل کرنے کی ضرورت ہے',
     home_actionNone:'ابھی کوئی کارروائی درکار نہیں — سب کچھ مکمل ہے', home_actionCta:'ترسیل دیکھیں ←',
@@ -9494,7 +9527,7 @@ function renderShell(){
       '<span class="tb-brand"><span class="emblem"><img src="'+ICON_SRC+'" alt=""></span></span>' +
       '<div class="tb-title"><h1><span class="tb-ic" aria-hidden="true">'+icon_(current[0])+'</span>'+esc(t(current[1]))+'</h1><div class="sub">'+esc(dates.gregorian||'')+'</div></div>' +
     '</div>' +
-    '<div class="tb-actions">' + areaPillHtml_() +
+    '<div class="tb-actions">' + remPillHtml_() + areaPillHtml_() +
       '<button type="button" class="icon-btn gs-btn" id="gsBtn" title="'+esc(t('gs_open'))+'" aria-label="'+esc(t('gs_title'))+'" aria-keyshortcuts="Control+K Meta+K">'+icon_('search')+(msPhone_() ? '' : '<span class="gs-kh" aria-hidden="true">'+(/Mac|iPhone|iPad/.test(navigator.platform || '') ? '\u2318K' : 'Ctrl K')+'</span>')+'</button>' +
       '<button type="button" class="icon-btn notif-bell" id="notifBell" title="'+esc(t('nav_notifications'))+'">'+icon_('bell') +
         '<span class="notif-badge" id="notifBadge"'+(state.notifCount?'':' hidden')+'>'+esc(state.notifCount)+'</span></button>' +
@@ -9508,6 +9541,8 @@ function renderShell(){
   var areaPill = qs('#areaPill', tb);
   if (areaPill && !areaPill.classList.contains('one')) areaPill.addEventListener('click', function(){ openAreaPicker_(areaPill); });
   qs('#menuBtn', tb).addEventListener('click', openMobileMenu_);
+  var remPill = qs('#remPill', tb);
+  if (remPill) remPill.addEventListener('click', function(){ goScreen_('dashboard'); });
 
   var main = el('<main></main>');
   if (state.msg) main.appendChild(el('<div id="msgBox" class="msg '+(state.msg.type==='ok'?'ok':'err')+'">'+esc(state.msg.text)+'</div>'));
@@ -9935,6 +9970,33 @@ function loadMetaAndRender(){
 // Patches the badge in place instead of a full render() so it can be
 // refreshed opportunistically (after login, after any handoff list load)
 // without disrupting whatever the user is doing elsewhere on screen.
+// The company's cash not deposited yet, on every screen (2026-12-02, the owner: "always highlight the
+// remaining cash not deposited"). The figure is myPendingActions' "remaining" (money and company-wide
+// roles), refreshed with the bell; a tap opens the Dashboard, where "where is the cash" names who holds it.
+function remPillHtml_(){
+  var r = state.remaining;
+  return '<button type="button" class="rem-pill' + (r ? remCls_(r) : '') + '" id="remPill"' + (r ? '' : ' hidden') + '>' + remInner_(r) + '</button>';
+}
+function remCls_(r){
+  var age = r && r.oldestHeld ? (Date.now() - new Date(r.oldestHeld).getTime()) / 86400000 : 0;
+  return (Number(r.amount || 0) < 0.005 ? ' clear' : '') + (age >= 2 ? ' late' : '');
+}
+function remInner_(r){
+  r = r || {};
+  return '<span class="rem-dot" aria-hidden="true"></span><span class="rem-lb">' + esc(t('rem_label')) + '</span><span class="rem-sh">' + esc(t('rem_short')) + '</span>' +
+    '<span class="rem-v num">' + esc(money(r.amount || 0)) + '</span>';
+}
+function remPaint_(){
+  var b = qs('#remPill'), r = state.remaining;
+  if (!b) return;
+  if (!r) { b.hidden = true; return; }
+  b.hidden = false;
+  b.className = 'rem-pill' + remCls_(r);
+  b.innerHTML = remInner_(r);
+  var tip = t('rem_parts').replace('{a}', money(r.notHanded || 0)).replace('{b}', money(r.transit || 0)).replace('{c}', money(r.held || 0)).replace('{d}', money(r.inBatch || 0));
+  if (r.oldestHeld) tip += '\n' + t('rem_old').replace('{t}', relTime_(r.oldestHeld));
+  b.title = tip; b.setAttribute('aria-label', t('rem_label') + ' ' + money(r.amount || 0));
+}
 function setNotifCount(n){
   var grew = n > (state.notifCount || 0);
   state.notifCount = n;
@@ -10463,6 +10525,7 @@ function refreshPending_(opts){
       return;
     }
     state.pend = { items: res.items || [], total: res.total != null ? res.total : (res.items || []).length };
+    state.remaining = res.remaining || null; remPaint_();
     setNotifCount(state.pend.total);
     pendHeroPaint_();
     // once per sign-in: the welcome, with what waits inside it (2026-10-26). It replaces the first
@@ -16779,10 +16842,23 @@ function renderHome(body){
     // ---- my figures ----
     body.appendChild(secTitle_(t('home_mySummary'), t('per_now') + ' · ' + t('ui_tapForDetails')));
     var heldAmt = Number(res.heldAmount||0);
+    // each tile says how much, how many, from how many people and how long the oldest has waited (2026-12-02)
+    var hSum = function(a){ return (a||[]).reduce(function(s,h){ return s + Number(h.amount||0); }, 0); };
+    var hFoot = function(a){
+      a = a || [];
+      if (!a.length) return '<span>'+esc(t('home_noneNow'))+'</span>';
+      var oldest = a.reduce(function(m,h){ var d = h.confirmedAt || h.createdAt || ''; return !m || (d && d < m) ? d : m; }, '');
+      var ppl = {}; a.forEach(function(h){ if (h.fromUserId) ppl[h.fromUserId] = 1; });
+      var n = Object.keys(ppl).length, bits = [esc(t('ui_txCount').replace('{n}', a.length))];
+      if (n > 1) bits.push(esc(t('home_people').replace('{n}', n)));
+      if (oldest) bits.push(esc(t('home_oldest').replace('{t}', relTime_(oldest))));
+      return '<span>' + bits.join(' · ') + '</span>';
+    };
+    var pendL = res.pendingForMe || [], heldL = res.heldByMe || [], dispL = res.disputedInvolvingMe || [];
     var list = [
-      { label: t('home_pendingForMe'), value: pendingN, icon: 'handoffs', color: 'var(--c-hold)', foot: '<span class="num">'+esc(money((res.pendingForMe||[]).reduce(function(s,h){ return s + Number(h.amount||0); }, 0)))+'</span>', onClick: openList(t('home_pendingForMe'), res.pendingForMe || []) },
-      { label: t('home_heldByMe'), value: money(heldAmt), icon: 'wallet', color: 'var(--c-deposit)', foot: esc(t('ui_txCount').replace('{n}', (res.heldByMe||[]).length)), onClick: openList(t('home_heldByMe'), res.heldByMe || []) },
-      { label: t('home_disputes'), value: (res.disputedInvolvingMe||[]).length, icon: 'alert', color: 'var(--c-danger)', onClick: openList(t('home_disputes'), res.disputedInvolvingMe || []) }
+      { label: t('home_pendingForMe'), value: money(hSum(pendL)), icon: 'handoffs', color: 'var(--c-hold)', foot: hFoot(pendL), onClick: openList(t('home_pendingForMe'), pendL) },
+      { label: t('home_heldByMe'), value: money(heldAmt), icon: 'wallet', color: 'var(--c-deposit)', foot: hFoot(heldL), onClick: openList(t('home_heldByMe'), heldL) },
+      { label: t('home_disputes'), value: money(hSum(dispL)), icon: 'alert', color: 'var(--c-danger)', foot: hFoot(dispL), onClick: openList(t('home_disputes'), dispL) }
     ];
     // the company's held cash follows the period asked for (yesterday here), so it is not a "now" figure:
     // it lives in the overview below and on the Dashboard (2026-12-02)
@@ -16808,16 +16884,17 @@ function renderHome(body){
     if (report){
       body.appendChild(secTitle_(t('dash_overview'), perDay_(homeY)));
       body.appendChild(eqForScreen_(report.entries || [], handoffs || [], report, open));
+      // the cash panel and sales by product side by side, so neither leaves half the row empty (2026-12-02)
       var g = el('<div class="g2" style="margin-bottom:18px;"></div>');
       g.appendChild(whereIsCashPanel_(entries, res, open, handoffs));
-      body.appendChild(g);
       if (report.byProduct && report.byProduct.length){
         var prodPanel = panel_(t('report_byProduct'));
         prodPanel.appendChild(barRows_(report.byProduct.slice(0, 8).map(function(r){
           return { label: r.name || t('report_unspecified'), amount: r.total, icon: 'box', color: 'var(--c-pos)', onClick: open('product', { productId: r.productId, name: r.name }) };
         })));
-        body.appendChild(prodPanel);
+        g.appendChild(prodPanel);
       }
+      body.appendChild(g);
     }
     if (splash) setTimeout(function(){ hero.classList.remove('splash'); }, 1000);
     // phone: the feed of recent handovers closes Home (2026-10-17)

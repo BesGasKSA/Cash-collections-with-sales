@@ -8577,6 +8577,19 @@ console.log('--- sales from the ledger for months before the day entries (2026-1
   check(r3.ok && r3.places === 0, 'an empty month clears it');
   close(co(rep('2025-03-01', '2025-03-31')).net || 0, before.net || 0, 'and the month is as before');
 })();
+console.log('--- the cash not deposited yet, on every screen (2026-12-02) ---');
+(function () {
+  var r = call({ action: 'myPendingActions', token: adminTok });
+  var m = r.remaining || {};
+  check(r.ok && r.remaining && typeof m.amount === 'number', 'admin gets the cash not deposited yet with the pending list');
+  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its four parts');
+  var hs = ctx.readSheet(SHEETS.HANDOFFS), held = 0;
+  hs.forEach(function (h) { if (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy) held += Number(h.amount || 0); });
+  check(Math.round(m.held * 100) === Math.round(held * 100), 'received but not deposited = every confirmed handover not passed on or deposited');
+  var dr = call({ action: 'myPendingActions', token: hassanTok });
+  check(dr.ok && !dr.remaining, 'a driver does not get the company figure');
+})();
+
 console.log('--- the monthly IFRS statement: every line is its drill-down, Jan and Sep 2026 are the ledger (2026-12-02) ---');
 (function () {
   // a system of its own, so January and September 2026 hold only the ledger figures seeded below

@@ -3591,12 +3591,39 @@ function actionMyPendingActions_(req, user) {
     try { stockShortPending_(user).forEach(function (o) { add('stock_short', o); }); } catch (x) { console.error('stock_short pending: ' + x); }
   }
 
+  // the company's cash not yet deposited, now and from every day, for the bar on every screen
+  // (2026-12-02, the owner: "always highlight the remaining cash not deposited"). The same four parts
+  // as the "where is the cash" panel: entries not handed over yet (per person, what they owe), area
+  // batches with the deputy, handovers on the way, and handovers confirmed but not deposited.
+  var remaining = null;
+  if (isMoney || isCompanyWide_(user.role)) {
+    try {
+      var allE = readSheetRO_(SHEETS.ENTRIES), hIds = {}, vh = vatHistory_();
+      handoffs.forEach(function (h) { hIds[h.id] = 1; });
+      var sumBy = function (list) {
+        var by = {}; list.forEach(function (e) { var k = e.enteredBy || '_'; (by[k] = by[k] || []).push(e); });
+        return Object.keys(by).reduce(function (s, k) { var v = Number(computeNet_(by[k], vh).netCashOwed || 0); return s + (v > 0.004 ? v : 0); }, 0);
+      };
+      var notHanded = sumBy(allE.filter(function (e) { return !e.consumedBy && !e.voided; }));
+      var inBatch = sumBy(allE.filter(function (e) { return !e.voided && e.consumedBy && e.batchId && !hIds[e.consumedBy]; }));
+      var transit = 0, held = 0, oldest = '';
+      handoffs.forEach(function (h) {
+        if (h.kind === 'deposit') return;
+        var v = Number(h.amount || 0);
+        if (['pending', 'pending_deputy', 'disputed'].indexOf(h.status) >= 0) transit += v;
+        else if (h.status === 'confirmed' && !h.consumedBy) { held += v; var d = h.confirmedAt || h.createdAt || ''; if (d && (!oldest || d < oldest)) oldest = d; }
+      });
+      var r2 = function (v) { return Math.round(v * 100) / 100; };
+      remaining = { amount: r2(notHanded + inBatch + transit + held), notHanded: r2(notHanded), inBatch: r2(inBatch), transit: r2(transit), held: r2(held), oldestHeld: oldest || null };
+    } catch (x) { console.error('remaining: ' + x); }
+  }
+
   items.sort(function (a, b) {
     var k = PENDING_KINDS_.indexOf(a.kind) - PENDING_KINDS_.indexOf(b.kind);
     if (k) return k;
     return new Date(a.since || 0) - new Date(b.since || 0);
   });
-  return { ok: true, items: items, total: items.length };
+  return remaining ? { ok: true, items: items, total: items.length, remaining: remaining } : { ok: true, items: items, total: items.length };
 }
 
 // ---------- Every entry's journey (2026-10-05) ----------
