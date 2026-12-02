@@ -1182,7 +1182,7 @@
   .hero .meta span{font-size:.75rem;font-weight:600;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;}
   .hero .cta{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:end;}
   .hero .cta .big{font-size:clamp(2.125rem,.925rem + 6vw,2.5rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
-  .hero .cta .cap{font-size:.75rem;opacity:.8;max-width:180px;}
+  .hero .cta .cap{font-size:.8125rem;font-weight:600;opacity:.92;max-width:240px;line-height:1.45;}
   .hero .cta button{all:unset;cursor:pointer;background:var(--cream);color:var(--green-deep);font-weight:800;font-size:.8125rem;border-radius:999px;padding:9px 16px;box-shadow:0 6px 16px rgba(0,0,0,.18);}
   .hero .cta button:hover{transform:translateY(-1px);}
   .hero.splash{animation:bgcWelcomeIn .7s cubic-bezier(.2,.8,.2,1);}
@@ -5570,7 +5570,7 @@
       background:linear-gradient(180deg,#E7EFE7,#D7E5D8);box-shadow:inset 0 0 0 1px rgba(77,109,81,.22),0 2px 6px rgba(59,85,64,.14);
       animation:msCapIn var(--ms-mod) var(--ms-spring) both;}
     .ms-tb.on .ms-tb-l{font-weight:800;}
-    .ms-me.on .ms-tb-ic::before{display:none;}
+    .ms-me.on:not(.ms-here) .ms-tb-ic::before{display:none;}
     /* reads show the thin top bar (below the notch), not the blocking veil */
     #topProgress{top:env(safe-area-inset-top);height:3px;}
   }
@@ -6100,6 +6100,9 @@
     :root body .ms-tb-l{white-space:normal;text-overflow:clip;line-height:1.1;text-align:center;overflow-wrap:anywhere;
       display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;}
     :root body .ms-tb-ic{width:24px;height:24px;} :root body .ms-tb-ic > .ic2{width:23px;height:23px;}
+    /* the profile circle fits the 24px icon box, ring included: it covered its label (2026-12-02) */
+    :root body .ms-me-av{width:21px;height:21px;font-size:.66rem;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #C9CDC6;}
+    :root body .ms-me.on .ms-me-av{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--ms-green);}
     :root body #app.ms-on ~ .toast2{bottom:calc(var(--ms-bar-h) + 24px);}
     :root body .el-fab{bottom:calc(var(--ms-bar-h) + 14px);}
     /* the feed: who it went to, and the org chart's head names, take a second line instead of an ellipsis */
@@ -10792,7 +10795,7 @@ function msTabBar_(navItems, badge, justNavigated){
     (tabs[0] ? tab(tabs[0]) : '') + (tabs[1] ? tab(tabs[1]) : '') +
     '<button type="button" class="ms-plus" aria-haspopup="dialog" aria-label="'+esc(t('msn_create'))+'"><span class="ms-plus-in">'+icon_('plus')+'</span></button>' +
     (tabs[2] ? tab(tabs[2]) : '') +
-    '<button type="button" class="ms-tb ms-me'+(meOn ? ' on' : '')+'" aria-haspopup="dialog"'+(meOn ? ' aria-current="page"' : '')+'><span class="ms-tb-ic"><span class="ms-me-av">'+esc(initials_(state.user.name))+'</span></span>' +
+    '<button type="button" class="ms-tb ms-me'+(meOn ? ' on' : '')+(meOn && keys.indexOf(here) >= 0 ? ' ms-here' : '')+'" aria-haspopup="dialog"'+(meOn ? ' aria-current="page"' : '')+'><span class="ms-tb-ic">'+(meOn && keys.indexOf(here) >= 0 ? icon_(here) : '<span class="ms-me-av">'+esc(initials_(state.user.name))+'</span>')+'</span>' +
       '<span class="ms-tb-l">'+esc(meOn && keys.indexOf(here) >= 0 ? msTabLabel_(here) : t('msn_me'))+'</span></button>' +
   '</div></nav>');
   qsa('.ms-tb[data-k]', bar).forEach(function(b){ b.addEventListener('click', function(){ goScreen_(b.getAttribute('data-k')); }); });
@@ -14907,9 +14910,23 @@ function sdMount_(host, model, before, quiet){
   }
   if (old) old.replaceWith(node); else if (before && before.parentNode === host) host.insertBefore(node, before); else host.insertBefore(node, host.firstChild);
   if (enter) countUp_(node);
+  sdBalance_(kbox);
   return node;
 }
 
+// Rows of figures that hold the same number each: 7 figures read 4 + 3, never 6 + 1 with one alone (2026-12-02).
+// Phones keep their own two columns (CSS); the count follows the card's width as the window changes.
+function sdBalance_(kbox){
+  if (!kbox) return;
+  function fit(){
+    if (!kbox.isConnected) { window.removeEventListener('resize', fit); return; }
+    if (window.matchMedia && matchMedia('(max-width:768px)').matches) { kbox.style.gridTemplateColumns = ''; return; }
+    var n = kbox.children.length, w = kbox.clientWidth; if (!n || !w) return;
+    var per = Math.max(1, Math.floor((w + 8) / (136 + 8))), rows = Math.ceil(n / per), cols = Math.ceil(n / rows);
+    kbox.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+  }
+  fit(); requestAnimationFrame(fit); window.addEventListener('resize', fit);
+}
 // ---- screens without the money block: their own figures ----
 function sdDaysAgo_(iso){ return iso ? Math.max(0, Math.round((Date.parse(localToday_() + 'T00:00:00Z') - Date.parse(String(iso).slice(0, 10) + 'T00:00:00Z')) / 864e5)) : 0; }
 function sdGroup_(list, keyOf, nameOf, valOf){
@@ -24982,6 +24999,19 @@ function cmpDraw_(body, S, periods, entries, handoffs){
 }
 // what is chosen in the Handoffs bar, kept across redraws of the screen (2026-10-14)
 var HF_STATE_ = {};
+// A send form's date preview is asked only when the form is on screen (2026-12-02, speed): an admin's
+// Handoffs screen asked all four at once, 3.5 to 13 s each on live, while only one form shows at a time.
+function whenShown_(card, fn){
+  setTimeout(function(){
+    if (!card || !card.isConnected) return;
+    if (card.style.display !== 'none') { fn(); return; }
+    var mo = new MutationObserver(function(){
+      if (!card.isConnected) { mo.disconnect(); return; }
+      if (card.style.display !== 'none') { mo.disconnect(); fn(); }
+    });
+    mo.observe(card, { attributes: true, attributeFilter: ['style'] });
+  }, 0);
+}
 function renderHandoffs(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
   var role = state.user.role;
@@ -25016,7 +25046,7 @@ function renderHandoffs(body){
         var hfdCar = hfdField_();
         qs('#hCreateCar', crc).parentNode.insertBefore(hfdCar.node, qs('#hCreateCar', crc));
         function carDry_(){ api('createHandoff', { kind: 'car_to_location', carId: qs('#hCar', crc).value, dryRun: true }, { silent: true }).then(function(dr){ hfdCar.set(dr.ok && dr.dates ? dr.dates : null); }); }
-        carDry_(); qs('#hCar', crc).addEventListener('change', carDry_);
+        whenShown_(crc, carDry_); qs('#hCar', crc).addEventListener('change', carDry_);
         qs('#hCreateCar', crc).addEventListener('click', function(){
           var carId = qs('#hCar',crc).value;
           hfdGate_(hfdCar.host, [{ f: hfdCar }], function(){
@@ -25041,7 +25071,7 @@ function renderHandoffs(body){
       qs('#hCreateLoc', lc).parentNode.insertBefore(hfdLoc.node, qs('#hCreateLoc', lc));
       function locIdNow_(){ return role==='admin' ? qs('#hLoc',lc).value : locId; }
       function locDry_(){ api('createHandoff', { kind: 'location_to_cluster', locationId: locIdNow_(), dryRun: true }, { silent: true }).then(function(dr){ hfdLoc.set(dr.ok && dr.dates ? dr.dates : null); }); }
-      locDry_(); if (role==='admin') qs('#hLoc', lc).addEventListener('change', locDry_);
+      whenShown_(lc, locDry_); if (role==='admin') qs('#hLoc', lc).addEventListener('change', locDry_);
       qs('#hCreateLoc', lc).addEventListener('click', function(){
         var lid = locIdNow_();
         hfdGate_(hfdLoc.host, [{ f: hfdLoc }], function(){
@@ -25314,7 +25344,7 @@ function renderHandoffs(body){
       hDepGate = slipGate_(qs('#hDeposit', dc), qs('#hDepGate', dc), hSlip);
       var hfdDep = hfdField_();
       qs('#hDeposit', dc).parentNode.insertBefore(hfdDep.node, qs('#hDeposit', dc));
-      api('recordDeposit', { dryRun: true }, { silent: true }).then(function(dr){ hfdDep.set(dr.ok && dr.dates ? dr.dates : null); });
+      whenShown_(dc, function(){ api('recordDeposit', { dryRun: true }, { silent: true }).then(function(dr){ hfdDep.set(dr.ok && dr.dates ? dr.dates : null); }); });
       // Collector to collector (2026-10-11): what this collector holds goes to another
       // one, e.g. after his branch was given a new collector. It stays his until confirmed.
       if (role === 'collector') {
@@ -25332,7 +25362,7 @@ function renderHandoffs(body){
         if (ccGo) {
           ccGo.parentNode.insertBefore(hfdCc.node, ccGo);
           var ccDry_ = function(){ api('createHandoff', { kind: 'collector_to_collector', toUserId: qs('#hCcTo', c2).value, dryRun: true }, { silent: true }).then(function(dr){ hfdCc.set(dr.ok && dr.dates ? dr.dates : null); }); };
-          ccDry_(); qs('#hCcTo', c2).addEventListener('change', ccDry_);
+          whenShown_(c2, ccDry_); qs('#hCcTo', c2).addEventListener('change', ccDry_);
         }
         if (ccGo) ccGo.addEventListener('click', function(){ hfdGate_(hfdCc.host, [{ f: hfdCc }], function(){
           ccGo.disabled = true;
