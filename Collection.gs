@@ -3149,8 +3149,46 @@ function actionCollectionReports_(req, user) {
         expense: n(b, 'expenses'), discount: n(b, 'discounts'), cCom: n(b, 'creditCommissions'), chCom: n(b, 'channelCommissions'), cUnpaid: n(b, 'creditDeliveryUnpaid'),
         vat: n(b, 'vatOnDelivery'), net: n(b, 'netCashOwed'), short: n(b, 'shortfall') } : null
     };
+    if (r.dateMismatch && r.rp.mix) { var sp = crpSplitByDay_(h, r, byId); if (sp) r.split = sp; }
   });
   return base;
+}
+// A request that carries entries of more than one sales day (2026-12-02, the owner: "different numbers in every
+// screen"): one part per day, so the reports count each line on its own day as the Dashboard and the Sales report
+// do. Every earlier day is its entries' own computeNet_; the request's own day takes what is left of the mix,
+// the amount sent and the amount now, so the parts add up to the request to the cent and a shortfall stays on it.
+var CRP_MIX_KEYS_ = ['cashSales', 'card', 'credit', 'transfer', 'direct', 'other', 'dFee', 'cFee', 'chFee', 'expense', 'discount', 'cCom', 'chCom', 'cUnpaid', 'vat', 'net', 'short'];
+function crpMixOfBreakdown_(b) {
+  function n(k) { return Math.round(Number((b || {})[k] || 0) * 100) / 100; }
+  return { cashSales: Math.round((n('storeCash') + n('carCash') + n('posCash')) * 100) / 100, card: n('posSales'), credit: n('creditSales'), transfer: n('bankTransfers'),
+    direct: n('directDeposit'), other: n('otherCash'), dFee: n('deliveryFee'), cFee: n('creditDeliveryFees'), chFee: n('channelDeliveryFees'),
+    expense: n('expenses'), discount: n('discounts'), cCom: n('creditCommissions'), chCom: n('channelCommissions'), cUnpaid: n('creditDeliveryUnpaid'),
+    vat: n('vatOnDelivery'), net: n('netCashOwed'), short: 0 };
+}
+function crpSplitByDay_(h, r, byId) {
+  var ex = exec_();
+  if (!ex.crpEById) { ex.crpEById = Object.create(null); readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { if (e && e.id) ex.crpEById[e.id] = e; }); }
+  var eById = ex.crpEById, byDay = Object.create(null), seen = Object.create(null);
+  (function walk(x, depth) {
+    if (!x || seen[x.id] || depth > HO_DATE_DEPTH_) return; seen[x.id] = 1;
+    (x.sourceEntryIds || []).forEach(function (id) { var e = eById[id]; if (e && !e.voided && e.date) (byDay[String(e.date).slice(0, 10)] = byDay[String(e.date).slice(0, 10)] || []).push(e); });
+    (x.sourceHandoffIds || []).forEach(function (id) { walk(byId[id], depth + 1); });
+  })(h, 0);
+  var days = Object.keys(byDay).sort(), own = r.handoffDate;
+  if (days.length < 2) return null;
+  var c = function (v) { return Math.round(Number(v || 0) * 100); };
+  var left = {}; CRP_MIX_KEYS_.forEach(function (k) { left[k] = c(r.rp.mix[k]); });
+  var sentLeft = c(r.sentAmount), nowLeft = c(r.amount), parts = [];
+  days.forEach(function (d) {
+    if (d === own) return;
+    var m = crpMixOfBreakdown_(computeNet_(byDay[d]));
+    CRP_MIX_KEYS_.forEach(function (k) { left[k] -= c(m[k]); });
+    sentLeft -= c(m.net); nowLeft -= c(m.net);
+    parts.push({ day: d, sent: m.net, now: m.net, mix: m });
+  });
+  var mm = {}; CRP_MIX_KEYS_.forEach(function (k) { mm[k] = left[k] / 100; });
+  parts.push({ day: own, sent: sentLeft / 100, now: nowLeft / 100, mix: mm });
+  return parts;
 }
 
 // ---------- Attachments (deposit slips) — private Drive, never public ----------

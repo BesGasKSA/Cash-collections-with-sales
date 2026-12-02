@@ -5804,6 +5804,16 @@ console.log('--- a handover has its own date, defaulted from its entries (2026-1
   check(cl2 && cl2.dateMismatch === true && cl2.entryDates.join() === D3 + ',' + D1, 'its entry dates still list both days');
   var cr = call({ action: 'collectionsData', token: mgrTok }), crow = cr.ok && cr.requests.filter(function (r) { return r.id === clu.handoff.id; })[0];
   check(crow && crow.handoffDate === D1 && crow.entryDates.join() === D3 + ',' + D1, 'the Collections rows carry the dates');
+  // Collection reports split a mixed request by sales day (2026-12-02, the owner: one figure on every screen)
+  var rrow = call({ action: 'collectionReports', token: mgrTok }).requests.filter(function (r) { return r.id === clu.handoff.id; })[0];
+  var sp = rrow && rrow.split, spDays = sp ? sp.map(function (p) { return p.day; }).join() : '';
+  check(sp && spDays === D3 + ',' + D1, 'the report row carries one part per sales day (' + spDays + ')');
+  check(sp && sp[0].mix.cashSales === 300 && sp[0].sent === 300 && sp[1].mix.cashSales === 700 && sp[1].sent === 700, 'each part holds its own day\'s takings (' + JSON.stringify(sp && sp.map(function (p) { return [p.day, p.mix.cashSales, p.sent]; })) + ')');
+  check(sp && Math.round((sp[0].now + sp[1].now) * 100) === Math.round(rrow.amount * 100) && Math.round((sp[0].mix.net + sp[1].mix.net) * 100) === Math.round(rrow.rp.mix.net * 100), 'the parts add up to the request to the cent');
+  var splitFn = new Function(clientFn_('crpSplitDays_') + '; return crpSplitDays_;')(), parts = splitFn([rrow]);
+  check(parts.length === 2 && parts[0].handoffDate === D3 && parts[1].handoffDate === D1 && parts[0].id === rrow.id + '@' + D3 && parts[0].txNo === rrow.txNo && parts[0].rp.mix.cashSales === 300 && !parts[0].split, 'the screen counts each part on its own day');
+  var plainRow = call({ action: 'collectionReports', token: adminTok }).requests.filter(function (r) { return !r.dateMismatch; })[0];
+  check(!plainRow || (!plainRow.split && splitFn([plainRow])[0] === plainRow), 'a one-day request is left as it is');
   check(call({ action: 'deputyValidateHandoff', token: walidTok, id: clu.handoff.id }).ok, 'the deputy validates');
   check(call({ action: 'confirmHandoff', token: xTok, id: clu.handoff.id }).ok, 'X receives');
   // collector -> collector
