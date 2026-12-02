@@ -8812,5 +8812,35 @@ console.log('\n--- speed: live stock, same version and short lines ---');
   check(rep.ok && (rep.rows || []).every(function (r) { return r.short || !r.shortSales; }), 'sales without stock travel only with lines short now');
 })();
 
+// ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
+console.log('\n--- speed: the response cache keyed per sheet ---');
+(function () {
+  function hit(r) { return !!(r && r._ms && r._ms.hit != null); }
+  var a1 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  var a2 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a1.ok && a2.ok && hit(a2) && JSON.stringify(a1.handoffs) === JSON.stringify(a2.handoffs), 'the same question asked twice is answered from the cache, the same rows');
+  ctx.writeRow(SHEETS.RISK_ITEMS, { title: 'cache test', severity: 'low', status: 'open', createdAt: new Date().toISOString() });
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a3 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a3.ok && hit(a3), 'a save to a sheet the list never reads leaves its cached answer in place');
+  var h = ctx.readSheet(SHEETS.HANDOFFS).filter(function (x) { return x.kind === 'location_to_cluster'; })[0];
+  var old = h.note;
+  ctx.writeRow(SHEETS.HANDOFFS, Object.assign({}, h, { note: 'cache-check-123' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a4 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  var seen = (a4.handoffs || []).filter(function (x) { return x.id === h.id; })[0];
+  check(a4.ok && !hit(a4) && seen && seen.note === 'cache-check-123', 'a save to the handovers is seen at once: never an older copy');
+  var e = ctx.readSheet(SHEETS.ENTRIES).filter(function (x) { return !x.voided && x.date; })[0];
+  ctx.writeRow(SHEETS.ENTRIES, Object.assign({}, e, { note: 'x' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a5 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a5.ok && !hit(a5), 'a save to the entries (a handover takes its day from them) is a new answer too');
+  ctx.writeRow(SHEETS.HANDOFFS, Object.assign({}, h, { note: old }));
+  ctx.writeRow(SHEETS.ENTRIES, e);
+  var p1 = call({ action: 'listCosts', token: adminTok }); ctx.writeRow(SHEETS.RISK_ITEMS, { title: 'cache test 2', severity: 'low', status: 'open' }); if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var p2 = call({ action: 'listCosts', token: adminTok });
+  check(!p1.ok || !hit(p2), 'costing keeps the global key: any save gives a new answer');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

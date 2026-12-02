@@ -62,6 +62,28 @@ function requireAdmin_(user) {
 }
 // Every module but the user accounts: the admin and the finance manager
 // (2026-09-29). Creating, changing and inviting users stays with the admin.
+// listMeta goes to every screen on every sign-in (2026-12-02, speed: ~500 KB for every role). Outside admin and
+// finance, who edit these, a rate of 0 is left out of a customer's map (every screen reads a missing rate as 0),
+// and a translation row drops empty columns, the column of its own language (the name itself), srcLang 'ar' and
+// auto true, which are what every reader assumes when they are missing.
+function metaRates_(m) {
+  if (!m || typeof m !== 'object') return null;
+  var o = {}, n = 0;
+  safeOwnKeys_(m).forEach(function (k) { if (Number(m[k])) { o[k] = m[k]; n++; } });
+  return n ? o : null;
+}
+function metaTranslations_(user) {
+  var full = user.role === 'admin' || user.role === 'finance';
+  return readSheet(SHEETS.TRANSLATIONS).map(function (r) {
+    var sl = r.srcLang || 'ar';
+    if (full) return { src: r.src, ar: r.ar || '', en: r.en || '', ur: r.ur || '', srcLang: sl, auto: r.auto !== false };
+    var o = { src: r.src };
+    ['ar', 'en', 'ur'].forEach(function (k) { if (k !== sl && r[k]) o[k] = r[k]; });
+    if (sl !== 'ar') o.srcLang = sl;
+    if (r.auto === false) o.auto = false;
+    return o;
+  });
+}
 function requireManager_(user) {
   if (user.role !== 'admin' && user.role !== 'finance') throw new Error('forbidden');
 }
@@ -1910,7 +1932,7 @@ function actionMeta_(req, user) {
   if (!isCompanyWide_(user.role)) {
     // holders' iqama numbers are private, and they are sign-in names
     pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
-    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: c.deliveryFees || null, commissions: c.commissions || null }; });
+    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions) }; });
     // non-admins get every row (ids needed for pickers/labels) but only the
     // safe columns per the reference app's rule: restrict fields, not rows.
     users = users.map(function (u) {
@@ -1965,7 +1987,7 @@ function actionMeta_(req, user) {
     locations: locations, stores: stores, cars: cars, pos: pos,
     clusters: clusters, zones: zones, products: products, stockItems: stockItems, users: users,
     incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, cities: cities, channels: channels,
-    translations: readSheet(SHEETS.TRANSLATIONS).map(function (r) { return { src: r.src, ar: r.ar || '', en: r.en || '', ur: r.ur || '', srcLang: r.srcLang || 'ar', auto: r.auto !== false }; }),
+    translations: metaTranslations_(user),
     config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_() }
   };
 }

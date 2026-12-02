@@ -216,7 +216,11 @@ function sheet_(name) {
 function verKey_(name) { return 'ver_' + name; }
 
 function version_(name) {
-  return scriptProps_()[verKey_(name)] || '0';
+  var v = scriptProps_()[verKey_(name)] || '0';
+  // while a cacheable answer is worked out, every sheet it looks at is noted with the version it saw (2026-12-02)
+  var ex = EXEC_;
+  if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) ex.deps[name] = v;
+  return v;
 }
 
 // A random value, not a counter: a counter read from a stale memo by two
@@ -292,6 +296,7 @@ function readSheet(name) {
 }
 function readSheetInner_(name) {
   var ex = exec_(); ex.rsSrc = 'm';
+  if (ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) version_(name);
   // Memoized as a string and re-parsed per call, so callers still get their
   // own fresh objects exactly as before (several mutate what they read).
   if (ex.rows[name] !== undefined) return JSON.parse(ex.rows[name]);
@@ -975,6 +980,26 @@ function dataVersion_() {
   return parts.join('.');
 }
 
+// A cached answer is keyed by the sheets it read (2026-12-02, speed): any write anywhere used to change every
+// key (dataVersion_), so a list was worked out again after an unrelated save (a photo, a stock move, a push
+// device). Each answer now notes the sheets it read and the version of each at that moment (version_ and
+// readSheet note them in exec_().deps); it is filed under those versions, and the list of sheets an action
+// reads is kept per action (rdeps_, it only grows). A lookup builds the key from the current versions of that
+// list: a write to any of them after the answer was worked out gives another key, so a stale answer is never
+// served. Costing, listMeta (shared with the sign-in) and the audit list keep the old global key.
+var RESP_GLOBAL_KEY_ = { listMeta: 1, listAudit: 1, listCosts: 1, getCostReport: 1, getProfitReport: 1 };
+var RESP_DEPS_SKIP_ = { push_tokens: 1, audit: 1 };   // never read by a cached answer, written all day
+function respDepsKey_(action) { return 'rdeps2_' + action; }
+function respDepsGet_(cache, action) {
+  try { var s = cache.get(respDepsKey_(action)); var a = s ? JSON.parse(s) : null; return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; }
+}
+function respSheetKey_(action, req, user, pairs) {
+  var payload = {};
+  safeOwnKeys_(req).forEach(function (k) { if (k !== 'token' && k !== 'action') payload[k] = req[k]; });
+  var raw = user.id + '|' + action + '|' + JSON.stringify(payload) + '|' + pairs.join('.');
+  return 'resps_' + hmac_(raw, secret_() + '|resps').slice(0, 96);
+}
+
 // CacheService keys cap at 250 characters, and a report request carries a
 // whole filter object — so the key is a hash of it, not the thing itself.
 function responseCacheKey_(action, req, user) {
@@ -1234,7 +1259,24 @@ function route_(req) {
   if (!hasOwn_(handlers, action)) throw new Error('unknown_action');
 
   var cacheable = hasOwn_(CACHEABLE_READ_ACTIONS_, action);
-  var respKey = null, cache = null;
+  var respKey = null, cache = null, bySheet = null;
+  if (cacheable && !hasOwn_(RESP_GLOBAL_KEY_, action)) {
+    try {
+      cache = CacheService.getScriptCache();
+      var known = respDepsGet_(cache, action) || [], start = Object.create(null);
+      known.forEach(function (n) { start[n] = version_(n); });
+      if (known.length) {
+        var hk = respSheetKey_(action, req, user, known.map(function (n) { return n + ':' + start[n]; }));
+        msMark_('key');
+        var hitS = cacheGetBig_(cache, hk);
+        if (hitS) { var cs = JSON.parse(hitS); cs.token = newToken; msMark_('hit'); cs._ms = msOut_(); return cs; }
+        msMark_('miss');
+      }
+      bySheet = { known: known, start: start };
+      exec_().deps = Object.create(null);
+    } catch (e) { bySheet = null; exec_().deps = null; }
+    cacheable = false;
+  }
   if (cacheable) {
     try {
       cache = CacheService.getScriptCache();
@@ -1256,6 +1298,22 @@ function route_(req) {
   msMark_('pre');
   var result = handlers[action]();
   msMark_('act');
+  if (bySheet) {
+    var seen = exec_().deps || {}; exec_().deps = null;
+    if (result && result.ok) {
+      try {
+        var names = Object.create(null);
+        bySheet.known.forEach(function (n) { names[n] = 1; });
+        Object.keys(seen).forEach(function (n) { if (!RESP_DEPS_SKIP_[n]) names[n] = 1; });
+        var list = Object.keys(names).sort();
+        var pairs = list.map(function (n) { return n + ':' + (Object.prototype.hasOwnProperty.call(seen, n) ? seen[n] : bySheet.start[n]); });
+        if (list.length !== bySheet.known.length) cache.put(respDepsKey_(action), JSON.stringify(list), 21600);
+        var tcS = {};
+        safeOwnKeys_(result).forEach(function (k) { if (k !== 'token') tcS[k] = result[k]; });
+        cachePutBig_(cache, respSheetKey_(action, req, user, pairs), JSON.stringify(tcS), RESP_CACHE_TTL_SEC);
+      } catch (e) { /* the cache never fails a request */ }
+    }
+  }
   // an action that answered ok:false did not happen: nothing it queued goes out
   if (result && result.ok === false) exec_().pushBatch = null;
   else { try { pushFlush_(); } catch (e) { /* push is best-effort */ } }
