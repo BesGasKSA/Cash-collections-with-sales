@@ -686,8 +686,15 @@ function hmac_(payload, key) {
   return Utilities.base64EncodeWebSafe(raw);
 }
 
+// Sign-in tokens have their own key when TOKEN_SECRET is set (2026-12-02): changing it signs
+// everybody out once and makes every older token worthless, while passwords, which are hashed
+// with SECRET, keep working. Without it tokens are signed with SECRET, as before.
+function tokenKey_() {
+  var k = scriptProps_().TOKEN_SECRET;
+  return k ? String(k) + '|token' : secret_();
+}
 function sign_(payload) {
-  return hmac_(payload, secret_());
+  return hmac_(payload, tokenKey_());
 }
 
 function randomSalt_() {

@@ -49,8 +49,10 @@ const sql = postgres(need('DATABASE_URL'), {
 // ---------- the engine ----------
 const envProps = { SECRET: need('APP_SECRET') };
 if (env.GRAPH_CLIENT_SECRET) envProps.GRAPH_CLIENT_SECRET = env.GRAPH_CLIENT_SECRET;
+// the sign-in key of its own (Code.gs tokenKey_): set at the switch-over, so tokens made with SECRET stop working
+if (env.TOKEN_SECRET) envProps.TOKEN_SECRET = env.TOKEN_SECRET;
 const eng = core.createEngine({
-  envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET'],
+  envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET', 'TOKEN_SECRET'],
   bridge: BRIDGE.url ? BRIDGE : null,
   driveFallback: true,   // slips saved before the move stay in Drive, read through the bridge
   mailQuota: 1500,

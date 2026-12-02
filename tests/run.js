@@ -8493,5 +8493,25 @@ console.log('--- the sweep: nothing lost, nothing doubled (2026-10-30) ---');
   check(cn.ok && co.ok && cn.requests.some(function (r) { return r.id === 'swQ'; }) && co.requests.some(function (r) { return r.id === 'swQ'; }), 'both see it on Collections');
 })();
 
+console.log('--- a sign-in key of its own (TOKEN_SECRET, 2026-12-02) ---');
+(function () {
+  var c = harness.buildContext();
+  var r = function (p) { try { return c.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } };
+  var salt = c.randomSalt_();
+  c.writeRow(c.SHEETS.USERS, { id: 'tkU', name: 'Token Test', email: 'tk@bestgas.sa', role: 'admin', active: true, salt: salt, pass: c.hashPw_('Token#Pass1', salt), mustChangePw: false });
+  c.resetExecMemo_();
+  var before = r({ action: 'login', email: 'tk@bestgas.sa', password: 'Token#Pass1' });
+  check(before.ok && r({ action: 'bootstrap', token: before.token }).ok, 'without TOKEN_SECRET a token works as before');
+  c._debug.scriptProps.TOKEN_SECRET = 'a-new-sign-in-key-0123456789abcdef';
+  c.resetExecMemo_();
+  var old = r({ action: 'bootstrap', token: before.token });
+  check(!old.ok && old.error === 'auth_required', 'once TOKEN_SECRET is set, a token made before stops working (' + old.error + ')');
+  c.resetExecMemo_();
+  var after = r({ action: 'login', email: 'tk@bestgas.sa', password: 'Token#Pass1' });
+  check(after.ok, 'the same password still signs in (passwords stay with SECRET)');
+  c.resetExecMemo_();
+  check(after.ok && r({ action: 'bootstrap', token: after.token }).ok, 'and the new token works');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
