@@ -668,6 +668,14 @@ export function flushPlan(sess) {
     }
     const finalRows = dedupe(st.rows.slice(1));
     const present = new Map(finalRows.map((r) => [r[0], r]));
+    // the .gs code rewrote the tab in another order (a sort, a clear and setValues): Postgres keeps
+    // rows in seq order, so the table is written again whole, or a restart would show the old order
+    const snap = sess.eng.store.get(name);
+    if (snap && st.loaded && orderChanged(snap.rows, finalRows)) {
+      list.push(q(TABLE[name].removeAll), q(TABLE[name].upsert, [JSON.stringify(finalRows.map(rowJson))]), q(COMMON.metaRewrite, [name]));
+      after.push(null, null, { name, rows: finalRows });
+      continue;
+    }
     const ups = finalRows.filter((r) => st.dirty.has(r[0]));
     const gone = Array.from(st.dirty).filter((id) => !present.has(id));
     if (ups.length) { list.push(q(TABLE[name].upsert, [JSON.stringify(ups.map(rowJson))])); after.push(null); }
@@ -692,6 +700,13 @@ export function flushPlan(sess) {
     after.push(null);
   }
   return { list, after };
+}
+// do the rows both lists hold appear in the same order in each?
+function orderChanged(before, after) {
+  const pos = new Map(); after.forEach((r, k) => pos.set(String(r[0]), k));
+  let last = -1;
+  for (const r of before) { const k = pos.get(String(r[0])); if (k === undefined) continue; if (k < last) return true; last = k; }
+  return false;
 }
 function rowJson(r) { return { id: String(r[0]), raw: String(r[1]), upd: String(r[2] == null ? '' : r[2]) }; }
 // one row per id, the last one written wins (a primary key cannot hold a duplicate the

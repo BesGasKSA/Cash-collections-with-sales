@@ -36,8 +36,8 @@ export const COMMON = Object.freeze({
 });
 const PER = {
   "users": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.users order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.users where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.users as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.users as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.users as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.users where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.users",
@@ -45,8 +45,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.users"
   },
   "locations": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.locations order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.locations where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.locations as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.locations as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.locations as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.locations where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.locations",
@@ -54,8 +54,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.locations"
   },
   "stores": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stores order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stores where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stores as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stores as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.stores as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.stores where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.stores",
@@ -63,8 +63,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.stores"
   },
   "cars": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cars order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cars where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cars as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cars as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.cars as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.cars where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.cars",
@@ -72,8 +72,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.cars"
   },
   "pos_machines": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.pos_machines order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.pos_machines where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.pos_machines as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.pos_machines as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.pos_machines as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.pos_machines where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.pos_machines",
@@ -81,8 +81,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.pos_machines"
   },
   "clusters": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.clusters order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.clusters where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.clusters as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.clusters as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.clusters as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.clusters where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.clusters",
@@ -90,8 +90,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.clusters"
   },
   "customers": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.customers order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.customers where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.customers as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.customers as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.customers as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.customers where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.customers",
@@ -99,8 +99,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.customers"
   },
   "cities": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cities order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cities where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cities as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cities as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.cities as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.cities where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.cities",
@@ -108,8 +108,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.cities"
   },
   "channels": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.channels order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.channels where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.channels as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.channels as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.channels as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.channels where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.channels",
@@ -117,8 +117,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.channels"
   },
   "entry_photos": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.entry_photos order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.entry_photos where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.entry_photos as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.entry_photos as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.entry_photos as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.entry_photos where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.entry_photos",
@@ -126,8 +126,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.entry_photos"
   },
   "translations": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.translations order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.translations where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.translations as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.translations as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.translations as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.translations where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.translations",
@@ -135,8 +135,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.translations"
   },
   "inventory_moves": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.inventory_moves order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.inventory_moves where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.inventory_moves as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.inventory_moves as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.inventory_moves as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.inventory_moves where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.inventory_moves",
@@ -144,8 +144,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.inventory_moves"
   },
   "purchase_days": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.purchase_days order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.purchase_days where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.purchase_days as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.purchase_days as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.purchase_days as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.purchase_days where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.purchase_days",
@@ -153,8 +153,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.purchase_days"
   },
   "stock_counts": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stock_counts order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stock_counts where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stock_counts as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stock_counts as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.stock_counts as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.stock_counts where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.stock_counts",
@@ -162,8 +162,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.stock_counts"
   },
   "stock_items": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stock_items order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.stock_items where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stock_items as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.stock_items as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.stock_items as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.stock_items where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.stock_items",
@@ -171,8 +171,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.stock_items"
   },
   "zones": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.zones order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.zones where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.zones as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.zones as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.zones as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.zones where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.zones",
@@ -180,8 +180,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.zones"
   },
   "products": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.products order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.products where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.products as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.products as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.products as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.products where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.products",
@@ -189,8 +189,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.products"
   },
   "daily_entries": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.daily_entries order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.daily_entries where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.daily_entries as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.daily_entries as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.daily_entries as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.daily_entries where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.daily_entries",
@@ -198,8 +198,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.daily_entries"
   },
   "handoffs": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.handoffs order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.handoffs where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.handoffs as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.handoffs as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.handoffs as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.handoffs where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.handoffs",
@@ -207,8 +207,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.handoffs"
   },
   "config": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.config order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.config where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.config as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.config as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.config as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.config where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.config",
@@ -216,8 +216,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.config"
   },
   "audit": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.audit order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.audit where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.audit as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.audit as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.audit as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.audit where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.audit",
@@ -225,8 +225,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.audit"
   },
   "bank_statement_lines": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.bank_statement_lines order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.bank_statement_lines where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.bank_statement_lines as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.bank_statement_lines as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.bank_statement_lines as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.bank_statement_lines where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.bank_statement_lines",
@@ -234,8 +234,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.bank_statement_lines"
   },
   "risk_items": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.risk_items order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.risk_items where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.risk_items as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.risk_items as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.risk_items as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.risk_items where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.risk_items",
@@ -243,8 +243,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.risk_items"
   },
   "area_bulk_batches": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.area_bulk_batches order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.area_bulk_batches where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.area_bulk_batches as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.area_bulk_batches as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.area_bulk_batches as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.area_bulk_batches where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.area_bulk_batches",
@@ -252,8 +252,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.area_bulk_batches"
   },
   "archive_runs": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.archive_runs order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.archive_runs where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.archive_runs as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.archive_runs as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.archive_runs as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.archive_runs where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.archive_runs",
@@ -261,8 +261,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.archive_runs"
   },
   "archived_rows": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.archived_rows order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.archived_rows where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.archived_rows as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.archived_rows as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.archived_rows as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.archived_rows where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.archived_rows",
@@ -270,8 +270,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.archived_rows"
   },
   "income_items": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.income_items order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.income_items where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.income_items as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.income_items as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.income_items as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.income_items where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.income_items",
@@ -279,8 +279,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.income_items"
   },
   "expense_items": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.expense_items order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.expense_items where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.expense_items as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.expense_items as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.expense_items as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.expense_items where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.expense_items",
@@ -288,8 +288,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.expense_items"
   },
   "cost_types": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cost_types order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cost_types where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cost_types as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cost_types as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.cost_types as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.cost_types where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.cost_types",
@@ -297,8 +297,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.cost_types"
   },
   "cost_lines": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cost_lines order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.cost_lines where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cost_lines as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.cost_lines as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.cost_lines as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.cost_lines where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.cost_lines",
@@ -306,8 +306,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.cost_lines"
   },
   "product_costs": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.product_costs order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.product_costs where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.product_costs as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.product_costs as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.product_costs as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.product_costs where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.product_costs",
@@ -315,8 +315,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.product_costs"
   },
   "rate_changes": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.rate_changes order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.rate_changes where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.rate_changes as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.rate_changes as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.rate_changes as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.rate_changes where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.rate_changes",
@@ -324,8 +324,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.rate_changes"
   },
   "customer_payments": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.customer_payments order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.customer_payments where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.customer_payments as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.customer_payments as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.customer_payments as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.customer_payments where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.customer_payments",
@@ -333,8 +333,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.customer_payments"
   },
   "sales_invoices": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.sales_invoices order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.sales_invoices where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.sales_invoices as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.sales_invoices as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.sales_invoices as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.sales_invoices where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.sales_invoices",
@@ -342,8 +342,8 @@ const PER = {
     "hash": "select count(*)::int as n, coalesce(md5(string_agg(id || chr(31) || raw, chr(30) order by seq)), '') as h from app.sales_invoices"
   },
   "push_tokens": {
-    "loadAll": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.push_tokens order by seq",
-    "loadDelta": "select id, raw, updated_text, seq::text as seq, rev::text as rev from app.push_tokens where rev > $1::bigint order by seq",
+    "loadAll": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.push_tokens as x order by x.seq",
+    "loadDelta": "select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from app.push_tokens as x where x.rev > $1::bigint order by x.seq",
     "upsert": "insert into app.push_tokens as t (id, raw, updated_text) select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord on conflict (id) do update set raw = excluded.raw, updated_text = excluded.updated_text, updated_at = now(), rev = nextval('app.rev_seq')",
     "remove": "delete from app.push_tokens where id in (select jsonb_array_elements_text($1::jsonb))",
     "removeAll": "delete from app.push_tokens",

@@ -17,6 +17,8 @@
  *   DEPOSITS_FOLDER_ID    the Drive folder the live app uses today (copy it from the live project)
  *   BACKUP_FOLDER_ID      a Drive folder for the nightly copies (setup() makes one if empty)
  *   BACKUP_ALERT_EMAIL    who hears about a failed or mismatched backup
+ *   LIVE_SHEET_ID         the live Sheet (for the move: tools/import-live.mjs reads it through here)
+ *   PROPS_FILE_ID         the Drive file live-export-props.gs wrote (the live script properties)
  * Run setup() once from the editor: it creates the 02:00 trigger and a secret if none is set.
  * Deploy > New deployment > Web app: execute as Me, access Anyone. Its /exec URL is BRIDGE_URL.
  */
@@ -46,6 +48,9 @@ function doPost(e) {
     if (req.op === 'mail') return out_(mail_(req.msg || {}));
     if (req.op === 'filePut') return out_(filePut_(req));
     if (req.op === 'fileGet') return out_(fileGet_(req));
+    if (req.op === 'exportTabs') return out_(exportTabs_());
+    if (req.op === 'exportTab') return out_(exportTab_(String(req.tab || '')));
+    if (req.op === 'exportProps') return out_(exportProps_());
     if (req.op === 'translate') return out_({ ok: true, text: LanguageApp.translate(String(req.text || ''), String(req.from || ''), String(req.to || '')) });
     return out_({ ok: false, error: 'unknown_op' });
   } catch (err) {
@@ -102,6 +107,34 @@ function fileGet_(req) {
   if (!file) return { ok: false, error: 'not_found' };
   var blob = file.getBlob();
   return { ok: true, b64: Utilities.base64Encode(blob.getBytes()), name: file.getName(), mime: blob.getContentType() };
+}
+
+// ---------- the move: reading the live Sheet as it is ----------
+// Read-only. Every tab of the live Sheet, rows as stored: [id, data, updatedAt].
+function liveSheet_() {
+  var id = props_().getProperty('LIVE_SHEET_ID');
+  if (!id) throw new Error('LIVE_SHEET_ID not set');
+  return SpreadsheetApp.openById(id);
+}
+function exportTabs_() {
+  return { ok: true, tabs: liveSheet_().getSheets().map(function (sh) { return { name: sh.getName(), rows: Math.max(sh.getLastRow() - 1, 0) }; }) };
+}
+function cellText_(v) { return v instanceof Date ? v.toISOString() : String(v == null ? '' : v); }
+function exportTab_(tab) {
+  var sh = liveSheet_().getSheetByName(tab);
+  if (!sh) return { ok: false, error: 'not_found' };
+  var last = sh.getLastRow();
+  var rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 3).getValues().map(function (r) { return [cellText_(r[0]), cellText_(r[1]), cellText_(r[2])]; });
+  return { ok: true, tab: tab, rows: rows };
+}
+// The live project's Script Properties, written to a Drive file by live-export-props.gs (run once
+// in the live project's editor). The two secrets are never in it.
+function exportProps_() {
+  var id = props_().getProperty('PROPS_FILE_ID');
+  if (!id) throw new Error('PROPS_FILE_ID not set');
+  var p = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8'));
+  delete p.SECRET; delete p.GRAPH_CLIENT_SECRET;
+  return { ok: true, props: p };
 }
 
 // ---------- nightly backup ----------

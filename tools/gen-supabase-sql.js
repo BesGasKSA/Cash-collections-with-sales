@@ -269,8 +269,10 @@ function statements(sheets) {
   names.forEach(function (n) {
     var t = 'app.' + ident(n);
     per[n] = {
-      loadAll: 'select id, raw, updated_text, seq::text as seq, rev::text as rev from ' + t + ' order by seq',
-      loadDelta: 'select id, raw, updated_text, seq::text as seq, rev::text as rev from ' + t + ' where rev > $1::bigint order by seq',
+      // "order by seq" would name the output column, the text cast, and sort row 100 before row 74:
+      // the table's own column is named (found moving tests/run.js's Sheet, 2026-12-02)
+      loadAll: 'select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from ' + t + ' as x order by x.seq',
+      loadDelta: 'select x.id, x.raw, x.updated_text, x.seq::text as seq, x.rev::text as rev from ' + t + ' as x where x.rev > $1::bigint order by x.seq',
       // $1: JSON array of {id, raw, upd} in the order the rows appear in the sheet
       upsert: 'insert into ' + t + ' as t (id, raw, updated_text) ' +
         'select x.id, x.raw, x.upd from rows from (jsonb_to_recordset($1::jsonb) as (id text, raw text, upd text)) with ordinality as x(id, raw, upd, ord) order by x.ord ' +
