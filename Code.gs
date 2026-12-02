@@ -258,8 +258,14 @@ function cachePutBig_(cache, key, str, ttl) {
   cache.put(key, '__chunks__:' + n, ttl);
 }
 
+// Where a request spends its time reading sheets (2026-12-02, speed): ROUTE_MS_.rs = {sheet: [calls, ms, source]}
+function rsNote_(name, t0, src) { if (!ROUTE_MS_) return; var r = ROUTE_MS_.rs = ROUTE_MS_.rs || {}; var k = String(name).slice(0, 12), v = r[k] = r[k] || [0, 0, '']; v[0]++; v[1] += Date.now() - t0; if (src && v[2].indexOf(src) < 0) v[2] += src; }
 function readSheet(name) {
-  var ex = exec_();
+  var t0 = Date.now();
+  try { return readSheetInner_(name); } finally { rsNote_(name, t0, exec_().rsSrc); }
+}
+function readSheetInner_(name) {
+  var ex = exec_(); ex.rsSrc = 'm';
   // Memoized as a string and re-parsed per call, so callers still get their
   // own fresh objects exactly as before (several mutate what they read).
   if (ex.rows[name] !== undefined) return JSON.parse(ex.rows[name]);
@@ -268,7 +274,8 @@ function readSheet(name) {
   var cache = CacheService.getScriptCache();
   var cached = null;
   try { cached = cacheGetBig_(cache, cacheKey); } catch (e) { cached = null; }
-  if (cached) { ex.rows[name] = cached; return JSON.parse(cached); }
+  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return JSON.parse(cached); }
+  ex.rsSrc = 's';
 
   var sh = sheet_(name);
   var lastRow = sh.getLastRow();
@@ -540,8 +547,12 @@ function logAudit_(action, userId, detail) {
 
 // ---------- Config ----------
 
-function config_() {
-  var rows = readSheet(SHEETS.CONFIG);
+// Read-only callers share one parsed copy per request (2026-12-02, speed: listEntries parsed the config
+// sheet once per entry, 18,000 times a request on live). A caller that changes the settings uses
+// configRW_(), its own copy, so a change it abandons never leaks into what others read.
+function config_() { return configFrom_(readSheetRO_(SHEETS.CONFIG)); }
+function configRW_() { return configFrom_(readSheet(SHEETS.CONFIG)); }
+function configFrom_(rows) {
   var row = rows[0];
   if (!row) {
     row = writeRow(SHEETS.CONFIG, {
