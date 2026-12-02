@@ -14,13 +14,14 @@ $logDir = "$Root\server\logs"
 Set-Location $Root
 
 Write-Host 'Step 1 of 2: reading the live Sheet through the bridge (nothing is written)...' -ForegroundColor Cyan
-& node --env-file=server\.env tools\import-live.mjs --dry-run 2>&1 | Tee-Object -FilePath "$logDir\import-check.log" | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
+$ErrorActionPreference = 'Continue'   # Windows PowerShell 5.1 would stop on anything node writes to stderr
+& node --no-warnings --env-file=server\.env tools\import-live.mjs --dry-run 2>&1 | Tee-Object -FilePath "$logDir\import-check.log" | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
 if ($LASTEXITCODE -ne 0) { Write-Host 'The check run failed: nothing was written. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
 
 Write-Host ''
 $answer = Read-Host 'Step 2 of 2: type IMPORT to copy all of this into Supabase (anything else stops)'
 if ($answer -cne 'IMPORT') { Write-Host 'Stopped: nothing was written.'; exit 0 }
-& node --env-file=server\.env tools\import-live.mjs 2>&1 | Tee-Object -FilePath "$logDir\import.log" | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
+& node --no-warnings --env-file=server\.env tools\import-live.mjs 2>&1 | Tee-Object -FilePath "$logDir\import.log" | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
 if ($LASTEXITCODE -ne 0) { Write-Host 'The import stopped and changed nothing. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
 Write-Host 'Imported and checked. Restarting the server so it loads the data...' -ForegroundColor Green
 & "$PSScriptRoot\start.ps1"
