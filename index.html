@@ -1229,6 +1229,7 @@
   @media (prefers-reduced-motion: reduce){ #loadOverlay .lc-wave,#loadOverlay .lc-bub,#loadOverlay.full .lc-cyl{animation:none !important;} #loadOverlay .lc-bub{display:none;} #loadOverlay .lc,#loadOverlay .lc-liq,#loadOverlay #loadLvl{transition:none;} }
   /* ---------- stale screen copy, headline icons (2026-10-08) ---------- */
   .scr-stale .card, .scr-stale .tile, .scr-stale .panel{transition:opacity .2s ease;opacity:.62;}
+  .scr-cached .ch-ok, .scr-cached .ch-other, .scr-cached .ch-cta, .scr-cached .ho-body .btn, .scr-cached .dpb-go, .scr-cached .dpbOk, .scr-cached .dpbYes, .scr-cached .dpbNo, .scr-cached .rc-act, .scr-cached [data-cached-lock]{pointer-events:none;opacity:.55;}
   .tb-title h1{display:flex;align-items:center;gap:10px;}
   .tb-ic{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border-radius:10px;background:var(--green-pale);}
   .tb-ic svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2;}
@@ -7895,16 +7896,24 @@ function apiCached(action, payload, body, cb){
   function unwrap(str){ var o = JSON.parse(str); if (o && o._at && o.d) { cachedAt = o._at; return o.d; } cachedAt = 0; return o; }
   function staleMark(on){ if (body) body.classList.toggle('scr-stale', !!on); silentStale_(on); }
   if (cachedStr) { try { cached = unwrap(cachedStr); cachedStr = JSON.stringify(cached); } catch (e) { cached = null; } }
-  if (cached) { cb(cached, true); if (cachedAt < screenCacheStaleAt_()) staleMark(true); }
+  // a copy drawn from the device keeps its action buttons locked until the server answers (2026-12-02):
+  // nobody receives, approves or banks from figures that may have changed since
+  function cachedMark(on){ if (body) body.classList.toggle('scr-cached', !!on); }
+  // drawn once the screen has finished setting itself up (a microtask later), never in the middle of it: Entries
+  // read its step names before they were assigned and threw (2026-12-02)
+  if (cached) Promise.resolve().then(function(){
+    if (freshDrawn || (body && !body.isConnected)) return;
+    cb(cached, true); cachedMark(true); if (cachedAt < screenCacheStaleAt_()) staleMark(true);
+  });
   else idbGet_(key, function(str){
     // the network may already have answered; never draw an older copy over it
     if (!str || freshDrawn || cached || (body && !body.isConnected)) return;
     try { cached = unwrap(str); cachedStr = JSON.stringify(cached); } catch (e) { return; }
-    cb(cached, true);
+    cb(cached, true); cachedMark(true);
     if (cachedAt < screenCacheStaleAt_()) staleMark(true);
   });
   api(action, JSON.parse(JSON.stringify(payload || {})), { silent: !!cached }).then(function(res){
-    staleMark(false);
+    staleMark(false); cachedMark(false);
     if (body && !body.isConnected) return;
     if (!res.ok) { if (!cached) cb(res, false); return; }
     var fresh = stripToken_(res);
@@ -16364,7 +16373,7 @@ function myOrgPanel_(all){
 var CH_DRAWN_ = false;
 function renderCollectorHome_(body){
   body.innerHTML = '<div class="ch-wrap"><div class="ch-sk"></div><div class="ch-sk"></div></div>';
-  api('listHandoffs', {}).then(function(res){
+  apiCached('listHandoffs', {}, body, function(res){
     if (!res || !res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res || {}))+'</div>'; return; }
     var me = state.user.id, all = res.handoffs || [];
     var mine = function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.toUserId === me; };
@@ -21476,7 +21485,7 @@ function renderAreaBulk(body){
   var historyCard = el('<div class="card"><h2>'+esc(t('areaBulk_recentTitle'))+'</h2><div id="abHistory"></div></div>');
   body.appendChild(historyCard);
   function loadAreaBulkHistory(){
-    api('listAreaBulkBatches', {}).then(function(res){
+    apiCached('listAreaBulkBatches', {}, historyCard, function(res){
       var wrap = qs('#abHistory', historyCard);
       wrap.innerHTML = '';
       // a failed load is an error, never the good news of an empty list
@@ -21561,7 +21570,7 @@ var DP_STATE_ = {};
 function renderDeputyReview(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
   prefetch_('listHandoffs', {});   // asked after the batches; start it alongside (2026-12-02, speed)
-  api('listAreaBulkBatches', { status: 'pending_deputy' }).then(function(res){
+  apiCached('listAreaBulkBatches', { status: 'pending_deputy' }, body, function(res){
     body.innerHTML = '';
     if (!res.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
 
@@ -26203,7 +26212,7 @@ function renderReconciliation(body){
   loadReconciliation();
 
   function loadReconciliation(){
-    api('getReconciliation', {}).then(function(res){
+    apiCached('getReconciliation', {}, body, function(res){
       if (!res.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
       body.innerHTML = '';
       try { sdMount_(body, sdRecModel_(res)); } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
@@ -27215,7 +27224,7 @@ function renderInventory(body){
     out.innerHTML = '<div class="card"><div class="skeleton" style="height:120px"></div></div>';
     // the newest request wins
     var mine = ++ivSeq;
-    api('getInventoryReport', { dateFrom: INV_.from, dateTo: INV_.to, locationId: INV_.loc || null }).then(function(res){
+    apiCached('getInventoryReport', { dateFrom: INV_.from, dateTo: INV_.to, locationId: INV_.loc || null }, out, function(res){
       if (mine !== ivSeq) return;
       if (!res.ok) { out.innerHTML = '<div class="card"><div class="msg err">'+esc(errMsg_(res))+'</div></div>'; return; }
       lastRes = res; paint(res);
@@ -27912,7 +27921,7 @@ function renderCustomers(body){
   var wrap = el('<div class="cus"></div>');
   body.appendChild(wrap);
   wrap.innerHTML = '<div class="card"><div class="skeleton" style="height:120px"></div></div>';
-  api('getCustomerBalances', {}).then(function(res){
+  apiCached('getCustomerBalances', {}, wrap, function(res){
     if (!res.ok){ wrap.innerHTML = '<div class="card"><div class="msg err">'+esc(errMsg_(res))+'</div></div>'; return; }
     var by = {}; (res.balances || []).forEach(function(r){ by[r.customerId] = r; });
     var rows = ((state.meta || {}).customers || []).map(function(c){
@@ -30205,7 +30214,7 @@ function renderRisk(body){
   loadRiskList();
 
   function loadRiskList(){
-    api('listRiskItems', {}).then(function(res){
+    apiCached('listRiskItems', {}, listCard, function(res){
       var wrap = qs('#riskListBody', listCard);
       if (!res.ok){ wrap.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
       // the smart dashboard (2026-10-26): the items the bar lets through
