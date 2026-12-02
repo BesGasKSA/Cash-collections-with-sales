@@ -5950,7 +5950,7 @@
     background:radial-gradient(circle at 50% 50%,rgba(242,238,228,0) 60%,rgba(242,238,228,.03) 80%,rgba(224,181,74,.05) 92%,rgba(242,238,228,.08) 100%),
       radial-gradient(circle at 30% 24%,rgba(255,255,255,.06),rgba(255,255,255,0) 44%);
     box-shadow:inset 0 0 0 1px rgba(242,238,228,.07);
-    animation:siCityIn .8s ease var(--in) both,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
+    animation:siCityIn .34s cubic-bezier(.3,.7,.4,1) var(--in) backwards,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
   .si-city::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.3;
     background:conic-gradient(from 0deg,rgba(224,181,74,.55),rgba(140,200,170,.30),rgba(242,238,228,.45),rgba(224,181,74,.15),rgba(224,181,74,.55));
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));
@@ -5961,7 +5961,7 @@
   .si-city b{position:relative;max-width:100%;font-weight:700;font-size:var(--fs);line-height:1.15;color:rgba(242,238,228,.8);font-weight:600;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(10,20,14,.4);}
   .si-city b:lang(en){letter-spacing:.01em;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
-  @keyframes siCityIn{from{opacity:0;transform:scale(.7);}to{opacity:1;}}
+  @keyframes siCityIn{from{opacity:0;scale:.3;}70%{opacity:1;scale:1.08;}to{opacity:1;scale:1;}}
   @keyframes siCityDrift{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(var(--dx),var(--dy),0);}}
   @keyframes siCitySheen{to{transform:rotate(360deg);}}
   .si.si-still .si-city{animation:siCityDrift var(--t) ease-in-out var(--dl) infinite;}
@@ -8276,13 +8276,14 @@ var SI_CITIES_ = [
 function siCities_(){
   return '<div class="si-cities" aria-hidden="true">' + SI_CITIES_.map(function(c, i){
     var p = c.p;
-    return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 0.3).toFixed(2) + 's">' +
+    return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 0.37).toFixed(2) + 's">' +
       '<i></i><b lang="' + esc(state.lang) + '">' + esc(c[state.lang] || c.ar) + '</b></span>';
   }).join('') + '</div>';
 }
 // The bubbles step aside while someone signs in: hidden from the first tap in a box, back when the
 // form is left with both boxes empty (the owner, 2026-12-02).
-// The city bubbles appear between 2s and 5s (--in), then from 10s float away one by one;
+// The city bubbles pop in one after another between 2s and 5s (--in, each lands before
+// the next starts), then from 10s float away one by one;
 // a language switch re-draws the page without bringing them back
 var siCitiesGone_ = false, siCitiesTimers_ = [];
 function siCitiesAway_(){
