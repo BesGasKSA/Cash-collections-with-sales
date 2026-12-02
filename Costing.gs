@@ -701,7 +701,7 @@ function actionCostReport_(req, user) {
   // from the day entries: paid out of the takings (by expense item) and commissions
   var from = mf + '-01', to = mt + '-' + costDaysIn_(mt), mIdx = Object.create(null), extra = Object.create(null);
   months.forEach(function (m, k) { mIdx[m] = k; });
-  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
     if (e.voided || !e.date || e.date < from || e.date > to) return;
     var exp = Number(e.expenseAmount || 0), com = Number(e.channelCommission || 0) + Number(e.creditCommission || 0);
     if (!(exp > 0) && !(com > 0)) return;
@@ -789,7 +789,7 @@ function profitCompute_(from, to, basis, vatIncl, bucket) {
 
   // the day entries
   var noCost = Object.create(null);
-  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
     if (e.voided || !e.date || e.date < from || e.date > to) return;
     var homeKey = costUnitOf_(e, maps.posById, maps.unitRow), b = bIdx[byMonth ? e.date.slice(0, 7) : e.date];
     // VAT inside the prices at the rate the day was saved with

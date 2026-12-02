@@ -333,6 +333,11 @@ function readSheetRO_(name) {
   ex.ro[name] = { src: ex.rows[name], rows: rows };
   return rows;
 }
+// Own top-level copies of rows read through readSheetRO_, for code that sets or deletes a row's fields
+// (lockState, leanRows_): the request's shared parse stays as the sheet has it (2026-12-02, speed)
+function copyRows_(rows) {
+  return rows.map(function (r) { var o = {}; for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) o[k] = r[k]; return o; });
+}
 function findRow_(sh, id) {
   var lastRow = sh.getLastRow();
   if (lastRow < 2) return -1;

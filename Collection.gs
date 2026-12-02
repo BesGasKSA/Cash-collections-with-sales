@@ -1080,7 +1080,9 @@ function leanRows_(rows) {
   return rows;
 }
 function actionListEntries_(req, user) {
-  var rows = readSheet(SHEETS.ENTRIES).filter(entriesScope_(user));
+  // one parse of the entries per request, shared with the journey below; the rows kept are copies,
+  // since their lockState and stage are set here (2026-12-02, speed)
+  var rows = copyRows_(readSheetRO_(SHEETS.ENTRIES).filter(entriesScope_(user)));
 
   if (req.locationId) rows = rows.filter(function (e) { return e.locationId === req.locationId; });
   if (req.date) rows = rows.filter(function (e) { return e.date === req.date; });
@@ -1091,7 +1093,7 @@ function actionListEntries_(req, user) {
   // handover or batch awaiting the next level — locked), approved (the next
   // level confirmed it — locked for good), or voided.
   var hStatus = {}, bankMatched = {};
-  readSheet(SHEETS.HANDOFFS).forEach(function (h) {
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) {
     hStatus[h.id] = h.status;
     if (h.kind === 'deposit' && h.direct && h.reconciled && h.status !== 'voided') {
       (h.sourceEntryIds || []).forEach(function (id) { bankMatched[id] = true; });
@@ -3619,7 +3621,7 @@ function jrCtx_(user) {
   var c = { user: user, hById: Object.create(null), eById: Object.create(null), bById: Object.create(null), uById: Object.create(null),
     locById: Object.create(null), clusterById: Object.create(null), storeByLoc: Object.create(null), carById: Object.create(null),
     byEntry: Object.create(null), bySource: Object.create(null), siblings: Object.create(null), memo: Object.create(null), lines: null, posMap: null,
-    myLocs: Object.create(null), myStore: null, handoffs: readSheet(SHEETS.HANDOFFS), entries: readSheet(SHEETS.ENTRIES) };
+    myLocs: Object.create(null), myStore: null, handoffs: readSheetRO_(SHEETS.HANDOFFS), entries: readSheetRO_(SHEETS.ENTRIES) }; // lookups only
   c.handoffs.forEach(function (h) {
     c.hById[h.id] = h;
     if (h.kind !== 'deposit' || h.direct) (h.sourceEntryIds || []).forEach(function (id) { (c.byEntry[id] = c.byEntry[id] || []).push(h); });
@@ -3945,7 +3947,8 @@ function actionSalesReport_(req, user) {
   // actionDeputyRejectBatch_) was never real committed sales activity —
   // exclude it from reporting the same way it's excluded from ever
   // re-entering a handoff.
-  var entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; });
+  // the request's shared parse; nothing below changes a row, and the rows returned are copies (2026-12-02, speed)
+  var entries = readSheetRO_(SHEETS.ENTRIES).filter(function (e) { return !e.voided; });
   var locations = readSheet(SHEETS.LOCATIONS);
   var locById = {};
   locations.forEach(function (l) { locById[l.id] = l; });
@@ -4130,7 +4133,7 @@ function actionSalesReport_(req, user) {
     byLocation: locationRows, byProduct: productRows, byDate: dateRows, byCustomer: customerRows,
     cylinderByLocation: cylinderByLocation,
     cohort: entryCohort_(entries),
-    entries: entries
+    entries: copyRows_(entries)
   };
 }
 
