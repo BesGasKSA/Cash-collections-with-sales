@@ -1,8 +1,8 @@
 # Moving the backend from Apps Script + Sheets to Supabase
 
-Status: **built and tested locally, 2026-12-02. Nothing live has changed.** Host decided 2026-12-02: the Oracle
-VM in Jeddah (the office PC stays as the spare and runs the import and checks). The owner's steps are in
-`docs/oracle-vm-owner-steps.md`; `server/deploy/windows/deploy-vm.ps1` installs the VM from the office PC in one go. The owner chose a setup
+Status: **built and tested locally, 2026-12-02. Nothing live has changed.** Host decided 2026-12-02 (the owner has no card, so no Oracle): the API on TWO Windows computers in two
+places behind one Cloudflare Tunnel (replicas, automatic failover), both on the same Supabase. Owner steps:
+`docs/free-host-owner-steps.md`. live-compare on the live snapshot of 2026-12-02 14:57: 2942/2942 identical. The owner chose a setup
 that costs nothing: Supabase Free for the database, an Oracle Cloud Always Free server in Jeddah for
 the API, and Google (already free) for mail, slips, translation and the nightly backup.
 
