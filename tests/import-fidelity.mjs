@@ -81,6 +81,16 @@ console.log(`import: ${imp.report.length} tables, ${coreRows} rows in ${((Date.n
 // a second run replaces, never doubles
 const imp2 = await importLive({ sql, bridge: BRIDGE, log: () => {} });
 check(imp2.ok && JSON.stringify(imp2.report) === JSON.stringify(imp.report), 'running the import again gives the same tables');
+// the way import.ps1 runs it: a check run saves what it read, then exactly that copy is imported
+{
+  const os = await import('node:os');
+  const tmp = path.join(os.tmpdir(), 'bg-import-' + process.pid + '.json');
+  const chk = await importLive({ sql, bridge: BRIDGE, dryRun: true, save: tmp, log: () => {} });
+  const deadBridge = { url: 'http://127.0.0.1:9/', secret: 'x' };   // nothing listens: the import must not need it
+  const fromCopy = await importLive({ sql, bridge: deadBridge, from: tmp, log: () => {} });
+  check(chk.ok && fromCopy.ok && JSON.stringify(fromCopy.report) === JSON.stringify(imp.report), 'importing the saved copy gives the same tables, without the bridge');
+  fs.unlinkSync(tmp);
+}
 // the order of the rows is the Sheet's (readSheet returns rows in sheet order, and lists show it)
 let orderBad = [];
 for (const t of tabNames) {

@@ -18,7 +18,7 @@ import path from 'node:path';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { COMMON, TABLE } = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/api/engine/statements.js')).href);
 
-export async function importLive({ sql, bridge, dryRun, log, save }) {
+export async function importLive({ sql, bridge, dryRun, log, save, from }) {
   log = log || console.log;
   // a read is retried up to 4 times (Google or the network sometimes drops one call); a refusal is not
   const call = async (body) => {
@@ -33,18 +33,20 @@ export async function importLive({ sql, bridge, dryRun, log, save }) {
         last = new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (j && j.error || 'HTTP ' + r.status));
       } catch (e) {
         if (e.final) throw e;
-        last = new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (e && e.message || e));
+        last = new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (e && e.message || e) + (e && e.cause ? ' (' + (e.cause.code || e.cause.message || e.cause) + ')' : ''));
       }
       if (attempt < 4) { log(`  (${body.op} ${body.tab || ''}: ${last.message.split(': ').pop()}, trying again)`); await new Promise((res) => setTimeout(res, attempt * 5000)); }
     }
     throw last;
   };
 
-  // ---- read ----
-  const { tabs } = await call({ op: 'exportTabs' });
-  const data = [];
+  // ---- read: from the bridge, or from the file a check run saved (so the import writes exactly what was checked) ----
+  const fromFile = from ? JSON.parse((await import('node:fs')).readFileSync(from, 'utf8')) : null;
+  if (fromFile) log('reading the copy saved by the check run at ' + fromFile.at);
+  const { tabs } = fromFile ? { tabs: fromFile.tabs.map((t) => ({ name: t.name })) } : await call({ op: 'exportTabs' });
+  const data = [], skipped = [];
   for (const t of tabs) {
-    const { rows } = await call({ op: 'exportTab', tab: t.name });
+    const { rows } = fromFile ? { rows: fromFile.tabs.find((x) => x.name === t.name).rows } : await call({ op: 'exportTab', tab: t.name });
     // as the engine stores a sheet: one row per id (the last wins), blank rows dropped, blank data '{}'
     const at = new Map(), out = []; let dups = 0, blank = 0;
     for (const r of rows) {
@@ -57,14 +59,14 @@ export async function importLive({ sql, bridge, dryRun, log, save }) {
     // a tab outside the app's own list is copied as it is, but the database only takes plain names;
     // an empty one with another name (Google's default Arabic "ورقة1") is left out, a full one stops the import
     if (!TABLE[t.name] && !/^[A-Za-z0-9_ .:-]{1,100}$/.test(t.name)) {
-      if (!clean.length) { log(`skip ${t.name.padEnd(28)}       0 rows  (an empty extra tab)`); continue; }
+      if (!clean.length) { log(`skip ${t.name.padEnd(28)}       0 rows  (an empty extra tab)`); skipped.push(t.name); continue; }
       throw new Error(`the tab "${t.name}" holds ${clean.length} rows but its name cannot be stored: rename it in the Sheet (English letters, numbers, _) and run again`);
     }
     for (const r of clean) { try { JSON.parse(r.raw); } catch (e) { throw new Error(t.name + ': row ' + r.id + ' does not hold valid JSON'); } }
     data.push({ name: t.name, core: !!TABLE[t.name], rows: clean, dups, blank });
     log(`read ${t.name.padEnd(28)} ${String(clean.length).padStart(7)} rows` + (dups ? `  (${dups} duplicate id, last kept)` : '') + (blank ? `  (${blank} blank)` : ''));
   }
-  const { props } = await call({ op: 'exportProps' });
+  const { props } = fromFile ? { props: fromFile.props } : await call({ op: 'exportProps' });
   delete props.SECRET; delete props.GRAPH_CLIENT_SECRET;
   const TX = /^TXSEQ_([A-Z]{3})_(\d{4})$/;
   const settings = [], tx = [];
@@ -74,7 +76,7 @@ export async function importLive({ sql, bridge, dryRun, log, save }) {
     // a snapshot for the comparison tool, kept on this machine only (it holds real data)
     const fs = await import('node:fs');
     fs.mkdirSync(path.dirname(save), { recursive: true });
-    fs.writeFileSync(save, JSON.stringify({ at: new Date().toISOString(), tabs: data.map((t) => ({ name: t.name, rows: t.rows.map((r) => [r.id, r.raw, r.upd]) })), props }));
+    fs.writeFileSync(save, JSON.stringify({ at: new Date().toISOString(), tabs: data.map((t) => ({ name: t.name, rows: t.rows.map((r) => [r.id, r.raw, r.upd]) })).concat(skipped.map((n) => ({ name: n, rows: [] }))), props }));
     log('snapshot saved: ' + save);
   }
   if (dryRun) { log('dry run: nothing written'); return { ok: true, dryRun: true, tables: data.length }; }
@@ -121,9 +123,9 @@ export async function importLive({ sql, bridge, dryRun, log, save }) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const postgres = (await import(pathToFileURL(path.join(ROOT, 'server/node_modules/postgres/src/index.js')).href)).default;
   const env = process.env;
-  for (const k of ['DATABASE_URL', 'BRIDGE_URL', 'BRIDGE_SECRET']) if (!env[k]) { console.error('missing ' + k + ' (run with --env-file=server/.env)'); process.exit(1); }
+  for (const k of (process.argv.some((a) => a.startsWith('--from=')) ? ['DATABASE_URL'] : ['DATABASE_URL', 'BRIDGE_URL', 'BRIDGE_SECRET'])) if (!env[k]) { console.error('missing ' + k + ' (run with --env-file=server/.env)'); process.exit(1); }
   const asText = (x) => typeof x === 'string' ? x : JSON.stringify(x);
   const sql = postgres(env.DATABASE_URL, { max: 1, prepare: false, types: { jsonText: { to: 3802, from: [], serialize: asText, parse: (x) => x }, jsonText114: { to: 114, from: [], serialize: asText, parse: (x) => x } } });
-  importLive({ sql, bridge: { url: env.BRIDGE_URL, secret: env.BRIDGE_SECRET }, dryRun: process.argv.includes('--dry-run'), save: (process.argv.find((a) => a.startsWith('--save=')) || '').slice(7) || null })
+  importLive({ sql, bridge: { url: env.BRIDGE_URL, secret: env.BRIDGE_SECRET }, dryRun: process.argv.includes('--dry-run'), save: (process.argv.find((a) => a.startsWith('--save=')) || '').slice(7) || null, from: (process.argv.find((a) => a.startsWith('--from=')) || '').slice(7) || null })
     .then(() => sql.end()).catch(async (e) => { console.error('\nIMPORT FAILED, nothing changed: ' + (e && e.message || e)); await sql.end(); process.exit(1); });
 }
