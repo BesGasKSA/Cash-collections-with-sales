@@ -4339,6 +4339,7 @@
   .sd-glyph{width:22px;height:22px;border-radius:7px;background:#4D6D51;position:relative;flex:none;}
   .sd-glyph::after{content:"";position:absolute;inset:5px;background:#F2EEE4;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);}
   .sd-per{margin:0;font-size:.75rem;color:#6B7468;font-weight:600;}
+  .sd-per .sd-per-now{display:inline-block;font-size:.82rem;font-weight:800;color:var(--green,#2E5E3A);background:rgba(46,94,58,.10);border-radius:999px;padding:2px 10px;margin-inline-end:4px;}
   .sd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px;}
   .sd-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;text-align:start;padding:11px 12px 9px;border-radius:14px;border:1px solid #E9E5DA;background:#fff;color:#20241F;font:inherit;cursor:pointer;transition:border-color .2s cubic-bezier(.2,0,0,1),transform .1s cubic-bezier(.2,0,0,1);}
   .sd-kpi:hover{border-color:#B9C8B7;} .sd-kpi:active{transform:scale(.98);} .sd-kpi.ro{cursor:default;}
@@ -14524,7 +14525,8 @@ var SD_MONEY_ = ['totColl', 'totDed', 'netDeposit', 'totPos', 'net', 'deposited'
 var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRisk: 1, highRisk: 1, disputed: 1, short: 1, owed: 1, overdue: 1, oldest: 1, pendingAmt: 1 };
 (function(){
   var add = {
-    en: { sd_title:'At a glance', sd_vs:'Compared with {from} to {to}', sd_noPrev:'No earlier period to compare with', sd_insights:'Smart insights', sd_sheet:'Dashboard',
+    en: { per_yesterday:'Yesterday, {d}', per_today:'Today, {d}', per_range:'{a} to {b}', per_from:'{a} to today', per_upto:'Up to {b}', per_all:'All dates', per_now:'Now', per_showing:'Showing', per_vs:'compared with {p}', per_vsList:'Compared with',
+      sd_title:'At a glance', sd_vs:'Compared with {from} to {to}', sd_noPrev:'No earlier period to compare with', sd_insights:'Smart insights', sd_sheet:'Dashboard',
       sd_byDay:'{m} by day', sd_byGroup:'{m} by {g}', sd_g_branch:'branch', sd_g_collector:'collector', sd_g_customer:'customer', sd_g_area:'area', sd_g_kind:'kind', sd_g_severity:'severity', sd_g_status:'status',
       sd_flat:'No change', sd_new:'New this period', sd_prevWas:'Previous period: {v}', sd_open:'Open details', sd_more:'and {n} more',
       sd_i_mover:'{k} {dir} {p}% on the previous period, from {a} to {b}.', sd_i_rose:'rose', sd_i_fell:'fell',
@@ -14545,7 +14547,8 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'Open risks', sd_k_highRisk:'High severity open', sd_k_newRisk:'Raised in 30 days', sd_k_resolved:'Resolved in 30 days', sd_k_age:'Average age of open (days)',
       sd_k_waiting:'Waiting on me', sd_k_held:'Cash I hold', sd_k_myDisputes:'My disputes',
       sd_k_netSales:'Net sales', sd_k_gross:'Gross margin', sd_k_contrib:'Contribution margin', sd_k_profit:'Net profit', sd_k_margin:'Net margin %' },
-    ar: { sd_title:'نظرة سريعة', sd_vs:'مقارنةً بالفترة من {from} إلى {to}', sd_noPrev:'لا توجد فترة سابقة للمقارنة', sd_insights:'رؤى ذكية', sd_sheet:'لوحة المؤشرات',
+    ar: { per_yesterday:'أمس، {d}', per_today:'اليوم، {d}', per_range:'من {a} إلى {b}', per_from:'من {a} حتى اليوم', per_upto:'حتى {b}', per_all:'كل التواريخ', per_now:'الآن', per_showing:'المعروض', per_vs:'مقارنةً بـ {p}', per_vsList:'مقارنةً بـ',
+      sd_title:'نظرة سريعة', sd_vs:'مقارنةً بالفترة من {from} إلى {to}', sd_noPrev:'لا توجد فترة سابقة للمقارنة', sd_insights:'رؤى ذكية', sd_sheet:'لوحة المؤشرات',
       sd_byDay:'{m} حسب اليوم', sd_byGroup:'{m} حسب {g}', sd_g_branch:'الفرع', sd_g_collector:'المحصّل', sd_g_customer:'العميل', sd_g_area:'المنطقة', sd_g_kind:'النوع', sd_g_severity:'الخطورة', sd_g_status:'الحالة',
       sd_flat:'بلا تغيير', sd_new:'جديد في هذه الفترة', sd_prevWas:'الفترة السابقة: {v}', sd_open:'عرض التفاصيل', sd_more:'و{n} غيرها',
       sd_i_mover:'{k} {dir} {p}% عن الفترة السابقة، من {a} إلى {b}.', sd_i_rose:'ارتفع', sd_i_fell:'انخفض',
@@ -14566,7 +14569,8 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'مخاطر مفتوحة', sd_k_highRisk:'عالية الخطورة مفتوحة', sd_k_newRisk:'سُجّلت خلال 30 يومًا', sd_k_resolved:'حُلّت خلال 30 يومًا', sd_k_age:'متوسط عمر المفتوح (أيام)',
       sd_k_waiting:'بانتظاري', sd_k_held:'النقد الذي معي', sd_k_myDisputes:'اعتراضاتي',
       sd_k_netSales:'صافي المبيعات', sd_k_gross:'مجمل الربح', sd_k_contrib:'هامش المساهمة', sd_k_profit:'صافي الربح', sd_k_margin:'هامش صافي الربح %' },
-    ur: { sd_title:'ایک نظر میں', sd_vs:'{from} سے {to} کے مقابلے میں', sd_noPrev:'موازنے کے لیے پچھلی مدت نہیں', sd_insights:'سمارٹ نکات', sd_sheet:'ڈیش بورڈ',
+    ur: { per_yesterday:'کل، {d}', per_today:'آج، {d}', per_range:'{a} سے {b} تک', per_from:'{a} سے آج تک', per_upto:'{b} تک', per_all:'تمام تاریخیں', per_now:'ابھی', per_showing:'دکھایا جا رہا ہے', per_vs:'{p} کے مقابلے میں', per_vsList:'موازنہ',
+      sd_title:'ایک نظر میں', sd_vs:'{from} سے {to} کے مقابلے میں', sd_noPrev:'موازنے کے لیے پچھلی مدت نہیں', sd_insights:'سمارٹ نکات', sd_sheet:'ڈیش بورڈ',
       sd_byDay:'{m} دن بہ دن', sd_byGroup:'{m} بلحاظ {g}', sd_g_branch:'برانچ', sd_g_collector:'کلیکٹر', sd_g_customer:'گاہک', sd_g_area:'علاقہ', sd_g_kind:'قسم', sd_g_severity:'شدت', sd_g_status:'حالت',
       sd_flat:'کوئی تبدیلی نہیں', sd_new:'اس مدت میں نیا', sd_prevWas:'پچھلی مدت: {v}', sd_open:'تفصیل دیکھیں', sd_more:'اور {n} مزید',
       sd_i_mover:'{k} پچھلی مدت کے مقابلے میں {p}% {dir}، {a} سے {b}۔', sd_i_rose:'بڑھا', sd_i_fell:'کم ہوا',
@@ -14814,9 +14818,23 @@ function sdChart_(ch, i){
   }
   return box;
 }
+// The period in plain words, one rule for every screen (the owner, 2026-12-02: "some yesterday, some a big
+// amount, I can't understand"): Yesterday, Tue 1 Dec / Mon 24 Nov to Sun 30 Nov / All dates / Now.
+function perDay_(d){
+  var y = localYesterday_(), td = localToday_(), n = plDayName_(d) + (String(d).slice(0, 4) !== td.slice(0, 4) ? ' ' + String(d).slice(0, 4) : '');
+  return d === y ? sdFill_(t('per_yesterday'), { d: n }) : d === td ? sdFill_(t('per_today'), { d: n }) : n;
+}
+function perWords_(from, to){
+  if (!from && !to) return t('per_all');
+  if (from && (!to || to === localToday_()) && from !== to) return sdFill_(t('per_from'), { a: perDay_(from) });
+  if (!from) return sdFill_(t('per_upto'), { b: perDay_(to) });
+  if (from === to) return perDay_(from);
+  return sdFill_(t('per_range'), { a: perDay_(from), b: perDay_(to) });
+}
 function sdPeriodText_(m){
-  var p = m.from && m.to ? t('inv_period').replace('{from}', m.from).replace('{to}', m.to) : '';
-  return p;
+  if (m.period) return m.period;
+  if (m.from || m.to) return perWords_(m.from, m.to);
+  return m.allDates ? t('per_all') : t('per_now');
 }
 // Review fix (2026-10-27): apiCached can draw a screen twice (the kept copy, then the fresh answer) and a
 // filter change draws it again, each wanting the previous period. Each paint takes a sequence number
@@ -14844,10 +14862,10 @@ function sdMount_(host, model, before, quiet){
   var sig = state.screen + '|' + (model.kpis || []).map(function(k){ return sdRound_(k.v, 2); }).join(',');
   var enter = !quiet && !SD_SIG_[state.screen] && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   SD_SIG_[state.screen] = sig;
-  var per = sdPeriodText_(model), cmp = model.prev && model.prev.from ? sdFill_(t('sd_vs'), { from: model.prev.from, to: model.prev.to }) : (model.kpis || []).some(function(k){ return k.prev != null; }) ? '' : t('sd_noPrev');
+  var per = sdPeriodText_(model), cmp = model.prev && model.prev.from ? sdFill_(t('per_vs'), { p: perWords_(model.prev.from, model.prev.to) }) : '';
   var node = el('<section class="card sd no-collapse' + (enter ? ' sd-enter' : '') + '" aria-label="' + esc(model.title || t('sd_title')) + '">' +
     '<div class="sd-head"><div class="sd-ttl" role="heading" aria-level="2"><span class="sd-glyph" aria-hidden="true"></span>' + esc(model.title || t('sd_title')) + '</div>' +
-      '<p class="sd-per">' + esc([per, cmp].filter(Boolean).join(' · ')) + '</p></div>' +
+      '<p class="sd-per"><b class="sd-per-now">' + esc(per) + '</b>' + (cmp ? ' · ' + esc(cmp) : '') + '</p></div>' +
     '<div class="sd-kpis" role="list"></div><div class="sd-charts"></div><div class="sd-ins" hidden><div class="sd-ih" role="heading" aria-level="3">' + esc(t('sd_insights')) + '</div><ul></ul></div></section>');
   var kbox = qs('.sd-kpis', node);
   (model.kpis || []).forEach(function(k, i){
@@ -14911,7 +14929,7 @@ function sdHoModel_(visible, prevVisible, from, to, prev, pendingOf){
   var counts = [];
   if (C.pend.length) counts.push({ key: 'pending', n: C.pend.length, vars: { a: money(C.pending) }, open: open(t('sd_k_pending'), C.pend) });
   if (C.disp.length) counts.push({ key: 'disputed', n: C.disp.length, tone: 'bad', open: open(t('sd_k_disputed'), C.disp) });
-  return { kpis: kpis, from: from, to: to, prev: prev, insights: sdInsights_({ kpis: kpis, days: dayRows, groups: grp, counts: counts }),
+  return { kpis: kpis, from: from, to: to, allDates: !from && !to, prev: prev, insights: sdInsights_({ kpis: kpis, days: dayRows, groups: grp, counts: counts }),
     charts: [{ kind: 'day', title: sdFill_(t('sd_byDay'), { m: t('sd_k_amount') }), rows: dayRows }, { kind: 'rank', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_amount'), g: t('sd_g_branch') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }] };
 }
 // Customers: balances now (no earlier period: a balance is a position, not a flow)
@@ -16609,8 +16627,11 @@ function renderHome(body){
     try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
   try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null }); } catch (eP) {}
+  // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
+  var homeY = localYesterday_(), homeP = { dateFrom: homeY, dateTo: homeY }, homePrev = sdPrev_(homeY, homeY);
+  if (isCompanyWide) try { sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(){}); } catch (eP) {}
   if (isCompanyWide) {
-    apiCached('getDashboardAll', {}, body, function(all){
+    apiCached('getDashboardAll', homeP, body, function(all){
       if (!all.ok) { drawHome(all, null, null); return; }
       drawHome(all.dashboard, all.report, (all.handoffs && all.handoffs.handoffs) || []);
     });
@@ -16660,14 +16681,18 @@ function renderHome(body){
     heroWisdom_(qs('.hero-wis', hero));
     // yesterday at a glance (2026-11-29): the figures a manager wants first, each one a tap from its detail
     if (entries) { try { var gl = homeGlance_(entries, ctx); if (gl) body.appendChild(gl); } catch (eG) { try { console.warn('glance', eG); } catch (e2) {} } }
-    // the smart dashboard (2026-10-26): company-wide, this month so far against the same number of days
-    // before it; for everyone else, what waits on them and what they hold
+    // the smart dashboard: company-wide, yesterday against the day before (was this month so far, 2026-12-02);
+    // for everyone else, what waits on them and what they hold now
     try {
       var sdNode = null;
       if (entries) {
-        var td = localToday_(), mf = td.slice(0, 8) + '01', pm = sdPrev_(mf, td);
-        var inR = function(a, b){ return function(e){ var d = String(e.date || '').slice(0, 10); return d >= a && d <= b; }; };
-        sdNode = sdMount_(body, sdEntriesModel_({ entries: entries.filter(inR(mf, td)), byEntry: ctx.cohort, prevEntries: entries.filter(inR(pm.from, pm.to)), from: mf, to: td, prev: pm }));
+        var mkH = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: homeY, to: homeY, prev: pr ? homePrev : null }); };
+        sdNode = sdMount_(body, mkH(null));
+        // placed under the hero before the day before is asked: an answer already kept replaces it in place at once
+        if (sdNode && hero.parentNode === body) body.insertBefore(sdNode, hero.nextSibling);
+        sdNode = null;
+        var seqH = sdSeq_('home');
+        sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(pr){ if (sdSeqLive_('home', seqH) && body.isConnected) sdMount_(body, mkH(pr), null, true); });
       } else {
         var pend = res.pendingForMe || [], pendAmt = pend.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0), disp = res.disputedInvolvingMe || [];
         var hk = [{ k: 'pendingAmt', label: t('sd_k_waiting'), v: pendAmt, kind: 'money', down: true, open: openList(t('home_pendingForMe'), pend) },
@@ -16735,14 +16760,15 @@ function renderHome(body){
     }
 
     // ---- my figures ----
-    body.appendChild(secTitle_(t('home_mySummary'), t('ui_tapForDetails')));
+    body.appendChild(secTitle_(t('home_mySummary'), t('per_now') + ' · ' + t('ui_tapForDetails')));
     var heldAmt = Number(res.heldAmount||0);
     var list = [
       { label: t('home_pendingForMe'), value: pendingN, icon: 'handoffs', color: 'var(--c-hold)', foot: '<span class="num">'+esc(money((res.pendingForMe||[]).reduce(function(s,h){ return s + Number(h.amount||0); }, 0)))+'</span>', onClick: openList(t('home_pendingForMe'), res.pendingForMe || []) },
       { label: t('home_heldByMe'), value: money(heldAmt), icon: 'wallet', color: 'var(--c-deposit)', foot: esc(t('ui_txCount').replace('{n}', (res.heldByMe||[]).length)), onClick: openList(t('home_heldByMe'), res.heldByMe || []) },
       { label: t('home_disputes'), value: (res.disputedInvolvingMe||[]).length, icon: 'alert', color: 'var(--c-danger)', onClick: openList(t('home_disputes'), res.disputedInvolvingMe || []) }
     ];
-    if (res.companyOutstanding != null) list.push({ label: t('home_companyOutstanding'), value: money(res.companyOutstanding), icon: 'bank', color: 'var(--c-deposit)', onClick: open('held') });
+    // the company's held cash follows the period asked for (yesterday here), so it is not a "now" figure:
+    // it lives in the overview below and on the Dashboard (2026-12-02)
     body.appendChild(tiles_(list));
 
     // ---- things to act on ----
@@ -16763,10 +16789,9 @@ function renderHome(body){
 
     // ---- company-wide overview ----
     if (report){
-      body.appendChild(secTitle_(t('dash_overview')));
+      body.appendChild(secTitle_(t('dash_overview'), perDay_(homeY)));
       body.appendChild(eqForScreen_(report.entries || [], handoffs || [], report, open));
       var g = el('<div class="g2" style="margin-bottom:18px;"></div>');
-      if (report.byDate && report.byDate.length) g.appendChild(trendPanel_(report.byDate, open));
       g.appendChild(whereIsCashPanel_(entries, res, open, handoffs));
       body.appendChild(g);
       if (report.byProduct && report.byProduct.length){
@@ -16779,7 +16804,7 @@ function renderHome(body){
     }
     if (splash) setTimeout(function(){ hero.classList.remove('splash'); }, 1000);
     // phone: the feed of recent handovers closes Home (2026-10-17)
-    msFeed_(body, handoffs);
+    msFeed_(body, null);
   }
 }
 
@@ -22827,7 +22852,7 @@ function renderCollections(body){
     var T = D.T;
     // the collectors table lists every collector of the other filters, so a collector filter can dim the rest
     var D0 = S.collector ? colCompute_(reqs, { from: R.from, to: R.to, city: S.city, area: S.area, branch: S.branch, locOf: locOf }) : D;
-    var periodTxt = R.from ? t('inv_period').replace('{from}', R.from).replace('{to}', R.to) : t('col_p_all');
+    var periodTxt = R.from ? perWords_(R.from, R.to) : t('col_p_all');
     // ---- what is counted: removable chips and one sentence, sticky ----
     var fchips = [['city', S.city, S.city], ['area', S.area, S.area && clusterName(S.area)], ['branch', S.branch, S.branch && locationName(S.branch)], ['collector', S.collector, S.collector && userName(S.collector)]].filter(function(x){ return x[1]; });
     var sentence = [periodTxt].concat(fchips.map(function(x){ return x[2]; })).join(' \u00B7 ');
@@ -24585,11 +24610,11 @@ function crpBuild_(body, reqs){
     try { sdMount_(root, sdReqModel_({ D: D, Dp: Dp, from: R.from, to: R.to, prev: P, openRows: function(title, rows){ drawerOpen_(colListView_(title, rows)); } }), grid); }
     catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
     var side = (!S.stage || S.stage === 'problem') ? crpSide_(reqs, base) : [];
-    var periodTxt = R.from ? t('inv_period').replace('{from}', R.from).replace('{to}', R.to) : t('col_p_all');
+    var periodTxt = R.from ? perWords_(R.from, R.to) : t('col_p_all');
     var parts = [periodTxt].concat([['city', S.city], ['area', S.area && clusterName(S.area)], ['branch', S.branch && locationName(S.branch)], ['collector', S.collector && userName(S.collector)], ['day', S.day], ['stage', S.stage && t(S.stage === 'problem' ? 'crp_st_problem' : 'col_st_' + S.stage)]].filter(function(x){ return x[1]; }).map(function(x){ return x[1]; }));
     var sentence = parts.join(' · ');
     var sent = qs('.crp-sent', bar);
-    if (sent) sent.innerHTML = '<b>'+esc(t('col_counted'))+':</b> '+esc(sentence)+(P ? ' <span class="muted">'+esc(colFill_(t('crp_cmpTo'), { from: P.from, to: P.to }))+'</span>' : '');
+    if (sent) sent.innerHTML = '<b>'+esc(t('col_counted'))+':</b> '+esc(sentence)+(P ? ' <span class="muted">'+esc(sdFill_(t('per_vs'), { p: perWords_(P.from, P.to) }))+'</span>' : '');
     var allMemo = null;
     var ctx = {
       D: D, Dp: Dp, P: P, side: side, S: S, R: R, today: localToday_(), sheets: [], sentence: sentence,
@@ -24817,8 +24842,10 @@ function cmpDraw_(body, S, periods, entries, handoffs){
   var cols2 = P.slice().reverse(); // oldest to newest: time runs with the reading direction
   var labels = cols2.map(function(p){ return cmpLabel_(p, S.preset); });
   var place = [S.city, S.area && clusterName(S.area), S.branch && locationName(S.branch), S.owner && (entries.filter(function(e){ return e.sourceType + ':' + e.sourceId === S.owner; }).map(function(e){ return sourceName_(e); })[0] || ''), S.collector && userName(S.collector)].filter(Boolean);
-  var sentence = labels.slice().reverse().join(' · ') + (place.length ? ' — ' + place.join(' · ') : '');
-  qs('.crp-sent', bar).innerHTML = '<b>'+esc(t('cmp_comparing'))+':</b> '+esc(sentence);
+  // which period is shown and which ones it is compared with, in words (2026-12-02)
+  var pw = P.map(function(p){ return perWords_(p.from, p.to); });
+  qs('.crp-sent', bar).innerHTML = '<b>'+esc(t('per_showing'))+':</b> '+esc(pw[0] + (place.length ? ' — ' + place.join(' · ') : '')) +
+    (pw.length > 1 ? '<br><b>'+esc(t('per_vsList'))+':</b> '+esc(pw.slice(1).join(' · ')) : '');
   var sheets = [];
   var hero = el('<header class="card crp-hero no-collapse" data-noicon><div class="crp-hi">'+icon_('trend')+'</div><div class="crp-ht"><span class="crp-hk">'+esc(t('cmp_kicker'))+'</span><h2>'+esc(t('nav_comparison'))+'</h2><p>'+esc(t('cmp_sub'))+'</p></div></header>');
   // the shared report template (2026-10-18): the band, every filter, the KPIs with their change, the charts, the KPI sheet first
@@ -27237,7 +27264,7 @@ function renderInventory(body){
     var nsCard = invShortCard_(rows);
     if (nsCard) out.appendChild(nsCard);
     if (live) out.appendChild(invItemMoveCard_(res, rows, sumOf)); else out.appendChild(eq);
-    try { sdMount_(out, sdInvModel_(rows, showVal)); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
+    try { var invM = sdInvModel_(rows, showVal); if (live) invM.period = t('per_now'); else { invM.from = INV_.from; invM.to = INV_.to; } sdMount_(out, invM); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
     if (live && canEdit && editLocs.length) out.appendChild(invCountCard_(res, editLocs, today, load));
     // every physical count, its approvals and lines (2026-11-04)
     if (live) out.appendChild(invCountsCard_(load));
@@ -28714,7 +28741,7 @@ function renderProfit(body){
       if (!last) host.appendChild(el('<i aria-hidden="true">›</i>'));
     });
   }
-  function periodText(res){ return t('inv_period').replace('{from}', res.dateFrom).replace('{to}', res.dateTo); }
+  function periodText(res){ return perWords_(res.dateFrom, res.dateTo); }
 
   // ---- overview ----
   function overview(res){
