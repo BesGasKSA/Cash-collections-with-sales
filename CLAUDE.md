@@ -2465,3 +2465,14 @@ The owner: "a lot of white and empty spaces while need more details … not only
 - **Home tiles say more:** amount, count, people (when more than one) and how long the oldest has waited (`home_oldest`, `home_people`, `home_noneNow`). Where-is-the-cash and sales by product share one `.g2`.
 - **The cash not deposited yet** is a pill in the top bar of every screen (`remPillHtml_`/`remPaint_`, `rem_*` strings), amber, red once the oldest received cash is 2+ days old, green at zero; a tap opens the Dashboard; the tooltip gives the four parts. The figure is `myPendingActions`' `remaining` (money and company-wide roles only), refreshed with the bell: `notHanded` (each person's open entries, `computeNet_` net cash owed, positives only) + `inBatch` (entries in a deputy batch not yet a handover) + `transit` (pending, pending_deputy, disputed handovers) + `held` (confirmed, not passed on or deposited), and `oldestHeld`.
 - **`listHandoffs { recentDays: N }`** (1-366) returns the last N days by business day (`hoDay_`), every handover still open whatever its age (pending, pending_deputy, disputed, returned, or a non-deposit confirmed and not `consumedBy`), and the earlier handovers those were made from (`sourceHandoffIds`, transitively), with `partial: true`. Without it nothing changes. Asked with 15 by: the held-cash popup, the activity feed, the collector's home, the deputy review (and its prefetch), the branch collectors card; with 32 by the profile's month figures. Full history stays on Handoffs, Comparison and the drill-down. The server still reads the whole sheet, so this mainly cuts what is sent and drawn. Tests: "listHandoffs recentDays" in `tests/run.js`.
+
+## The books start on 1 January 2026; IFRS in the sidebar (2026-12-02, the owner)
+
+- **`BOOKS_START_ = '2026-01-01'`** (Costing.gs and index.html). December 2025 (recurring cost
+  lines from before) stays on file, but nothing reads before it: `getProfitReport` moves `dateFrom`
+  up, a range wholly before it answers `before_books` (`err_beforeBooks`), `compare`/`compareYear`
+  leave out a period before it; `getCostReport` clamps `monthFrom` the same way. Client: `capped()`
+  and the month-by-month 12-month window never start before it. The test harness sets it to
+  2020-01-01 (sample data is 2025); the "books start" checks in `tests/run.js` set it on `ctx`.
+- **Sidebar "Profit or loss statement (IFRS)"** (`nav_ifrs`, admin/finance/accountant): opens
+  Profitability → CEO reports → Comparison, which the owner could not find.
