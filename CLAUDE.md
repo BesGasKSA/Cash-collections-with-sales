@@ -2476,3 +2476,10 @@ The owner: "a lot of white and empty spaces while need more details … not only
   2020-01-01 (sample data is 2025); the "books start" checks in `tests/run.js` set it on `ctx`.
 - **Sidebar "Profit or loss statement (IFRS)"** (`nav_ifrs`, admin/finance/accountant): opens
   Profitability → CEO reports → Comparison, which the owner could not find.
+- **Collection reports split a mixed request by sales day (2026-12-02, the owner: "different numbers in every
+  screen").** `collectionReports` adds `split` [{day, sent, now, mix}] to a request whose entries span days
+  (`crpSplitByDay_`: each earlier day is its entries' own `computeNet_`, the request's own day takes the rest, so
+  the parts add up to the cent and a shortfall stays on it). The client turns it into one row per day
+  (`crpSplitDays_`, id `<request id>@<day>`; `colOpenDoc_` strips the suffix). Found on 1 Dec: HAC-2026-002017
+  carried 4 lines of 30 Nov (4,575.00 sales, 1,360.00 net), so Collection reports showed 890,220.90 against the
+  Dashboard's 885,645.90. The Collections screen still counts a request on its latest day (its sf note says so).

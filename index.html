@@ -23607,6 +23607,7 @@ function colListViewOld_(title, rows){
 }
 // a request or its deposit as its full document (breakdown, sources, attachments)
 function colOpenDoc_(id){
+  id = String(id || '').split('@')[0];
   drillEnsure_(true, true, function(){
     var h = (DRILL.handoffs || []).filter(function(x){ return x.id === id; })[0];
     if (h) { drawerOpen_(handoffDocView_(h)); return; }
@@ -25000,13 +25001,31 @@ function renderColReports(body){
   body.innerHTML = crpSkeleton_();
   function got(res){
     if (!res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
-    crpBuild_(body, res.requests || []);
+    crpBuild_(body, crpSplitDays_(res.requests || []));
   }
   apiCached('collectionReports', need ? { since: need } : {}, body, function(res){
     // an older script without the action: the Collections data alone (no reasons, mix or corrections)
     if (!res.ok && /unknown_action/.test(String(res.error || ''))) { apiCached('collectionsData', {}, body, got); return; }
     got(res);
   });
+}
+// A request carrying entries of several sales days comes with split (2026-12-02, the owner): one row per day, so
+// each line counts on its own day, as on the Dashboard and the Sales report. A part keeps the request's number;
+// its id is "<request id>@<day>" (colOpenDoc_ opens the request itself).
+function crpSplitDays_(reqs){
+  var out = [];
+  (reqs || []).forEach(function(r){
+    if (!r || !r.split || r.split.length < 2) { out.push(r); return; }
+    r.split.forEach(function(p){
+      var x = {}; Object.keys(r).forEach(function(k){ if (k !== 'split') x[k] = r[k]; });
+      x.id = r.id + '@' + p.day; x.handoffDate = p.day; x.entryDates = [p.day]; x.partOf = r.id; x.partDay = p.day;
+      x.amount = p.now; x.sentAmount = p.sent;
+      if (p.day !== r.handoffDate) { x.shortfall = 0; x.originalAmount = null; }
+      x.rp = {}; Object.keys(r.rp || {}).forEach(function(k){ x.rp[k] = r.rp[k]; }); x.rp.mix = p.mix;
+      out.push(x);
+    });
+  });
+  return out;
 }
 function crpBuild_(body, reqs){
   var S = crpState_(), meta = state.meta || {};
