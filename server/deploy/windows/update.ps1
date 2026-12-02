@@ -7,7 +7,7 @@ if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   return
 }
 $Root = 'C:\BestGas\api'
-git -C $Root pull --ff-only
+git -c safe.directory=C:/BestGas/api -C $Root pull --ff-only   # the folder belongs to the user, not the administrator
 Push-Location $Root
 node tools\build-edge-bundle.js
 Push-Location server; npm ci --omit=dev; Pop-Location

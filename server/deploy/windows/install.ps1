@@ -28,7 +28,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is missin
 # --- the app ---
 New-Item -ItemType Directory -Force 'C:\BestGas' | Out-Null
 if (-not (Test-Path "$Root\.git")) { git clone --branch supabase-backend $Repo $Root }
-else { git -C $Root pull --ff-only }
+else { git -c safe.directory=C:/BestGas/api -C $Root pull --ff-only }
 Push-Location $Root
 node tools\build-edge-bundle.js
 Push-Location server; npm ci --omit=dev; Pop-Location
