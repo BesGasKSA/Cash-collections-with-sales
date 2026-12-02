@@ -2775,8 +2775,9 @@ function hoDateCtx_() {
   // a read that bundles several actions (getDashboardAll) shares one context
   var ex = exec_(); if (ex.hoCtx) return ex.hoCtx;
   var c = { hById: Object.create(null), eById: Object.create(null), memo: Object.create(null) };
-  readSheet(SHEETS.HANDOFFS).forEach(function (h) { c.hById[h.id] = h; });
-  readSheet(SHEETS.ENTRIES).forEach(function (e) { c.eById[e.id] = e; });
+  // lookups only, nothing here changes a row: the request's shared parse (2026-12-02, speed)
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) { c.hById[h.id] = h; });
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { c.eById[e.id] = e; });
   return c;
 }
 function hoSrcDates_(c, h, depth) {
@@ -3446,7 +3447,7 @@ function actionDashboard_(req, user) {
 
   if (isCompanyWide_(user.role)) {
     // the company figures follow the dashboard's period and place (filterHandoffs_)
-    handoffs = filterHandoffs_(handoffs, req, readSheet(SHEETS.HANDOFFS));
+    handoffs = filterHandoffs_(handoffs, req, readSheetRO_(SHEETS.HANDOFFS));
     var allHeld = handoffs.filter(function (h) { return h.status === 'confirmed' && !h.consumedBy; });
     var byHolder = {};
     allHeld.forEach(function (h) { byHolder[h.toUserId] = (byHolder[h.toUserId] || 0) + Number(h.amount || 0); });
@@ -3910,15 +3911,15 @@ function actionDashboardAll_(req, user) {
   try { return dashboardAllInner_(req, user); } finally { ex.hoCtx = null; }
 }
 function dashboardAllInner_(req, user) {
-  var report = actionSalesReport_(req, user);
+  msMark_('d0'); var report = actionSalesReport_(req, user); msMark_('dRep');
   if (!report.ok) return report;
-  var handoffs = actionListHandoffs_(req, user);
+  var handoffs = actionListHandoffs_(req, user); msMark_('dHo');
   if (!handoffs.ok) return handoffs;
-  var dashboard = actionDashboard_(req, user);
+  var dashboard = actionDashboard_(req, user); msMark_('dDash');
   if (!dashboard.ok) return dashboard;
   // every handover id the viewer's role sees, filtered or not: an entry whose handover lies
   // outside the filter is not "waiting for the deputy"
-  var scopedIds = readSheet(SHEETS.HANDOFFS).filter(function (h) { return isCompanyWide_(user.role) || ((h.fromUserId === user.id || h.toUserId === user.id) && inActiveArea_(user, h)); }).map(function (h) { return h.id; });
+  var scopedIds = readSheetRO_(SHEETS.HANDOFFS).filter(function (h) { return isCompanyWide_(user.role) || ((h.fromUserId === user.id || h.toUserId === user.id) && inActiveArea_(user, h)); }).map(function (h) { return h.id; });
   // half of an entry's fields are empty: left out, the answer shrinks by about half
   // (zeros and false too since 2026-11-30, the same rule as every big list: leanRows_)
   if (report.entries) report.entries = leanRows_(report.entries.map(function (e) {
@@ -4200,8 +4201,8 @@ function cohortCents_(raws, ids) {
 function entryCohort_(entries, c) {
   c = c || {};
   var byId = c.hById, bById = c.bById, hist = vatHistory_();
-  if (!byId) { byId = Object.create(null); readSheet(SHEETS.HANDOFFS).forEach(function (h) { byId[h.id] = h; }); }
-  if (!bById) { bById = Object.create(null); readSheet(SHEETS.AREA_BULK_BATCHES).forEach(function (b) { bById[b.id] = b; }); }
+  if (!byId) { byId = Object.create(null); readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) { byId[h.id] = h; }); }
+  if (!bById) { bById = Object.create(null); readSheetRO_(SHEETS.AREA_BULK_BATCHES).forEach(function (b) { bById[b.id] = b; }); }
   function cents(v) { return Math.round(Number(v || 0) * 100); }
   var live = (entries || []).filter(function (e) { return e && !e.voided; });
   var nets = live.map(function (e) { return computeNet_([e], hist); });

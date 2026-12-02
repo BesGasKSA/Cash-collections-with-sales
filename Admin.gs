@@ -1356,7 +1356,7 @@ function actionAdminDeleteEntity_(req, user) {
 
 function actionAdminSetConfig_(req, user) {
   requireManager_(user);
-  var cfg = config_();
+  var cfg = configRW_();
   var d = req.data || {};
   var before = JSON.stringify(cfg);
   // a rate, not a percentage: 0.15 is 15%
@@ -1730,7 +1730,7 @@ function runOneTimeMigrations_() {
     } catch (eT) { try { logAudit_('missing_entries_trigger_failed', 'system', String(eT).slice(0, 300)); } catch (eA) {} }
   });
   runOnce_('SENDER_RENAMED', function () {
-    var c = config_();
+    var c = configRW_();
     if (!c.senderName || c.senderName === 'Best Gas Cash Collection') { c.senderName = 'Best Gas Collections'; writeRow(SHEETS.CONFIG, c); }
   });
 }

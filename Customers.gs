@@ -310,7 +310,7 @@ function customerPaymentItemId_() {
 function seedCompanyOnce_() {
   runOnce_('SEEDED_COMPANY_PROFILE', function () {
     if (typeof COMPANY_SEED_ === 'undefined' || !COMPANY_SEED_) return;
-    var cfg = config_();
+    var cfg = configRW_();
     if (cfg.company && cfg.company.vatNumber) return;
     var co = companyClean_(COMPANY_SEED_);
     if (co.error) return;
