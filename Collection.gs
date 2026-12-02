@@ -573,7 +573,9 @@ function todayRiyadh_() {
 // stays open, so a second handover in the same day still works. Future dates
 // are never accepted.
 function entryDateError_(sourceType, sourceId, date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return 'invalid_date';
+  // a real calendar day from 2020 on (security review 2026-11-30): 2026-02-31 or 2026-11-00 passed the
+  // pattern before, and a day that does not exist also slipped past the closed-day check below
+  if (!invDateOk_(String(date || ''))) return 'invalid_date';
   var today = todayRiyadh_();
   if (date > today) return 'future_date';
   if (date < today) {
@@ -1063,8 +1065,18 @@ function handoffsScope_(user) {
 // The two biggest lists go out without their empty fields (2026-11-06, speed): a blank or null field reads the
 // same on the client when it is missing (every check there is a truthiness or == null test), and the entries
 // list was 10.8 MB on live. Only top-level fields of rows already read for this answer are touched.
+// Big lists leave out what says nothing (2026-11-30, speed): empty values, and also zeros and false, which the
+// screens read as Number(x || 0) / !x anyway (about a third of the entries' bytes). The fields where a zero and
+// a missing value mean different things keep their zero: the client tests them with != null. canVoid is the
+// server's own decision, so its false is said out loud too.
+var LEAN_KEEP_ZERO_ = { amount: 1, originalAmount: 1, shortfall: 1, receivedAmount: 1, unitPrice: 1, carried: 1, canVoid: 1 };
 function leanRows_(rows) {
-  rows.forEach(function (r) { Object.keys(r).forEach(function (k) { var v = r[k]; if (v === null || v === undefined || v === '') delete r[k]; }); });
+  rows.forEach(function (r) {
+    Object.keys(r).forEach(function (k) {
+      var v = r[k];
+      if (v === null || v === undefined || v === '' || ((v === false || v === 0) && !LEAN_KEEP_ZERO_[k])) delete r[k];
+    });
+  });
   return rows;
 }
 function actionListEntries_(req, user) {
@@ -3336,7 +3348,7 @@ function missingRowsFor_(user, rows) {
 // read-only: the active branches with nothing posted on a day (default yesterday)
 function actionMissingEntryBranches_(req, user) {
   var date = String(req.date || yesterdayRiyadh_());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'invalid_date' };
+  if (!invDateOk_(date)) return { ok: false, error: 'invalid_date' };
   if (date > todayRiyadh_()) return { ok: false, error: 'future_date' };
   return { ok: true, date: date, branches: missingRowsFor_(user, missingEntryRows_(date)).map(function (r) {
     return { locationId: r.locationId, code: r.code, name: r.name, city: r.city, clusterId: r.clusterId, areaName: r.areaName };
@@ -3384,7 +3396,7 @@ function missingEntriesDaily_() { try { missingEntriesDigest_(yesterdayRiyadh_()
 function actionRunMissingEntriesCheck_(req, user) {
   requireManager_(user);
   var date = String(req.date || yesterdayRiyadh_());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayRiyadh_()) return { ok: false, error: 'invalid_date' };
+  if (!invDateOk_(date) || date > todayRiyadh_()) return { ok: false, error: 'invalid_date' };
   var res = missingEntriesDigest_(date, true);
   logAudit_('run_missing_entries_check', user.id, date);
   return { ok: true, date: date, branches: res.rows.length, sent: res.sent || 0 };
@@ -3908,11 +3920,12 @@ function dashboardAllInner_(req, user) {
   // outside the filter is not "waiting for the deputy"
   var scopedIds = readSheet(SHEETS.HANDOFFS).filter(function (h) { return isCompanyWide_(user.role) || ((h.fromUserId === user.id || h.toUserId === user.id) && inActiveArea_(user, h)); }).map(function (h) { return h.id; });
   // half of an entry's fields are empty: left out, the answer shrinks by about half
-  if (report.entries) report.entries = report.entries.map(function (e) {
+  // (zeros and false too since 2026-11-30, the same rule as every big list: leanRows_)
+  if (report.entries) report.entries = leanRows_(report.entries.map(function (e) {
     var o = {};
-    for (var k in e) if (e.hasOwnProperty(k) && e[k] !== null && e[k] !== '' && e[k] !== undefined) o[k] = e[k];
+    for (var k in e) if (e.hasOwnProperty(k)) o[k] = e[k];
     return o;
-  });
+  }));
   return { ok: true, report: report, handoffs: handoffs, dashboard: dashboard, handoffIds: scopedIds };
 }
 

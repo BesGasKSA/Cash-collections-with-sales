@@ -3338,6 +3338,178 @@
   .ns-fold[open] > summary::after{transform:rotate(45deg);}
   .ns-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--danger-bg);color:var(--danger);font-size:.75rem;font-weight:800;}
   .ns-fold[open] > summary{margin-bottom:8px;}
+  /* ---- profit cockpit (2026-11-29) ---- */
+  .pl-hero{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#23372A 0%,#3B5540 55%,#4D6D51 100%) !important;color:#F2EEE4;border:0 !important;padding:22px 24px !important;position:relative;overflow:hidden;}
+  .pl-hero::after{content:'';position:absolute;inset:auto -60px -80px auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.28),rgba(224,181,74,0) 70%);pointer-events:none;}
+  .pl-hero.loss{background:linear-gradient(135deg,#4A1C18 0%,#7A2A22 60%,#9C3A2E 100%) !important;}
+  .pl-hero-k{font-size:.8125rem;font-weight:700;opacity:.8;letter-spacing:.01em;}
+  .pl-hero-v{display:flex;align-items:baseline;gap:8px;margin:4px 0 6px;}
+  .pl-hero-v .num{font-size:clamp(2rem,6vw,3rem);font-weight:800;line-height:1;letter-spacing:-.01em;}
+  .pl-hero-v small{font-size:.875rem;opacity:.75;font-weight:700;}
+  .pl-hero-sub{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:.8125rem;}
+  .pl-hero-sub .muted{color:rgba(242,238,228,.7);}
+  .pl-hero-m{background:rgba(242,238,228,.14);padding:3px 10px;border-radius:999px;font-weight:700;}
+  .pl-hero-est{background:rgba(224,181,74,.22);color:#F6DD9C;padding:3px 10px;border-radius:999px;font-weight:700;}
+  .pl-hero .pl-delta.up{color:#B9E4BF;} .pl-hero .pl-delta.down{color:#FFB4A8;}
+  .pl-hero-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;flex:1 1 420px;max-width:640px;position:relative;z-index:1;}
+  .pl-hero-chips > div{background:rgba(242,238,228,.1);border:1px solid rgba(242,238,228,.14);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;}
+  .pl-hero-chips span{font-size:.6875rem;opacity:.75;font-weight:600;}
+  .pl-hero-chips b{font-size:1rem;font-weight:800;}
+  .pl-hero-chips b .pl-amt,.pl-hero-chips b *{color:inherit !important;}
+  .pl-br{display:flex;gap:8px;align-items:stretch;margin-top:10px;}
+  .pl-br-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .pl-br-plot{position:relative;width:100%;height:190px;border-bottom:1px solid #E4DED0;}
+  .pl-br-plot i{position:absolute;left:12%;right:12%;border-radius:5px;background:linear-gradient(180deg,#6A8F6E,#3F5B43);}
+  .pl-br-col.less .pl-br-plot i{background:repeating-linear-gradient(135deg,#E8B4AC 0 6px,#D98E83 6px 12px);}
+  .pl-br-col.tot.last .pl-br-plot i{background:linear-gradient(180deg,#D9A93F,#B57A12);}
+  .pl-br-col.tot.neg .pl-br-plot i{background:linear-gradient(180deg,#C24A3F,#8E2A22);}
+  .pl-br-plot em{position:absolute;left:0;right:0;text-align:center;font-style:normal;font-size:.6875rem;font-weight:800;color:#23372A;white-space:nowrap;}
+  .pl-br-col.less .pl-br-plot em{color:#9C3A2E;}
+  .pl-br-n{font-size:.6875rem;font-weight:700;color:#3B4A40;text-align:center;line-height:1.2;min-height:2.4em;}
+  .pl-br-p{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .pl-dp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+  .pl-dp-tot{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.75rem;color:#7A8277;font-weight:600;}
+  .pl-dp-tot b{font-size:1.125rem;color:#23372A;}
+  .pl-dp-plot{position:relative;display:flex;gap:3px;height:210px;margin:14px 0 24px;}
+  .pl-dp-zero{position:absolute;left:0;right:0;height:1px;background:#9AA39A;z-index:1;}
+  .pl-dp-col{position:relative;flex:1 1 0;min-width:0;}
+  .pl-dp-col i{position:absolute;left:8%;right:8%;border-radius:3px;background:linear-gradient(180deg,#6A8F6E,#4D6D51);}
+  .pl-dp-col.neg i{background:linear-gradient(180deg,#C24A3F,#9C3A2E);}
+  .pl-dp-col.est i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 3px,transparent 3px 7px),linear-gradient(180deg,#6A8F6E,#4D6D51);}
+  .pl-dp-col.est.neg i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 3px,transparent 3px 7px),linear-gradient(180deg,#C24A3F,#9C3A2E);}
+  .pl-dp-col.best i{background:linear-gradient(180deg,#D9A93F,#B57A12);}
+  .pl-dp-col em{position:absolute;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-style:normal;font-size:.5625rem;font-weight:800;color:#3B5540;white-space:nowrap;}
+  .pl-dp-col.neg em{color:#9C3A2E;}
+  .pl-dp-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.5625rem;color:#7A8277;font-weight:700;}
+  .pl-dp{position:relative;}
+  .pl-dp-run{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2;}
+  .pl-dp-run polyline{fill:none;stroke:#C98A1B;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;opacity:.9;}
+  .pl-legend i.est{background:repeating-linear-gradient(135deg,#4D6D51 0 3px,#A9BFAB 3px 6px);}
+  .pl-legend i.run{background:none;border-top:2px dashed #C98A1B;height:0;margin-top:5px;}
+  .pl-lg2-h,.pl-lg2-row{display:grid;grid-template-columns:28px minmax(0,1.6fr) minmax(64px,.7fr) minmax(56px,.6fr) minmax(0,1.6fr);gap:10px;align-items:center;}
+  .pl-lg2-h{font-size:.6875rem;font-weight:700;color:#7A8277;padding:6px 8px;border-bottom:1px solid #E4DED0;}
+  .pl-lg2-row{width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #F0ECE2;padding:9px 8px;cursor:pointer;border-radius:8px;font:inherit;color:inherit;}
+  .pl-lg2-row:hover{background:#F6F4EE;}
+  .pl-lg2-row .r{font-weight:800;color:#7A8277;font-size:.8125rem;}
+  .pl-lg2-row .t{display:flex;flex-direction:column;min-width:0;} .pl-lg2-row .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .pl-lg2-row .t small{color:#7A8277;font-size:.6875rem;}
+  .pl-lg2-row .num{font-variant-numeric:tabular-nums;font-size:.8125rem;}
+  .pl-mpill{display:inline-block;padding:2px 8px;border-radius:999px;background:#EEF2EC;color:#3B5540;font-weight:800;font-size:.75rem;}
+  .pl-mpill.good{background:#DDEFD9;color:#1F6B3A;} .pl-mpill.neg{background:var(--danger-bg);color:var(--danger);}
+  .pl-lg2-row .v{display:flex;align-items:center;gap:8px;min-width:0;} .pl-lg2-row .bar{flex:1 1 auto;height:8px;border-radius:999px;background:#EEF2EC;overflow:hidden;}
+  .pl-lg2-row .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);}
+  .pl-lg2-row.neg .bar i{background:linear-gradient(90deg,#D98E83,#9C3A2E);}
+  .pl-lg2-row .v b{white-space:nowrap;font-size:.8125rem;}
+  @media (max-width:640px){ .pl-lg2-h,.pl-lg2-row{grid-template-columns:22px minmax(0,1.4fr) minmax(52px,.6fr) minmax(0,1.2fr);} .pl-lg2-h > :nth-child(3),.pl-lg2-row > :nth-child(3){display:none;} .pl-br-plot{height:150px;} .pl-dp-plot{height:180px;} }
+  /* ---- home: compact welcome and yesterday at a glance (2026-11-29) ---- */
+  .hero.hero-compact{padding-block:16px !important;}
+  .hero.hero-compact .nm{font-size:1.375rem !important;}
+  .hero.hero-compact .hero-wis{margin-top:8px;font-size:.8125rem;}
+  .hg-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;}
+  .hg-h h2{margin:0;}
+  .hg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .hg-t{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid #E4DED0;background:linear-gradient(180deg,#FFFFFF,#F8F6F0);font:inherit;color:inherit;cursor:pointer;min-height:96px;transition:transform .15s ease,box-shadow .15s ease;}
+  .hg-t:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(35,55,42,.1);}
+  .hg-t:disabled{cursor:default;}
+  .hg-l{font-size:.75rem;font-weight:700;color:#5B6A5E;}
+  .hg-v{font-size:1.375rem;font-weight:800;line-height:1.1;color:#23372A;font-variant-numeric:tabular-nums;}
+  .hg-t small{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .hg-t.good{border-color:#BFD8C0;background:linear-gradient(180deg,#F4FAF2,#E9F3E6);}
+  .hg-t.warn{border-color:#EAD3A4;background:linear-gradient(180deg,#FFFBF1,#FBF1DC);}
+  .hg-t.bad{border-color:#E8B4AC;background:linear-gradient(180deg,#FFF6F4,#FBE7E2);}
+  .hg-t.bad .hg-v{color:#9C3A2E;}
+  .hg-wait{opacity:.4;}
+  /* ---- dashboard: folded filters, section bar, folded ledger (2026-11-29) ---- */
+  .df-more{margin-top:8px;}
+  .df-more > summary{cursor:pointer;font-size:.8125rem;font-weight:700;color:#3B5540;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:6px 0;}
+  .df-more > summary::-webkit-details-marker{display:none;}
+  .df-more > summary::before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(calc(var(--fx,1) * -45deg));transition:transform .2s;}
+  .df-more[open] > summary::before{transform:rotate(45deg);}
+  .df-more .grid{margin-top:6px;}
+  .dsb{position:sticky;top:calc(var(--hdr-h, 58px) + 4px);z-index:20;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px;margin:0 0 12px;background:rgba(246,244,238,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:999px;border:1px solid #E4DED0;}
+  .dsb::-webkit-scrollbar{display:none;}
+  .dsb button{flex:none;border:0;border-radius:999px;padding:7px 14px;background:transparent;font:inherit;font-size:.8125rem;font-weight:700;color:#3B5540;cursor:pointer;white-space:nowrap;min-height:34px;}
+  .dsb button.on{background:#3B5540;color:#fff;}
+  .kfl-fold > summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px;font-weight:800;font-size:1rem;color:#23372A;}
+  .kfl-fold > summary::-webkit-details-marker{display:none;}
+  .kfl-fold > summary .muted{font-weight:600;font-size:.75rem;}
+  .kfl-fold[open] > summary{margin-bottom:10px;}
+  /* ---- sales summary with motion (2026-11-29) ---- */
+  .sh{margin-bottom:14px;overflow:hidden;}
+  .sh-top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;}
+  .sh-k{font-size:.8125rem;font-weight:700;color:#5B6A5E;}
+  .sh-v{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;}
+  .sh-v .num{font-size:clamp(1.75rem,5vw,2.5rem);font-weight:800;color:#23372A;line-height:1;}
+  .sh-v small{font-weight:700;color:#7A8277;}
+  .sh-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .sh-chips span{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#EEF2EC;color:#3B5540;}
+  .sh-pay{flex:1 1 300px;max-width:520px;}
+  .sh-paybar{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:2px;}
+  .sh-paybar i{display:block;transform-origin:left;animation:shGrowX .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 120ms);}
+  .sh-payleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:.8125rem;}
+  .sh-payleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;}
+  .sh-payleg small{color:#7A8277;font-weight:700;}
+  .sh-chart{position:relative;height:150px;margin:52px 0 30px;}
+  .sh-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+  .sh-area{animation:shFade 1.2s ease .5s both;}
+  .sh-line{fill:none;stroke:#3B5540;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:shDraw 1.6s cubic-bezier(.45,0,.2,1) .2s forwards;}
+  .sh-peak{position:absolute;transform:translate(-50%,-120%);display:flex;flex-direction:column;align-items:center;background:#23372A;color:#fff;border-radius:8px;padding:3px 8px;font-size:.6875rem;white-space:nowrap;animation:shFade .6s ease 1.5s both;}
+  .sh-peak small{opacity:.75;font-size:.625rem;}
+  .sh-axis{position:absolute;left:0;right:0;bottom:-22px;display:flex;justify-content:space-between;font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .sh-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;}
+  .sh-lists h3{margin:0 0 8px;font-size:.8125rem;color:#3B4A40;}
+  .sh-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,1.2fr) auto;gap:10px;align-items:center;font-size:.8125rem;padding:4px 0;}
+  .sh-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sh-b{height:8px;border-radius:999px;background:#EEF2EC;overflow:hidden;}
+  .sh-b i{display:block;height:100%;width:var(--w);border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);transform-origin:left;animation:shGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + var(--i) * 90ms);}
+  html[dir="rtl"] .sh-b i,html[dir="rtl"] .sh-paybar i{transform-origin:right;}
+  .rp-tg{flex:none;align-self:center;font-size:.625rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9AA39A;padding:0 4px 0 10px;}
+  .rp-tg:first-child{padding-inline-start:4px;}
+  @keyframes shGrowX{from{transform:scaleX(0);}to{transform:scaleX(1);}}
+  @keyframes shDraw{to{stroke-dashoffset:0;}}
+  @keyframes shFade{from{opacity:0;}to{opacity:1;}}
+  @media (prefers-reduced-motion:reduce){ .sh *{animation:none !important;stroke-dashoffset:0 !important;} }
+  /* ---- handoffs: the cash pipeline (2026-11-29) ---- */
+  .pp-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:12px;}
+  .pp-h h2{margin:0;}
+  .pp-h .muted{font-size:.75rem;}
+  .pp-flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;}
+  .pp-st{flex:1 0 128px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:start;padding:12px;border-radius:14px;border:1px solid #E4DED0;background:linear-gradient(180deg,#FFFFFF,#F7F5EF);font:inherit;color:inherit;cursor:pointer;position:relative;animation:ppIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 80ms);transition:transform .15s ease,box-shadow .15s ease;}
+  .pp-st:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(35,55,42,.12);}
+  .pp-st:disabled{cursor:default;}
+  .pp-st.empty{opacity:.55;}
+  .pp-st.hot{border-color:#E8B4AC;background:linear-gradient(180deg,#FFF6F4,#FBE7E2);}
+  .pp-st.done{border-color:#BFD8C0;background:linear-gradient(180deg,#F4FAF2,#E6F1E2);}
+  .pp-ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#EEF2EC;color:#3B5540;}
+  .pp-ic svg{width:16px;height:16px;}
+  .pp-st.hot .pp-ic{background:#FBE0DA;color:#9C3A2E;} .pp-st.done .pp-ic{background:#D7ECD3;color:#1F6B3A;}
+  .pp-l{font-size:.75rem;font-weight:700;color:#5B6A5E;line-height:1.2;min-height:2.4em;}
+  .pp-v{font-size:1.25rem;font-weight:800;color:#23372A;}
+  .pp-st.hot .pp-v{color:#9C3A2E;}
+  .pp-st small{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .pp-meter{display:block;width:100%;height:5px;border-radius:999px;background:#EEF2EC;margin-top:4px;overflow:hidden;}
+  .pp-meter i{display:block;height:100%;width:calc(var(--f) * 100%);border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);transform-origin:left;animation:shGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--i) * 80ms);}
+  .pp-st.hot .pp-meter i{background:linear-gradient(90deg,#D98E83,#9C3A2E);} .pp-st.done .pp-meter i{background:linear-gradient(90deg,#9DCB97,#1F6B3A);}
+  .pp-link{flex:0 0 26px;display:flex;align-items:center;}
+  .pp-link svg{width:100%;height:12px;overflow:visible;}
+  .pp-link path{fill:none;stroke:#9AA39A;stroke-width:1.6;vector-effect:non-scaling-stroke;}
+  .pp-link path:first-child{stroke-dasharray:4 4;animation:ppFlow 1.1s linear infinite;}
+  html[dir="rtl"] .pp-link svg{transform:scaleX(-1);}
+  @keyframes ppFlow{to{stroke-dashoffset:-8;}}
+  @keyframes ppIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){ .pp *, .pp-st{animation:none !important;} }
+  .pl-mix-bar{display:flex;height:18px;border-radius:999px;overflow:hidden;gap:2px;margin:10px 0 12px;}
+  .pl-mix-bar i{display:block;min-width:3px;}
+  .pl-mix-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;}
+  .pl-mix-leg > div{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:.8125rem;}
+  .pl-mix-leg i{width:12px;height:12px;border-radius:3px;}
+  .pl-mix-leg b{font-weight:800;} .pl-mix-leg small{color:#7A8277;font-weight:700;min-width:40px;text-align:end;}
+  .pl-more > summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;}
+  .pl-more > summary::-webkit-details-marker{display:none;}
+  .pl-more > summary h2{margin:0;display:flex;align-items:center;gap:8px;}
+  .pl-more > summary h2::after{content:'';width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(calc(var(--fx,1) * -45deg));opacity:.55;transition:transform .2s;}
+  .pl-more[open] > summary h2::after{transform:rotate(45deg);}
+  .pl-more-in{margin-top:12px;display:flex;flex-direction:column;gap:12px;}
+  @media (prefers-reduced-motion:reduce){ .pl-dp-col i,.pl-br-plot i{transition:none;animation:none;} }
   .card.mxb-card{background:var(--danger-bg) !important;border:1px solid var(--danger) !important;color:var(--danger)}
   .mxb-card h3{margin:0 0 2px;font-size:.9375rem;font-weight:700}
   .mxb-card .mxb-sub{margin:0 0 8px;font-size:.8125rem;opacity:.85}
@@ -3561,6 +3733,9 @@
   .field label{font-size:.7813rem;font-weight:700;color:#5a6258;}
 
   /* report tables: quiet header, clear rows, strong totals */
+  .rp-scroll .rp-table thead th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border);}
+  .rp-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--green) 2%,var(--card));}
+  .rp-table td.n,.rp-table td.num,.rp-table .num{font-variant-numeric:tabular-nums;}
   .rp-table thead th{background:#faf8f3;color:#5a6258;font-size:.75rem;font-weight:800;border-bottom:1px solid var(--border);}
   .rp-table td{border-bottom:1px solid var(--border-soft);}
   .rp-table tbody tr:hover td{background:color-mix(in srgb,var(--green) 4%,var(--card));}
@@ -5553,7 +5728,8 @@
   .si-stage{position:relative;z-index:0;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;color:#F2EEE4;
     padding:calc(14px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left));}
   .si-stage .lg3d-word{--w:min(220px,62vw);flex:none;margin-bottom:4px;}
-  .si-emblem{--e:84px;flex:none;width:var(--e);height:var(--e);margin:0 0 10px;background-repeat:no-repeat;background-size:calc(var(--e) * 555 / 240) auto;background-position:calc(var(--e) * -153 / 240) calc(var(--e) * -50 / 240);filter:drop-shadow(0 8px 22px rgba(0,0,0,.38));animation:siEmblemIn .7s cubic-bezier(.2,.9,.25,1) both;}
+  @media (max-width:899px){ .si-stage .si-hero{display:none !important;} }
+  .si-emblem{--e:min(124px,34vw);flex:none;width:var(--e);height:var(--e);margin:0 0 10px;background-repeat:no-repeat;background-size:calc(var(--e) * 555 / 240) auto;background-position:calc(var(--e) * -153 / 240) calc(var(--e) * -50 / 240);filter:drop-shadow(0 8px 22px rgba(0,0,0,.38));animation:siEmblemIn .7s cubic-bezier(.2,.9,.25,1) both;}
   @keyframes siEmblemIn{from{opacity:0;transform:scale(.86);}to{opacity:1;transform:none;}}
   @media (prefers-reduced-motion:reduce){ .si-emblem{animation:none;} }
   .si-hero{position:relative;flex:none;width:min(42vw,19vh,172px);margin:2px 0 4px;animation:siHeroIn .9s cubic-bezier(.2,.9,.25,1) both;}
@@ -5585,7 +5761,11 @@
   .lc-fl{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .4s ease;}
   .lc-fl-in{transform-box:fill-box;transform-origin:50% 100%;animation:lcFlick 1.7s ease-in-out infinite;}
   .lc-fl-core{transform-box:fill-box;transform-origin:50% 100%;animation:lcFlick 1.1s ease-in-out -.4s infinite;}
-  @keyframes lcFlick{0%,100%{transform:scale(1,1) rotate(0deg);}22%{transform:scale(.94,1.07) rotate(-2deg);}47%{transform:scale(1.05,.95) rotate(1.5deg);}71%{transform:scale(.97,1.05) rotate(2deg);}}
+  @keyframes siNdlWake{0%{rotate:0deg;}45%{rotate:205deg;}70%{rotate:185deg;}100%{rotate:0deg;}}
+@keyframes siNdlIdle{0%,100%{rotate:0deg;}8%{rotate:9deg;}14%{rotate:3deg;}20%{rotate:7deg;}30%{rotate:0deg;}}
+@keyframes siDialGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(224,181,74,0));}50%{filter:drop-shadow(0 0 6px rgba(224,181,74,.55));}}
+@media (prefers-reduced-motion:reduce){ .si-cyl .lc-ndl,.si-cyl .lc-gauge{animation:none !important;} }
+@keyframes lcFlick{0%,100%{transform:scale(1,1) rotate(0deg);}22%{transform:scale(.94,1.07) rotate(-2deg);}47%{transform:scale(1.05,.95) rotate(1.5deg);}71%{transform:scale(.97,1.05) rotate(2deg);}}
   @keyframes siSpin{to{transform:rotate(360deg);}}
   @keyframes siHeroIn{from{opacity:0;transform:translateY(18px) scale(.92);}}
   @keyframes siUp{from{opacity:0;transform:translateY(14px);}}
@@ -5638,12 +5818,17 @@
   .si .login-card .field:nth-of-type(1){animation-delay:.48s;} .si .login-card .field:nth-of-type(2){animation-delay:.54s;}
   .si .login-card button.btn{animation-delay:.62s;} .si .login-card .login-forgot{animation-delay:.7s;}
   @media (max-width:899px){ .si .login-card:has(#loginMsg .msg) .si-sub{display:none;} .si .login-card:has(#loginMsg .msg) .si-h{margin-bottom:10px;} }
-  @media (max-height:700px) and (max-width:899px){ .si-hero{width:min(26vw,92px);} .si-stage .lg3d-word{--w:170px;} .si-emblem{--e:56px;margin-bottom:6px;} }
+  @media (max-height:700px) and (max-width:899px){ .si-hero{width:min(26vw,92px);} .si-stage .lg3d-word{--w:170px;} .si-emblem{--e:88px;margin-bottom:6px;} }
   @media (min-width:900px){
     .brand-page.si{flex-direction:row;background:radial-gradient(60% 60% at 42% 46%,#3a5b42 0%,rgba(58,91,66,0) 70%),linear-gradient(160deg,#22382a 0%,#14241a 100%);}
     .si-stage{flex:1.2 1 0;min-width:0;min-height:100vh;align-items:flex-start;justify-content:space-between;text-align:start;padding:44px clamp(36px,5vw,72px) 40px;}
     .si-stage .lg3d-word{--w:280px;}
-    .si-emblem{--e:120px;}
+    .si-emblem{--e:min(170px,18vw,22vh);align-self:center;margin:0 0 14px;}
+    .si-stage .lg3d-word{--w:min(400px,34vw) !important;align-self:center;margin-bottom:0;}
+    .si-stage .si-hero{align-self:center;width:min(24vw,36vh,320px) !important;margin:auto 0 !important;}
+    /* the gauge comes alive (2026-11-29): a wake-up sweep, then a gentle twitch; the rotate property composes with the level the script sets */
+    .si-cyl .lc-ndl{animation:siNdlWake 2.4s cubic-bezier(.45,0,.2,1) .7s 1,siNdlIdle 5.5s ease-in-out 3.4s infinite;}
+    .si-cyl .lc-gauge{animation:siDialGlow 3.2s ease-in-out infinite;}
     .si-hero{align-self:center;width:min(31vw,50vh,400px);margin:0;}
     .si-copy{display:flex;flex-direction:column;gap:6px;}
     .si-name{font-size:clamp(34px,3.5vw,54px);line-height:1.1;margin:0;text-align:start;}
@@ -5960,7 +6145,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-11-29 01:01 · cfce5bb';
+var BUILD_ID = '2026-11-30 17:20 · eaaf28b';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 var ICON_SRC = LOGO_SRC; // same asset — see the comment above LOGO_B64
 // The sign-in mark (2026-09-30): the logo's round emblem as a coin with a
@@ -6629,7 +6814,7 @@ var L = {
       sc_hi:'Before saving', sc_title:'The system will record this day as', sc_diff:'The screen showed {p}. This is the exact figure that will be saved.', sc_back:'Back to the form', sc_save:'Save the day',
       av_hint:'Admin: cancel this whole transaction, every line, whoever entered it. If it is in a handover nobody has received yet, that handover is cancelled too and its other days go back to be sent again. Nothing is deleted: it stays in the audit trail.', av_btn:'Cancel the whole transaction', av_confirm:'Cancel every line of this transaction, with its bank deposit and any handover not yet received?', av_done:'Cancelled: {n} lines, {h} handovers', err_entryHandedOn:'This day is in a handover already received or passed on ({no}). Settle it through that handover instead.',
       hp_title:'Here is what you hold now', hp_held:'Cash with you now', hp_heldN:'from {n} received handovers not yet passed on', hp_nothing:'Nothing left with you. All handed on.', hp_coming:'Still on its way to you ({n})', hp_received:'Received {amount} SAR', hp_banked:'Deposited {amount} SAR',
-      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
+      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_ck_perDay:'Profit per day', pq_title:'Where the cash is now', pq_sub:'From the car to the bank; tap a stage to see its handovers', pq_car:'Car to branch', pq_atBranch:'At the branch', pq_area:'With area managers', pq_branch:'Branch to area', pq_deputy:'Deputy check', pq_toCollector:'On its way to a collector', pq_held:'With collectors', pq_banked:'Banked', pq_count:'{n} handovers', pq_oldest:'oldest {d} days', rpg_summary:'Summary', rpg_places:'By place', rpg_time:'By time', rpg_products:'By product', rpg_detail:'Detail', sh_total:'Sales in the period', sh_perDay:'{a} a day', sh_lines:'{n} lines', sh_branches:'{n} branches', sh_cash:'Cash', sh_card:'Card', sh_credit:'Credit', sh_topBranches:'Leading branches', sh_topProducts:'Leading products', df_more:'More filters: dates, city, area, branch', dsb_label:'Sections', kf_foldTitle:'Key figures, line by line', kf_foldSub:'Tap to open the full ledger', hg_title:'Yesterday at a glance', hg_sales:'Sales', hg_cashPos:'cash {c} · card {p}', hg_lines:'Lines entered', hg_branches:'{n} of {all} branches posted', hg_profit:'Net profit', hg_profitSub:'Tap for the profit report', hg_profitEst:'costs estimated', hg_missing:'Branches with nothing', hg_missingSub:'Active branches with no entry', pl_ck_mix:'What the costs are made of', pl_ck_mixSub:'All costs in the period: {a}', pl_ck_margin:'{p} net margin', pl_ck_vsPrev:'against the period before', pl_ck_estPart:'includes {a} of estimated costs', pl_ck_bridge:'From sales to profit', pl_ck_bridgeSub:'What each step takes off, as a share of sales', pl_ck_sales:'Sales', pl_ck_dayProfit:'Net profit by day', pl_ck_monthProfit:'Net profit by month', pl_ck_dayProfitSub:'Above the line a profit, below it a loss; hatched days use estimated costs', pl_ck_running:'Running total', pl_ck_league:'Who makes the profit', pl_ck_marginShort:'Margin', pl_ck_more:'Full statement and details', pl_ck_moreSub:'Income statement, key figures and every measure', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
       mm_screens:'Screens', navs_deputyReview:'Approvals', navs_users:'Users', navs_areaBulk:'Area upload', navs_reconciliation:'Bank', navs_customers:'Customers', navs_comparison:'Compare', navs_profit:'Profit',
       en_line0:'Every riyal you hand over on time keeps Best Gas strong. Thank you for today.', en_line1:'A clear day starts with one small step. You have got this.',
       en_line2:'Your care with the numbers is what customers never see, and always feel.', en_line3:'Good work is quiet. Today it adds up to something big.',
@@ -6658,7 +6843,7 @@ var L = {
       sc_hi:'قبل الحفظ', sc_title:'سيُسجّل النظام هذا اليوم هكذا', sc_diff:'الشاشة عرضت {p}. هذا هو الرقم الدقيق الذي سيُحفظ.', sc_back:'العودة إلى النموذج', sc_save:'حفظ اليوم',
       av_hint:'للمسؤول: إلغاء هذه المعاملة كاملة بكل أسطرها أيًّا كان مُدخِلها. إن كانت في تسليم لم يُستلم بعد، يُلغى التسليم أيضًا وتعود أيامه الأخرى لتُرسل من جديد. لا يُحذف شيء: يبقى في سجل التدقيق.', av_btn:'إلغاء المعاملة كاملة', av_confirm:'إلغاء كل أسطر هذه المعاملة مع إيداعها البنكي وأي تسليم لم يُستلم بعد؟', av_done:'أُلغي: {n} سطر، {h} تسليم', err_entryHandedOn:'هذا اليوم في تسليم تم استلامه أو تمريره ({no}). عالجه من خلال ذلك التسليم.',
       hp_title:'هذا ما لديك الآن', hp_held:'النقدية التي معك الآن', hp_heldN:'من {n} تسليمات استلمتها ولم تُسلَّم بعد', hp_nothing:'لا يوجد لديك شيء. سُلّم كل شيء.', hp_coming:'ما زال في الطريق إليك ({n})', hp_received:'استلمت {amount} ر.س', hp_banked:'أودعت {amount} ر.س',
-      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
+      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_ck_perDay:'الربح في اليوم', pq_title:'أين النقدية الآن', pq_sub:'من السيارة إلى البنك؛ اضغط أي مرحلة لترى تسليماتها', pq_car:'من السيارة إلى الفرع', pq_atBranch:'في الفرع', pq_area:'لدى مديري المناطق', pq_branch:'من الفرع إلى المنطقة', pq_deputy:'مراجعة النائب', pq_toCollector:'في الطريق إلى المحصّل', pq_held:'لدى المحصّلين', pq_banked:'أُودع', pq_count:'{n} تسليمات', pq_oldest:'الأقدم {d} أيام', rpg_summary:'ملخص', rpg_places:'حسب المكان', rpg_time:'حسب الوقت', rpg_products:'حسب المنتج', rpg_detail:'تفصيلي', sh_total:'مبيعات الفترة', sh_perDay:'{a} في اليوم', sh_lines:'{n} سطرًا', sh_branches:'{n} فرعًا', sh_cash:'نقدي', sh_card:'شبكة', sh_credit:'آجل', sh_topBranches:'الفروع الأعلى', sh_topProducts:'المنتجات الأعلى', df_more:'فلاتر أخرى: التاريخ والمدينة والمنطقة والفرع', dsb_label:'الأقسام', kf_foldTitle:'المؤشرات الرئيسية سطرًا بسطر', kf_foldSub:'اضغط لفتح الدفتر الكامل', hg_title:'أمس في لمحة', hg_sales:'المبيعات', hg_cashPos:'نقدي {c} · شبكة {p}', hg_lines:'الأسطر المدخلة', hg_branches:'{n} من {all} فرعًا أدخلت', hg_profit:'صافي الربح', hg_profitSub:'اضغط لتقرير الربحية', hg_profitEst:'بتكاليف تقديرية', hg_missing:'فروع بلا معاملات', hg_missingSub:'فروع نشطة بلا أي إدخال', pl_ck_mix:'مم تتكون التكاليف', pl_ck_mixSub:'كل تكاليف الفترة: {a}', pl_ck_margin:'هامش صافٍ {p}', pl_ck_vsPrev:'مقارنة بالفترة السابقة', pl_ck_estPart:'منها {a} تكاليف تقديرية', pl_ck_bridge:'من المبيعات إلى الربح', pl_ck_bridgeSub:'ما يقتطعه كل بند، كنسبة من المبيعات', pl_ck_sales:'المبيعات', pl_ck_dayProfit:'صافي الربح يومًا بيوم', pl_ck_monthProfit:'صافي الربح شهرًا بشهر', pl_ck_dayProfitSub:'فوق الخط ربح وتحته خسارة؛ الأيام المظللة بتكاليف تقديرية', pl_ck_running:'المجموع التراكمي', pl_ck_league:'من يصنع الربح', pl_ck_marginShort:'الهامش', pl_ck_more:'القائمة الكاملة والتفاصيل', pl_ck_moreSub:'قائمة الدخل والمؤشرات وكل المقاييس', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
       mm_screens:'الشاشات', navs_deputyReview:'الاعتمادات', navs_users:'المستخدمون', navs_areaBulk:'رفع المنطقة', navs_reconciliation:'البنك', navs_comparison:'المقارنة', navs_profit:'الأرباح', navs_customers:'العملاء',
       en_line0:'كل ريال تسلّمه في وقته يقوّي شركتنا. شكرًا لك على اليوم.', en_line1:'اليوم الواضح يبدأ بخطوة صغيرة. أنت قدّها.',
       en_line2:'دقتك في الأرقام لا يراها العميل، لكنه يشعر بها دائمًا.', en_line3:'العمل الجيد هادئ، واليوم يصنع فرقًا كبيرًا.',
@@ -6688,7 +6873,7 @@ var L = {
       sc_hi:'محفوظ کرنے سے پہلے', sc_title:'سسٹم یہ دن اس طرح درج کرے گا', sc_diff:'اسکرین نے {p} دکھایا۔ یہی درست رقم محفوظ ہو گی۔', sc_back:'فارم پر واپس', sc_save:'دن محفوظ کریں',
       av_hint:'ایڈمن: یہ پورا لین دین منسوخ کریں، ہر سطر، جس نے بھی درج کیا ہو۔ اگر یہ کسی ایسی ترسیل میں ہے جو ابھی وصول نہیں ہوئی تو وہ ترسیل بھی منسوخ ہو گی اور اس کے دوسرے دن دوبارہ بھیجنے کے لیے واپس جائیں گے۔ کچھ حذف نہیں ہوتا: یہ آڈٹ ریکارڈ میں رہتا ہے۔', av_btn:'پورا لین دین منسوخ کریں', av_confirm:'اس لین دین کی ہر سطر، اس کی بینک جمع اور ابھی وصول نہ ہونے والی ترسیل منسوخ کریں؟', av_done:'منسوخ: {n} سطریں، {h} ترسیل', err_entryHandedOn:'یہ دن ایسی ترسیل میں ہے جو وصول یا آگے جا چکی ({no})۔ اسے اسی ترسیل کے ذریعے نمٹائیں۔',
       hp_title:'اب آپ کے پاس یہ ہے', hp_held:'ابھی آپ کے پاس نقدی', hp_heldN:'{n} وصول شدہ ترسیل سے، جو ابھی آگے نہیں گئیں', hp_nothing:'آپ کے پاس کچھ باقی نہیں۔ سب آگے دے دیا گیا۔', hp_coming:'ابھی آپ کی طرف راستے میں ({n})', hp_received:'{amount} ریال وصول ہوئے', hp_banked:'{amount} ریال جمع ہوئے',
-      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
+      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_ck_perDay:'یومیہ منافع', pq_title:'نقدی اس وقت کہاں ہے', pq_sub:'گاڑی سے بینک تک؛ کسی مرحلے کو دبا کر اس کی حوالگیاں دیکھیں', pq_car:'گاڑی سے برانچ', pq_atBranch:'برانچ میں', pq_area:'علاقہ مینیجرز کے پاس', pq_branch:'برانچ سے علاقہ', pq_deputy:'نائب کی جانچ', pq_toCollector:'کلکٹر کی طرف راستے میں', pq_held:'کلکٹرز کے پاس', pq_banked:'جمع شدہ', pq_count:'{n} حوالگیاں', pq_oldest:'سب سے پرانی {d} دن', rpg_summary:'خلاصہ', rpg_places:'جگہ کے لحاظ سے', rpg_time:'وقت کے لحاظ سے', rpg_products:'پروڈکٹ کے لحاظ سے', rpg_detail:'تفصیل', sh_total:'اس مدت کی فروخت', sh_perDay:'{a} یومیہ', sh_lines:'{n} سطریں', sh_branches:'{n} برانچیں', sh_cash:'نقد', sh_card:'کارڈ', sh_credit:'ادھار', sh_topBranches:'سرفہرست برانچیں', sh_topProducts:'سرفہرست مصنوعات', df_more:'مزید فلٹر: تاریخ، شہر، علاقہ، برانچ', dsb_label:'حصے', kf_foldTitle:'اہم اعداد، سطر بہ سطر', kf_foldSub:'مکمل لیجر کھولنے کے لیے دبائیں', hg_title:'کل ایک نظر میں', hg_sales:'فروخت', hg_cashPos:'نقد {c} · کارڈ {p}', hg_lines:'درج سطریں', hg_branches:'{all} میں سے {n} برانچوں نے درج کیا', hg_profit:'خالص منافع', hg_profitSub:'منافع کی رپورٹ کے لیے دبائیں', hg_profitEst:'تخمینی اخراجات', hg_missing:'بغیر اندراج برانچیں', hg_missingSub:'فعال برانچیں جن کا کوئی اندراج نہیں', pl_ck_mix:'اخراجات کس چیز پر ہیں', pl_ck_mixSub:'اس مدت کے تمام اخراجات: {a}', pl_ck_margin:'خالص مارجن {p}', pl_ck_vsPrev:'پچھلی مدت کے مقابلے', pl_ck_estPart:'جن میں {a} تخمینی اخراجات', pl_ck_bridge:'فروخت سے منافع تک', pl_ck_bridgeSub:'ہر مرحلہ فروخت کا کتنا حصہ کم کرتا ہے', pl_ck_sales:'فروخت', pl_ck_dayProfit:'روزانہ خالص منافع', pl_ck_monthProfit:'ماہانہ خالص منافع', pl_ck_dayProfitSub:'لائن کے اوپر منافع، نیچے نقصان؛ دھاری دار دن تخمینی اخراجات کے ساتھ', pl_ck_running:'مجموعی کل', pl_ck_league:'منافع کون بناتا ہے', pl_ck_marginShort:'مارجن', pl_ck_more:'مکمل گوشوارہ اور تفصیل', pl_ck_moreSub:'آمدنی کا گوشوارہ، اہم اعداد اور ہر پیمانہ', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
       mm_screens:'اسکرینیں', navs_deputyReview:'منظوریاں', navs_users:'صارفین', navs_areaBulk:'ایریا اپ لوڈ', navs_reconciliation:'بینک', navs_comparison:'موازنہ', navs_profit:'منافع', navs_customers:'گاہک',
       en_line0:'وقت پر دیا گیا ہر ریال کمپنی کو مضبوط رکھتا ہے۔ آج کے لیے شکریہ۔', en_line1:'اچھا دن ایک چھوٹے قدم سے شروع ہوتا ہے۔ آپ کر سکتے ہیں۔',
       en_line2:'اعداد میں آپ کی احتیاط گاہک نہیں دیکھتا، مگر ہمیشہ محسوس کرتا ہے۔', en_line3:'اچھا کام خاموش ہوتا ہے، آج یہ بڑا فرق بنائے گا۔',
@@ -9268,6 +9453,7 @@ function renderShell(){
   var main = el('<main></main>');
   if (state.msg) main.appendChild(el('<div id="msgBox" class="msg '+(state.msg.type==='ok'?'ok':'err')+'">'+esc(state.msg.text)+'</div>'));
   var body = el('<div id="screenBody" class="'+(state.navDir ? (state.navDir > 0 ? 'nav-fwd' : 'nav-back') : 'fade-up')+'"></div>');
+  secBarWatch_(body);
   var justNavigated = !!state.navDir;
   state.navDir = 0;
   // phone: a large title with today's Gregorian date opens every screen, and the bar
@@ -11428,11 +11614,13 @@ function mbStatement_(c, name){
 }
 // every money part is summed in cents (eqCents_), so a figure equals the drawer that opens from it (2026-10-18)
 function eqTotals_(entries, byEntry){
-  var keys = Object.keys(EQ_PARTS_), o = { count: 0, creditQty: 0 }, C = eqCents_(entries, byEntry);
+  var keys = Object.keys(EQ_PARTS_), o = { count: 0, creditQty: 0, qty: 0 }, C = eqCents_(entries, byEntry);
   keys.forEach(function(k){ o[k] = C.T[k] / 100; });
   (entries || []).forEach(function(e){
     if (!e) return;
     (e.creditItems || []).forEach(function(it){ var n = Number(it.qty || 0); if (n > 0) o.creditQty += n; });
+    // units sold on the line (2026-11-29): the pivot's quantity figure
+    if (e.productId) o.qty += Number(e.qty || 0);
     o.count++;
   });
   return o;
@@ -12178,7 +12366,7 @@ function exEnhance_(table){
 // the whole tree with Excel's own row grouping (it folds the same way), the
 // PDF prints what is open on screen.
 var PV_DIMS_ = ['city', 'area', 'branch', 'owner', 'source', 'product', 'customer', 'date', 'enteredBy', 'status', 'tx'];
-var PV_MEASURES_ = ['sales', 'cashSales', 'posSales', 'additions', 'dCredit', 'dDiscount', 'creditQty', 'dTransfer', 'dDelivery', 'dCommission', 'dExpense', 'dBanked', 'deductions', 'net', 'stOpen', 'stSubmitted', 'stApproved', 'count'];
+var PV_MEASURES_ = ['qty', 'sales', 'cashSales', 'posSales', 'additions', 'dCredit', 'dDiscount', 'creditQty', 'dTransfer', 'dDelivery', 'dCommission', 'dExpense', 'dBanked', 'deductions', 'net', 'stOpen', 'stSubmitted', 'stApproved', 'count'];
 // where a saved day stands (2026-10-06): open, handed over and waiting, approved
 var PV_ST_ = { stOpen: 'el_open', stSubmitted: 'el_submitted', stApproved: 'el_approved' };
 function pvStatus_(e){ var s = e.__src || e; return s.lockState || (s.voided ? 'voided' : s.consumedBy ? 'submitted' : 'open'); }
@@ -12303,9 +12491,9 @@ function pvName_(dim, key, e){
   }
   return lvName_(dim, key, e);
 }
-function pvLabel_(m){ return m === 'count' ? t('rp_count') : m === 'creditQty' ? t('pv_creditQty') : PV_ST_[m] ? t(PV_ST_[m]) : t(EQ_PARTS_[m].label); }
+function pvLabel_(m){ return m === 'count' ? t('rp_count') : m === 'qty' ? t('rp_qty') : m === 'creditQty' ? t('pv_creditQty') : PV_ST_[m] ? t(PV_ST_[m]) : t(EQ_PARTS_[m].label); }
 // counts and quantities are whole numbers, amounts keep their halalas
-function pvFmt_(m, v){ return m === 'count' || m === 'creditQty' ? Number(v || 0).toLocaleString('en-US') : money(v); }
+function pvFmt_(m, v){ return m === 'count' || m === 'creditQty' || m === 'qty' ? Number(v || 0).toLocaleString('en-US') : money(v); }
 function pvVal_(T, m){ return m === 'count' ? T.count : T[m]; }
 function pvTree_(entries, dims, depth, parent){
   if (depth >= dims.length) return [];
@@ -12361,7 +12549,7 @@ function pivotCard_(entries, opts){
   }
   // no minus sign on screen: a figure below zero shows its size in red
   function cell(n, m, cls){
-    var whole = m === 'count' || m === 'creditQty', v = Number(m === 'count' ? n.count : n[m] || 0), neg = !whole && v < -0.004;
+    var whole = m === 'count' || m === 'creditQty' || m === 'qty', v = Number(m === 'count' ? n.count : n[m] || 0), neg = !whole && v < -0.004;
     return '<td class="n num'+(cls ? ' ' + cls : '')+(neg ? ' pv-neg' : '')+'">'+esc(whole ? v.toLocaleString('en-US') : money(neg ? -v : v))+'</td>';
   }
 
@@ -12655,7 +12843,8 @@ function reportTabs_(entries, res, note, filters){
         var tot = { city: '', area: '', branch: '', product: '', date: '', qty: sRows.reduce(function(a, r){ return a + r.qty; }, 0), sales: sRows.reduce(function(a, r){ return a + r.sales; }, 0), nDays: '' };
         var place = [{ h: t('lv_city'), v: function(r){ return r.city; } }, { h: t('lv_area'), v: function(r){ return r.area; } }, { h: t('lv_branch'), v: function(r){ return r.branch; } }, { h: t('report_product'), v: function(r){ return r.product; } }];
         var nums = [{ h: t('rp_qty'), num: true, int: true, v: function(r){ return r2(r.qty); } }, { h: t('eq_sales'), num: true, v: function(r){ return r2(r.sales); } }];
-        var sCard = rpTableCard_(t('pbd_summary'), place.concat(nums, [{ h: t('pbd_days'), num: true, int: true, v: function(r){ return r.nDays; } }]), sRows, tot);
+        // the summary is a pivot (the owner, 2026-11-29): branch > product > day, each level opens; levels and figures can be changed
+        var sCard = pivotCard_(entries.filter(function(e){ return !!e.productId; }), { key: 'bgc_pvPbd', def: { dims: ['branch', 'product', 'date'], measures: ['qty', 'sales', 'count'] }, title: t('pbd_summary') });
         var dCols = [{ h: t('rp_date'), v: function(r){ return r.date; } }].concat(place, nums);
         var dCard = rpTableCard_(t('pbd_detail'), dCols, dRows.slice(0, 400), tot);
         if (dRows.length > 400) qs('.rp-head', dCard).insertAdjacentHTML('afterend', '<p class="muted rp-cap">'+esc(t('rp_ledgerCap').replace('{n}', 400).replace('{total}', dRows.length))+'</p>');
@@ -12801,11 +12990,18 @@ function reportTabs_(entries, res, note, filters){
     cardNow._filters = wrap._filters;
     bodyEl.appendChild(cardNow);
   }
+  // the tabs in groups (2026-11-29): a label before each group's first tab
+  var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', days: 'rpg_time',
+    products: 'rpg_products', channels: 'rpg_products', customers: 'rpg_products', ledger: 'rpg_detail', tx: 'rpg_detail' }, lastG = '';
   tabs.forEach(function(tb){
+    var g = RP_GROUP_[tb.key] || '';
+    if (g && g !== lastG) { bar.appendChild(el('<span class="rp-tg" aria-hidden="true">' + esc(t(g)) + '</span>')); lastG = g; }
     var b = el('<button type="button" class="rp-tab" role="tab" data-k="'+tb.key+'">'+esc(tb.label)+'</button>');
     b.addEventListener('click', function(){ show(tb.key); });
     bar.appendChild(b);
   });
+  // the sales summary above the tabs (2026-11-29): totals, how they were paid, the days, the leaders
+  try { var shero = salesHero_(entries); if (shero) wrap.insertBefore(shero, wrap.firstChild); } catch (eH) { try { console.warn('sales hero', eH); } catch (e2) {} }
   qs('.rp-all', wrap).addEventListener('click', function(){
     var T = total.T;
     var sm = mbStatement_(mbOfEq_(T));
@@ -13993,6 +14189,44 @@ function enhanceCollapsibles_(root){
 }
 
 
+// The dashboard's section bar (2026-11-29): one button per section title on the page, sticky under the
+// header; the section in view is marked. Built after the page is drawn, so it always matches what is there.
+// Any screen (2026-11-29): watch the screen for section titles and keep one section bar in step with them.
+// Rebuilt only when the titles change, so the bar's own insertion never loops.
+function secBarWatch_(body){
+  if (!window.MutationObserver) return;
+  var sig = '', tm = 0;
+  new MutationObserver(function(){
+    clearTimeout(tm);
+    tm = setTimeout(function(){
+      if (!body.isConnected) return;
+      var ts = qsa('.sec-title', body), now = ts.map(function(x){ return x.textContent; }).join('|');
+      if (now === sig) return;
+      sig = now;
+      if (ts.length >= 3) dashSectionBar_(body); else { var o = qs('.dsb', body); if (o) o.remove(); }
+    }, 250);
+  }).observe(body, { childList: true, subtree: true });
+}
+function dashSectionBar_(body){
+  var old = qs('.dsb', body); if (old) old.remove();
+  var titles = qsa('.sec-title', body);
+  if (titles.length < 2) return;
+  var bar = el('<nav class="dsb" aria-label="' + esc(t('dsb_label')) + '"></nav>');
+  titles.forEach(function(ti, i){
+    ti.id = ti.id || 'dsb-' + i;
+    var b = el('<button type="button">' + esc(ti.childNodes[1] ? ti.childNodes[1].textContent : ti.textContent) + '</button>');
+    b.addEventListener('click', function(){ var y = ti.getBoundingClientRect().top + window.pageYOffset - 120; window.scrollTo({ top: y, behavior: 'smooth' }); });
+    bar.appendChild(b);
+  });
+  var first = qs('.df-bar', body) || qs(':scope > .card.no-collapse:first-child', body);
+  body.insertBefore(bar, first && first.parentNode === body ? first.nextSibling : body.firstChild);
+  if (window.IntersectionObserver) {
+    var btns = qsa('button', bar), io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (!e.isIntersecting) return; var k = titles.indexOf(e.target); btns.forEach(function(b, j){ b.classList.toggle('on', j === k); }); });
+    }, { rootMargin: '-130px 0px -60% 0px' });
+    titles.forEach(function(ti){ io.observe(ti); });
+  }
+}
 function secTitle_(text, note){
   return el('<div class="sec-title"><span class="dot"></span>'+esc(text)+(note?'<span class="note">'+esc(note)+'</span>':'')+'</div>');
 }
@@ -14554,6 +14788,143 @@ function sdRiskModel_(items, onOpen){
   return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_openRisk'), g: t('sd_g_severity') }), rows: sev }],
     insights: sdInsights_({ kpis: kpis, counts: openL.length ? [{ key: 'openRisk', n: openL.length, vars: { h: high.length }, tone: high.length ? 'bad' : 'warn', open: onOpen }] : [] }) };
 }
+// ---- the last five screens' glance (2026-11-30): Stock, Deputy approvals, Area upload, Admin, Users ----
+(function(){
+  var add = {
+    en: { sd_g_role:'role', sd_k_ivOpening:'Opening stock', sd_k_ivIn:'Received', sd_k_ivSales:'Sold', sd_k_ivEnding:'Ending stock', sd_k_ivShort:'Lines below zero', sd_k_ivUncounted:'Lines with no opening',
+      sd_k_dpReq:'Requests to validate', sd_k_dpReqAmt:'Requests amount', sd_k_dpBat:'Area batches to approve', sd_k_dpBatAmt:'Batches amount', sd_k_dpOld:'Oldest wait (days)',
+      sd_k_abSent:'Batches sent', sd_k_abWait:'With the deputy', sd_k_abOk:'Approved', sd_k_abRej:'Returned', sd_k_abOkAmt:'Approved net cash',
+      sd_k_adBranches:'Active branches', sd_k_adOff:'Inactive branches', sd_k_adAreas:'Areas', sd_k_adCars:'Cars', sd_k_adPos:'POS devices', sd_k_adGaps:'Chain gaps',
+      sd_k_usActive:'Active users', sd_k_usAccepted:'Accepted, not signed in yet', sd_k_usLive:'Users who can sign in', sd_k_usInvited:'Invitations open', sd_k_usExpired:'Invitations expired', sd_k_usOff:'Disabled', sd_k_usIdle:'No sign-in for 30 days',
+      sd_i_ivShort:'{n} stock lines are below zero: a purchase or refill is probably missing.', sd_i_ivUncounted:'{n} stock lines have no opening count yet.',
+      sd_i_dpWait:'{n} items wait for your approval, {a} SAR; the oldest has waited {d} days.', sd_i_abRej:'{n} batches came back and need correcting.', sd_i_abWait:'{n} batches are still with the deputy, {a} SAR.',
+      sd_i_gaps:'{n} links in the chain are missing a person or a place.', sd_i_usExpired:'{n} invitations expired before they were used.', sd_i_usIdle:'{n} active users have not signed in for 30 days.' },
+    ar: { sd_g_role:'الدور', sd_k_ivOpening:'رصيد أول المدة', sd_k_ivIn:'الوارد', sd_k_ivSales:'المبيع', sd_k_ivEnding:'رصيد آخر المدة', sd_k_ivShort:'أسطر تحت الصفر', sd_k_ivUncounted:'أسطر بلا رصيد افتتاحي',
+      sd_k_dpReq:'طلبات للاعتماد', sd_k_dpReqAmt:'مبلغ الطلبات', sd_k_dpBat:'دفعات مناطق للاعتماد', sd_k_dpBatAmt:'مبلغ الدفعات', sd_k_dpOld:'أقدم انتظار (أيام)',
+      sd_k_abSent:'الدفعات المرسلة', sd_k_abWait:'لدى النائب', sd_k_abOk:'معتمدة', sd_k_abRej:'مُعادة', sd_k_abOkAmt:'صافي النقد المعتمد',
+      sd_k_adBranches:'فروع نشطة', sd_k_adOff:'فروع موقوفة', sd_k_adAreas:'المناطق', sd_k_adCars:'السيارات', sd_k_adPos:'أجهزة نقاط البيع', sd_k_adGaps:'نواقص الربط',
+      sd_k_usActive:'مستخدمون نشطون', sd_k_usAccepted:'قبلوا ولم يدخلوا بعد', sd_k_usLive:'من يمكنهم الدخول', sd_k_usInvited:'دعوات مفتوحة', sd_k_usExpired:'دعوات منتهية', sd_k_usOff:'موقوفون', sd_k_usIdle:'لم يدخلوا منذ 30 يومًا',
+      sd_i_ivShort:'{n} أسطر مخزون تحت الصفر: غالبًا تنقصها مشتريات أو تعبئة.', sd_i_ivUncounted:'{n} أسطر مخزون بلا رصيد افتتاحي بعد.',
+      sd_i_dpWait:'{n} بنود بانتظار اعتمادك، بمبلغ {a} ريال؛ أقدمها ينتظر منذ {d} يومًا.', sd_i_abRej:'{n} دفعات أُعيدت وتحتاج تصحيحًا.', sd_i_abWait:'{n} دفعات ما زالت لدى النائب، بمبلغ {a} ريال.',
+      sd_i_gaps:'{n} روابط في السلسلة ينقصها شخص أو مكان.', sd_i_usExpired:'{n} دعوات انتهت قبل استخدامها.', sd_i_usIdle:'{n} مستخدمين نشطين لم يدخلوا منذ 30 يومًا.' },
+    ur: { sd_g_role:'کردار', sd_k_ivOpening:'ابتدائی اسٹاک', sd_k_ivIn:'وصول شدہ', sd_k_ivSales:'فروخت شدہ', sd_k_ivEnding:'آخری اسٹاک', sd_k_ivShort:'صفر سے کم لائنیں', sd_k_ivUncounted:'ابتدائی گنتی کے بغیر لائنیں',
+      sd_k_dpReq:'منظوری کی درخواستیں', sd_k_dpReqAmt:'درخواستوں کی رقم', sd_k_dpBat:'منظوری کے لیے علاقائی بیچ', sd_k_dpBatAmt:'بیچوں کی رقم', sd_k_dpOld:'سب سے پرانا انتظار (دن)',
+      sd_k_abSent:'بھیجے گئے بیچ', sd_k_abWait:'نائب کے پاس', sd_k_abOk:'منظور شدہ', sd_k_abRej:'واپس کیے گئے', sd_k_abOkAmt:'منظور شدہ خالص نقد',
+      sd_k_adBranches:'فعال برانچیں', sd_k_adOff:'غیر فعال برانچیں', sd_k_adAreas:'علاقے', sd_k_adCars:'گاڑیاں', sd_k_adPos:'POS آلات', sd_k_adGaps:'سلسلے کی کمیاں',
+      sd_k_usActive:'فعال صارفین', sd_k_usAccepted:'قبول کیا، ابھی سائن ان نہیں', sd_k_usLive:'سائن ان کر سکنے والے صارفین', sd_k_usInvited:'کھلے دعوت نامے', sd_k_usExpired:'ختم شدہ دعوت نامے', sd_k_usOff:'غیر فعال', sd_k_usIdle:'30 دن سے سائن ان نہیں',
+      sd_i_ivShort:'{n} اسٹاک لائنیں صفر سے کم ہیں: شاید خریداری یا ری فل رہ گئی ہے۔', sd_i_ivUncounted:'{n} اسٹاک لائنوں کی ابھی ابتدائی گنتی نہیں۔',
+      sd_i_dpWait:'{n} آئٹمز آپ کی منظوری کے منتظر ہیں، {a} ریال؛ سب سے پرانا {d} دن سے منتظر ہے۔', sd_i_abRej:'{n} بیچ واپس آئے اور درستی چاہتے ہیں۔', sd_i_abWait:'{n} بیچ ابھی نائب کے پاس ہیں، {a} ریال۔',
+      sd_i_gaps:'سلسلے کے {n} روابط میں کوئی شخص یا جگہ نہیں۔', sd_i_usExpired:'{n} دعوت نامے استعمال سے پہلے ختم ہو گئے۔', sd_i_usIdle:'{n} فعال صارفین نے 30 دن سے سائن ان نہیں کیا۔' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
+// Stock: the period's movement (units, or value at cost when the switch is on), and its health
+function sdInvModel_(rows, showVal){
+  var counted = rows.filter(function(r){ return !r.noOpening; }), short = rows.filter(function(r){ return r.short; }), unc = rows.filter(function(r){ return r.noOpening; });
+  var sfx = showVal ? 'Value' : '', kind = showVal ? 'money' : 'int';
+  var sum = function(list, f){ return list.reduce(function(s, r){ return s + Number(r[f + sfx] || 0); }, 0); };
+  var inn = function(r){ return ['purchases', 'returns', 'exchangeIn', 'transfersIn', 'fromPlant', 'depositBack'].reduce(function(s, f){ return s + Number(r[f + sfx] || 0); }, 0); };
+  var op = function(title, list, f){ return function(){ cardDrawer_({ title: title, qty: !showVal, items: invItems_(list, f + sfx) }); }; };
+  var kpis = [
+    { k: 'ivOpening', label: t('sd_k_ivOpening'), v: sum(counted, 'opening'), kind: kind, open: op(t('sd_k_ivOpening'), counted, 'opening') },
+    { k: 'ivIn', label: t('sd_k_ivIn'), v: counted.reduce(function(s, r){ return s + inn(r); }, 0), kind: kind, open: op(t('inv_purchases'), counted, 'purchases') },
+    { k: 'ivSales', label: t('sd_k_ivSales'), v: sum(counted, 'sales'), kind: kind, open: op(t('sd_k_ivSales'), counted, 'sales') },
+    { k: 'ivEnding', label: t('sd_k_ivEnding'), v: sum(counted, 'ending'), kind: kind, strong: true, open: op(t('sd_k_ivEnding'), counted, 'ending') },
+    { k: 'ivShort', label: t('sd_k_ivShort'), v: short.length, kind: 'int', down: true, open: short.length ? op(t('sd_k_ivShort'), short, 'ending') : null },
+    { k: 'ivUncounted', label: t('sd_k_ivUncounted'), v: unc.length, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(counted, function(r){ return r.locationId; }, function(k){ return k === '_' ? t('report_unspecified') : locationName(k); }, function(r){ return Number(r['ending' + sfx] || 0); });
+  grp.forEach(function(g){ g.open = op(g.name, g.list, 'ending'); });
+  var counts = [];
+  if (short.length) counts.push({ key: 'ivShort', n: short.length, tone: 'bad', open: op(t('sd_k_ivShort'), short, 'ending') });
+  if (unc.length) counts.push({ key: 'ivUncounted', n: unc.length });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: kind, title: sdFill_(t('sd_byGroup'), { m: t('sd_k_ivEnding'), g: t('sd_g_branch') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Deputy approvals: what waits now, requests and area batches, by area and by day
+function sdDpModel_(reqs, batches){
+  if (!reqs.length && !batches.length) return null; // nothing waits: the list's own good-news line says it
+  var bAmt = function(b){ return Number((b.breakdown || {}).netCashOwed || 0); };
+  var rAmt = reqs.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0), bSum = batches.reduce(function(s, b){ return s + bAmt(b); }, 0);
+  var all = reqs.map(function(h){ return { area: h.clusterId, day: hoDay_(h), v: Number(h.amount || 0), at: h.createdAt, h: h }; })
+    .concat(batches.map(function(b){ return { area: b.clusterId, day: String(b.handoffDate || b.createdAt || '').slice(0, 10), v: bAmt(b), at: b.resubmittedAt || b.createdAt }; }));
+  var oldAt = all.reduce(function(o, x){ return x.at && (!o || x.at < o) ? x.at : o; }, null), oldD = oldAt ? sdDaysAgo_(oldAt) : 0;
+  var opR = function(title, list){ return list.length ? function(){ cardDrawer_({ title: title, items: hoItems_(list) }); } : null; };
+  var kpis = [
+    { k: 'dpReq', label: t('sd_k_dpReq'), v: reqs.length, kind: 'int', open: opR(t('sd_k_dpReq'), reqs) },
+    { k: 'dpReqAmt', label: t('sd_k_dpReqAmt'), v: rAmt, kind: 'money', strong: true, open: opR(t('sd_k_dpReqAmt'), reqs) },
+    { k: 'dpBat', label: t('sd_k_dpBat'), v: batches.length, kind: 'int' },
+    { k: 'dpBatAmt', label: t('sd_k_dpBatAmt'), v: bSum, kind: 'money' },
+    { k: 'dpOld', label: t('sd_k_dpOld'), v: oldD, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(all, function(x){ return x.area; }, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, function(x){ return x.v; });
+  grp.forEach(function(g){ g.open = opR(g.name, g.list.filter(function(x){ return x.h; }).map(function(x){ return x.h; })); });
+  var ds = all.map(function(x){ return x.day; }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
+  all.forEach(function(x){ (byDay[x.day] = byDay[x.day] || []).push(x); });
+  var dayRows = days.map(function(d){ var l = byDay[d] || []; return { d: d, label: sdDayLabel_(d), v: l.reduce(function(s, x){ return s + x.v; }, 0), open: opR(d, l.filter(function(x){ return x.h; }).map(function(x){ return x.h; })) }; });
+  var counts = all.length ? [{ key: 'dpWait', n: all.length, tone: oldD >= 2 ? 'bad' : 'warn', vars: { a: money(rAmt + bSum), d: oldD }, open: opR(t('sd_k_dpReq'), reqs) }] : [];
+  return { kpis: kpis, charts: [{ kind: 'day', title: sdFill_(t('sd_byDay'), { m: t('sd_k_dpReqAmt') }), rows: dayRows }, { kind: 'rank', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_dpReqAmt'), g: t('sd_g_area') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Area upload: the area manager's batches, by status and by day
+function sdAbModel_(batches, onOpen){
+  if (!batches.length) return null;
+  var amt = function(b){ return Number((b.breakdown || {}).netCashOwed || 0); };
+  var by = function(st){ return batches.filter(function(b){ return st.indexOf(b.status) >= 0; }); };
+  var ok = by(['deputy_approved']), wait = by(['pending_deputy', 'approving']), rej = by(['deputy_rejected']);
+  var kpis = [
+    { k: 'abSent', label: t('sd_k_abSent'), v: batches.length, kind: 'int', open: onOpen },
+    { k: 'abWait', label: t('sd_k_abWait'), v: wait.length, kind: 'int', open: onOpen },
+    { k: 'abOk', label: t('sd_k_abOk'), v: ok.length, kind: 'int', open: onOpen },
+    { k: 'abRej', label: t('sd_k_abRej'), v: rej.length, kind: 'int', down: true, open: onOpen },
+    { k: 'abOkAmt', label: t('sd_k_abOkAmt'), v: ok.reduce(function(s, b){ return s + amt(b); }, 0), kind: 'money', strong: true, open: onOpen }
+  ];
+  var ds = batches.map(function(b){ return String(b.handoffDate || b.createdAt || '').slice(0, 10); }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
+  ok.forEach(function(b){ var d = String(b.handoffDate || b.createdAt || '').slice(0, 10); byDay[d] = (byDay[d] || 0) + amt(b); });
+  var counts = [];
+  if (rej.length) counts.push({ key: 'abRej', n: rej.length, tone: 'bad', open: onOpen });
+  if (wait.length) counts.push({ key: 'abWait', n: wait.length, vars: { a: money(wait.reduce(function(s, b){ return s + amt(b); }, 0)) }, open: onOpen });
+  return { kpis: kpis, charts: [{ kind: 'day', title: sdFill_(t('sd_byDay'), { m: t('sd_k_abOkAmt') }), rows: days.map(function(d){ return { d: d, label: sdDayLabel_(d), v: byDay[d] || 0, open: onOpen }; }) },
+      { kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_abSent'), g: t('sd_g_status') }), rows: [[t('sd_k_abWait'), wait.length], [t('sd_k_abOk'), ok.length], [t('sd_k_abRej'), rej.length]].map(function(x){ return { label: x[0], v: x[1], open: onOpen }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
+// Admin: the shape of the company and the chain's health, from the reference data already loaded
+function sdAdminModel_(go){
+  var m = state.meta || {}, locs = m.locations || [], gaps = chainGaps_();
+  var off = locs.filter(function(l){ return l.active === false; });
+  var kpis = [
+    { k: 'adBranches', label: t('sd_k_adBranches'), v: locs.length - off.length, kind: 'int', strong: true, open: function(){ go('locations'); } },
+    { k: 'adOff', label: t('sd_k_adOff'), v: off.length, kind: 'int', open: function(){ go('locations'); } },
+    { k: 'adAreas', label: t('sd_k_adAreas'), v: (m.clusters || []).length, kind: 'int', open: function(){ go('clusters'); } },
+    { k: 'adCars', label: t('sd_k_adCars'), v: (m.cars || []).length, kind: 'int', open: function(){ go('cars'); } },
+    { k: 'adPos', label: t('sd_k_adPos'), v: (m.pos || []).length, kind: 'int', open: function(){ go('pos'); } },
+    { k: 'adGaps', label: t('sd_k_adGaps'), v: gaps.length, kind: 'int', down: true, open: function(){ go('chain'); } }
+  ];
+  var grp = sdGroup_(locs.filter(function(l){ return l.active !== false; }), function(l){ return l.clusterId; }, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, function(){ return 1; });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_adBranches'), g: t('sd_g_area') }), rows: grp.map(function(g){ return { label: g.name, v: g.v, open: function(){ go('clusters'); } }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: gaps.length ? [{ key: 'gaps', n: gaps.length, tone: 'bad', open: function(){ go('chain'); } }] : [] }) };
+}
+// Users: who can sign in, who is still invited, who has gone quiet
+function sdUsersModel_(pick){
+  var us = (state.meta || {}).users || [], st = function(u){ return u.status || (u.active ? 'active' : 'disabled'); };
+  var n = function(s){ return us.filter(function(u){ return st(u) === s; }).length; };
+  var live = us.filter(function(u){ var s = st(u); return s === 'active' || s === 'accepted'; });
+  var idle = live.filter(function(u){ return !u.lastLoginAt || sdDaysAgo_(u.lastLoginAt) >= 30; }).length;
+  var kpis = [
+    { k: 'usActive', label: t('sd_k_usActive'), v: n('active'), kind: 'int', strong: true, open: function(){ pick('active'); } },
+    { k: 'usAccepted', label: t('sd_k_usAccepted'), v: n('accepted'), kind: 'int', open: function(){ pick('accepted'); } },
+    { k: 'usInvited', label: t('sd_k_usInvited'), v: n('invited'), kind: 'int', open: function(){ pick('invited'); } },
+    { k: 'usExpired', label: t('sd_k_usExpired'), v: n('invite_expired'), kind: 'int', down: true, open: function(){ pick('invite_expired'); } },
+    { k: 'usOff', label: t('sd_k_usOff'), v: n('disabled'), kind: 'int', open: function(){ pick('disabled'); } },
+    { k: 'usIdle', label: t('sd_k_usIdle'), v: idle, kind: 'int', down: true }
+  ];
+  var grp = sdGroup_(live, function(u){ return u.role; }, function(k){ return roleLabel(k); }, function(){ return 1; });
+  var counts = [];
+  if (n('invite_expired')) counts.push({ key: 'usExpired', n: n('invite_expired'), open: function(){ pick('invite_expired'); } });
+  if (idle) counts.push({ key: 'usIdle', n: idle });
+  return { kpis: kpis, charts: [{ kind: 'rank', unit: 'int', title: sdFill_(t('sd_byGroup'), { m: t('sd_k_usLive'), g: t('sd_g_role') }), rows: grp.map(function(g){ return { label: g.name, v: g.v }; }) }],
+    insights: sdInsights_({ kpis: kpis, counts: counts }) };
+}
 // Profitability: the focused place (its own previous period from the report's compare)
 function sdPlModel_(res, F, prev, kids, onKid){
   var T = F.T, S = plSeries_(res, F.key), pv = function(k){ return prev && prev[k] != null ? Number(prev[k]) : null; };
@@ -14943,7 +15314,7 @@ function cohortLedger_(C, open, forF){
   function row(op, label, v, attrs, cls, foot){
     return '<button type="button" class="kfl-row '+(cls || '')+(Math.abs(v) < 0.005 && /kfl-sub/.test(cls || '') ? ' z' : '')+'" '+attrs+'><span class="kfl-op" aria-hidden="true">'+op+'</span><span class="kfl-l">'+esc(label)+(foot ? '<small>'+esc(foot)+'</small>' : '')+'</span><b class="num">'+esc(money(v))+'</b></button>';
   }
-  var h = '<div class="kfl card no-collapse" role="group" aria-label="'+esc(t('dash_keyFigures'))+'"><p class="kfl-hint">'+esc(t('kf_ledgerHint') + (forF || ''))+'</p>' +
+  var h = '<div class="kfl card no-collapse" role="group" aria-label="'+esc(t('dash_keyFigures'))+'"><details class="kfl-fold"><summary>'+esc(t('kf_foldTitle'))+'<span class="muted">'+esc(t('kf_foldSub'))+'</span></summary><p class="kfl-hint">'+esc(t('kf_ledgerHint') + (forF || ''))+'</p>' +
     row('', t('kf_sales'), T.sales, 'data-k="gross"', 'kfl-top', t('kf_salesFoot')) +
     row('\u2212', t('kf_pos'), T.pos, 'data-k="pos"', '', t('kf_posFoot')) +
     row('\u2212', t('kf_direct'), T.direct, 'data-k="bankedAtSource"', '', t('kf_directFoot')) +
@@ -14955,7 +15326,7 @@ function cohortLedger_(C, open, forF){
     row('\u2212', t('kf_dep'), T.deposited, 'data-st="deposited"', '', t('kf_depFoot2')) +
     (Math.abs(Number(T.settled || 0)) > 0.004 ? row('\u2212', t('kf_settled'), T.settled, 'data-st="settled"', '', t('kf_settledFoot')) : '') +
     row('=', t('kf_rem'), T.remaining, 'data-st="_rem"', 'kfl-sum kfl-rem', t('kf_remFoot2')) +
-    cohortStagesHtml_(T) + '</div>';
+    cohortStagesHtml_(T) + '</details></div>';
   var node = el(h);
   qsa('.kfl-row', node).forEach(function(b){ b.addEventListener('click', function(){
     if (b.dataset.k === '_ded' || b.dataset.k === '_add') { var gd = b.dataset.k === '_ded', gl = (gd ? KFL_DED_ : KFL_ADD_).map(function(d){ return d[0]; }); open('part', { title: t(gd ? 'kf_other' : 'kf_add'), fields: [].concat.apply([], (gd ? KFL_DED_ : KFL_ADD_).map(function(d){ return d[2]; })), lines: gd ? gl : null, alines: gd ? null : gl })(); return; }
@@ -15203,10 +15574,10 @@ function dashFilterBar_(onChange){
   var meta = state.meta || {}, locs = meta.locations || [], cls = meta.clusters || [];
   var cities = []; locs.forEach(function(l){ if (l.city && cities.indexOf(l.city) < 0) cities.push(l.city); }); cities.sort();
   var bar = el('<div class="card df-bar no-collapse"><div class="col-chips">' + ['today', 'yesterday', 'week', 'month', 'lastMonth', 'all'].map(function(p){ return '<button type="button" class="col-chip'+(F.p === p ? ' on' : '')+'" data-p="'+p+'" aria-pressed="'+(F.p === p ? 'true' : 'false')+'">'+esc(t('rp_p_' + p))+'</button>'; }).join('') + '</div>' +
-    '<div class="grid"><div class="field"><label>'+esc(t('report_from'))+'</label><input type="date" class="dfFrom" value="'+esc(F.from)+'"></div><div class="field"><label>'+esc(t('report_to'))+'</label><input type="date" class="dfTo" value="'+esc(F.to)+'"></div>' +
+    '<details class="df-more"'+(F.city || F.clusterId || F.locationId || (!F.p && (F.from || F.to)) ? ' open' : '')+'><summary>'+esc(t('df_more'))+'</summary><div class="grid"><div class="field"><label>'+esc(t('report_from'))+'</label><input type="date" class="dfFrom" value="'+esc(F.from)+'"></div><div class="field"><label>'+esc(t('report_to'))+'</label><input type="date" class="dfTo" value="'+esc(F.to)+'"></div>' +
     '<div class="field"><label>'+esc(t('report_city'))+'</label><select class="dfCity"><option value="">'+esc(t('report_allCities'))+'</option>'+cities.map(function(c){ return '<option value="'+esc(c)+'"'+(F.city === c ? ' selected' : '')+'>'+esc(c)+'</option>'; }).join('')+'</select></div>' +
     (cls.length > 1 ? '<div class="field"><label>'+esc(t('admin_cluster'))+'</label><select class="dfArea"><option value="">'+esc(t('report_allAreas'))+'</option>'+cls.map(function(c){ return '<option value="'+esc(c.id)+'"'+(F.clusterId === c.id ? ' selected' : '')+'>'+esc(c.name)+'</option>'; }).join('')+'</select></div>' : '') +
-    '<div class="field"><label>'+esc(t('report_location'))+'</label><select class="dfLoc"><option value="">'+esc(t('report_allLocations'))+'</option>'+locs.filter(function(l){ return (!F.city || l.city === F.city) && (!F.clusterId || l.clusterId === F.clusterId); }).map(function(l){ return '<option value="'+esc(l.id)+'"'+(F.locationId === l.id ? ' selected' : '')+'>'+esc(l.city + ' — ' + l.name)+'</option>'; }).join('')+'</select></div></div>' +
+    '<div class="field"><label>'+esc(t('report_location'))+'</label><select class="dfLoc"><option value="">'+esc(t('report_allLocations'))+'</option>'+locs.filter(function(l){ return (!F.city || l.city === F.city) && (!F.clusterId || l.clusterId === F.clusterId); }).map(function(l){ return '<option value="'+esc(l.id)+'"'+(F.locationId === l.id ? ' selected' : '')+'>'+esc(l.city + ' — ' + l.name)+'</option>'; }).join('')+'</select></div></div></details>' +
     '<p class="df-line" role="status" aria-live="polite">'+esc(t('dash_counting'))+': <b>'+esc(dashFilterLine_(F))+'</b></p></div>');
   function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function range(p){
@@ -15249,6 +15620,8 @@ function renderDashboard(body, animate){
     body.innerHTML = '';
     var T = report.totals;
     body.appendChild(dashFilterBar_(function(){ renderDashboard(body, true); }));
+    // the section bar is built once the whole page is drawn (2026-11-29)
+    setTimeout(function(){ try { if (body.isConnected) dashSectionBar_(body); } catch (eS) {} }, 0);
     // the smart dashboard (2026-10-26): the filter's entries; the period before arrives a moment later
     try {
       var F0 = DASH_F_ || {}, prD = sdPrev_(F0.from, F0.to);
@@ -15993,6 +16366,44 @@ function zeroReceiptWarn_(host, amount){
   else toastRaw_(t('err_receivedZero'), 'err');
   return true;
 }
+// Yesterday at a glance (2026-11-29). Sales, lines entered and branches that posted come from the entries
+// Home already holds; the estimated net profit (cost roles) and the branches with nothing come in after.
+function homeGlance_(entries, ctx){
+  var y = localYesterday_(), yd = entries.filter(function(e){ return !e.voided && String(e.date).slice(0, 10) === y; });
+  var sales = 0, cash = 0, pos = 0, locs = {};
+  yd.forEach(function(e){ sales += Number(e.cashSales || 0) + Number(e.posSales || 0); cash += Number(e.cashSales || 0); pos += Number(e.posSales || 0); if (e.locationId) locs[e.locationId] = 1; });
+  var nLocs = Object.keys(locs).length, allLocs = ((state.meta || {}).locations || []).filter(function(l){ return l.active !== false; }).length;
+  var box = el('<section class="card hg no-collapse" aria-label="' + esc(t('hg_title')) + '"><div class="hg-h"><h2>' + esc(t('hg_title')) + '</h2><span class="muted">' + esc(plDayName_ ? plDayName_(y) : y) + '</span></div><div class="hg-grid"></div></section>');
+  var grid = qs('.hg-grid', box);
+  function tile(k, label, valueHtml, sub, tone, onClick){
+    var b = el('<button type="button" class="hg-t' + (tone ? ' ' + tone : '') + '" data-k="' + k + '"><span class="hg-l">' + esc(label) + '</span><b class="hg-v">' + valueHtml + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>');
+    if (onClick) b.addEventListener('click', onClick); else b.disabled = true;
+    grid.appendChild(b); return b;
+  }
+  function day(){ return function(){ openMetric_('gross', { entries: yd, handoffs: ctx.handoffs, cohort: ctx.cohort }); }; }
+  tile('sales', t('hg_sales'), money(sales), esc(t('hg_cashPos').replace('{c}', plShort_(cash)).replace('{p}', plShort_(pos))), '', yd.length ? day() : null);
+  tile('lines', t('hg_lines'), yd.length.toLocaleString('en-US'), esc(t('hg_branches').replace('{n}', nLocs).replace('{all}', allLocs)), nLocs < allLocs ? 'warn' : 'good', null);
+  var pr = null;
+  if (typeof plCanSee_ === 'function' && plCanSee_()) {
+    pr = tile('profit', t('hg_profit'), '<span class="hg-wait">\u2026</span>', esc(t('hg_profitSub')), '', function(){ PL_.custom = true; PL_.preset = 'yesterday'; PL_.tab = 'overview'; PL_.focus = 'company'; try { plSave_(); } catch (e) {} goScreen_('profit'); });
+    api('getProfitReport', { dateFrom: y, dateTo: y, basis: 'sales' }, { silent: true }).then(function(r){
+      if (!r || !r.ok || !pr.isConnected) { if (pr.isConnected) qs('.hg-v', pr).textContent = '\u2014'; return; }
+      var T = (r.nodes || []).filter(function(n){ return n.key === 'company'; })[0]; T = T ? T.T : null; if (!T) return;
+      qs('.hg-v', pr).innerHTML = plAmt_(T.profit);
+      pr.classList.add(T.profit < 0 ? 'bad' : 'good');
+      if (T.estimated > 0.5) qs('small', pr).textContent = '\u2248 ' + t('hg_profitEst');
+    });
+  }
+  var mx = tile('missing', t('hg_missing'), '<span class="hg-wait">\u2026</span>', esc(t('hg_missingSub')), '', null);
+  api('missingEntryBranches', {}, { silent: true }).then(function(r){
+    if (!r || !r.ok || !mx.isConnected) { if (mx.isConnected) qs('.hg-v', mx).textContent = '\u2014'; return; }
+    var n = (r.branches || []).length;
+    qs('.hg-v', mx).textContent = n.toLocaleString('en-US');
+    mx.classList.add(n ? 'bad' : 'good');
+    if (n) { mx.disabled = false; mx.addEventListener('click', function(){ var c = document.querySelector('.mxb-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
+  });
+  return box;
+}
 function renderHome(body){
   // a collector gets one simple screen: receive, hold, bank (2026-10-12)
   if (state.user && state.user.role === 'collector') { renderCollectorHome_(body); return; }
@@ -16032,7 +16443,7 @@ function renderHome(body){
       var myAreas = ((state.meta && state.meta.clusters) || []).filter(function(c){ return c.clusterManagerUserId === state.user.id; });
       if (myAreas.length) chips.push(t('org_area') + ': ' + myAreas.map(function(c){ return c.name; }).join('، '));
     } else if (city) chips.push(t('home_city') + ': ' + city);
-    var hero = el('<div class="hero'+(splash?' splash':'')+'">' +
+    var hero = el('<div class="hero hero-compact'+(splash?' splash':'')+'">' +
       '<div style="position:relative;z-index:1;min-width:0;">' +
         '<div class="hi">'+esc(timeGreeting())+'</div>' +
         '<div class="nm">'+esc(state.user.name)+'</div>' +
@@ -16040,7 +16451,6 @@ function renderHome(body){
         '<div class="meta">'+chips.map(function(c){ return '<span>'+esc(c)+'</span>'; }).join('')+'</div>' +
         '<figure class="hero-wis" hidden></figure>' +
       '</div>' +
-      heroSpan_(entries) +
       '<div class="cta"></div>' +
       '<div class="hero-pend" hidden></div>' +
     '</div>');
@@ -16048,6 +16458,8 @@ function renderHome(body){
     // what is waiting on this person: the list refreshed by renderShell, drawn at once if known
     pendHeroPaint_();
     heroWisdom_(qs('.hero-wis', hero));
+    // yesterday at a glance (2026-11-29): the figures a manager wants first, each one a tap from its detail
+    if (entries) { try { var gl = homeGlance_(entries, ctx); if (gl) body.appendChild(gl); } catch (eG) { try { console.warn('glance', eG); } catch (e2) {} } }
     // the smart dashboard (2026-10-26): company-wide, this month so far against the same number of days
     // before it; for everyone else, what waits on them and what they hold
     try {
@@ -16332,6 +16744,14 @@ function downloadAreaBulkCsvTemplate_(clusterId){
   var header = 'date,locationName,sourceType,sourceName,product,qty,unitPrice,paymentMethod,deliveryFee,deliveryNote,creditSales,creditCustomer,' + NON_SALES_COLUMNS + ',cylindersOut,cylindersIn,note';
   var d = new Date().toISOString().slice(0,10);
   var blanks = ',,,,,,,,,';
+  // names go in quoted, and a leading = + - @ is neutralised, so a name can neither shift the columns nor
+  // run as a formula when the file is opened in Excel (security review 2026-11-30)
+  function cq(v){ v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r']/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  sampleLocation = cq(sampleLocation);
+  if (sampleStore) sampleStore = { name: cq(sampleStore.name) };
+  if (sampleCar) sampleCar = { label: cq(sampleCar.label) };
+  if (goodsProduct) goodsProduct = { name: cq(goodsProduct.name) };
+  if (serviceProduct) serviceProduct = { name: cq(serviceProduct.name) };
   var sample1 = d+','+sampleLocation+',store,'+(sampleStore?sampleStore.name:'Store name')+','+(goodsProduct?goodsProduct.name:'Product name')+',10,50,cash,,,,'+blanks+',10,0,';
   var sample2 = d+','+sampleLocation+',car,'+(sampleCar?sampleCar.label:'Car name')+','+(goodsProduct?goodsProduct.name:'Product name')+',4,50,cash,23,Delivery to customer,100,Al-Rashid Trading'+blanks+',4,0,';
   var csv = header+'\n'+sample1+'\n'+sample2+'\n';
@@ -17587,7 +18007,7 @@ function purchMissingBox_(host, res, again, note){
 function fmtDay_(iso){
   try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : state.lang === 'ur' ? 'ur-PK-u-ca-gregory-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return iso; }
 }
-// the Entries screen reads 60 days of history plus everything open (2026-11-06, speed); '' = all of it
+// the Entries screen reads 14 days of history plus everything not yet banked (60 until 2026-11-30: 13.7 MB for an admin); '' = all of it
 var ENT_SINCE_ = null;
 function localDaysAgo_(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function renderEntries(body){
@@ -19302,7 +19722,7 @@ function renderEntries(body){
   }
 
   var entOlder = 0;
-  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(60);
+  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(14);
   var entryFilter = listFilters_({
     fields: ['text','date','area','branch','sourceType','payment','movement','status','person','amount'],
     status: [['open', t('el_open')], ['submitted', t('el_submitted')], ['approved', t('el_approved')], ['voided', t('el_voided')]],
@@ -20827,6 +21247,7 @@ function renderAreaBulk(body){
       wrap.innerHTML = '';
       // a failed load is an error, never the good news of an empty list
       if (!res.ok){ wrap.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
+      try { sdMount_(body, sdAbModel_(res.batches, function(){ try { historyCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e3) {} })); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
       if (!res.batches.length){ wrap.innerHTML = emptyOk_(t('areaBulk_noBatches')); return; }
       res.batches.forEach(function(b){
         var badgeClass = b.status==='deputy_approved' ? 'confirmed' : b.status==='deputy_rejected' ? 'rejected' : 'pending';
@@ -21038,6 +21459,7 @@ function renderDeputyReview(body){
       var list = qs('.dpList', reqCard);
       if (!hr.ok){ list.innerHTML = '<div class="msg err">'+esc(errMsg_(hr))+'</div>'; return; }
       var waiting = (hr.handoffs||[]).filter(function(h){ return h.status === 'pending_deputy'; });
+      try { sdMount_(body, sdDpModel_(waiting, res.batches || [])); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
       cnt.r = [waiting.length, waiting.length]; recount_();
       if (!waiting.length) { list.innerHTML = emptyOk_(t('dp_none')); return; }
       var exBox = el('<div class="tbl-tools"></div>'); reqCard.insertBefore(exBox, list);
@@ -24322,6 +24744,8 @@ function renderHandoffs(body){
   apiCached('listHandoffs', {}, body, function(res){
     if(!res.ok){ body.innerHTML='<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
     body.innerHTML = '';
+    // where the cash is right now, from the car to the bank (2026-11-29)
+    try { var pipe = hoPipeline_(res.handoffs || []); if (pipe) { body.appendChild(pipe); setTimeout(function(){ if (pipe.isConnected && body.firstChild !== pipe) body.insertBefore(pipe, body.firstChild); }, 0); } } catch (eP) { try { console.warn('pipeline', eP); } catch (e2) {} }
     var sendStart = body.childNodes.length;
 
     // action card: create outgoing handoff / record deposit
@@ -24417,7 +24841,7 @@ function renderHandoffs(body){
         });
         // branch days the area manager entered himself travel in his request too
         if (!cl) return;
-        api('listEntries', {}, { silent: true }).then(function(er){
+        api('listEntries', { since: localDaysAgo_(14) }, { silent: true }).then(function(er){ // only his open days are read: they come whatever their date
           if (!er.ok || clusterId_() !== cid) return;
           ownEntries = er.entries || [];
           (er.entries||[]).forEach(function(e){
@@ -26597,6 +27021,7 @@ function renderInventory(body){
     var nsCard = invShortCard_(rows);
     if (nsCard) out.appendChild(nsCard);
     if (live) out.appendChild(invItemMoveCard_(res, rows, sumOf)); else out.appendChild(eq);
+    try { sdMount_(out, sdInvModel_(rows, showVal)); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
     if (live && canEdit && editLocs.length) out.appendChild(invCountCard_(res, editLocs, today, load));
     // every physical count, its approvals and lines (2026-11-04)
     if (live) out.appendChild(invCountsCard_(load));
@@ -26962,6 +27387,190 @@ function plEstNote_(res){
   if (!ms.length) return null;
   var basis = []; ms.forEach(function(m){ if (basis.indexOf(e[m]) < 0) basis.push(e[m]); });
   return el('<p class="pl-estnote" role="note"><span aria-hidden="true">≈</span> '+esc(t('pl_estNote').replace('{months}', ms.map(plMonthName_).join('، ')).replace('{basis}', basis.map(plMonthName_).join('، ')))+'</p>');
+}
+// ---------- the profit cockpit (2026-11-29, the owner: "very advanced and very clear") ----------
+// One screen that answers "did we make money, where, and why": the net profit with its margin and change,
+// the bridge from sales down to profit, each day's profit (estimated days hatched), and the places ranked.
+function plShort_(v){
+  var a = Math.abs(v), sg = v < 0 ? '-' : '';
+  if (a >= 1e6) return sg + (Math.round(a / 1e4) / 100).toLocaleString('en-US') + 'M';
+  if (a >= 1e3) return sg + (Math.round(a / 100) / 10).toLocaleString('en-US') + 'K';
+  return sg + Math.round(a).toLocaleString('en-US');
+}
+function plPctTxt_(part, whole){ return whole ? (Math.round(part / whole * 1000) / 10).toLocaleString('en-US') + '%' : '\u2014'; }
+function plHero_(res, F, prev, days){
+  var T = F.T, rev = T.net + T.deliveryIncome, loss = T.profit < 0, est = T.estimated > 0.5;
+  var d = prev && Math.abs(prev.profit) > 0.5 ? (T.profit - prev.profit) / Math.abs(prev.profit) * 100 : null;
+  var chips = [
+    [t('pl_net'), money(T.net)],
+    [t('pl_gmPct'), plPctTxt_(T.gm, rev)],
+    [t('pl_cmPct'), plPctTxt_(T.cm, rev)],
+    [t('pl_ck_perDay'), plAmt_(T.profit / Math.max(1, days))],
+    [t('pl_costPerDay'), money((T.fixed + T.ovh) / Math.max(1, days))]
+  ];
+  return el('<section class="card pl-hero no-collapse' + (loss ? ' loss' : '') + '" data-noexport="1">' +
+    '<div class="pl-hero-main"><div class="pl-hero-k">' + esc(t(loss ? 'pl_netLoss' : 'pl_profit')) + ' \u00B7 ' + esc(plNodeName_(F)) + '</div>' +
+      '<div class="pl-hero-v"><bdi dir="ltr" class="num">' + money(Math.abs(T.profit)) + '</bdi><small>' + esc(t('ui_sar')) + '</small></div>' +
+      '<div class="pl-hero-sub"><span class="pl-hero-m">' + esc(t('pl_ck_margin').replace('{p}', plPctTxt_(T.profit, rev))) + '</span>' +
+        (d == null ? '' : '<span class="pl-delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '\u25B2' : '\u25BC') + ' <bdi dir="ltr">' + Math.abs(Math.round(d * 10) / 10).toLocaleString('en-US') + '%</bdi></span> <span class="muted">' + esc(t('pl_ck_vsPrev')) + '</span>') +
+        (est ? '<span class="pl-hero-est">\u2248 ' + esc(t('pl_ck_estPart').replace('{a}', money(T.estimated))) + '</span>' : '') + '</div></div>' +
+    '<div class="pl-hero-chips">' + chips.map(function(c){ return '<div><span>' + esc(c[0]) + '</span><b>' + c[1] + '</b></div>'; }).join('') + '</div></section>');
+}
+// the bridge: sales, what comes off, and what is left at each step
+function plBridge_(F){
+  var T = F.T, rev = T.net + T.deliveryIncome, direct = T.commission + T.expenses + T.fixed;
+  var steps = [
+    { k: 'pl_ck_sales', v: rev, total: true },
+    { k: 'pl_cogs', v: -T.cogs },
+    { k: 'pl_gm', v: T.gm, total: true },
+    { k: 'pl_directCosts', v: -direct },
+    { k: 'pl_cm', v: T.cm, total: true },
+    { k: 'pl_overheads', v: -T.ovh },
+    { k: T.profit < 0 ? 'pl_netLoss' : 'pl_profit', v: T.profit, total: true, last: true }
+  ];
+  var hi = Math.max(rev, 1), lo = Math.min(0, T.profit, T.cm, T.gm), span = hi - lo, run = 0;
+  var cols = steps.map(function(st){
+    var a, b;
+    if (st.total) { a = 0; b = st.v; run = st.v; } else { a = run; b = run + st.v; run = b; }
+    var top = (hi - Math.max(a, b)) / span * 100, h = Math.max(0.6, Math.abs(b - a) / span * 100);
+    var cls = st.total ? (st.v < 0 ? 'tot neg' : st.last ? 'tot last' : 'tot') : 'less';
+    return '<div class="pl-br-col ' + cls + '"><div class="pl-br-plot"><i style="top:' + top.toFixed(2) + '%;height:' + h.toFixed(2) + '%"></i>' +
+      '<em style="top:calc(' + top.toFixed(2) + '% - 16px)"><bdi dir="ltr">' + (st.total ? '' : '\u2212') + plShort_(Math.abs(st.v)) + '</bdi></em></div>' +
+      '<span class="pl-br-n">' + esc(t(st.k)) + '</span><span class="pl-br-p">' + (st.k === 'pl_ck_sales' ? '100%' : plPctTxt_(Math.abs(st.v), rev)) + '</span></div>';
+  }).join('');
+  return el('<section class="card pl-bridge no-collapse" data-noexport="1"><h2>' + esc(t('pl_ck_bridge')) + '</h2><p class="muted pl-sub">' + esc(t('pl_ck_bridgeSub')) + '</p><div class="pl-br">' + cols + '</div></section>');
+}
+// each day's net profit: green above the line, red below, estimated days hatched; the running total under it
+function plDayProfit_(res, F, S){
+  var vals = S.profit, n = vals.length;
+  if (!n) return null;
+  var mx = Math.max.apply(null, vals.map(Math.abs).concat([1])), pos = Math.max.apply(null, vals.concat([0])), neg = Math.min.apply(null, vals.concat([0]));
+  var range = (pos - neg) || 1, BAND = 76, zero = 12 + (-neg) / range * BAND, best = -Infinity, worst = Infinity;
+  vals.forEach(function(v){ if (v > best) best = v; if (v < worst) worst = v; });
+  var cols = vals.map(function(v, i){
+    var b = res.buckets[i], est = plIsEst_(res, b), h = Math.abs(v) / range * BAND;
+    var lab = res.bucket === 'day' ? String(Number(b.slice(8))) : plMonthName_(b, true);
+    var tip = (res.bucket === 'day' ? plDayName_(b) : plMonthName_(b)) + ' \u00B7 ' + (v < 0 ? t('pl_loss') + ' ' : '') + money(Math.abs(v)) + (est ? ' \u00B7 ' + t('pl_estTag') : '');
+    return '<div class="pl-dp-col' + (v < 0 ? ' neg' : '') + (est ? ' est' : '') + (v === best && v > 0 ? ' best' : '') + (v === worst && v < 0 ? ' worst' : '') + '" title="' + esc(tip) + '">' +
+      '<i style="' + (v >= 0 ? 'bottom:' + zero.toFixed(2) + '%;' : 'top:' + (100 - zero).toFixed(2) + '%;') + 'height:' + h.toFixed(2) + '%"></i>' +
+      '<em style="' + (v >= 0 ? 'bottom:calc(' + (zero + h).toFixed(2) + '% + 3px)' : 'top:calc(' + (100 - zero + h).toFixed(2) + '% + 3px)') + '"><bdi dir="ltr">' + (Math.abs(v) > 0.5 ? plShort_(v) : '') + '</bdi></em>' +
+      '<span class="pl-dp-d">' + esc(lab) + '</span></div>';
+  }).join('');
+  var pts = [], acc = 0, accs = vals.map(function(v){ acc += v; return acc; }), amx = Math.max.apply(null, accs.map(Math.abs).concat([1]));
+  accs.forEach(function(a, i){ pts.push(((i + 0.5) / n * 100).toFixed(2) + ',' + (100 - zero - a / amx * (a >= 0 ? (88 - zero) : (zero - 12))).toFixed(2)); });
+  var anyEst = res.buckets.some(function(b){ return plIsEst_(res, b); });
+  var box = el('<section class="card pl-dp no-collapse" data-noexport="1"><div class="pl-dp-head"><div><h2>' + esc(t(res.bucket === 'day' ? 'pl_ck_dayProfit' : 'pl_ck_monthProfit')) + '</h2>' +
+    '<p class="muted pl-sub">' + esc(t('pl_ck_dayProfitSub')) + '</p></div>' +
+    '<div class="pl-dp-tot"><span>' + esc(t('pl_ck_running')) + '</span><b>' + plAmt_(acc) + '</b></div></div>' +
+    '<div class="pl-dp-plot"><div class="pl-dp-zero" style="bottom:' + zero.toFixed(2) + '%"></div>' + cols +
+    '<svg class="pl-dp-run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/></svg></div>' +
+    '<p class="pl-legend"><span><i class="pos"></i>' + esc(t('pl_legendUp')) + '</span><span><i class="neg"></i>' + esc(t('pl_legendDown')) + '</span>' +
+    (anyEst ? '<span><i class="est"></i>' + esc(t('pl_estTag')) + '</span>' : '') + '<span><i class="run"></i>' + esc(t('pl_ck_running')) + '</span></p></section>');
+  return box;
+}
+// the places under the focus, ranked by net profit, with sales, margin and a bar
+function plLeague_(kids, onPick){
+  if (!kids.length) return null;
+  var list = kids.slice().sort(function(a, b){ return b.T.profit - a.T.profit; });
+  var mx = Math.max.apply(null, list.map(function(k){ return Math.abs(k.T.profit); }).concat([1]));
+  var box = el('<section class="card pl-lg2 no-collapse"><h2>' + esc(t('pl_ck_league')) + ' <span class="rp-n">' + list.length + '</span></h2>' +
+    '<div class="pl-lg2-h"><span>#</span><span>' + esc(t('pv_level')) + '</span><span class="num">' + esc(t('pl_net')) + '</span><span class="num">' + esc(t('pl_ck_marginShort')) + '</span><span>' + esc(t('pl_profit')) + '</span></div><div class="pl-lg2-rows"></div></section>');
+  list.forEach(function(k, i){
+    var T = k.T, rev = T.net + T.deliveryIncome, m = rev ? T.profit / rev * 100 : 0;
+    var row = el('<button type="button" class="pl-lg2-row' + (T.profit < 0 ? ' neg' : '') + '"><span class="r">' + (i + 1) + '</span>' +
+      '<span class="t"><b>' + esc(plNodeName_(k)) + '</b><small>' + esc(plLevelLabel_(k)) + (T.estimated > 0.5 ? ' \u00B7 \u2248' : '') + '</small></span>' +
+      '<span class="num">' + plShort_(T.net) + '</span>' +
+      '<span class="num"><span class="pl-mpill' + (m < 0 ? ' neg' : m >= 10 ? ' good' : '') + '">' + (Math.round(m * 10) / 10).toLocaleString('en-US') + '%</span></span>' +
+      '<span class="v"><span class="bar"><i style="width:' + (Math.abs(T.profit) / mx * 100).toFixed(1) + '%"></i></span><b>' + plAmt_(T.profit) + '</b></span></button>');
+    row.addEventListener('click', function(){ onPick(k); });
+    qs('.pl-lg2-rows', box).appendChild(row);
+  });
+  return box;
+}
+// what the costs are made of, as one bar and a legend (2026-11-29)
+var PL_MIX_ = [['cogs', 'pl_cogs', '#3F5B43'], ['fixedStaff', 'pl_g_staff', '#6A8F6E'], ['fixedPremises', 'pl_g_premises', '#9DB59F'], ['fixedVehicle', 'pl_g_vehicle', '#C98A1B'],
+  ['fixedOperations', 'pl_g_operations', '#E0B54A'], ['fixedAdmin', 'pl_g_admin', '#7FA6C9'], ['commission', 'pl_commission', '#B57A12'], ['ovh', 'pl_overheads', '#9C3A2E']];
+function plCostMix_(F){
+  var T = F.T, parts = PL_MIX_.map(function(p){ var v = p[0] === 'fixedOperations' ? T.fixedOperations + T.expenses : T[p[0]]; return { k: p[1], c: p[2], v: Math.max(0, v || 0) }; }).filter(function(p){ return p.v > 0.5; });
+  var tot = parts.reduce(function(a, p){ return a + p.v; }, 0);
+  if (!tot) return null;
+  return el('<section class="card pl-mix no-collapse" data-noexport="1"><h2>' + esc(t('pl_ck_mix')) + '</h2><p class="muted pl-sub">' + esc(t('pl_ck_mixSub').replace('{a}', money(tot))) + '</p>' +
+    '<div class="pl-mix-bar">' + parts.map(function(p){ return '<i style="flex:' + p.v.toFixed(2) + ';background:' + p.c + '" title="' + esc(t(p.k) + ' \u00B7 ' + money(p.v)) + '"></i>'; }).join('') + '</div>' +
+    '<div class="pl-mix-leg">' + parts.sort(function(a, b){ return b.v - a.v; }).map(function(p){ return '<div><i style="background:' + p.c + '"></i><span>' + esc(t(p.k)) + '</span><b class="num">' + plShort_(p.v) + '</b><small>' + (Math.round(p.v / tot * 1000) / 10).toLocaleString('en-US') + '%</small></div>'; }).join('') + '</div></section>');
+}
+// The sales summary (2026-11-29, the owner: "visualization and motion"): the period's sales with how they were
+// paid as one bar, a day-by-day area line that draws itself, and the five leading branches and products.
+function salesHero_(entries){
+  var live = (entries || []).filter(function(e){ return !e.voided; });
+  if (!live.length) return null;
+  var cash = 0, pos = 0, credit = 0, byDay = {}, byLoc = {}, byProd = {}, lines = live.length;
+  live.forEach(function(e){
+    var c = Number(e.cashSales || 0), p = Number(e.posSales || 0), cr = Number(e.creditSales || 0), g = c + p, d = String(e.date).slice(0, 10);
+    cash += c - cr; pos += p; credit += cr;
+    byDay[d] = (byDay[d] || 0) + g;
+    if (e.locationId) byLoc[e.locationId] = (byLoc[e.locationId] || 0) + g;
+    if (e.productId) byProd[e.productId] = (byProd[e.productId] || 0) + g;
+  });
+  var total = cash + pos + credit, days = Object.keys(byDay).sort(), perDay = days.length ? total / days.length : 0;
+  function top(map, name){ return Object.keys(map).map(function(k){ return { n: name(k), v: map[k] }; }).sort(function(a, b){ return b.v - a.v; }).slice(0, 5); }
+  var tl = top(byLoc, function(k){ return locationName(k); }), tp = top(byProd, function(k){ return productName_(k) || t('report_unspecified'); });
+  function bars(list){ var mx = list.length ? list[0].v : 1; return list.map(function(r, i){ return '<div class="sh-row" style="--i:' + i + '"><span class="sh-n">' + esc(r.n) + '</span><span class="sh-b"><i style="--w:' + (r.v / mx * 100).toFixed(1) + '%"></i></span><b class="num">' + plShort_(r.v) + '</b></div>'; }).join(''); }
+  // the day line: an area under a line, drawn in on arrival
+  var vals = days.map(function(d){ return byDay[d]; }), mxv = Math.max.apply(null, vals.concat([1])), n = vals.length;
+  var pts = vals.map(function(v, i){ return [(n > 1 ? i / (n - 1) : 0.5) * 100, 92 - v / mxv * 82]; });
+  var line = pts.map(function(p, i){ return (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join(' ');
+  var area = line + ' L100 100 L0 100 Z';
+  var peak = vals.indexOf(mxv);
+  var pay = [['sh_cash', cash, '#4D6D51'], ['sh_card', pos, '#7FA6C9'], ['sh_credit', credit, '#C98A1B']].filter(function(x){ return x[1] > 0.5; });
+  return el('<section class="card sh no-collapse" data-noexport="1">' +
+    '<div class="sh-top"><div class="sh-main"><span class="sh-k">' + esc(t('sh_total')) + '</span><div class="sh-v"><bdi dir="ltr" class="num">' + money(total) + '</bdi><small>' + esc(t('ui_sar')) + '</small></div>' +
+      '<div class="sh-chips"><span>' + esc(t('sh_perDay').replace('{a}', money(perDay))) + '</span><span>' + esc(t('sh_lines').replace('{n}', lines.toLocaleString('en-US'))) + '</span><span>' + esc(t('sh_branches').replace('{n}', Object.keys(byLoc).length)) + '</span></div></div>' +
+    '<div class="sh-pay"><div class="sh-paybar">' + pay.map(function(x, i){ return '<i style="flex:' + x[1].toFixed(2) + ';background:' + x[2] + ';--i:' + i + '"></i>'; }).join('') + '</div>' +
+      '<div class="sh-payleg">' + pay.map(function(x){ return '<span><i style="background:' + x[2] + '"></i>' + esc(t(x[0])) + ' <b class="num">' + plShort_(x[1]) + '</b> <small>' + plPctTxt_(x[1], total) + '</small></span>'; }).join('') + '</div></div></div>' +
+    (n > 1 ? '<div class="sh-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="shArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4D6D51" stop-opacity=".32"/><stop offset="1" stop-color="#4D6D51" stop-opacity="0"/></linearGradient></defs>' +
+      '<path class="sh-area" d="' + area + '" fill="url(#shArea)"/><path class="sh-line" d="' + line + '" pathLength="1"/></svg>' +
+      '<span class="sh-peak" style="left:' + pts[peak][0].toFixed(2) + '%;top:' + pts[peak][1].toFixed(2) + '%"><b>' + plShort_(mxv) + '</b><small>' + esc(plDayName_(days[peak])) + '</small></span>' +
+      '<div class="sh-axis"><span>' + esc(plDayName_(days[0])) + '</span><span>' + esc(plDayName_(days[n - 1])) + '</span></div></div>' : '') +
+    '<div class="sh-lists"><div><h3>' + esc(t('sh_topBranches')) + '</h3>' + bars(tl) + '</div><div><h3>' + esc(t('sh_topProducts')) + '</h3>' + bars(tp) + '</div></div></section>');
+}
+// The cash pipeline (2026-11-29): where the money is right now, stage by stage, from the car to the bank.
+// Each stage shows its amount, how many handovers and the oldest one's age; a tap lists them.
+function hoPipeline_(list){
+  var hs = (list || []).filter(function(h){ return h && h.status !== 'voided'; });
+  function amt(h){ return Number(h.amount || 0); }
+  var stages = [
+    { k: 'pq_car', ic: 'truck', f: function(h){ return h.kind === 'car_to_location' && h.status === 'pending'; } },
+    { k: 'pq_atBranch', ic: 'home', f: function(h){ return h.kind === 'car_to_location' && h.status === 'confirmed' && !h.consumedBy; } },
+    { k: 'pq_branch', ic: 'handoffs', f: function(h){ return h.kind === 'location_to_cluster' && h.status === 'pending'; } },
+    { k: 'pq_area', ic: 'users', f: function(h){ return h.kind === 'location_to_cluster' && h.status === 'confirmed' && !h.consumedBy; } },
+    { k: 'pq_deputy', ic: 'check', f: function(h){ return h.kind === 'cluster_to_collector' && h.status === 'pending_deputy'; } },
+    { k: 'pq_toCollector', ic: 'handoffs', f: function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.status === 'pending'; } },
+    { k: 'pq_held', ic: 'wallet', f: function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.status === 'confirmed' && !h.consumedBy; } },
+    { k: 'pq_banked', ic: 'bank', f: function(h){ return h.kind === 'deposit' && (h.status === 'completed' || h.status === 'confirmed'); }, done: true }
+  ];
+  var now = Date.now(), any = false;
+  stages.forEach(function(st){
+    st.list = hs.filter(st.f); st.sum = st.list.reduce(function(a, h){ return a + amt(h); }, 0);
+    st.oldest = st.done ? null : st.list.reduce(function(o, h){ var c = h.createdAt ? new Date(h.createdAt).getTime() : null; return c && (!o || c < o) ? c : o; }, null);
+    if (st.list.length) any = true;
+  });
+  if (!any) return null;
+  var mx = Math.max.apply(null, stages.filter(function(x){ return !x.done; }).map(function(x){ return x.sum; }).concat([1]));
+  var box = el('<section class="card pp no-collapse" data-noexport="1"><div class="pp-h"><h2>' + esc(t('pq_title')) + '</h2><span class="muted">' + esc(t('pq_sub')) + '</span></div><div class="pp-flow"></div></section>');
+  var flow = qs('.pp-flow', box);
+  stages.forEach(function(st, i){
+    var days = st.oldest ? Math.floor((now - st.oldest) / 864e5) : null;
+    var hot = days != null && days >= 2, fill = st.done ? 1 : st.sum / mx;
+    var b = el('<button type="button" class="pp-st' + (st.done ? ' done' : '') + (hot ? ' hot' : '') + (st.list.length ? '' : ' empty') + '" style="--i:' + i + ';--f:' + fill.toFixed(3) + '">' +
+      '<span class="pp-ic">' + icon_(st.ic) + '</span><span class="pp-l">' + esc(t(st.k)) + '</span>' +
+      '<b class="pp-v num">' + plShort_(st.sum) + '</b><small>' + esc(t('pq_count').replace('{n}', st.list.length)) + (days != null && st.list.length ? ' \u00B7 ' + esc(t('pq_oldest').replace('{d}', days)) : '') + '</small>' +
+      '<span class="pp-meter"><i></i></span></button>');
+    if (st.list.length) b.addEventListener('click', function(){ drillSetData_(null, hs); openMetric_('list', { entries: [], handoffs: hs }, { title: t(st.k), handoffs: st.list }); });
+    else b.disabled = true;
+    flow.appendChild(b);
+    if (i < stages.length - 1) flow.appendChild(el('<span class="pp-link" aria-hidden="true"><svg viewBox="0 0 40 10" preserveAspectRatio="none"><path d="M0 5 H34"/><path class="pp-arr" d="M30 1 L38 5 L30 9"/></svg></span>'));
+  });
+  return box;
 }
 function plSeries_(res, key){
   var ix = plIndex_(res), under = {}, n = res.buckets.length;
@@ -27894,8 +28503,15 @@ function renderProfit(body){
     var revenue = T.net + T.deliveryIncome, direct = T.commission + T.expenses + T.fixed;
     out.innerHTML = '';
     var estN0 = plEstNote_(res); if (estN0) { var estC0 = el('<div class="card no-collapse"></div>'); estC0.appendChild(estN0); out.appendChild(estC0); }
-    // the smart dashboard (2026-10-26): the focused place against the report's own previous period
-    try { sdMount_(body, sdPlModel_(res, F, prev, ix.kids[F.key] || [], function(k){ focusOn(k.key); }), out); } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
+    // the cockpit (2026-11-29): the answer first, the full statement folded under it
+    var S0 = plSeries_(res, F.key);
+    out.appendChild(plHero_(res, F, prev, days));
+    out.appendChild(plBridge_(F));
+    var dpc = plDayProfit_(res, F, S0); if (dpc) out.appendChild(dpc);
+    var lgc = plLeague_(ix.kids[F.key] || [], function(k){ focusOn(k.key); }); if (lgc) out.appendChild(lgc);
+    var more = el('<details class="card pl-more no-collapse"><summary><h2>' + esc(t('pl_ck_more')) + '</h2><span class="muted">' + esc(t('pl_ck_moreSub')) + '</span></summary><div class="pl-more-in"></div></details>');
+    var moreIn = qs('.pl-more-in', more);
+    var outReal = out; out = { appendChild: function(n){ moreIn.appendChild(n); } };
     // the staircase: four figures, and what comes off between them
     var steps = [['pl_net', T.net, 'pl_topLine'], ['pl_gm', T.gm, ''], ['pl_cm', T.cm, ''], [T.profit < 0 ? 'pl_netLoss' : 'pl_profit', T.profit, 'pl_bottomLine']];
     var less = [
@@ -27944,6 +28560,7 @@ function renderProfit(body){
     out.appendChild(ch);
     plChart_(qs('.pl-ch', ch), labels, S[PL_.measure], { short: short, title: t('pl_m_' + PL_.measure), totalLabel: t('pl_m_' + PL_.measure) });
 
+    out = outReal; out.appendChild(more);
     // where the money goes
     var spend = [['pl_cogs', T.cogs], ['pl_g_vehicle', T.fixedVehicle], ['pl_g_staff', T.fixedStaff], ['pl_g_premises', T.fixedPremises], ['pl_g_operations', T.fixedOperations + T.expenses],
       ['pl_g_admin', T.fixedAdmin], ['pl_commission', T.commission], ['pl_ovhLocation', T.ovhLocation], ['pl_ovhCluster', T.ovhCluster], ['pl_ovhCity', T.ovhCity], ['pl_ovhCompany', T.ovhCompany]]
@@ -27955,9 +28572,9 @@ function renderProfit(body){
       }).join('') + '</div><p class="muted pl-foot">'+esc(t('pl_pctOfSales'))+'</p>' : '<div class="muted rp-empty">'+esc(t('pl_noCostsYet'))+'</div>') + '</section>');
     out.appendChild(sp);
 
-    // the places under this one, best first
+    // the places under this one: the cockpit's league above replaces the old list (kept for the export below)
     var kids = (ix.kids[F.key] || []).slice().sort(function(a, b){ return b.T[PL_.measure] - a.T[PL_.measure]; });
-    if (kids.length) {
+    if (false) {
       var kMax = Math.max.apply(null, kids.map(function(k){ return Math.abs(k.T[PL_.measure]); }).concat([1]));
       var lg = el('<section class="card pl-league"><h2>'+esc(t('pl_leagueTitle').replace('{m}', t('pl_m_' + PL_.measure)))+' <span class="rp-n">'+kids.length+'</span></h2><div class="pl-rows"></div></section>');
       kids.forEach(function(k, i){
@@ -28029,7 +28646,8 @@ function renderProfit(body){
       if (c === 'qty') return '<bdi dir="ltr" class="num">'+Math.round(T.qty).toLocaleString('en-US')+'</bdi>';
       if (c === 'pu') return T.qty ? plAmt_(T.profit / T.qty) : '<span class="muted">—</span>';
       if (c === 'gmp') return plPctHtml_(T.gm, T.net);
-      if (c === 'pp') return plPctHtml_(T.profit, T.net);
+      // the net margin as a pill (2026-11-29): green from 10%, red below zero
+      if (c === 'pp') { if (!T.net) return '<span class="muted">\u2014</span>'; var mp = T.profit / (T.net + T.deliveryIncome) * 100; return '<span class="pl-mpill' + (mp < 0 ? ' neg' : mp >= 10 ? ' good' : '') + '">' + (Math.round(mp * 10) / 10).toLocaleString('en-US') + '%</span>'; }
       function br(v){ return '<bdi dir="ltr" class="num pl-less-n">'+(Math.abs(v) > 0.004 ? '(' + money(v) + ')' : money(0))+'</bdi>'; }
       if (c === 'direct') return br(T.commission + T.expenses + T.fixed);
       if (c === 'cogs' || c === 'ovh') return br(T[c]);
@@ -28120,6 +28738,8 @@ function renderProfit(body){
           '<div class="pl-dc-g">'+[1, 2, 3, 4, 5, 6].map(function(i){ return '<span><i>'+(KINDS[i] === 'less' ? esc(t('is_less')) + ' ' : '')+esc(rows[0][i])+'</i>'+cell(r[i], KINDS[i])+'</span>'; }).join('')+'</div></div>';
       }).join('') + '</div></div>');
     var estN = plEstNote_(res); if (estN) qs('.rp-head > div', card).appendChild(estN);
+    // the cockpit's day chart above the table (2026-11-29)
+    var dpTab = plDayProfit_(res, F, S); if (dpTab) out.appendChild(dpTab);
     var note = { note: plNodeName_(F) + ' · ' + periodText(res) };
     qs('.rp-head', card).appendChild(plExBar_(
       function(){ exportXlsx_(t('pl_dayByDay') + ' ' + plNodeName_(F) + ' ' + res.dateFrom + ' ' + res.dateTo, [{ name: t('pl_dayByDay'), rows: rows, note: note.note }], note); },
@@ -28187,6 +28807,7 @@ function renderProfit(body){
       var open = {}, top = list(root);
       if (top.length === 1) open[top[0].key] = true;
       out.innerHTML = '';
+      var mixC = plCostMix_(F); if (mixC) out.appendChild(mixC);
       var card = el('<div class="card rp-card pv-card pl-costs" data-noexport="1"><div class="rp-head pv-head"><div><h2>'+esc(t('pl_costsTitle'))+'</h2>' +
         '<p class="muted pl-sub">'+esc(plNodeName_(F))+' · '+esc(plMonthName_(cr.months[0]))+' – '+esc(plMonthName_(cr.months[nM - 1]))+' · '+esc(cm.trend ? t('pl_costsTrend6') : t('pl_costsRange').replace('{n}', cm.n))+(cm.capped ? ' · '+esc(t('pl_costsCapped').replace('{asked}', cm.asked)) : '')+'</p></div></div>' +
         '<div class="pv-tools"><div class="pl-byhost"></div><div class="pv-depth" role="group"><span class="pv-depth-l">'+esc(t('pv_openTo'))+'</span>' +
@@ -28274,7 +28895,7 @@ function renderProfit(body){
   plQuickSync_();
   qs('#plMonth', bar).addEventListener('change', function(){
     var v = this.value;
-    setTimeout(plChips_, 0);
+    setTimeout(plQuickSync_, 0);
     if (v === 'p:all') {
       firstDay_().then(function(day){
         if (qs('#plMonth', bar).value !== 'p:all') return;
@@ -28934,6 +29555,7 @@ function renderAdmin(body){
   });
   var content = el('<div id="adminContent"></div>');
   body.appendChild(content);
+  if (!adminProfile) try { sdMount_(body, usersScreen ? sdUsersModel_(function(k){ adminTab = 'users'; state.usFilter = k; render(); }) : sdAdminModel_(function(k){ adminTab = k; adminProfile = null; render(); })); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
 
   var renderers = {
     users: function(c){ if (adminProfile && adminProfile.kind === 'user') renderAdminProfile(c, 'user', adminProfile.id); else renderAdminUsers(c); },
