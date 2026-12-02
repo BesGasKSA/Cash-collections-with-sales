@@ -8756,7 +8756,7 @@ function srvLogoutAll_(){
 function logout(all){
   if (all === true) srvLogoutAll_();
   SB_SCROLL_ = 0;
-  sharedClear_(); ENT_SINCE_ = null; HO_RECENT_ = 15;
+  sharedClear_(); ENT_SINCE_ = null; HO_RECENT_ = 5;
   FIRST_DAY_ = '';
   try { MS_HIST_INIT_ = false; MS_SUB_ = null; adminProfile = null; } catch (e) {}
   // this device stops receiving the person's notifications (while the session can still say so)
@@ -10409,7 +10409,7 @@ function waAfter_(wa){
 // what is still on its way to them (2026-10-12, the user's ask). Reads the fresh
 // list, so the figure is the server's, never a sum kept on the screen.
 function heldPopup_(doneText){
-  api('listHandoffs', { recentDays: 15 }).then(function(res){
+  api('listHandoffs', { recentDays: 5 }).then(function(res){
     if (!res || !res.ok || !state.user) return;
     var me = state.user.id, held = 0, heldN = 0, coming = 0, comingN = 0;
     (res.handoffs || []).forEach(function(h){
@@ -11302,7 +11302,7 @@ function msFeed_(body, handoffs){
     more();
   }
   if (handoffs) draw(handoffs);
-  else api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
+  else api('listHandoffs', { recentDays: 5 }, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
 }
 // Pull to refresh on Home: the brand emblem turns while the screen reloads.
 var MS_PTR_ON_ = false;
@@ -16582,7 +16582,7 @@ var CH_DRAWN_ = false;
 function renderCollectorHome_(body){
   body.innerHTML = '<div class="ch-wrap"><div class="ch-sk"></div><div class="ch-sk"></div></div>';
   // what waits on the collector is always in it; the last deposits are from the last 15 days (2026-12-02, speed)
-  apiCached('listHandoffs', { recentDays: 15 }, body, function(res){
+  apiCached('listHandoffs', { recentDays: 5 }, body, function(res){
     if (!res || !res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res || {}))+'</div>'; return; }
     var me = state.user.id, all = res.handoffs || [];
     var mine = function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.toUserId === me; };
@@ -16854,7 +16854,7 @@ function renderHome(body){
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
   try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null }); } catch (eP) {}
   // the phone's handover feed at the foot of Home: ask with the rest, not after them (one wait less, 2026-12-02)
-  try { if (msPhone_()) prefetch_('listHandoffs', { recentDays: 15 }); } catch (eP) {}
+  try { if (msPhone_()) prefetch_('listHandoffs', { recentDays: 5 }); } catch (eP) {}
   // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
   var homeY = localYesterday_(), homeP = { dateFrom: homeY, dateTo: homeY }, homePrev = sdPrev_(homeY, homeY);
   if (isCompanyWide) try { sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(){}); } catch (eP) {}
@@ -16974,7 +16974,7 @@ function renderHome(body){
     if (state.user.role === 'collector') {
       var cpHost = el('<div class="cpv-home"></div>');
       body.appendChild(cpHost);
-      api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(hr){
+      api('listHandoffs', { recentDays: 5 }, { silent: true }).then(function(hr){
         if (!hr || !hr.ok || !cpHost.isConnected) return;
         cpHost.appendChild(collectPivotCard_(hr.handoffs || [], { mine: true, onRequest: cpOpenRequest_ }));
       });
@@ -18478,7 +18478,7 @@ function fmtDay_(iso){
 var ENT_SINCE_ = null;
 // the Handoffs screen reads the last 15 days plus everything still open (recentDays, 2026-12-02, speed);
 // 0 = everything, after "Show older history" or a filter that starts earlier
-var HO_RECENT_ = 15;
+var HO_RECENT_ = 5;
 function localDaysAgo_(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function renderEntries(body){
   var role = state.user.role;
@@ -20192,7 +20192,7 @@ function renderEntries(body){
   }
 
   var entOlder = 0;
-  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(6);
+  if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(4);
   var entryFilter = listFilters_({
     fields: ['text','date','area','branch','sourceType','payment','movement','status','person','amount'],
     status: [['open', t('el_open')], ['submitted', t('el_submitted')], ['approved', t('el_approved')], ['voided', t('el_voided')]],
@@ -21797,7 +21797,7 @@ function wireProductDetailToggle_(container, batchId){
 var DP_STATE_ = {};
 function renderDeputyReview(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
-  prefetch_('listHandoffs', { recentDays: 15 });   // asked after the batches; start it alongside (2026-12-02, speed)
+  prefetch_('listHandoffs', { recentDays: 5 });   // asked after the batches; start it alongside (2026-12-02, speed)
   apiCached('listAreaBulkBatches', { status: 'pending_deputy' }, body, function(res){
     body.innerHTML = '';
     if (!res.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
@@ -21927,7 +21927,7 @@ function renderDeputyReview(body){
     // the area managers' requests to hand cash to their collector
     var reqCard = el('<div class="card no-collapse"><h2>'+esc(t('dp_requests'))+'</h2><div class="muted" style="font-size:12.5px;margin-bottom:8px;">'+esc(t('dp_requestsHint') + ' ' + t('sf_rule'))+'</div><div class="dpList">'+esc(t('loading'))+'</div></div>');
     body.appendChild(reqCard);
-    api('listHandoffs', { recentDays: 15 }).then(function(hr){
+    api('listHandoffs', { recentDays: 5 }).then(function(hr){
       var list = qs('.dpList', reqCard);
       if (!hr.ok){ list.innerHTML = '<div class="msg err">'+esc(errMsg_(hr))+'</div>'; return; }
       var waiting = (hr.handoffs||[]).filter(function(h){ return h.status === 'pending_deputy'; });
@@ -32029,7 +32029,7 @@ function branchCollectorsCard_(r){
   draw();
   // The collector may be changed at any time (2026-10-11): the old one keeps what
   // he received until he hands it to another collector or banks it; this only says so.
-  if (current) api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(res){
+  if (current) api('listHandoffs', { recentDays: 5 }, { silent: true }).then(function(res){
     if (!res.ok) return;
     var busy = (res.handoffs || []).some(function(h){
       if (h.kind !== 'cluster_to_collector' || h.locationId !== r.id || h.toUserId !== current) return false;
