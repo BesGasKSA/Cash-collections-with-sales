@@ -1,22 +1,30 @@
-# Asks for the two secrets (hidden while typed or pasted), writes them into server\.env correctly,
+# Takes the two secrets from the clipboard (one at a time), writes them into server\.env correctly,
 # then starts the API. Run as administrator:
 #   powershell -ExecutionPolicy Bypass -File C:\BestGas\api\server\deploy\windows\set-secrets.ps1
 $ErrorActionPreference = 'Stop'
 $f = 'C:\BestGas\api\server\.env'
 
-function Read-Secret($prompt) {
-  $s = Read-Host -Prompt $prompt -AsSecureString
-  $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
-  try { return ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)).Trim().Trim('"').Trim("'") }
-  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }
+# Each value is taken from the clipboard: copy it, then press Enter here. Typing or pasting into a
+# hidden prompt in the Command Prompt window loses characters, so nothing is pasted into this window.
+function Read-FromClipboard($what) {
+  Write-Host ''
+  Write-Host "Copy the $what, then come back here and press Enter." -ForegroundColor Cyan
+  [void](Read-Host -Prompt 'Press Enter when it is copied')
+  $v = (Get-Clipboard -Raw)
+  if ($null -eq $v) { $v = '' }
+  return $v.Trim().Trim('"').Trim("'")
 }
 
-Write-Host 'Paste with a right-click (or Ctrl+V), then press Enter. Nothing shows while you paste: that is normal.' -ForegroundColor Cyan
-$db = Read-Secret 'Supabase Session pooler address (starts with postgresql://)'
-if ($db -notmatch '^postgres(ql)?://[^:]+:[^@]+@[^/]+:\d+/\w+') { throw 'That does not look like the Session pooler address: postgresql://postgres.xxxx:PASSWORD@aws-....pooler.supabase.com:5432/postgres' }
-if ($db -match '\[YOUR-PASSWORD\]') { throw 'Replace [YOUR-PASSWORD] (with the brackets) by the database password first.' }
-$sec = Read-Secret 'SECRET from the live Apps Script (Project Settings > Script properties > SECRET)'
-if ($sec.Length -lt 32 -or $sec -match '\s') { throw 'That SECRET looks wrong: it is one long piece of text, usually 64 or more characters, with no spaces.' }
+$db = Read-FromClipboard 'Supabase Session pooler address (with your password in place of [YOUR-...PASSWORD])'
+if ($db -match '\[YOUR[-A-Z]*PASSWORD\]') { Set-Clipboard -Value ' '; throw 'The address still has [YOUR-...PASSWORD] in it: put the database password there (without the brackets), copy the whole line again, and run this again.' }
+if ($db -notmatch '^postgres(ql)?://[^:/]+:[^@]+@[^/]+\.pooler\.supabase\.com:5432/\w+$') { Set-Clipboard -Value ' '; throw ('That does not look like the Session pooler address (copied {0} characters). It must look like postgresql://postgres.xxxx:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:5432/postgres' -f $db.Length) }
+Write-Host ("  got the address ({0} characters)" -f $db.Length) -ForegroundColor Green
+
+$sec = Read-FromClipboard 'SECRET value from the live Apps Script (Project Settings > Script properties > SECRET)'
+if ($sec -match '^postgres') { Set-Clipboard -Value ' '; throw 'That is the database address again, not the SECRET. Copy the SECRET value from the live Apps Script and run this again.' }
+if ($sec.Length -lt 32 -or $sec -match '\s') { Set-Clipboard -Value ' '; throw ('That SECRET looks wrong (copied {0} characters): it is one long piece of text, usually 64 or more characters, with no spaces.' -f $sec.Length) }
+Write-Host ("  got the SECRET ({0} characters)" -f $sec.Length) -ForegroundColor Green
+Set-Clipboard -Value ' '   # nothing secret is left on the clipboard
 
 # keep every other line, replace (or add) exactly one line for each key
 $lines = if (Test-Path $f) { Get-Content $f } else { Get-Content 'C:\BestGas\api\server\.env.example' }
