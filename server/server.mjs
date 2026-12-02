@@ -246,7 +246,8 @@ function tick() {
 setInterval(tick, 20000);
 
 server.keepAliveTimeout = 65000;
-server.listen(PORT, () => {
+// only this machine: Caddy (VM) or Tailscale Funnel (office PC) brings the outside in over HTTPS
+server.listen(PORT, env.HOST || '127.0.0.1', () => {
   console.log('bestgas api on :' + PORT + ' (gs ' + bundle.GS_HASH + ')' + (MAIL_OFF ? ' MAIL OFF' : '') + (env.CRON_OFF === '1' ? ' CRON OFF' : ''));
   // warm: load every table once, so the first person waits for nothing
   runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm')).catch((e) => console.error('warm-up failed', e));
