@@ -19,8 +19,10 @@ $ErrorActionPreference = 'Continue'   # Windows PowerShell 5.1 would stop on any
 if ($LASTEXITCODE -ne 0) { Write-Host 'The check run failed: nothing was written. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
 
 Write-Host ''
-$answer = Read-Host 'Step 2 of 2: type IMPORT to copy all of this into Supabase (anything else stops)'
-if ($answer -cne 'IMPORT') { Write-Host 'Stopped: nothing was written.'; exit 0 }
+# keys pressed while step 1 was reading must not answer this question
+try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
+do { $answer = (Read-Host 'Step 2 of 2: type IMPORT and press Enter to copy all of this into Supabase (type NO to stop)').Trim() } while ($answer -eq '')
+if ($answer -ne 'IMPORT') { Write-Host 'Stopped: nothing was written.'; exit 0 }
 & node --no-warnings --env-file=server\.env tools\import-live.mjs 2>&1 | Tee-Object -FilePath "$logDir\import.log" | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
 if ($LASTEXITCODE -ne 0) { Write-Host 'The import stopped and changed nothing. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
 Write-Host 'Imported and checked. Restarting the server so it loads the data...' -ForegroundColor Green
