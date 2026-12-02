@@ -3719,6 +3719,30 @@ check(pfYear.ok && pfYear.bucket === 'month' && pfYear.buckets.join() === '2026-
 var pfCmp = pfReport({ compare: true });
 close(((pfCmp.prev || {}).company || {}).fixed, 7200, 'compare brings the period before (February) for each node');
 
+console.log('--- costing: month by month and the CEO reports (2026-12-02) ---');
+var pfMon = pfReport({ bucket: 'month', compare: true });
+check(pfMon.ok && pfMon.bucket === 'month' && pfMon.buckets.join() === '2026-03', 'a month asked month by month comes back as one month column');
+close(pfNode(pfMon, 'company').profit, pfTot.profit, 'the month view gives the same bottom line as the day view');
+var pfMonA = ((pfMon.units || []).filter(function (u) { return u.key === 'car:' + pfCarA.id; })[0] || {}).series || {};
+close((pfMonA.net || [])[0], 1400, 'car A1 month column = its days added up');
+close((pfMonA.fixed || [])[0], 4100, 'and its fixed cost is the whole month');
+check((pfMon.prevBuckets || []).join() === '2026-02' && (pfMon.prevUnits || []).length > 0, 'compare by month brings the month before, month by month');
+var pfQ = pfReport({ dateFrom: '2026-01-01', dateTo: '2026-03-31', bucket: 'month' });
+check(pfQ.ok && pfQ.buckets.join() === '2026-01,2026-02,2026-03', 'three months asked month by month: three columns');
+close(pfNode(pfQ, 'company').fixed, pfNode(pfReport({ dateFrom: '2026-01-01', dateTo: '2026-03-31' }), 'company').fixed, 'and the same totals as day by day');
+var pfQd = pfReport({ dateFrom: '2026-01-01', dateTo: '2026-03-31', bucket: 'day' });
+check(pfQd.ok && pfQd.bucket === 'day' && pfQd.buckets.length === 90, 'ninety days can be asked day by day');
+check(pfReport({ dateFrom: '2026-01-01', dateTo: '2026-06-30', bucket: 'day' }).bucket === 'month', 'past four months day by day turns into months');
+check(pfReport({ bucket: 'week' }).error === 'invalid_input', 'an unknown column size is refused');
+var pfUnits = Object.keys(pfNode(pfR, 'company') && ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).types || {}).filter(function (k) { return k.indexOf('units|') === 0; });
+close(pfUnits.reduce(function (s, k) { return s + ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0].types[k] || 0); }, 0), 200, 'units sold are kept per product, adding up to the units sold');
+var pfYr = pfReport({ compareYear: true });
+check(pfYr.ok && pfYr.prevYearFrom === '2025-03-01' && pfYr.prevYearTo === '2025-03-31' && pfYr.prevYear && pfYr.prevYear.company, 'the same month a year earlier comes with compareYear');
+close(pfYr.prevYear.company.net, 0, 'nothing was sold in March 2025');
+check(!pfReport().prevYear, 'and only when asked');
+var pfLeap = pfReport({ dateFrom: '2028-02-01', dateTo: '2028-02-29', compareYear: true });
+check(pfLeap.ok && pfLeap.prevYearTo === '2027-02-28', 'a leap day falls back to the 28th');
+
 console.log('--- costing: prices without VAT, cost history ---');
 check(call({ action: 'adminSetConfig', token: adminTok, data: { salesIncludeVat: false } }).ok, 'the setting: sales prices do not include VAT');
 close(pfNode(pfReport(), 'store:' + pfStA.id).net, 2300, 'then net sales are the sales as entered');

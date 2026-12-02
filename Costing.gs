@@ -748,14 +748,16 @@ function costAddType_(holder, field, typeId, v) {
   var m = holder.types || (holder.types = Object.create(null)), k = field + '|' + (typeId || '');
   m[k] = (m[k] || 0) + v;
 }
-function profitCompute_(from, to, basis, vatIncl) {
+// bucket: 'day' | 'month' | '' (2026-12-02, the owner: "I need month by month also"): the columns of every
+// series; empty keeps the old rule (days up to 62, months beyond)
+function profitCompute_(from, to, basis, vatIncl, bucket) {
   var vatHist = vatHistory_();
   var maps = costMaps_(), productsById = Object.create(null), typeById = Object.create(null), hist = costHistory_(), stkItems = stockItemsById_();
   readSheet(SHEETS.PRODUCTS).forEach(function (p) { productsById[p.id] = p; });
   readSheet(SHEETS.COST_TYPES).forEach(function (t) { typeById[t.id] = t; });
 
   // the columns of every series: days, or months for a long range
-  var days = costDaysBetween_(from, to), byMonth = days > 62, buckets = [], bIdx = Object.create(null);
+  var days = costDaysBetween_(from, to), byMonth = bucket === 'month' || (bucket !== 'day' && days > 62), buckets = [], bIdx = Object.create(null);
   if (byMonth) { for (var mi = costMonthIndex_(from.slice(0, 7)); mi <= costMonthIndex_(to.slice(0, 7)); mi++) buckets.push(costMonthOf_(mi)); }
   else { for (var di = 0; di < days; di++) buckets.push(costDateAdd_(from, di)); }
   buckets.forEach(function (b, i) { bIdx[b] = i; });
@@ -826,7 +828,8 @@ function profitCompute_(from, to, basis, vatIncl) {
       costAddType_(u, 'deliveryIncome', 'channel', chDeliv * pt.ch); if (h) costAddType_(u, 'deliveryIncome', 'credit', crDeliv);
       costAddType_(u, 'commission', 'channel', chCom * pt.ch); if (h) costAddType_(u, 'commission', 'credit', crCom);
       if (h) costAddType_(u, 'expenses', e.expenseItemId || '', ex);
-      if (p && p.type !== 'services') T.qty += qty * f;
+      // units sold per product (2026-12-02): the CEO reports' contribution and cost per unit by product
+      if (p && p.type !== 'services') { T.qty += qty * f; costAddType_(u, 'units', lineKey, qty * f); }
       u.series.gross[b] += gross * f; u.series.net[b] += net * f; u.series.other[b] += dl; u.series.cogs[b] += cogs * f; u.series.variable[b] += cm + ex;
     });
   });
@@ -984,6 +987,16 @@ function costPrevRange_(from, to) {
   return [costDateAdd_(from, -days), costDateAdd_(from, -1)];
 }
 
+// one year earlier, day for day (29 February falls back to the 28th)
+function costYearBefore_(from, to) {
+  function back(d) {
+    var y = Number(d.slice(0, 4)) - 1, md = d.slice(5);
+    if (md === '02-29') md = '02-28';
+    return y + '-' + md;
+  }
+  return [back(from), back(to)];
+}
+
 function actionProfitReport_(req, user) {
   requireCostRead_(user);
   var today = todayRiyadh_();
@@ -992,15 +1005,29 @@ function actionProfitReport_(req, user) {
   if (COST_BASES_.indexOf(basis) < 0) return { ok: false, error: 'invalid_input' };
   if (!invDateOk_(from) || !invDateOk_(to) || from > to) return { ok: false, error: 'invalid_period' };
   if (costDaysBetween_(from, to) > 1100) return { ok: false, error: 'period_too_long' };
+  var bucket = req.bucket == null ? '' : String(req.bucket);
+  if (['', 'day', 'month'].indexOf(bucket) < 0) return { ok: false, error: 'invalid_input' };
+  // a day column per day is for ranges a screen can show; past ~4 months it is months
+  if (bucket === 'day' && costDaysBetween_(from, to) > 124) bucket = 'month';
   var vatIncl = salesIncludeVat_();
-  var res = profitCompute_(from, to, basis, vatIncl);
+  var res = profitCompute_(from, to, basis, vatIncl, bucket);
   res.ok = true; res.dateFrom = from; res.dateTo = to; res.basis = basis; res.vatIncluded = vatIncl; res.vatRate = vatRate_();
   if (req.compare) {
     var pr = costPrevRange_(from, to);
     if (pr[0] >= '2020-01-01') {
-      var prev = profitCompute_(pr[0], pr[1], basis, vatIncl), map = Object.create(null);
+      var prev = profitCompute_(pr[0], pr[1], basis, vatIncl, bucket), map = Object.create(null);
       prev.nodes.forEach(function (n) { map[n.key] = { net: n.T.net, cogs: n.T.cogs, gm: n.T.gm, fixed: n.T.fixed, cm: n.T.cm, ovh: n.T.ovh, profit: n.T.profit, qty: n.T.qty }; });
       res.prev = map; res.prevNodes = prev.nodes; res.prevFrom = pr[0]; res.prevTo = pr[1];
+      if (bucket === 'month') { res.prevBuckets = prev.buckets; res.prevUnits = prev.units; }
+    }
+  }
+  // the same dates a year earlier (2026-12-02, the CEO reports): same-period-last-year comparison
+  if (req.compareYear) {
+    var yr = costYearBefore_(from, to);
+    if (yr[0] >= '2020-01-01') {
+      var py = profitCompute_(yr[0], yr[1], basis, vatIncl, bucket), ymap = Object.create(null);
+      py.nodes.forEach(function (n) { ymap[n.key] = { net: n.T.net, cogs: n.T.cogs, gm: n.T.gm, fixed: n.T.fixed, cm: n.T.cm, ovh: n.T.ovh, profit: n.T.profit, qty: n.T.qty }; });
+      res.prevYear = ymap; res.prevYearNodes = py.nodes; res.prevYearFrom = yr[0]; res.prevYearTo = yr[1];
     }
   }
   return res;

@@ -1972,6 +1972,34 @@ Deputy screen filtered by `createdAt`. Live: of 216 lines of 13 Oct, 190 were ha
   day-by-day chart and drew nothing below the tiles. The local one is `plQuickSync_` now.
 - Tests: `node tests/profit-estimate.js`.
 
+## Month by month, CEO reports and sales breakdowns (2026-12-02, the owner)
+
+- **Server (`Costing.gs`, plain .gs, both backends).** `profitReport {bucket}`: `''`, `'day'` or
+  `'month'` (anything else is `invalid_input`); `'day'` over 124 days turns into `'month'`. A month
+  bucket with `compare` adds `res.prevBuckets` and `res.prevUnits`. `compareYear:true` adds
+  `res.prevYear`, `prevYearNodes`, `prevYearFrom`, `prevYearTo` (same dates a year back, 29 Feb falls
+  back to the 28th; not before 2020-01-01). Units sold per product come back as `units|<productId>`
+  in each node's `types` (`costAddType_`), so cost per unit needs no second fetch.
+- **Profitability, "Month by month" tab** (`monthly(res)`). Any range; a range inside one month
+  shows the 12 months to its end (`monthRange`, `res._auto`). Bars plus a table of net sales, GM,
+  CM, overheads, net profit and the change on the month before; ≈ on months estimated from the
+  ledger. A month opens the unit drawer for that month (`bucketItems`). Phone: `.pl-dcards`.
+- **Profitability, "CEO reports" tab** (`reports(res)`, `REPS_`): best and worst (cities, areas,
+  branches, stores, cars), losing money, margin trend (fetches the month data itself, SVG, RTL-aware),
+  by product, break-even per unit, cost structure (fixed vs variable, by group; the rest is one
+  "other" row so it adds up to COGS + fixed + overheads), comparison (period before and last year),
+  cost per unit sold. Each is a `repTable(o)` with Excel/PDF and the card drawer. Totals equal the
+  overview's (checked against the demo seed: products sum to company net, families to total cost).
+- **Sales report, "Breakdowns" tab** (`sbCard_`, `sbRows_`, `SB_DIMS_`): product, branch, area, city,
+  store/car/POS type, each source, driver, entered by, credit customer (credit lines only), channel,
+  payment method (cash = `cashSales − dCredit`, card = `posSales`, credit = `dCredit`, as on the
+  summary), day, week (from Sunday, `sbWeek_`), month, and a product × branch matrix. Units, amounts,
+  share and the same columns for the period before (`sdPrev_`/`sdPrevReport_`). Money is the same
+  `entryAmt_`/`computeNet_` as every other tab; role scoping comes from the report's own entries.
+  The chosen chip is kept in `sessionStorage` `bgc_sbDim` / `bgc_sbMx`. `reportTabs_` takes `payload`
+  as a fifth argument for it.
+- Tests: section "costing: month by month and the CEO reports" in `tests/run.js`.
+
 ## Traps
 
 ### 1. A bare `<tr>` built through `el()` silently loses its content
