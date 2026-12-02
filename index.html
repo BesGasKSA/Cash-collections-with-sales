@@ -5872,6 +5872,15 @@
   .si .login-card button.btn{animation-delay:.62s;} .si .login-card .login-forgot{animation-delay:.7s;}
   @media (max-width:899px){ .si .login-card:has(#loginMsg .msg) .si-sub{display:none;} .si .login-card:has(#loginMsg .msg) .si-h{margin-bottom:10px;} }
   @media (max-height:700px) and (max-width:899px){ .si-hero{width:min(26vw,92px);} .si-stage .lg3d-word{--w:170px;} .si-emblem{--e:88px;margin-bottom:6px;} }
+  .si-date{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:8px 14px;border-radius:14px;border:1px solid rgba(242,238,228,.18);
+    background:rgba(242,238,228,.07);color:#F2EEE4;text-align:start;animation:siUp .55s cubic-bezier(.2,.8,.2,1) .5s both;}
+  .si-date svg{width:22px;height:22px;flex:none;color:#E9C46A;}
+  .si-date-t{display:flex;flex-direction:column;line-height:1.35;}
+  .si-date-g{font-weight:700;font-size:.9375rem;} .si-date-h{font-size:.8125rem;color:#E9C46A;font-weight:600;}
+  @media (min-width:900px){
+    .si-date{position:absolute;bottom:40px;inset-inline-end:clamp(36px,5vw,72px);margin:0;gap:14px;padding:14px 20px;border-radius:18px;backdrop-filter:blur(6px);}
+    .si-date svg{width:30px;height:30px;} .si-date-g{font-size:1.125rem;} .si-date-h{font-size:.9375rem;}
+  }
   @media (min-width:900px){
     .brand-page.si{flex-direction:row;background:radial-gradient(60% 60% at 42% 46%,#3a5b42 0%,rgba(58,91,66,0) 70%),linear-gradient(160deg,#22382a 0%,#14241a 100%);}
     .si-stage{flex:1.2 1 0;min-width:0;min-height:100vh;align-items:flex-start;justify-content:space-between;text-align:start;padding:44px clamp(36px,5vw,72px) 40px;}
@@ -8167,6 +8176,14 @@ function siLevel_(){
   if (nd) nd.style.transform = 'rotate(' + (-120 + 240 * lv).toFixed(1) + 'deg)';
   if (fl) fl.style.transform = 'scale(' + (0.55 + 0.55 * lv).toFixed(2) + ')';
 }
+// Today on the sign-in screen, Gregorian with the weekday and Hijri (Umm al-Qura), Riyadh time (2026-12-02, the owner)
+function siDateHtml_(){
+  var d = wlDates_();
+  if (!d.gregorian && !d.hijri) return '';
+  return '<div class="si-date" lang="' + esc(state.lang) + '">' + icon_('calendar') + '<div class="si-date-t">' +
+    (d.gregorian ? '<span class="si-date-g">' + esc(d.gregorian) + '</span>' : '') +
+    (d.hijri ? '<span class="si-date-h">' + esc(d.hijri) + '</span>' : '') + '</div></div>';
+}
 function renderLogin(still){
   var keepId = '', keepPw = ''; try { var old = qs('#loginEmail'), oldPw = qs('#loginPw'); if (still === true && old) { keepId = old.value; if (oldPw) keepPw = oldPw.value; } } catch (e) {}
   var root = qs('#app'); root.innerHTML='';
@@ -8177,6 +8194,7 @@ function renderLogin(still){
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
       '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
+      siDateHtml_() +
     '</div>' +
     '<div class="si-sheet">' +
     '<div class="card login-card">' +
@@ -8837,6 +8855,7 @@ var ICONS = {
   percent: '<circle class="d" cx="6.5" cy="6.5" r="2.5"/><circle class="d" cx="17.5" cy="17.5" r="2.5"/><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   bank: '<path class="d" d="M3 10 12 4l9 6z"/><path d="M3 10 12 4l9 6z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
   wallet: '<path class="d" d="M18 12a2 2 0 0 0 0 4h4v-4z"/><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+  calendar: '<rect class="d" x="3.5" y="5" width="17" height="15" rx="2.5"/><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
   clock: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
   pin: '<path class="d" d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
