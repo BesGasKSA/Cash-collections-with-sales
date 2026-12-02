@@ -40,7 +40,7 @@ try {
 
   Write-Host 'Step 2 of 4: installing Node, Caddy and the app (a few minutes)...' -ForegroundColor Cyan
   # Linux line ends whatever git did on this PC
-  $setup = "$env:TEMPestgas-setup.sh"
+  $setup = Join-Path $env:TEMP 'bestgas-setup.sh'
   [IO.File]::WriteAllText($setup, ([IO.File]::ReadAllText("$Root\server\deploy\setup.sh") -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
   & scp @ssh $setup "${at}:/tmp/setup.sh" ; if ($LASTEXITCODE -ne 0) { throw 'Copy failed.' }
   & ssh @ssh $at "bash /tmp/setup.sh $name" ; if ($LASTEXITCODE -ne 0) { throw 'The install on the VM failed: send Claude the lines above.' }
