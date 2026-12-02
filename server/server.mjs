@@ -1,0 +1,253 @@
+// Best Gas cash collection: the API server that replaces the Apps Script web app.
+//
+// The same request contract as the /exec URL (POST text/plain JSON -> JSON, GET = warm-up ping),
+// the same 11 .gs files, unchanged, run by the engine (supabase/functions/api/engine/core.js) over
+// Supabase Postgres. It runs as one always-on Node process (an Oracle Cloud Always Free VM in
+// Jeddah), so the whole company's tables stay in memory and a request reads only rows changed since.
+//
+// What Google gave the old backend for free still comes from Google, through a small Apps Script
+// "bridge" web app (bridge/Bridge.gs): sending mail, keeping slip photos in the existing Drive
+// folder, Google Translate for new names, and the nightly backup of every table into a Sheet.
+//
+// Environment (server/.env.example lists them):
+//   DATABASE_URL     Supabase session pooler URL (port 5432; free projects are IPv6-only direct)
+//   APP_SECRET       the SECRET script property, copied by the owner: tokens and passwords keep working
+//   GRAPH_CLIENT_SECRET  optional, only if mail goes through Microsoft Graph
+//   BRIDGE_URL, BRIDGE_SECRET   the bridge's /exec URL and its shared secret
+//   CRON_SECRET      not needed by the built-in schedule; guards POST /cron/<job> for a manual run
+//   PORT (8080), ALLOWED_ORIGINS (comma list), MAIL_OFF=1 (log instead of send: the parallel run)
+import http from 'node:http';
+import zlib from 'node:zlib';
+import { timingSafeEqual, createHash } from 'node:crypto';
+import postgres from 'postgres';
+import * as core from '../supabase/functions/api/engine/core.js';
+import { COMMON, TABLE, SHEET_NAMES } from '../supabase/functions/api/engine/statements.js';
+import * as bundle from '../supabase/functions/api/_gen/gs-bundle.js';
+
+const env = process.env;
+const need = (k) => { if (!env[k]) { console.error('missing ' + k); process.exit(1); } return env[k]; };
+const PORT = Number(env.PORT || 8080);
+const ORIGINS = (env.ALLOWED_ORIGINS || 'https://besgasksa.github.io,http://localhost:8903,https://localhost,capacitor://localhost,http://localhost')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+const MAIL_OFF = env.MAIL_OFF === '1';
+const BRIDGE = { url: env.BRIDGE_URL || '', secret: env.BRIDGE_SECRET || '' };
+const MAX_BODY = 12 * 1024 * 1024;   // a slip photo travels as base64 inside the JSON (8,000,000 chars max)
+
+// The engine sends JSON already as text ($1::jsonb); postgres.js would encode it again as a JSON string
+const asText = (x) => typeof x === 'string' ? x : JSON.stringify(x);
+export const PG_TYPES = {
+  bigint: postgres.BigInt,
+  jsonText: { to: 3802, from: [], serialize: asText, parse: (x) => x },
+  jsonText114: { to: 114, from: [], serialize: asText, parse: (x) => x }
+};
+const sql = postgres(need('DATABASE_URL'), {
+  max: Number(env.PG_POOL || 8), idle_timeout: 60, connect_timeout: 15,
+  prepare: false,               // the pooler does not keep prepared statements
+  types: PG_TYPES, transform: { undefined: null }
+});
+
+// ---------- the engine ----------
+const envProps = { SECRET: need('APP_SECRET') };
+if (env.GRAPH_CLIENT_SECRET) envProps.GRAPH_CLIENT_SECRET = env.GRAPH_CLIENT_SECRET;
+const eng = core.createEngine({
+  envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET'],
+  bridge: BRIDGE.url ? BRIDGE : null,
+  mailQuota: 1500,
+  console: { log: () => {}, info: () => {}, warn: (...a) => console.warn('[gs]', ...a), error: (...a) => console.error('[gs]', ...a) },
+  debug: env.ENGINE_DEBUG ? (m, o) => console.error('[engine]', m, JSON.stringify(o).slice(0, 500)) : null
+});
+
+// read actions run in a read-only snapshot transaction, in parallel with everything; the engine
+// moves one to a write transaction by itself if it turns out to need the lock
+let readSet = null;
+function isRead(action) {
+  if (!readSet) { const g = bundle.createGs(eng.G); readSet = new Set(Object.keys(g.CACHEABLE_READ_ACTIONS_ || {})); }
+  return !!(action && (readSet.has(action) || /^(get|list)[A-Z]/.test(action)));
+}
+
+function plain(v) { return typeof v === 'bigint' ? v.toString() : v instanceof Date ? v.toISOString() : v; }
+
+async function bridgeCall(body, timeoutMs) {
+  if (!BRIDGE.url) throw new Error('bridge_not_configured');
+  const r = await fetch(BRIDGE.url, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
+    body: JSON.stringify(Object.assign({ secret: BRIDGE.secret }, body)), signal: AbortSignal.timeout(timeoutMs || 60000)
+  });
+  const j = await r.json().catch(() => null);
+  if (!j || !j.ok) throw new Error('bridge_' + (j && j.error || r.status));
+  return j;
+}
+
+// One request = one connection held from BEGIN to COMMIT (the engine's statements span yields)
+function ioFor(conn) {
+  return {
+    async async(op) {
+      if (op.op === 'qs') {
+        const out = [];
+        for (const s of op.list) {
+          const rows = await conn.unsafe(s.sql, s.params || []);
+          out.push(Array.from(rows, (row) => { const o = {}; for (const k of Object.keys(row)) o[k] = plain(row[k]); return o; }));
+        }
+        return out;
+      }
+      if (op.op === 'fetch') {
+        return Promise.all(op.reqs.map(async (q) => {
+          const r = await fetch(q.url, { method: q.method || 'GET', headers: q.headers, body: q.body, redirect: 'follow', signal: AbortSignal.timeout(30000) });
+          const headers = {}; r.headers.forEach((v, k) => { headers[k] = v; });
+          return { code: r.status, body: await r.text(), headers };
+        }));
+      }
+      if (op.op === 'mail') {
+        if (MAIL_OFF) { console.log('[mail off] to ' + op.msg.to + ': ' + op.msg.subject); return true; }
+        await bridgeCall({ op: 'mail', msg: op.msg }, 30000);
+        return true;
+      }
+      if (op.op === 'filePut') {
+        await bridgeCall({ op: 'filePut', path: op.path, mime: op.mime, b64: Buffer.from(op.bytes).toString('base64') }, 90000);
+        return true;
+      }
+      if (op.op === 'fileGet') {
+        const j = await bridgeCall({ op: 'fileGet', path: op.path }, 90000).catch(() => null);
+        return j && j.b64 ? Buffer.from(j.b64, 'base64') : null;
+      }
+      throw new Error('unknown op ' + op.op);
+    }
+  };
+}
+
+// e: the Apps Script event; entry: 'doPost' | 'doGet' | a scheduled function name
+async function runGs(entry, e, action, mode) {
+  const conn = await sql.reserve();
+  try {
+    const out = await core.runAsync(core.runRequest(eng, {
+      action: action || entry, mode,
+      // fresh globals on every attempt, as every Apps Script execution starts with
+      invoke() { const gs = bundle.createGs(eng.G); return gs[entry](e); }
+    }), ioFor(conn));
+    if (out.threw) throw out.error;
+    return out.result;
+  } finally {
+    conn.release();
+  }
+}
+
+// ---------- HTTP ----------
+function corsHeaders(req) {
+  const o = req.headers.origin;
+  const h = { 'Vary': 'Origin' };
+  if (o && ORIGINS.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST'; h['Access-Control-Allow-Headers'] = 'Content-Type'; h['Access-Control-Max-Age'] = '86400'; }
+  return h;
+}
+function send(req, res, code, text, extra) {
+  const h = Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, corsHeaders(req), extra || {});
+  let body = Buffer.from(text, 'utf8');
+  if (body.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { body = zlib.gzipSync(body, { level: 6 }); h['Content-Encoding'] = 'gzip'; }
+  h['Content-Length'] = body.length;
+  res.writeHead(code, h); res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > MAX_BODY) { reject(new Error('too_large')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+function secretOk(given, want) {
+  if (!want || !given) return false;
+  const a = createHash('sha256').update(String(given)).digest(), b = createHash('sha256').update(String(want)).digest();
+  return timingSafeEqual(a, b);
+}
+const contentOf = (r) => (r && typeof r.getContent === 'function') ? r.getContent() : JSON.stringify(r);
+
+const server = http.createServer(async (req, res) => {
+  const t0 = Date.now();
+  const url = new URL(req.url, 'http://x');
+  try {
+    if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders(req)); return res.end(); }
+    if (req.method === 'GET' && url.pathname === '/health') return send(req, res, 200, JSON.stringify({ ok: true, gs: bundle.GS_HASH }));
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/exec')) {
+      const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, 'doGet', 'write');
+      return send(req, res, 200, contentOf(r));
+    }
+    // the nightly backup (bridge/Bridge.gs pulls it): one table per call, read from Postgres itself
+    if (req.method === 'POST' && url.pathname === '/backup') {
+      const b = JSON.parse(await readBody(req) || '{}');
+      if (!secretOk(b.secret, BRIDGE.secret)) return send(req, res, 403, '{"ok":false,"error":"forbidden"}');
+      return send(req, res, 200, JSON.stringify(await backupPart(b.table)));
+    }
+    if (req.method === 'POST' && url.pathname.startsWith('/cron/')) {
+      const b = JSON.parse(await readBody(req) || '{}');
+      if (!secretOk(b.secret, env.CRON_SECRET)) return send(req, res, 403, '{"ok":false,"error":"forbidden"}');
+      const job = JOBS[url.pathname.slice(6)];
+      if (!job) return send(req, res, 404, '{"ok":false,"error":"not_found"}');
+      await job();
+      return send(req, res, 200, '{"ok":true}');
+    }
+    if (req.method === 'POST' && (url.pathname === '/' || url.pathname === '/exec')) {
+      const text = await readBody(req);
+      let action = null; try { const p = JSON.parse(text); action = p && typeof p.action === 'string' ? p.action : null; } catch (e) { /* doPost answers bad_request */ }
+      const r = await runGs('doPost', { postData: { contents: text, type: 'text/plain' }, parameter: {} }, action, isRead(action) ? 'read' : 'write');
+      if (env.LOG_REQUESTS) console.log(new Date().toISOString(), action, (Date.now() - t0) + 'ms');
+      return send(req, res, 200, contentOf(r));
+    }
+    send(req, res, 404, '{"ok":false,"error":"not_found"}');
+  } catch (err) {
+    console.error(new Date().toISOString(), req.method, url.pathname, err && err.stack || err);
+    // the client reads errors in the body, as from Apps Script
+    send(req, res, 200, JSON.stringify({ ok: false, error: err && err.message === 'too_large' ? 'too_large' : 'server_error' }));
+  }
+});
+
+// ---------- backup ----------
+// {tables:[...]} without a table; {table, rows:[[id, data, updatedAt]...], count, sha256} with one
+async function backupPart(table) {
+  if (!table) return { ok: true, tables: SHEET_NAMES.slice(), settings: true, at: new Date().toISOString() };
+  if (table === '__settings') {
+    const rows = await sql.unsafe('select key, value from app.settings order by key');
+    return { ok: true, table, rows: rows.map((r) => [r.key, r.value]) };
+  }
+  if (!TABLE[table]) return { ok: false, error: 'not_found' };
+  const conn = await sql.reserve();
+  try {
+    await conn.unsafe(COMMON.beginRead); await conn.unsafe(COMMON.role);
+    const rows = await conn.unsafe(TABLE[table].loadAll);
+    await conn.unsafe(COMMON.commit);
+    const out = rows.map((r) => [r.id, r.raw, r.updated_text]);
+    const h = createHash('sha256'); for (const r of out) h.update(r[0] + '|' + r[1] + '\n');
+    return { ok: true, table, rows: out, count: out.length, sha256: h.digest('hex') };
+  } catch (e) { try { await conn.unsafe(COMMON.rollback); } catch (e2) { /* gone */ } throw e; }
+  finally { conn.release(); }
+}
+
+// ---------- the schedule (was Apps Script time triggers) ----------
+// Riyadh is UTC+3 all year. Each job's own once-only flags stop a double send.
+const JOBS = {
+  missingEntries: () => runGs('missingEntriesDaily_', {}, 'cron:missingEntries', 'write'),
+  purchasesDigest: () => runGs('purchasesDigestDaily_', {}, 'cron:purchasesDigest', 'write'),
+  staleHandoffs: () => runGs('checkStaleHandoffs_', {}, 'cron:staleHandoffs', 'write'),
+  hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
+};
+const SCHEDULE = [   // [Riyadh hour, minute, job]
+  [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs']
+];
+let lastTick = '';
+function tick() {
+  if (env.CRON_OFF === '1') return;
+  const now = new Date(Date.now() + 3 * 3600e3);   // Riyadh wall clock
+  const key = now.toISOString().slice(0, 16);
+  if (key === lastTick) return; lastTick = key;
+  const h = now.getUTCHours(), m = now.getUTCMinutes();
+  const due = SCHEDULE.filter(([H, M]) => H === h && M === m).map((x) => x[2]);
+  if (m === 5) due.push('hourly');
+  for (const j of due) JOBS[j]().then(() => console.log('job ' + j + ' done')).catch((e) => console.error('job ' + j + ' failed', e));
+}
+setInterval(tick, 20000);
+
+server.keepAliveTimeout = 65000;
+server.listen(PORT, () => {
+  console.log('bestgas api on :' + PORT + ' (gs ' + bundle.GS_HASH + ')' + (MAIL_OFF ? ' MAIL OFF' : '') + (env.CRON_OFF === '1' ? ' CRON OFF' : ''));
+  // warm: load every table once, so the first person waits for nothing
+  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm')).catch((e) => console.error('warm-up failed', e));
+});
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); sql.end({ timeout: 5 }).finally(() => process.exit(0)); });

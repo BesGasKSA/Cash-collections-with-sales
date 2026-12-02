@@ -534,7 +534,16 @@ export function createEngine(cfg) {
   const LanguageApp = {
     translate(text, from, to) {
       if (cfg.translate) return cfg.translate(text, from, to);
-      // No machine translation on this backend yet: the .gs code treats this exactly like a
+      // The Apps Script bridge (bridge/Bridge.gs) still has Google Translate for free: asked like
+      // any outbound call, so the answer is memoised and the attempt replays once it is in
+      if (cfg.bridge && cfg.bridge.url) {
+        const r = fetchMany([{ url: cfg.bridge.url, method: 'POST', headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ op: 'translate', secret: cfg.bridge.secret, text: String(text), from: String(from || ''), to: String(to) }), mute: true }], 'tr')[0];
+        let j = null; try { j = JSON.parse(r.body); } catch (e) { /* below */ }
+        if (r.code !== 200 || !j || !j.ok) throw new Error('Service invoked too many times: translate');
+        return String(j.text);
+      }
+      // No machine translation on this backend: the .gs code treats this exactly like a
       // Google Translate refusal (sets the name aside, keeps the stored translations). Returning
       // the source text would store Arabic as the "English" and stop it ever being translated.
       throw new Error('Service invoked too many times: translate');

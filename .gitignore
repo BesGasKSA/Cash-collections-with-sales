@@ -17,3 +17,8 @@ supabase/node_modules/
 supabase/.temp/
 supabase/.branches/
 supabase/.env*
+
+# API server secrets
+server/.env
+server/.env.*
+!server/.env.example

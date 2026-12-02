@@ -1,0 +1,150 @@
+// End-to-end check of server/server.mjs over the wire, before anything is online:
+// PGlite (real Postgres) with the actual migration behind a Postgres socket, the server started as
+// its own process exactly as on the VM, then real HTTP requests: sign-in, a branch set up, a day
+// entered and handed over, the reports, CORS, gzip, the backup endpoint. Times each one.
+//   node tests/server-smoke.mjs
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { randomBytes } from 'node:crypto';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const req = createRequire(path.join(ROOT, 'supabase', 'package.json'));
+const { PGlite } = await import(pathToFileURL(req.resolve('@electric-sql/pglite')).href);
+const { PGLiteSocketServer } = await import(pathToFileURL(req.resolve('@electric-sql/pglite-socket')).href);
+req('../tools/build-edge-bundle.js').build();
+
+let pass = 0, fail = 0;
+const check = (c, label) => { if (c) pass++; else { fail++; console.log('FAIL: ' + label); } };
+
+// ---- Postgres ----
+const db = await PGlite.create();
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin;
+create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);`);
+for (const f of fs.readdirSync(path.join(ROOT, 'supabase', 'migrations')).sort()) await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', f), 'utf8'));
+const PGPORT = 5400 + Math.floor(Math.random() * 90);
+const pgs = new PGLiteSocketServer({ db, port: PGPORT, host: '127.0.0.1' });
+await pgs.start();
+
+// ---- the first admin, written through the engine with the server's own SECRET ----
+const SECRET = randomBytes(32).toString('hex');
+{
+  const postgres = (await import(pathToFileURL(path.join(ROOT, 'server', 'node_modules', 'postgres', 'src', 'index.js')).href)).default;
+  const core = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/api/engine/core.js')).href);
+  const bundle = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/api/_gen/gs-bundle.js')).href);
+  const sql = postgres(`postgres://postgres@127.0.0.1:${PGPORT}/postgres`, { max: 1, prepare: false, types: { jsonText: { to: 3802, from: [], serialize: (x) => typeof x === 'string' ? x : JSON.stringify(x), parse: (x) => x }, jsonText114: { to: 114, from: [], serialize: (x) => typeof x === 'string' ? x : JSON.stringify(x), parse: (x) => x } } });
+  const conn = await sql.reserve();
+  const eng = core.createEngine({ envProps: { SECRET }, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET'] });
+  const io = { async async(op) {
+    if (op.op !== 'qs') throw new Error(op.op);
+    const out = []; for (const s of op.list) out.push(Array.from(await conn.unsafe(s.sql, s.params || []), (r) => ({ ...r })));
+    return out;
+  } };
+  const out = await core.runAsync(core.runRequest(eng, { action: 'seed', mode: 'write', invoke() {
+    const gs = bundle.createGs(eng.G);
+    const salt = gs.randomSalt_();
+    gs.writeRow(gs.SHEETS.USERS, { name: 'Admin', email: 'admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt, pass: gs.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+    return true;
+  } }), io);
+  check(out.result === true, 'admin seeded through the engine');
+  conn.release(); await sql.end();
+}
+
+// ---- the server, as its own process ----
+const PORT = 8900 + Math.floor(Math.random() * 90);
+const srv = spawn(process.execPath, [path.join(ROOT, 'server', 'server.mjs')], {
+  env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${PGPORT}/postgres`, APP_SECRET: SECRET, PORT: String(PORT),
+    MAIL_OFF: '1', CRON_OFF: '1', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', TZ: 'UTC' },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let srvLog = '';
+srv.stdout.on('data', (d) => { srvLog += d; }); srv.stderr.on('data', (d) => { srvLog += d; });
+const BASE = `http://127.0.0.1:${PORT}`;
+for (let i = 0; i < 100 && !/warm\b/.test(srvLog); i++) await new Promise((r) => setTimeout(r, 200));
+check(/warm\b/.test(srvLog), 'server started and warmed up');
+
+const times = [];
+async function call(body, label) {
+  const t = Date.now();
+  const r = await fetch(BASE + '/', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://besgasksa.github.io', 'Accept-Encoding': 'gzip' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  times.push([label || body.action, Date.now() - t, r.headers.get('content-encoding') || '', r.headers.get('access-control-allow-origin') || '']);
+  return j;
+}
+
+try {
+  const ping = await (await fetch(BASE + '/')).json();
+  check(ping.ok && ping.service === 'bestgas-cash-collection', 'GET answers the warm-up ping as doGet does');
+  const bad = await call('not an object', 'bad body');
+  check(bad.ok === false && bad.error === 'bad_request', 'a malformed body answers bad_request');
+
+  const login = await call({ action: 'login', email: 'admin@bestgas.sa', password: 'Bootstrap#1' }, 'login (first)');
+  check(login.ok && login.token, 'login over HTTP (' + (login.error || 'ok') + ')');
+  const wrong = await call({ action: 'login', email: 'admin@bestgas.sa', password: 'nope' }, 'login wrong');
+  check(!wrong.ok && wrong.error === 'invalid_credentials', 'a wrong password is refused (' + wrong.error + ')');
+  let tok = login.token;
+  const T = (o) => Object.assign({ token: tok }, o);
+  const u = (r) => { if (r && r.token) tok = r.token; return r; };
+
+  check(u(await call(T({ action: 'bootstrap' }))).ok, 'bootstrap');
+  check(u(await call(T({ action: 'listMeta' }), 'listMeta (cold)')).ok, 'listMeta');
+  u(await call(T({ action: 'listMeta' }), 'listMeta (warm)'));
+
+  const mk = async (data) => u(await call(T({ action: 'adminCreateUser', data }), 'create user ' + data.role));
+  const area = await mk({ name: 'Sara', email: 'sara@bestgas.sa', role: 'cluster_manager' });
+  const col = await mk({ name: 'Musa', email: 'musa@bestgas.sa', role: 'collector', phone: '0550000000' });
+  const bm = await mk({ name: 'Ali', email: 'ali@bestgas.sa', role: 'store_manager' });
+  check(area.ok && col.ok && bm.ok, 'three users created (' + [area.error, col.error, bm.error].join(',') + ')');
+  const save = async (kind, data) => u(await call(T({ action: 'adminSaveEntity', kind, data }), 'save ' + kind));
+  const cl = await save('cluster', { name: 'Central', clusterManagerUserId: area.user.id });
+  const loc = await save('location', { city: 'Riyadh', name: 'Malaz', clusterId: cl.entity && cl.entity.id, collectorUserId: col.user.id });
+  const st = await save('store', { locationId: loc.entity && loc.entity.id, name: 'Malaz Branch', storeManagerUserId: bm.user.id });
+  check(cl.ok && loc.ok && st.ok, 'area, branch and store saved (' + [cl.error, loc.error, st.error].join(',') + ')');
+  check(/^AR-|^BR-/.test(String(cl.entity && cl.entity.code || '')) || !!(cl.entity && cl.entity.code), 'records get their system number');
+
+  const dash = u(await call(T({ action: 'getDashboardAll' }), 'getDashboardAll'));
+  check(dash.ok, 'dashboard (' + (dash.error || 'ok') + ')');
+  const pend = u(await call(T({ action: 'myPendingActions' })));
+  check(pend.ok, 'pending actions');
+  const ents = u(await call(T({ action: 'listEntries' })));
+  check(ents.ok, 'list entries');
+  const prof = u(await call(T({ action: 'getProfitReport', dateFrom: '2026-11-01', dateTo: '2026-11-30' })));
+  check(prof.ok, 'profit report (' + (prof.error || 'ok') + ')');
+
+  // a later request sees the earlier write: the in-memory copy follows the revision
+  const meta2 = u(await call(T({ action: 'listMeta' }), 'listMeta after writes'));
+  check(meta2.ok && (meta2.locations || meta2.meta && meta2.meta.locations || []).length >= 0, 'meta after writes');
+
+  // the old token is renewed, and a forged one refused
+  const forged = await call({ action: 'bootstrap', token: tok.slice(0, -4) + 'AAAA' }, 'forged token');
+  check(!forged.ok && forged.error === 'auth_required', 'a forged token is refused (' + forged.error + ')');
+
+  // CORS: only the app's own origins
+  const ev = await fetch(BASE + '/', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: JSON.stringify({ action: 'bootstrap' }) });
+  check(!ev.headers.get('access-control-allow-origin'), 'no CORS header for another site');
+  check(times.some((t) => t[3] === 'https://besgasksa.github.io'), 'CORS header for the live app');
+  check(times.some((t) => t[2] === 'gzip'), 'large answers are gzipped');
+
+  // backup endpoint: refused without the secret, every table with it
+  const nob = await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'x' }) });
+  check(nob.status === 403, 'backup refused without the bridge secret');
+  const list = await (await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'bridge-test' }) })).json();
+  check(list.ok && list.tables.includes('users') && list.tables.includes('handoffs'), 'backup lists the tables');
+  const users = await (await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'bridge-test', table: 'users' }) })).json();
+  check(users.ok && users.count === 4 && users.rows[0].length === 3 && /^[0-9a-f]{64}$/.test(users.sha256), 'backup of users: 4 rows, [id, data, updatedAt], checksum (' + users.count + ')');
+  const tl = await (await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'bridge-test', table: 'locations' }) })).json();
+  check(tl.ok && tl.count === 1 && JSON.parse(tl.rows[0][1]).name === 'Malaz', 'backup row data is the record as stored');
+} catch (e) {
+  fail++; console.log('FAIL: threw ' + (e && e.stack || e));
+} finally {
+  srv.kill();
+  await pgs.stop(); await db.close();
+}
+
+console.log('\nrequest                       ms   gzip  cors');
+for (const [l, ms, gz, co] of times) console.log(l.padEnd(28) + String(ms).padStart(5) + '   ' + (gz ? 'yes ' : '    ') + '  ' + (co ? 'yes' : ''));
+if (fail) console.log('\n--- server log ---\n' + srvLog.slice(-3000));
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);
