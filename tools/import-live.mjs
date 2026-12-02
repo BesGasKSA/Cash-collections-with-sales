@@ -20,12 +20,24 @@ const { COMMON, TABLE } = await import(pathToFileURL(path.join(ROOT, 'supabase/f
 
 export async function importLive({ sql, bridge, dryRun, log, save }) {
   log = log || console.log;
+  // a read is retried up to 4 times (Google or the network sometimes drops one call); a refusal is not
   const call = async (body) => {
-    const r = await fetch(bridge.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
-      body: JSON.stringify(Object.assign({ secret: bridge.secret }, body)), signal: AbortSignal.timeout(300000) });
-    const j = await r.json().catch(() => null);
-    if (!j || !j.ok) throw new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (j && j.error || r.status));
-    return j;
+    let last = null;
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const r = await fetch(bridge.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
+          body: JSON.stringify(Object.assign({ secret: bridge.secret }, body)), signal: AbortSignal.timeout(300000) });
+        const j = await r.json().catch(() => null);
+        if (j && j.ok) return j;
+        if (j && (j.error === 'forbidden' || j.error === 'not_found')) throw Object.assign(new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + j.error), { final: true });
+        last = new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (j && j.error || 'HTTP ' + r.status));
+      } catch (e) {
+        if (e.final) throw e;
+        last = new Error('bridge ' + body.op + ' ' + (body.tab || '') + ': ' + (e && e.message || e));
+      }
+      if (attempt < 4) { log(`  (${body.op} ${body.tab || ''}: ${last.message.split(': ').pop()}, trying again)`); await new Promise((res) => setTimeout(res, attempt * 5000)); }
+    }
+    throw last;
   };
 
   // ---- read ----
