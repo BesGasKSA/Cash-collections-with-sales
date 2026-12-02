@@ -1760,7 +1760,8 @@ function stockShortPending_(user) {
   try { cache = CacheService.getScriptCache(); var hit = cache.get(key); if (hit) return JSON.parse(hit); } catch (x) { cache = null; }
   var since = Utilities.formatDate(new Date(Date.parse(today + 'T12:00:00Z') - INV_SHORT_PENDING_DAYS_ * 86400000), 'UTC', 'yyyy-MM-dd');
   var res = [];
-  var entries = readSheet(SHEETS.ENTRIES);
+  // read only here and in the inventory report (which reads them the same way): one parse a request
+  var entries = readSheetRO_(SHEETS.ENTRIES);
   // cheap first look: no recent flagged sale in reach, nothing to work out
   if (entries.some(function (e) { return !e.voided && e.stockShort && e.date >= since && (!scope || scope.indexOf(e.locationId) >= 0); })) {
     var rep = actionInventoryReport_({ dateFrom: today, dateTo: today, locationId: scope && scope.length === 1 ? scope[0] : null }, INV_SYSTEM_READER_, null, null, { entries: entries });

@@ -3531,7 +3531,8 @@ function actionMyPendingActions_(req, user) {
   // cash ready to pass up: confirmed handovers held, and the person's own open entries
   var entries = null;
   function openEntries_() {
-    if (!entries) entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.consumedBy && !e.voided; });
+    // read only (computeNet_, dates): the request's shared parse, as the stock check below (2026-12-02, speed)
+    if (!entries) entries = readSheetRO_(SHEETS.ENTRIES).filter(function (e) { return !e.consumedBy && !e.voided; });
     return entries;
   }
   function ready_(held, own) {
