@@ -790,11 +790,16 @@ function* meet(eng, sess, ctx) {
   if (sess.needs.file) {
     const id = sess.needs.file;
     const res = yield* qs([q(COMMON.fileGet, [id])]);
-    const meta = res[0][0];
+    let meta = res[0][0];
+    // a slip saved before the move is still a Google Drive file, named by its Drive id: the
+    // runner fetches it from there (cfg.driveFallback; new uploads carry the 'sb-' prefix)
+    if (!meta && eng.cfg.driveFallback && !/^sb-/.test(id) && /^[A-Za-z0-9_-]{10,}$/.test(id)) meta = { path: 'drive:' + id, name: null, mime: null };
     let f = null;
     if (meta) {
-      const bytes = yield { op: 'fileGet', id, path: meta.path };
-      if (bytes) f = { id, name: meta.name, mime: meta.mime, bytes: Buffer.from(bytes), path: meta.path };
+      const got = yield { op: 'fileGet', id, path: meta.path };
+      // the runner answers the bytes, or {bytes, name, mime} when it knows them (a Drive file)
+      const bytes = got && got.bytes ? got.bytes : got;
+      if (bytes) f = { id, name: meta.name || (got && got.name) || 'file', mime: meta.mime || (got && got.mime) || 'application/octet-stream', bytes: Buffer.from(bytes), path: meta.path };
     }
     sess.memo.files.set(id, f);
   }

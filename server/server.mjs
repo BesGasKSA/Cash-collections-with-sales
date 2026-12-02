@@ -52,6 +52,7 @@ if (env.GRAPH_CLIENT_SECRET) envProps.GRAPH_CLIENT_SECRET = env.GRAPH_CLIENT_SEC
 const eng = core.createEngine({
   envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET'],
   bridge: BRIDGE.url ? BRIDGE : null,
+  driveFallback: true,   // slips saved before the move stay in Drive, read through the bridge
   mailQuota: 1500,
   console: { log: () => {}, info: () => {}, warn: (...a) => console.warn('[gs]', ...a), error: (...a) => console.error('[gs]', ...a) },
   debug: env.ENGINE_DEBUG ? (m, o) => console.error('[engine]', m, JSON.stringify(o).slice(0, 500)) : null
@@ -108,7 +109,7 @@ function ioFor(conn) {
       }
       if (op.op === 'fileGet') {
         const j = await bridgeCall({ op: 'fileGet', path: op.path }, 90000).catch(() => null);
-        return j && j.b64 ? Buffer.from(j.b64, 'base64') : null;
+        return j && j.b64 ? { bytes: Buffer.from(j.b64, 'base64'), name: j.name || null, mime: j.mime || null } : null;
       }
       throw new Error('unknown op ' + op.op);
     }

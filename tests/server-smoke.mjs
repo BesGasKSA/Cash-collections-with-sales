@@ -46,17 +46,37 @@ const SECRET = randomBytes(32).toString('hex');
     const gs = bundle.createGs(eng.G);
     const salt = gs.randomSalt_();
     gs.writeRow(gs.SHEETS.USERS, { name: 'Admin', email: 'admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt, pass: gs.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+    gs.writeRow(gs.SHEETS.HANDOFFS, { kind: 'deposit', status: 'completed', amount: 10, attachmentId: 'OldDriveSlip_0123456789', createdAt: '2026-11-01T08:00:00Z' });
     return true;
   } }), io);
   check(out.result === true, 'admin seeded through the engine');
   conn.release(); await sql.end();
 }
 
+// ---- a fake bridge (bridge/Bridge.gs's ops, in memory) ----
+const http = await import('node:http');
+const bridgeLog = [], driveFiles = new Map([['drive:OldDriveSlip_0123456789', { b64: Buffer.from('old slip bytes').toString('base64'), name: 'slip.jpg', mime: 'image/jpeg' }]]);
+const bridge = http.createServer((rq, rs) => {
+  let b = ''; rq.on('data', (c) => { b += c; }); rq.on('end', () => {
+    const j = JSON.parse(b); let out;
+    if (j.secret !== 'bridge-test') out = { ok: false, error: 'forbidden' };
+    else if (j.op === 'mail') out = { ok: true };
+    else if (j.op === 'filePut') { driveFiles.set(j.path, { b64: j.b64, name: j.path, mime: j.mime }); out = { ok: true }; }
+    else if (j.op === 'fileGet') { const f = driveFiles.get(j.path); out = f ? { ok: true, ...f } : { ok: false, error: 'not_found' }; }
+    else if (j.op === 'translate') out = { ok: true, text: j.to.toUpperCase() + ':' + j.text };
+    else out = { ok: false, error: 'unknown_op' };
+    bridgeLog.push({ op: j.op, path: j.path, to: j.msg && j.msg.to, subject: j.msg && j.msg.subject });
+    rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end(JSON.stringify(out));
+  });
+});
+const BPORT = 9100 + Math.floor(Math.random() * 90);
+await new Promise((r) => bridge.listen(BPORT, '127.0.0.1', r));
+
 // ---- the server, as its own process ----
 const PORT = 8900 + Math.floor(Math.random() * 90);
 const srv = spawn(process.execPath, [path.join(ROOT, 'server', 'server.mjs')], {
   env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${PGPORT}/postgres`, APP_SECRET: SECRET, PORT: String(PORT),
-    MAIL_OFF: '1', CRON_OFF: '1', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', TZ: 'UTC' },
+    MAIL_OFF: '0', CRON_OFF: '1', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let srvLog = '';
@@ -127,6 +147,14 @@ try {
   check(times.some((t) => t[3] === 'https://besgasksa.github.io'), 'CORS header for the live app');
   check(times.some((t) => t[2] === 'gzip'), 'large answers are gzipped');
 
+  // the bridge: mail goes out through it, a new slip is stored in Drive, an old Drive slip is read
+  check(bridgeLog.some((b) => b.op === 'mail' && b.to === 'sara@bestgas.sa'), 'the invitation went out through the bridge');
+  const old = u(await call(T({ action: 'getFile', fileId: 'OldDriveSlip_0123456789' }), 'getFile (old Drive slip)'));
+  check(old.ok && Buffer.from(old.base64, 'base64').toString() === 'old slip bytes' && old.mime === 'image/jpeg', 'a slip saved before the move is read from Drive (' + (old.error || 'ok') + ')');
+  const up = u(await call(T({ action: 'uploadEntryPhoto', fileBase64: Buffer.from('new slip').toString('base64'), fileMime: 'image/jpeg', fileName: 'slip.jpg' }), 'uploadEntryPhoto'));
+  const put = bridgeLog.find((b) => b.op === 'filePut');
+  check((up.ok && put && /^slips\/\d{4}-\d{2}\/sb-[0-9a-f-]{36}$/.test(put.path)), 'a new slip is stored through the bridge (' + (up.error || put && put.path) + ')');
+
   // backup endpoint: refused without the secret, every table with it
   const nob = await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'x' }) });
   check(nob.status === 403, 'backup refused without the bridge secret');
@@ -139,7 +167,7 @@ try {
 } catch (e) {
   fail++; console.log('FAIL: threw ' + (e && e.stack || e));
 } finally {
-  srv.kill();
+  srv.kill(); bridge.close();
   await pgs.stop(); await db.close();
 }
 
