@@ -1,10 +1,11 @@
 # Moving the backend from Apps Script + Sheets to Supabase
 
-Status: **built and tested locally, 2026-12-02. Nothing live has changed.** Host decided 2026-12-02 (the owner has no card, so no Oracle): the API on TWO Windows computers in two
-places behind one Cloudflare Tunnel (replicas, automatic failover), both on the same Supabase. Owner steps:
-`docs/free-host-owner-steps.md`. live-compare on the live snapshot of 2026-12-02 14:57: 2942/2942 identical. The owner chose a setup
-that costs nothing: Supabase Free for the database, an Oracle Cloud Always Free server in Jeddah for
-the API, and Google (already free) for mail, slips, translation and the nightly backup.
+Status: **parked, 2026-12-02. The owner chose to stay on Apps Script and make it faster.** No card (so no Oracle),
+no second computer, and one office PC alone was refused as a single point of failure. Supabase Edge Functions alone were
+tested on the live data (35 MB): a restarted function needs 0.5-4 s of CPU to reload it (limit 2 s, maybe 0.2 s) and
+getProfitReport hit replay_limit with loadAllOnMiss off, so not trusted. Everything below stays ready: all tests pass and
+live-compare on the 2026-12-02 14:57 snapshot gave 2942/2942 identical. To resume: a ~5 USD/month server (needs a card)
+or Oracle Always Free with a company card; merge main, run import.ps1, set DEFAULT_API_URL.
 
 ## The free setup (2026-12-02, replaces "Owner decisions" and the costs below)
 
