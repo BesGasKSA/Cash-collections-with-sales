@@ -39,7 +39,10 @@ try {
   & ssh @ssh $at 'echo ok' ; if ($LASTEXITCODE -ne 0) { throw 'Could not sign in to the VM. Check the IP, the key file, and that port 22 is open.' }
 
   Write-Host 'Step 2 of 4: installing Node, Caddy and the app (a few minutes)...' -ForegroundColor Cyan
-  & scp @ssh "$Root\server\deploy\setup.sh" "${at}:/tmp/setup.sh" ; if ($LASTEXITCODE -ne 0) { throw 'Copy failed.' }
+  # Linux line ends whatever git did on this PC
+  $setup = "$env:TEMPestgas-setup.sh"
+  [IO.File]::WriteAllText($setup, ([IO.File]::ReadAllText("$Root\server\deploy\setup.sh") -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
+  & scp @ssh $setup "${at}:/tmp/setup.sh" ; if ($LASTEXITCODE -ne 0) { throw 'Copy failed.' }
   & ssh @ssh $at "bash /tmp/setup.sh $name" ; if ($LASTEXITCODE -ne 0) { throw 'The install on the VM failed: send Claude the lines above.' }
 
   Write-Host 'Step 3 of 4: copying the settings from this PC (not shown) and starting the API...' -ForegroundColor Cyan
