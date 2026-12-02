@@ -1,0 +1,26 @@
+# Copies the live Google Sheet into Supabase (tools/import-live.mjs), using the settings in server\.env.
+# First a check run that reads everything and writes nothing; then, only after you type IMPORT, the
+# copy itself: one transaction, every table checked (rows + checksum), all or nothing.
+# The live system is only read, never changed.
+#   powershell -ExecutionPolicy Bypass -File C:\BestGas\api\server\deploy\windows\import.ps1
+$ErrorActionPreference = 'Stop'
+$me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
+  return
+}
+$Root = 'C:\BestGas\api'
+$logDir = "$Root\server\logs"
+Set-Location $Root
+
+Write-Host 'Step 1 of 2: reading the live Sheet through the bridge (nothing is written)...' -ForegroundColor Cyan
+& node --env-file=server\.env tools\import-live.mjs --dry-run 2>&1 | Tee-Object -FilePath "$logDir\import-check.log" | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
+if ($LASTEXITCODE -ne 0) { Write-Host 'The check run failed: nothing was written. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
+
+Write-Host ''
+$answer = Read-Host 'Step 2 of 2: type IMPORT to copy all of this into Supabase (anything else stops)'
+if ($answer -cne 'IMPORT') { Write-Host 'Stopped: nothing was written.'; exit 0 }
+& node --env-file=server\.env tools\import-live.mjs 2>&1 | Tee-Object -FilePath "$logDir\import.log" | Where-Object { $_ -notmatch 'MODULE_TYPELESS|Reparsing as ES|eliminate this warning|trace-warnings' }
+if ($LASTEXITCODE -ne 0) { Write-Host 'The import stopped and changed nothing. Send Claude the red lines above.' -ForegroundColor Red; exit 1 }
+Write-Host 'Imported and checked. Restarting the server so it loads the data...' -ForegroundColor Green
+& "$PSScriptRoot\start.ps1"
