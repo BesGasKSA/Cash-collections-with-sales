@@ -187,7 +187,7 @@ http.createServer(function (req, res) {
       // each request is logged with its start and end so a screen's chain of requests shows
       var t0 = Date.now(), wait = Number(process.env.MOCK_DELAY_MS || 0);
       setTimeout(function () {
-        if (wait) console.log('[req] ' + (parsed && parsed.action) + ' ' + (t0 % 100000) + '..' + (Date.now() % 100000));
+        if (wait) console.log('[req] ' + (parsed && parsed.action) + ' ' + (t0 % 100000) + '..' + (Date.now() % 100000) + (process.env.MOCK_LOG_BODY ? ' ' + JSON.stringify(parsed, function (k, v) { return k === 'token' || k === 'password' ? undefined : v; }).slice(0, 160) : ''));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
       }, wait);

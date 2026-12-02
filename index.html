@@ -7669,6 +7669,8 @@ var READ_ACTIONS = { missingEntryBranches:1, listStockCounts:1, stockCountPrevie
 // within 45 s now shares one download; one already on its way is joined. Any save empties it at once.
 var SHARED_READS_ = { listEntries: 1, listHandoffs: 1, getSalesReport: 1, collectionsData: 1 }, SHARED_TTL_ = 45000, SHARED_ = {};
 var PREF_ = {}, PREF_TTL_ = 10000;
+// an answer the server gave (a preview's "nothing to hand over" too) is shared; a lost connection is asked again
+var PREF_RETRY_ = { network: 1, timeout: 1, auth_required: 1, server_error: 1, busy: 1 };
 // sign-in, the first load and file downloads are never shared
 var PREF_SKIP_ = { login: 1, forgotPassword: 1, setLanguage: 1, whoami: 1, bootstrap: 1, getFile: 1, traceNumber: 1, globalSearch: 1 };
 function sharedClear_(){ SHARED_ = {}; PREF_ = {}; }
@@ -7684,7 +7686,7 @@ function api(action, payload, opts){
   // Every other read (2026-12-02, speed): the same question asked twice at once shares one trip, and so does
   // a question asked again within 10 s. Screens start their follow-up questions early (prefetch_), and the
   // later call joins the trip already on its way: on Apps Script each trip costs 2-3 s of start-up.
-  if (!SHARED_READS_[action] && READ_ACTIONS[action] && !PREF_SKIP_[action] && !opts.fresh && state.user) {
+  if (!SHARED_READS_[action] && (READ_ACTIONS[action] || payload.dryRun === true) && !PREF_SKIP_[action] && !opts.fresh && state.user) {
     var pk = action + '|' + state.user.id + '|' + JSON.stringify(payload, function(k, v){ return k === 'token' ? undefined : v; });
     var ph = PREF_[pk], pnow = Date.now(), pStale = 0;
     try { pStale = screenCacheStaleAt_(); } catch (e) {}
@@ -7694,7 +7696,7 @@ function api(action, payload, opts){
     var pslot = PREF_[pk] = { p: null, t0: pnow };
     pslot.p = apiNet_(action, payload, opts).then(function(r){
       pslot.p = null;
-      if (r && r.ok && PREF_[pk] === pslot) { pslot.str = JSON.stringify(r); pslot.at = Date.now(); } else if (PREF_[pk] === pslot) delete PREF_[pk];
+      if (r && (r.ok || (r.error && !PREF_RETRY_[r.error])) && PREF_[pk] === pslot) { pslot.str = JSON.stringify(r); pslot.at = Date.now(); } else if (PREF_[pk] === pslot) delete PREF_[pk];
       return r;
     });
     return pslot.p;
@@ -16606,6 +16608,7 @@ function renderHome(body){
     prefetch_('missingEntryBranches', {});
     try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
+  try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null }); } catch (eP) {}
   if (isCompanyWide) {
     apiCached('getDashboardAll', {}, body, function(all){
       if (!all.ok) { drawHome(all, null, null); return; }
@@ -21524,6 +21527,7 @@ function wireProductDetailToggle_(container, batchId){
 var DP_STATE_ = {};
 function renderDeputyReview(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
+  prefetch_('listHandoffs', {});   // asked after the batches; start it alongside (2026-12-02, speed)
   api('listAreaBulkBatches', { status: 'pending_deputy' }).then(function(res){
     body.innerHTML = '';
     if (!res.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
@@ -24937,6 +24941,17 @@ var HF_STATE_ = {};
 function renderHandoffs(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
   var role = state.user.role;
+  // the area card asks these after the list; start them alongside (2026-12-02, speed): same payloads as below
+  if (role === 'cluster_manager') {
+    try {
+      var preCl = (state.meta.clusters||[]).find(function(c){ return c.clusterManagerUserId===state.user.id; });
+      if (preCl) { prefetch_('createHandoff', { kind: 'cluster_to_collector', clusterId: preCl.id, dryRun: true }); prefetch_('listEntries', { since: localDaysAgo_(14) }); }
+    } catch (eP) {}
+  } else if (role === 'store_manager') {
+    try { var preSt = (state.meta.stores||[]).find(function(s){ return s.storeManagerUserId===state.user.id; }); if (preSt && preSt.locationId) prefetch_('createHandoff', { kind: 'location_to_cluster', locationId: preSt.locationId, dryRun: true }); } catch (eP) {}
+  } else if (role === 'driver') {
+    try { var preCar = (state.meta.cars||[]).filter(function(c){ return c.driverUserId===state.user.id; })[0]; if (preCar) prefetch_('createHandoff', { kind: 'car_to_location', carId: preCar.id, dryRun: true }); } catch (eP) {}
+  }
 
   markDirtyOnInput_(body);
   apiCached('listHandoffs', {}, body, function(res){
@@ -25999,6 +26014,7 @@ function renderReport(body){
     filterToggle.textContent = t('report_editFilters');
     // the shortfall card asks after the report; start it alongside (2026-12-02, speed): same keys, same order
     if (isCompanyWide) { var preSf = {}; ['dateFrom', 'dateTo', 'city', 'clusterId', 'locationId'].forEach(function(k){ if (payload[k]) preSf[k] = payload[k]; }); prefetch_('getShortfallByEntrant', preSf); }
+    try { var prePs = sdPrev_(payload.dateFrom, payload.dateTo); if (prePs) sdPrevReport_(Object.assign({}, payload, { dateFrom: prePs.from, dateTo: prePs.to }), function(){}); } catch (eP) {}
     apiCached('getSalesReport', payload, qs('#rResult'), function(res){
       var out = qs('#rResult');
       if(!res.ok){ out.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
