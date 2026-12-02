@@ -5940,9 +5940,11 @@
   .si-cities{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;--sz:60px;--fs:11px;transition:opacity .45s ease;}
   /* they step aside once the person starts signing in (si-hush, siHush_), and come back if the form is left empty */
   .si.si-hush .si-cities{opacity:0;}
-  /* after 5s the bubbles leave one at a time (siCitiesAway_); scale + filter so the drift animation is untouched */
-  .si-city{transition:scale .9s cubic-bezier(.5,0,.75,0),filter .9s ease;}
-  .si-city.si-gone{scale:.2;filter:opacity(0) blur(3px);}
+  /* only one bubble on screen at a time (owner's request): each pops in, stays, fades out, then the
+     next one (--in = 2s + i * 1.8s); after the last they are gone. A redraw (language switch) or
+     reduced motion shows none. Uses opacity + scale so the drift animation keeps transform */
+  .si.si-still .si-cities{display:none;}
+  @media (prefers-reduced-motion:reduce){ .si-cities{display:none;} }
   /* one size for all (fits the longest name on two lines); soap-bubble glass: almost clear inside, a brighter rim,
      a slowly turning gold-green sheen on the rim, a highlight, a gold pin over the name */
   .si-city{position:absolute;inset-inline-start:var(--x);top:var(--y);width:var(--sz);height:var(--sz);
@@ -5950,7 +5952,7 @@
     background:radial-gradient(circle at 50% 50%,rgba(242,238,228,0) 60%,rgba(242,238,228,.03) 80%,rgba(224,181,74,.05) 92%,rgba(242,238,228,.08) 100%),
       radial-gradient(circle at 30% 24%,rgba(255,255,255,.06),rgba(255,255,255,0) 44%);
     box-shadow:inset 0 0 0 1px rgba(242,238,228,.07);
-    animation:siCityIn .34s cubic-bezier(.3,.7,.4,1) var(--in) backwards,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
+    animation:siCityOne 1.8s ease var(--in) both,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
   .si-city::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.3;
     background:conic-gradient(from 0deg,rgba(224,181,74,.55),rgba(140,200,170,.30),rgba(242,238,228,.45),rgba(224,181,74,.15),rgba(224,181,74,.55));
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));
@@ -5961,7 +5963,7 @@
   .si-city b{position:relative;max-width:100%;font-weight:700;font-size:var(--fs);line-height:1.15;color:rgba(242,238,228,.8);font-weight:600;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(10,20,14,.4);}
   .si-city b:lang(en){letter-spacing:.01em;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
-  @keyframes siCityIn{from{opacity:0;scale:.3;}70%{opacity:1;scale:1.08;}to{opacity:1;scale:1;}}
+  @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityDrift{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(var(--dx),var(--dy),0);}}
   @keyframes siCitySheen{to{transform:rotate(360deg);}}
   .si.si-still .si-city{animation:siCityDrift var(--t) ease-in-out var(--dl) infinite;}
@@ -8276,27 +8278,12 @@ var SI_CITIES_ = [
 function siCities_(){
   return '<div class="si-cities" aria-hidden="true">' + SI_CITIES_.map(function(c, i){
     var p = c.p;
-    return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 0.37).toFixed(2) + 's">' +
+    return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 1.8).toFixed(2) + 's">' +
       '<i></i><b lang="' + esc(state.lang) + '">' + esc(c[state.lang] || c.ar) + '</b></span>';
   }).join('') + '</div>';
 }
 // The bubbles step aside while someone signs in: hidden from the first tap in a box, back when the
 // form is left with both boxes empty (the owner, 2026-12-02).
-// The city bubbles pop in one after another between 2s and 5s (--in, each lands before
-// the next starts), then from 10s float away one by one;
-// a language switch re-draws the page without bringing them back
-var siCitiesGone_ = false, siCitiesTimers_ = [];
-function siCitiesAway_(){
-  siCitiesTimers_.forEach(clearTimeout); siCitiesTimers_ = [];
-  var all = document.querySelectorAll('.si-city');
-  if (siCitiesGone_) { Array.prototype.forEach.call(all, function(c){ c.classList.add('si-gone'); }); return; }
-  Array.prototype.forEach.call(all, function(c, i){
-    siCitiesTimers_.push(setTimeout(function(){
-      c.classList.add('si-gone');
-      if (i === all.length - 1) siCitiesGone_ = true;
-    }, 10000 + i * 500));
-  });
-}
 function siHush_(){
   var page = qs('.brand-page.si'), id = qs('#loginEmail'), pw = qs('#loginPw');
   if (!page || !id || !pw) return;
@@ -8460,7 +8447,6 @@ function renderLogin(still){
   ['focusin', 'focusout', 'input'].forEach(function(ev){ box.addEventListener(ev, function(){ setTimeout(siHush_, 0); }); });
   siHush_();
   siEmbWire_();
-  siCitiesAway_();
   if (still !== true) siEmbReveal_(false);
   // a browser that fills the saved sign-in does it a moment after the page is drawn
   setTimeout(function(){ siLevel_(); siHush_(); }, 600);
