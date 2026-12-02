@@ -2779,8 +2779,29 @@ function hoDateCtx_() {
   var c = { hById: Object.create(null), eById: Object.create(null), memo: Object.create(null) };
   // lookups only, nothing here changes a row: the request's shared parse (2026-12-02, speed)
   readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) { c.hById[h.id] = h; });
-  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { c.eById[e.id] = e; });
+  // a handover's date needs only each entry's date and whether it was cancelled: read from the small
+  // index, not the whole entries sheet (21 MB on 2026-12-02, most of every handover read's time)
+  var idx = entryDateIndex_();
+  for (var id in idx) if (Object.prototype.hasOwnProperty.call(idx, id)) c.eById[id] = idx[id] ? { date: idx[id] } : { voided: true };
   return c;
+}
+// entry id -> its date (yyyy-MM-dd), '' when cancelled. Kept in the script cache under the entries
+// sheet's version, which every save of an entry changes, so it is never older than the sheet (2026-12-02, speed).
+function entryDateIndex_() {
+  var ex = exec_(), ver = version_(SHEETS.ENTRIES);
+  if (ex.edIdx && ex.edIdx.ver === ver) return ex.edIdx.map;
+  var key = 'edix_' + ver, cache = null, map = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  // a request that already parsed the whole sheet builds it from that, with no trip to the cache
+  var parsed = ex.rows && ex.rows[SHEETS.ENTRIES] !== undefined;
+  if (cache && !parsed) { try { var hit = cacheGetBig_(cache, key); if (hit) map = JSON.parse(hit); } catch (e) { map = null; } }
+  if (!map) {
+    map = {};
+    readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { if (e && e.id) map[e.id] = e.voided ? '' : String(e.date || '').slice(0, 10); });
+    if (cache) { try { cachePutBig_(cache, key, JSON.stringify(map), CACHE_TTL_SEC); } catch (e) { /* a full cache never fails a read */ } }
+  }
+  ex.edIdx = { ver: ver, map: map };
+  return map;
 }
 function hoSrcDates_(c, h, depth) {
   var set = {};

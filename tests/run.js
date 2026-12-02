@@ -8713,5 +8713,25 @@ console.log('--- the monthly IFRS statement: every line is its drill-down, Jan a
     .forEach(function (l) { call({ action: 'voidCostLine', token: adminTok, id: l.id, reason: 'test clean-up' }); });
 })();
 
+// ---- speed: a handover's dates come from the small entry index, the same as from the full rows (2026-12-02) ----
+console.log('\n--- speed: a handover\'s dates from the entry-date index ---');
+(function () {
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var hs = ctx.readSheet(SHEETS.HANDOFFS), es = ctx.readSheet(SHEETS.ENTRIES);
+  var full = { hById: Object.create(null), eById: Object.create(null), memo: Object.create(null) };
+  hs.forEach(function (h) { full.hById[h.id] = h; }); es.forEach(function (e) { full.eById[e.id] = e; });
+  var fast = ctx.hoDateCtx_(), diff = [];
+  hs.forEach(function (h) { var a = JSON.stringify(ctx.hoDateInfo_(full, h)), b = JSON.stringify(ctx.hoDateInfo_(fast, h)); if (a !== b) diff.push(h.id + ' ' + a + ' vs ' + b); });
+  check(hs.length > 20 && diff.length === 0, 'every one of ' + hs.length + ' handovers gets the same dates from the index as from the whole entries sheet' + (diff.length ? ' (' + diff.slice(0, 3).join('; ') + ')' : ''));
+  var voided = es.filter(function (e) { return e.voided; })[0], live = es.filter(function (e) { return !e.voided && e.date; })[0];
+  var idx = ctx.entryDateIndex_();
+  check(voided && idx[voided.id] === '' && idx[live.id] === String(live.date).slice(0, 10), 'the index holds an entry\'s date, and nothing for a cancelled one');
+  var v0 = ctx.version_(SHEETS.ENTRIES);
+  ctx.writeRow(SHEETS.ENTRIES, Object.assign({}, live, { date: '2001-01-01' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  check(ctx.version_(SHEETS.ENTRIES) !== v0 && ctx.entryDateIndex_()[live.id] === '2001-01-01', 'a saved entry changes the index at once (never an older copy)');
+  ctx.writeRow(SHEETS.ENTRIES, live);
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
