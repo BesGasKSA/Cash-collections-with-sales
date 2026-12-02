@@ -44,6 +44,7 @@ icacls $envFile /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:R' | Out-Null
 $run = @"
 @echo off
 cd /d $Root\server
+set TZ=UTC
 for %%F in (logs\api.log) do if %%~zF GTR 20000000 move /y logs\api.log logs\api.old.log >nul
 "$node" --env-file=.env server.mjs >> logs\api.log 2>&1
 "@
