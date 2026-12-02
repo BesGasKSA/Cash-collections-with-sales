@@ -3736,9 +3736,19 @@ check(pfReport({ dateFrom: '2026-01-01', dateTo: '2026-06-30', bucket: 'day' }).
 check(pfReport({ bucket: 'week' }).error === 'invalid_input', 'an unknown column size is refused');
 var pfUnits = Object.keys(pfNode(pfR, 'company') && ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).types || {}).filter(function (k) { return k.indexOf('units|') === 0; });
 close(pfUnits.reduce(function (s, k) { return s + ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0].types[k] || 0); }, 0), 200, 'units sold are kept per product, adding up to the units sold');
+ctx.BOOKS_START_ = '2026-01-01';
 var pfYr = pfReport({ compareYear: true });
-check(pfYr.ok && pfYr.prevYearFrom === '2025-03-01' && pfYr.prevYearTo === '2025-03-31' && pfYr.prevYear && pfYr.prevYear.company, 'the same month a year earlier comes with compareYear');
-close(pfYr.prevYear.company.net, 0, 'nothing was sold in March 2025');
+// the books start on 1 January 2026 (the owner, 2026-12-02): March 2025 is before them, so no column for it
+check(pfYr.ok && !pfYr.prevYear && !pfYr.prevYearFrom, 'the same month a year earlier is left out when it is before the books start');
+var pfYr2 = pfReport({ dateFrom: '2027-03-01', dateTo: '2027-03-31', compareYear: true });
+check(pfYr2.ok && pfYr2.prevYearFrom === '2026-03-01' && pfYr2.prevYearTo === '2026-03-31' && pfYr2.prevYear && pfYr2.prevYear.company, 'the same month a year earlier comes with compareYear');
+var pfBb = pfReport({ dateFrom: '2025-12-01', dateTo: '2025-12-31' });
+check(pfBb.ok === false && pfBb.error === 'before_books', 'December 2025 is before the books: refused');
+var pfBc = pfReport({ dateFrom: '2025-12-01', dateTo: '2026-01-31', bucket: 'month' });
+check(pfBc.ok && pfBc.dateFrom === '2026-01-01' && pfBc.buckets.join() === '2026-01', 'a period reaching into December 2025 starts on 1 January 2026');
+var pfBp = pfReport({ dateFrom: '2026-01-01', dateTo: '2026-01-31', compare: true });
+check(pfBp.ok && !pfBp.prev, 'January 2026 has no period before (December 2025)');
+ctx.BOOKS_START_ = '2020-01-01';
 check(!pfReport().prevYear, 'and only when asked');
 var pfLeap = pfReport({ dateFrom: '2028-02-01', dateTo: '2028-02-29', compareYear: true });
 check(pfLeap.ok && pfLeap.prevYearTo === '2027-02-28', 'a leap day falls back to the 28th');

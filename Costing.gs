@@ -734,6 +734,8 @@ function actionCostReport_(req, user) {
   requireCostRead_(user);
   var mf = String(req.monthFrom == null ? '' : req.monthFrom), mt = String(req.monthTo == null ? '' : req.monthTo);
   if (!costMonthOk_(mf) || !costMonthOk_(mt) || mf > mt) return { ok: false, error: 'invalid_period' };
+  if (mt < BOOKS_START_.slice(0, 7)) return { ok: false, error: 'before_books', booksStart: BOOKS_START_ };
+  if (mf < BOOKS_START_.slice(0, 7)) mf = BOOKS_START_.slice(0, 7);
   var a = costMonthIndex_(mf), b = costMonthIndex_(mt);
   if (b - a + 1 > 36) return { ok: false, error: 'period_too_long' };
   var months = [];
@@ -1103,10 +1105,16 @@ function costYearBefore_(from, to) {
   return [back(from), back(to)];
 }
 
+// The books start on 1 January 2026 (the owner, 2026-12-02: "remove December 2025 from the whole system"). The
+// recurring cost lines run back to 2020, so a month before it showed rent and salaries with no sales. Profit and
+// cost reports start there; a period before it, or a comparison reaching before it, is left out.
+var BOOKS_START_ = '2026-01-01';
 function actionProfitReport_(req, user) {
   requireCostRead_(user);
   var today = todayRiyadh_();
   var from = req.dateFrom ? String(req.dateFrom) : today.slice(0, 8) + '01', to = req.dateTo ? String(req.dateTo) : today;
+  if (invDateOk_(from) && invDateOk_(to) && to < BOOKS_START_) return { ok: false, error: 'before_books', booksStart: BOOKS_START_ };
+  if (from < BOOKS_START_) from = BOOKS_START_;
   var basis = req.basis == null || req.basis === '' ? 'sales' : String(req.basis);
   if (COST_BASES_.indexOf(basis) < 0) return { ok: false, error: 'invalid_input' };
   if (!invDateOk_(from) || !invDateOk_(to) || from > to) return { ok: false, error: 'invalid_period' };
@@ -1122,7 +1130,7 @@ function actionProfitReport_(req, user) {
   res.ok = true; res.dateFrom = from; res.dateTo = to; res.basis = basis; res.vatIncluded = vatIncl; res.vatRate = vatRate_();
   if (req.compare) {
     var pr = costPrevRange_(from, to);
-    if (pr[0] >= '2020-01-01') {
+    if (pr[0] >= BOOKS_START_) {
       var prev = profitCompute_(pr[0], pr[1], basis, vatIncl, bucket), map = Object.create(null);
       prev.nodes.forEach(function (n) { map[n.key] = { net: n.T.net, cogs: n.T.cogs, gm: n.T.gm, fixed: n.T.fixed, cm: n.T.cm, ovh: n.T.ovh, profit: n.T.profit, qty: n.T.qty }; });
       res.prev = map; res.prevNodes = prev.nodes; res.prevFrom = pr[0]; res.prevTo = pr[1];
@@ -1132,7 +1140,7 @@ function actionProfitReport_(req, user) {
   // the same dates a year earlier (2026-12-02, the CEO reports): same-period-last-year comparison
   if (req.compareYear) {
     var yr = costYearBefore_(from, to);
-    if (yr[0] >= '2020-01-01') {
+    if (yr[0] >= BOOKS_START_) {
       var py = profitCompute_(yr[0], yr[1], basis, vatIncl, bucket), ymap = Object.create(null);
       py.nodes.forEach(function (n) { ymap[n.key] = { net: n.T.net, cogs: n.T.cogs, gm: n.T.gm, fixed: n.T.fixed, cm: n.T.cm, ovh: n.T.ovh, profit: n.T.profit, qty: n.T.qty }; });
       res.prevYear = ymap; res.prevYearNodes = py.nodes; res.prevYearFrom = yr[0]; res.prevYearTo = yr[1];
