@@ -2845,6 +2845,24 @@ function actionListHandoffs_(req, user) {
   rows = filterHandoffs_(rows, req, all);
   if (req.status) rows = rows.filter(function (h) { return h.status === req.status; });
   if (req.kind) rows = rows.filter(function (h) { return h.kind === req.kind; });
+  // recentDays (2026-12-02, speed; the owner: "only the last 15 days"): the last N days, everything still
+  // open whatever its age, and the earlier handovers the kept ones were made from, so a chain is never cut.
+  // Only screens that show what is open or recent ask for it; history screens still get every row.
+  var recentN = Math.floor(Number(req.recentDays));
+  var partial = false;
+  if (recentN >= 1 && recentN <= 366) {
+    var since = addDaysIso_(todayRiyadh_(), -(recentN - 1)), keep = Object.create(null), byIdR = Object.create(null), rdctx = hoDateCtx_();
+    rows.forEach(function (h) { byIdR[h.id] = h; });
+    var openH = function (h) { return ['pending', 'pending_deputy', 'disputed', 'returned'].indexOf(h.status) >= 0 || (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy); };
+    var stack = [];
+    rows.forEach(function (h) { if (openH(h) || hoDay_(rdctx, h) >= since) { keep[h.id] = 1; stack.push(h); } });
+    while (stack.length) {
+      var hh = stack.pop();
+      (hh.sourceHandoffIds || []).forEach(function (id) { var src = byIdR[id]; if (src && !keep[id]) { keep[id] = 1; stack.push(src); } });
+    }
+    partial = rows.length > Object.keys(keep).length;
+    rows = rows.filter(function (h) { return keep[h.id]; });
+  }
   rows.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
   var dctx = hoDateCtx_();
   rows.forEach(function (h) { hoDecorate_(dctx, h, h); });
@@ -2854,7 +2872,7 @@ function actionListHandoffs_(req, user) {
     if (Array.isArray(h.perCluster)) h.perCluster = h.perCluster.map(function (p) { return { clusterId: p.clusterId, amount: p.amount }; });
     if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { return { locationId: p.locationId, amount: p.amount }; });
   });
-  return { ok: true, handoffs: leanRows_(rows) };
+  return partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
 }
 
 // ---------- The Collections screen: every area request followed to the bank (2026-10-11) ----------

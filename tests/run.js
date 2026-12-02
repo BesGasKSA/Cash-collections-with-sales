@@ -8590,6 +8590,34 @@ console.log('--- the cash not deposited yet, on every screen (2026-12-02) ---');
   check(dr.ok && !dr.remaining, 'a driver does not get the company figure');
 })();
 
+console.log('--- listHandoffs recentDays: the last days, everything open, and the chain behind them (2026-12-02) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(payload) { try { return ctx.route_(payload); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  (function () { var salt = ctx.randomSalt_(); ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'Rd Admin', email: 'rd.admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); })();
+  var tok = call({ action: 'login', email: 'rd.admin@bestgas.sa', password: 'Bootstrap#1' }).token;
+  var today = ctx.todayRiyadh_(), old = ctx.addDaysIso_(today, -60), recent = ctx.addDaysIso_(today, -3);
+  function ho(id, day, status, extra) { var r = { id: id, kind: 'handover', status: status, amount: 100, fromUserId: 'u1', toUserId: 'u2', handoffDate: day, createdAt: day + 'T09:00:00.000Z' }; Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; }); ctx.writeRow(SHEETS.HANDOFFS, r); }
+  ho('rd-oldClosed', old, 'confirmed', { consumedBy: 'rd-oldDep' });
+  ho('rd-oldDep', old, 'confirmed', { kind: 'deposit', sourceHandoffIds: ['rd-oldClosed'] });
+  ho('rd-oldPending', old, 'pending');
+  ho('rd-oldHeld', old, 'confirmed');
+  ho('rd-chainSrc', old, 'confirmed', { consumedBy: 'rd-recentDep' });
+  ho('rd-recentDep', recent, 'confirmed', { kind: 'deposit', sourceHandoffIds: ['rd-chainSrc'] });
+  var full = call({ action: 'listHandoffs', token: tok });
+  var part = call({ action: 'listHandoffs', token: tok, recentDays: 15 });
+  var ids = function (r) { return (r.handoffs || []).map(function (h) { return h.id; }); };
+  check(full.ok && ids(full).length === 6 && !full.partial, 'without recentDays every handover comes back, as before');
+  var pi = ids(part);
+  check(part.ok && part.partial === true && part.recentDays === 15, 'recentDays says the list is partial');
+  check(pi.indexOf('rd-recentDep') >= 0, 'a handover from the last 15 days is kept');
+  check(pi.indexOf('rd-oldPending') >= 0 && pi.indexOf('rd-oldHeld') >= 0, 'an old one still pending, or received and not passed on, is kept');
+  check(pi.indexOf('rd-chainSrc') >= 0, 'an old handover a recent one was made from is kept, so the chain is whole');
+  check(pi.indexOf('rd-oldClosed') < 0 && pi.indexOf('rd-oldDep') < 0, 'old closed history is left out');
+  var bad = call({ action: 'listHandoffs', token: tok, recentDays: 'x' });
+  check(bad.ok && ids(bad).length === 6 && !bad.partial, 'a bad recentDays is ignored');
+})();
+
 console.log('--- the monthly IFRS statement: every line is its drill-down, Jan and Sep 2026 are the ledger (2026-12-02) ---');
 (function () {
   // a system of its own, so January and September 2026 hold only the ledger figures seeded below

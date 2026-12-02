@@ -10292,7 +10292,7 @@ function waAfter_(wa){
 // what is still on its way to them (2026-10-12, the user's ask). Reads the fresh
 // list, so the figure is the server's, never a sum kept on the screen.
 function heldPopup_(doneText){
-  api('listHandoffs', {}).then(function(res){
+  api('listHandoffs', { recentDays: 15 }).then(function(res){
     if (!res || !res.ok || !state.user) return;
     var me = state.user.id, held = 0, heldN = 0, coming = 0, comingN = 0;
     (res.handoffs || []).forEach(function(h){
@@ -11185,7 +11185,7 @@ function msFeed_(body, handoffs){
     more();
   }
   if (handoffs) draw(handoffs);
-  else api('listHandoffs', {}, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
+  else api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
 }
 // Pull to refresh on Home: the brand emblem turns while the screen reloads.
 var MS_PTR_ON_ = false;
@@ -11268,7 +11268,8 @@ function msProfileOpen_(){
     foot.appendChild(out);
     foot.appendChild(el('<p class="msp-build"><bdi dir="ltr">'+esc(BUILD_ID)+'</bdi></p>'));
     b.appendChild(foot);
-    api('listHandoffs', {}, { silent: true }).then(function(r){
+    // this month's figures: 32 days always cover it (2026-12-02, speed)
+    api('listHandoffs', { recentDays: 32 }, { silent: true }).then(function(r){
       if (!stats.isConnected) return;
       var all = (r && r.ok ? r.handoffs : []) || [], m = new Date().toISOString().slice(0, 7), me = u.id;
       function inM(h, f){ return String(h[f] || h.createdAt || '').slice(0, 7) === m; }
@@ -16436,7 +16437,8 @@ function myOrgPanel_(all){
 var CH_DRAWN_ = false;
 function renderCollectorHome_(body){
   body.innerHTML = '<div class="ch-wrap"><div class="ch-sk"></div><div class="ch-sk"></div></div>';
-  apiCached('listHandoffs', {}, body, function(res){
+  // what waits on the collector is always in it; the last deposits are from the last 15 days (2026-12-02, speed)
+  apiCached('listHandoffs', { recentDays: 15 }, body, function(res){
     if (!res || !res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res || {}))+'</div>'; return; }
     var me = state.user.id, all = res.handoffs || [];
     var mine = function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.toUserId === me; };
@@ -21646,7 +21648,7 @@ function wireProductDetailToggle_(container, batchId){
 var DP_STATE_ = {};
 function renderDeputyReview(body){
   body.innerHTML = '<div class="card">'+esc(t('loading'))+'</div>';
-  prefetch_('listHandoffs', {});   // asked after the batches; start it alongside (2026-12-02, speed)
+  prefetch_('listHandoffs', { recentDays: 15 });   // asked after the batches; start it alongside (2026-12-02, speed)
   apiCached('listAreaBulkBatches', { status: 'pending_deputy' }, body, function(res){
     body.innerHTML = '';
     if (!res.ok){ body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
@@ -21776,7 +21778,7 @@ function renderDeputyReview(body){
     // the area managers' requests to hand cash to their collector
     var reqCard = el('<div class="card no-collapse"><h2>'+esc(t('dp_requests'))+'</h2><div class="muted" style="font-size:12.5px;margin-bottom:8px;">'+esc(t('dp_requestsHint') + ' ' + t('sf_rule'))+'</div><div class="dpList">'+esc(t('loading'))+'</div></div>');
     body.appendChild(reqCard);
-    api('listHandoffs', {}).then(function(hr){
+    api('listHandoffs', { recentDays: 15 }).then(function(hr){
       var list = qs('.dpList', reqCard);
       if (!hr.ok){ list.innerHTML = '<div class="msg err">'+esc(errMsg_(hr))+'</div>'; return; }
       var waiting = (hr.handoffs||[]).filter(function(h){ return h.status === 'pending_deputy'; });
@@ -31825,7 +31827,7 @@ function branchCollectorsCard_(r){
   draw();
   // The collector may be changed at any time (2026-10-11): the old one keeps what
   // he received until he hands it to another collector or banks it; this only says so.
-  if (current) api('listHandoffs', {}, { silent: true }).then(function(res){
+  if (current) api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(res){
     if (!res.ok) return;
     var busy = (res.handoffs || []).some(function(h){
       if (h.kind !== 'cluster_to_collector' || h.locationId !== r.id || h.toUserId !== current) return false;
