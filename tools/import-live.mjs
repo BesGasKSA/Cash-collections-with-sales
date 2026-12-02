@@ -18,7 +18,7 @@ import path from 'node:path';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { COMMON, TABLE } = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/api/engine/statements.js')).href);
 
-export async function importLive({ sql, bridge, dryRun, log }) {
+export async function importLive({ sql, bridge, dryRun, log, save }) {
   log = log || console.log;
   const call = async (body) => {
     const r = await fetch(bridge.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
@@ -58,6 +58,13 @@ export async function importLive({ sql, bridge, dryRun, log }) {
   const settings = [], tx = [];
   for (const [k, v] of Object.entries(props)) { const m = TX.exec(k); if (m) tx.push({ p: m[1], y: Number(m[2]), n: Number(v) || 0 }); else settings.push({ k, v: String(v) }); }
   log(`read script properties: ${settings.length} settings, ${tx.length} transaction counters`);
+  if (save) {
+    // a snapshot for the comparison tool, kept on this machine only (it holds real data)
+    const fs = await import('node:fs');
+    fs.mkdirSync(path.dirname(save), { recursive: true });
+    fs.writeFileSync(save, JSON.stringify({ at: new Date().toISOString(), tabs: data.map((t) => ({ name: t.name, rows: t.rows.map((r) => [r.id, r.raw, r.upd]) })), props }));
+    log('snapshot saved: ' + save);
+  }
   if (dryRun) { log('dry run: nothing written'); return { ok: true, dryRun: true, tables: data.length }; }
 
   // ---- write, all or nothing ----
@@ -105,6 +112,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const k of ['DATABASE_URL', 'BRIDGE_URL', 'BRIDGE_SECRET']) if (!env[k]) { console.error('missing ' + k + ' (run with --env-file=server/.env)'); process.exit(1); }
   const asText = (x) => typeof x === 'string' ? x : JSON.stringify(x);
   const sql = postgres(env.DATABASE_URL, { max: 1, prepare: false, types: { jsonText: { to: 3802, from: [], serialize: asText, parse: (x) => x }, jsonText114: { to: 114, from: [], serialize: asText, parse: (x) => x } } });
-  importLive({ sql, bridge: { url: env.BRIDGE_URL, secret: env.BRIDGE_SECRET }, dryRun: process.argv.includes('--dry-run') })
+  importLive({ sql, bridge: { url: env.BRIDGE_URL, secret: env.BRIDGE_SECRET }, dryRun: process.argv.includes('--dry-run'), save: (process.argv.find((a) => a.startsWith('--save=')) || '').slice(7) || null })
     .then(() => sql.end()).catch(async (e) => { console.error('\nIMPORT FAILED, nothing changed: ' + (e && e.message || e)); await sql.end(); process.exit(1); });
 }
