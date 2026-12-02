@@ -178,7 +178,15 @@ function buildContext() {
     svcCalls: eng.svc, lock: eng.lockView, triggers: triggers,
     supabase: { eng: eng, db: db, flushAmbient: flushAmbient, storage: storage, stats: STATS }
   };
-  return ctx;
+  // `delete ctx.X` on a script name clears it in the script (as on the vm context of
+  // stub-harness.js) and keeps the link, so a later `ctx.X = ...` still reaches the code
+  return new Proxy(ctx, {
+    deleteProperty: function (t, k) {
+      var d = Object.getOwnPropertyDescriptor(t, k);
+      if (d && d.set) { d.set(undefined); return true; }
+      return delete t[k];
+    }
+  });
 }
 
 module.exports = {

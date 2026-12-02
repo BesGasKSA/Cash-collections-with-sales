@@ -18,7 +18,7 @@ import { Buffer } from 'node:buffer';
 import { COMMON, TABLE, SHEET_NAMES } from './statements.js';
 
 export const HEADER = Object.freeze(['id', 'data', 'updatedAt']);
-const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = 12;
 
 // CacheService keys every instance must share (security state); everything else is local.
 const SHARED_CACHE = [/^lock_/, /^fail_/, /^fpwait_/, /^fp_hour_/, /^push_reg_/, /^push_test_/, /^TR_CATCHUP_RUNNING$/, /^trf:/];
@@ -341,7 +341,14 @@ export function createEngine(cfg) {
     },
     deleteSheet(h) {
       const s = S(); s.guardWrite(); const n = h.getName();
-      if (SHEET_NAMES.indexOf(n) >= 0) throw new Error('cannot_delete_core_sheet');
+      // a core table cannot be dropped, so deleting its tab empties it: every row goes, the table
+      // stays (sheet_() would recreate the tab empty on the next use, which is the same thing)
+      if (SHEET_NAMES.indexOf(n) >= 0) {
+        const st = s.requireLoaded(h.st());
+        for (const r of st.rows.slice(1)) if (r && r[0]) st.dirty.add(String(r[0]));
+        st.rows = st.rows.slice(0, 1); st.appended = [];
+        return;
+      }
       s.sheets.set(n, Object.assign(new SheetState(n, null), { deleted: true, structural: true }));
     },
     getId() { return 'supabase'; }
@@ -451,8 +458,14 @@ export function createEngine(cfg) {
     if (s.poisoned) throw new ReplaySignal('poisoned');
     const n = s.fetchN++;
     const key = tag + '#' + n + ' ' + reqs.map((r) => r.method + ' ' + r.url).join(' | ');
-    if (s.memo.fetch.has(key)) return s.memo.fetch.get(key);
-    if (s.inline) { const out = s.inline.fetch(reqs, tag); s.memo.fetch.set(key, out); return out; }
+    // a network failure (DNS, refused, timeout) is thrown inside the .gs code, as UrlFetchApp does,
+    // so the code's own try/catch decides; it must never fail the whole request from outside
+    const give = (out) => { if (out && out.__fetchError) throw new Error(out.__fetchError); return out; };
+    if (s.memo.fetch.has(key)) return give(s.memo.fetch.get(key));
+    if (s.inline) {
+      let out; try { out = s.inline.fetch(reqs, tag); } catch (e) { out = { __fetchError: String(e && e.message || e) }; }
+      s.memo.fetch.set(key, out); return give(out);
+    }
     s.need('fetch', { key, reqs, tag });
   }
   const UrlFetchApp = {
@@ -754,10 +767,15 @@ function noteLearn(eng, action, sess, wrote) {
 }
 
 function* meet(eng, sess, ctx) {
-  if (sess.needs.tables.size) yield* refreshTables(eng, sess.needs.tables, ctx.meta);
+  // A miss loads every table at once (cfg.loadAllOnMiss, on unless set to false): the always-on
+  // server holds the whole company in memory anyway (about 15 MB), and an action such as login,
+  // which runs the one-time data jobs, touches twenty tables that would otherwise cost one replay each.
+  if (sess.needs.tables.size) yield* refreshTables(eng, eng.cfg.loadAllOnMiss === false ? sess.needs.tables : new Set([...sess.needs.tables, ...Object.keys(ctx.meta)]), ctx.meta);
   if (sess.needs.fetch) {
     const n = sess.needs.fetch;
-    const out = yield { op: 'fetch', reqs: n.reqs, tag: n.tag };
+    let out;
+    try { out = yield { op: 'fetch', reqs: n.reqs, tag: n.tag }; }
+    catch (e) { out = { __fetchError: String(e && e.message || e) }; }
     sess.memo.fetch.set(n.key, out);
   }
   if (sess.needs.file) {
