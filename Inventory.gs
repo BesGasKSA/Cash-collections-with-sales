@@ -957,7 +957,7 @@ function actionInventoryLive_(req, user) {
   // the minute's refresh sends the version it already shows; nothing changed = a few bytes, not 1 MB (2026-12-02)
   if (req.ifVer && String(req.ifVer) === key) return { ok: true, same: true, ver: key };
   var cache = null;
-  try { cache = CacheService.getScriptCache(); var hit = cacheGetBig_(cache, key); if (hit) return JSON.parse(hit); } catch (x) { cache = null; }
+  try { cache = CacheService.getScriptCache(); var hit = cacheGetBig_(cache, key); if (hit) return invSlimShort_(req, JSON.parse(hit)); } catch (x) { cache = null; }
   var res = actionInventoryReport_({ dateFrom: today, dateTo: today, locationId: req.locationId || null }, user);
   if (!res.ok) return res;
   res.asOf = new Date().toISOString();
@@ -966,6 +966,14 @@ function actionInventoryLive_(req, user) {
   delete res.moves;                  // the live card shows stock, not the day's movements
   invLeanShort_(res);
   try { if (cache) cachePutBig_(cache, key, JSON.stringify(res), 600); } catch (x) { /* the answer still stands */ }
+  return invSlimShort_(req, res);
+}
+// Home's live card asks with slimShort (2026-12-02, speed: 604 KB of the 1.1 MB answer): each short line keeps
+// its count, and the sales behind it are asked for when that line is opened (the branch's own live answer)
+function invSlimShort_(req, res) {
+  if (req && req.slimShort === true && res && res.ok && Array.isArray(res.rows)) {
+    res.rows.forEach(function (r) { if (r.shortSales) { if (r.shortSalesCount == null) r.shortSalesCount = r.shortSales.length; delete r.shortSales; } });
+  }
   return res;
 }
 

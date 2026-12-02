@@ -8812,6 +8812,28 @@ console.log('\n--- speed: live stock, same version and short lines ---');
   check(rep.ok && (rep.rows || []).every(function (r) { return r.short || !r.shortSales; }), 'sales without stock travel only with lines short now');
 })();
 
+// ---- speed: Home and Handovers ask for less (2026-12-02) ----
+console.log('\n--- speed: slim live stock, the feed, the area card entries ---');
+(function () {
+  var full = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  var slim = call({ action: 'getInventoryLive', token: adminTok, locationId: null, slimShort: true });
+  check(slim.ok && (slim.rows || []).every(function (r) { return !r.shortSales; }), 'slimShort: no sale lists on the live card');
+  check((full.rows || []).every(function (r, i) { var s2 = slim.rows[i]; return s2 && s2.ending === r.ending && (!r.shortSales || s2.shortSalesCount === (r.shortSalesCount || r.shortSales.length)); }), 'slimShort: same figures and the same count of sales per line');
+  var again = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  check(JSON.stringify(again.rows) === JSON.stringify(full.rows), 'a slim answer never strips the cached full one');
+  var all = call({ action: 'listEntries', token: adminTok });
+  var some = (all.entries || []).filter(function (e) { return e.lockState === 'open'; })[0];
+  if (some) {
+    var ob = call({ action: 'listEntries', token: adminTok, openBy: some.enteredBy });
+    check(ob.ok && ob.entries.length > 0 && ob.entries.every(function (e) { return e.lockState === 'open' && e.enteredBy === some.enteredBy; }), 'openBy: only that person\'s open entries');
+    var exp = (all.entries || []).filter(function (e) { return e.lockState === 'open' && e.enteredBy === some.enteredBy; }).length;
+    check(ob.entries.length === exp, 'openBy: every one of them');
+  }
+  var fd = call({ action: 'listHandoffs', token: adminTok, recentDays: 5, feed: true });
+  var rd = call({ action: 'listHandoffs', token: adminTok, recentDays: 5 });
+  check(fd.ok && fd.handoffs.length <= rd.handoffs.length, 'feed: no more rows than the plain recent list');
+})();
+
 // ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
 console.log('\n--- speed: the response cache keyed per sheet ---');
 (function () {

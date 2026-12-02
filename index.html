@@ -10309,6 +10309,18 @@ function nsSalesView_(r){
   return {
     title: t('ns_salesTitle'), sub: invRowName_(r.stockItemId, r.state || '') + ' · ' + locationName(r.locationId), crumb: t('ns_salesTitle'),
     render: function(body){
+      // Home's live card leaves the sales out (slimShort); they come with the branch's own live answer
+      if (!r.shortSales) {
+        body.innerHTML = '<div class="card"><div class="skeleton" style="height:120px"></div></div>';
+        api('getInventoryLive', { locationId: r.locationId }, { silent: true }).then(function(res){
+          if (!body.isConnected) return;
+          var hit = res && res.ok ? (res.rows || []).filter(function(x){ return x.locationId === r.locationId && x.stockItemId === r.stockItemId && (x.state || '') === (r.state || ''); })[0] : null;
+          if (!res || !res.ok) { body.innerHTML = '<div class="msg err">' + esc(errMsg_(res || {})) + '</div>'; return; }
+          r.shortSales = (hit && hit.shortSales) || [];
+          nsSalesView_(r).render(body);
+        });
+        return;
+      }
       var list = r.shortSales || [];
       body.innerHTML = '<div class="tbl-scroll"><table class="rp-table ns-table"><thead><tr><th>' + esc(t('ns_colSale')) + '</th><th>' + esc(t('inv_item')) + '</th><th class="n">' + esc(t('ns_colHave')) + '</th><th class="n">' + esc(t('ns_colSell')) + '</th><th class="n">' + esc(t('ns_colShort')) + '</th></tr></thead><tbody>' +
         list.map(function(x, i){
@@ -10326,7 +10338,7 @@ function nsSalesView_(r){
 }
 // The stock lines short with sales saved without stock: on the live card and the stock screen.
 function nsShortList_(rows){
-  var short = (rows || []).filter(function(r){ return r.short && r.shortSales && r.shortSales.length; });
+  var short = (rows || []).filter(function(r){ return r.short && (r.shortSales ? r.shortSales.length : r.shortSalesCount > 0); });
   if (!short.length) return null;
   var box = el('<div class="ns-list"></div>');
   short.forEach(function(r){
@@ -11302,7 +11314,7 @@ function msFeed_(body, handoffs){
     more();
   }
   if (handoffs) draw(handoffs);
-  else api('listHandoffs', { recentDays: 5 }, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
+  else api('listHandoffs', { recentDays: 5, feed: true }, { silent: true }).then(function(r){ if (host.isConnected) draw(r && r.ok ? r.handoffs : []); });
 }
 // Pull to refresh on Home: the brand emblem turns while the screen reloads.
 var MS_PTR_ON_ = false;
@@ -16852,7 +16864,7 @@ function renderHome(body){
     prefetch_('missingEntryBranches', {});
     try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
-  try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null }); } catch (eP) {}
+  try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null, slimShort: true }); } catch (eP) {}
   // the phone's handover feed at the foot of Home: ask with the rest, not after them (one wait less, 2026-12-02)
   try { if (msPhone_()) prefetch_('listHandoffs', { recentDays: 5 }); } catch (eP) {}
   // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
@@ -25253,7 +25265,7 @@ function renderHandoffs(body){
   if (role === 'cluster_manager') {
     try {
       var preCl = (state.meta.clusters||[]).find(function(c){ return c.clusterManagerUserId===state.user.id; });
-      if (preCl) { prefetch_('createHandoff', { kind: 'cluster_to_collector', clusterId: preCl.id, dryRun: true }); prefetch_('listEntries', { since: localDaysAgo_(14) }); }
+      if (preCl) { prefetch_('createHandoff', { kind: 'cluster_to_collector', clusterId: preCl.id, dryRun: true }); prefetch_('listEntries', { since: localDaysAgo_(14), openBy: state.user.id }); }
     } catch (eP) {}
   } else if (role === 'store_manager') {
     try { var preSt = (state.meta.stores||[]).find(function(s){ return s.storeManagerUserId===state.user.id; }); if (preSt && preSt.locationId) prefetch_('createHandoff', { kind: 'location_to_cluster', locationId: preSt.locationId, dryRun: true }); } catch (eP) {}
@@ -25363,7 +25375,7 @@ function renderHandoffs(body){
         });
         // branch days the area manager entered himself travel in his request too
         if (!cl) return;
-        api('listEntries', { since: localDaysAgo_(14) }, { silent: true }).then(function(er){ // only his open days are read: they come whatever their date
+        api('listEntries', { since: localDaysAgo_(14), openBy: cl.clusterManagerUserId }, { silent: true }).then(function(er){ // only his open days are read: they come whatever their date
           if (!er.ok || clusterId_() !== cid) return;
           ownEntries = er.entries || [];
           (er.entries||[]).forEach(function(e){
@@ -27072,6 +27084,8 @@ function invLiveCard_(opts){
     var my = ++seq, loc = typeof opts.loc === 'function' ? opts.loc() : opts.loc;
     // the minute's refresh says which version it shows; the server answers "same" when nothing moved (2026-12-02)
     var pl = { locationId: loc || null };
+    // every branch at once: each short line comes as a count, its sales on a tap (2026-12-02, speed)
+    if (!loc) pl.slimShort = true;
     if (timed === true && lastVer && lastLoc === (loc || null)) pl.ifVer = lastVer;
     api('getInventoryLive', pl, { silent: timed === true }).then(function(res){
       busy = false;

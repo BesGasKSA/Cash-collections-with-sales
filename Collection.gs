@@ -1113,6 +1113,9 @@ function actionListEntries_(req, user) {
       : null;
     e.canVoid = e.lockState === 'open' && !e.voidBlock;
   });
+  // the area card on Handovers needs only the area manager's own open days (req.openBy, 2026-12-02, speed: 2.7 MB for
+  // an admin); a viewer still sees only what their scope allows
+  if (req.openBy) rows = rows.filter(function (e) { return e.lockState === 'open' && e.enteredBy === String(req.openBy); });
   // recent history plus everything not yet approved (2026-11-06, speed): `since` keeps a day from that date on;
   // an open or submitted entry is kept whatever its date, so the work queue stays whole
   var since = req.since && /^\d{4}-\d{2}-\d{2}$/.test(String(req.since)) ? String(req.since) : '', older = 0;
@@ -2876,7 +2879,11 @@ function actionListHandoffs_(req, user) {
     rows.forEach(function (h) { byIdR[h.id] = h; });
     var openH = function (h) { return ['pending', 'pending_deputy', 'disputed', 'returned'].indexOf(h.status) >= 0 || (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy); };
     var stack = [];
-    rows.forEach(function (h) { if (openH(h) || hoDay_(rdctx, h) >= since) { keep[h.id] = 1; stack.push(h); } });
+    // the phone's activity feed (req.feed, 2026-12-02, speed: 721 KB for an admin): the recent days, and of the older
+    // open ones only the viewer's own; no earlier hops, since a post stands alone
+    if (req.feed === true) {
+      rows.forEach(function (h) { if (hoDay_(rdctx, h) >= since || (openH(h) && (h.toUserId === user.id || h.fromUserId === user.id))) keep[h.id] = 1; });
+    } else rows.forEach(function (h) { if (openH(h) || hoDay_(rdctx, h) >= since) { keep[h.id] = 1; stack.push(h); } });
     while (stack.length) {
       var hh = stack.pop();
       (hh.sourceHandoffIds || []).forEach(function (id) { var src = byIdR[id]; if (src && !keep[id]) { keep[id] = 1; stack.push(src); } });
