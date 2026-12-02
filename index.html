@@ -4383,6 +4383,37 @@
   .rem-pill.clear{border-color:var(--border);background:var(--card);} .rem-pill.clear .rem-v{color:var(--green);} .rem-pill.clear .rem-dot{background:var(--green);animation:none;}
   .rem-pill:hover{box-shadow:var(--shadow-sm);}
   @keyframes remPulse{50%{box-shadow:0 0 0 7px transparent;}}
+  /* the panel behind the header figure (2026-12-02) */
+  .remx{display:flex;flex-direction:column;gap:14px;}
+  .remx-hero{position:relative;overflow:hidden;border-radius:18px;padding:18px 20px 16px;color:#F2EEE4;
+    background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--c-hold) 32%,transparent),transparent 55%),linear-gradient(160deg,var(--green-dark,#34503a),var(--green-deep,#23372a));
+    box-shadow:0 10px 28px -14px rgba(20,40,25,.55);}
+  .remx-k{font-size:.75rem;font-weight:700;opacity:.8;}
+  .remx-v{margin:6px 0 2px;}
+  .remx-v b{font-size:2.125rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;}
+  .remx-old{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:.75rem;font-weight:700;
+    background:rgba(255,255,255,.13);color:#F7E7BE;}
+  .remx-old.late{background:color-mix(in srgb,var(--c-danger) 35%,transparent);color:#FFE1D8;}
+  .remx-bar{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--border-soft);}
+  .remx-bar i{display:block;min-width:6px;border-radius:999px;}
+  .remx-list{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:6px;}
+  .remx-list h3{margin:6px 10px 4px;font-size:.75rem;font-weight:800;color:var(--muted);}
+  .remx-row{display:grid;grid-template-columns:10px 1fr auto 16px;align-items:center;gap:12px;width:100%;padding:12px 10px;border:0;border-radius:12px;
+    background:transparent;font:inherit;color:var(--text);text-align:start;cursor:pointer;}
+  .remx-row + .remx-row{border-top:1px solid var(--border-soft);}
+  .remx-row:not([disabled]):hover{background:color-mix(in srgb,var(--green) 7%,transparent);}
+  .remx-row[disabled]{cursor:default;}
+  .remx-dot{width:10px;height:10px;border-radius:50%;}
+  .remx-t{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .remx-t b{font-size:.875rem;font-weight:700;}
+  .remx-t small{font-size:.6875rem;color:var(--muted);}
+  .remx-a{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+  .remx-a b{font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;}
+  .remx-a small{font-size:.6875rem;font-weight:700;color:var(--muted);}
+  .remx-ch{display:flex;color:var(--muted);} .remx-ch svg{width:16px;height:16px;transform:scaleX(var(--fx,1));}
+  .remx-row.zero{opacity:.5;} .remx-row.zero .remx-a b{font-weight:600;}
+  .remx-note{margin:0 4px;font-size:.75rem;color:var(--muted);line-height:1.5;}
+  .remx-go{width:100%;justify-content:center;}
   @media (prefers-reduced-motion:reduce){ .rem-pill .rem-dot{animation:none;} }
   @media (max-width:1100px){ .rem-pill .rem-lb{display:none;} .rem-pill .rem-sh{display:inline;} }
   @media (max-width:700px){ .rem-pill{height:32px;padding:0 10px;gap:6px;font-size:.6875rem;} .rem-pill .rem-v{font-size:.8125rem;} }
@@ -6328,7 +6359,7 @@ var L = {
     recon_link:'ربط', recon_unlink:'إلغاء المطابقة', recon_matched:'مطابق', recon_reference:'المرجع', recon_date:'التاريخ',
     recon_col_date:'التاريخ', recon_col_amount:'المبلغ', recon_col_reference:'المرجع',
     greeting_morning:'صباح الخير', greeting_afternoon:'مساء الخير', greeting_evening:'مساء الخير', greeting_night:'مرحباً بك',
-    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
+    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_all:'كل الأيام · حتى الآن', rem_where:'أين هو الآن', rem_none:'لا شيء', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
     home_companyOutstanding:'إجمالي النقدية غير المودعة', home_openDisputes:'اعتراضات مفتوحة (الإدارة)',
     home_actionPending:'{n} تسليم بانتظار تأكيدك', home_actionDisputes:'{n} اعتراض يحتاج إلى حل',
     home_actionNone:'لا يوجد إجراء مطلوب الآن — كل شيء محدّث', home_actionCta:'عرض التسليمات ←',
@@ -6519,7 +6550,7 @@ var L = {
     recon_link:'Link', recon_unlink:'Undo match', recon_matched:'Matched', recon_reference:'Reference', recon_date:'Date',
     recon_col_date:'Date', recon_col_amount:'Amount', recon_col_reference:'Reference',
     greeting_morning:'Good morning', greeting_afternoon:'Good afternoon', greeting_evening:'Good evening', greeting_night:'Welcome',
-    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
+    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_all:'All days · as of now', rem_where:'Where it is now', rem_none:'Nothing waiting', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
     home_companyOutstanding:'Total cash not yet deposited', home_openDisputes:'Open disputes (company-wide)',
     home_actionPending:'{n} handoff(s) awaiting your confirmation', home_actionDisputes:'{n} dispute(s) need resolving',
     home_actionNone:'Nothing needs your attention right now — you\'re all caught up', home_actionCta:'View handoffs →',
@@ -6706,7 +6737,7 @@ var L = {
     recon_link:'جوڑیں', recon_unlink:'مطابقت ختم کریں', recon_matched:'مطابقت شدہ', recon_reference:'ریفرنس', recon_date:'تاریخ',
     recon_col_date:'تاریخ', recon_col_amount:'رقم', recon_col_reference:'ریفرنس',
     greeting_morning:'صبح بخیر', greeting_afternoon:'دوپہر بخیر', greeting_evening:'شام بخیر', greeting_night:'خوش آمدید',
-    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
+    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_all:'تمام دن · ابھی تک', rem_where:'ابھی کہاں ہے', rem_none:'کچھ نہیں', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
     home_companyOutstanding:'کل غیر جمع شدہ نقدی', home_openDisputes:'کھلے اعتراضات (پوری کمپنی)',
     home_actionPending:'{n} ترسیل آپ کی تصدیق کے منتظر ہیں', home_actionDisputes:'{n} اعتراضات کو حل کرنے کی ضرورت ہے',
     home_actionNone:'ابھی کوئی کارروائی درکار نہیں — سب کچھ مکمل ہے', home_actionCta:'ترسیل دیکھیں ←',
@@ -10021,28 +10052,47 @@ function remPaint_(){
 }
 // A tap on the header figure opens where that cash is (2026-12-02: on the Dashboard the old tap did nothing,
 // it only opened the Dashboard). Each line opens the screen where that part is worked on.
+// A tap on the header figure opens where that cash is (2026-12-02; redesigned the same evening: a hero
+// figure, one bar of the four parts, and a row per part that opens the screen where it is worked on).
 function remOpen_(){
-  var r = state.remaining || {}, can = {};
+  var r = state.remaining || {}, can = {}, total = Number(r.amount || 0);
   navItemsForRole_().forEach(function(it){ can[it[0]] = 1; });
+  var parts = [
+    { k: 'notHanded', lb: 'rem_r1', go: 'entries', c: '#8C8F86' },
+    { k: 'transit', lb: 'rem_r2', go: 'handoffs', c: '#C27C1E' },
+    { k: 'held', lb: 'rem_r3', go: 'collections', c: '#2E6FA8' },
+    { k: 'inBatch', lb: 'rem_r4', go: 'deputyReview', c: '#7A5BB0' }
+  ];
+  var sum = parts.reduce(function(a, p){ return a + Math.max(0, Number(r[p.k] || 0)); }, 0);
   drawerOpen_({
     title: t('rem_label'),
-    sub: t('rem_lead'),
     render: function(b){
-      var wrap = el('<div class="stack"></div>');
-      wrap.appendChild(el('<div class="doc-sec" style="text-align:center"><div class="num" style="font-size:30px;font-weight:800">' + esc(money(r.amount || 0)) + '</div>' +
-        (r.oldestHeld ? '<small class="muted">' + esc(t('rem_old').replace('{t}', relTime_(r.oldestHeld))) + '</small>' : '') + '</div>'));
-      [['notHanded', 'rem_r1', 'entries'], ['transit', 'rem_r2', 'handoffs'], ['held', 'rem_r3', 'collections'], ['inBatch', 'rem_r4', 'deputyReview']].forEach(function(p){
-        var go = can[p[2]] ? p[2] : (can.handoffs ? 'handoffs' : '');
-        var row = el('<button type="button" class="mm-it" style="display:flex;justify-content:space-between;width:100%"><span>' + esc(t(p[1])) + '</span><b class="num">' + esc(money(r[p[0]] || 0)) + '</b></button>');
-        if (go) row.addEventListener('click', function(){ drawerClose_(); goScreen_(go); }); else row.disabled = true;
-        wrap.appendChild(row);
+      var w = el('<div class="remx"></div>');
+      var late = r.oldestHeld && (Date.now() - new Date(r.oldestHeld).getTime()) / 864e5 >= 2;
+      w.appendChild(el('<section class="remx-hero"><span class="remx-k">' + esc(t('rem_all')) + '</span>' +
+        '<div class="remx-v"><b class="num">' + esc(money(total)) + '</b></div>' +
+        (r.oldestHeld ? '<span class="remx-old' + (late ? ' late' : '') + '">' + esc(t('rem_old').replace('{t}', relTime_(r.oldestHeld))) + '</span>' : '') + '</section>'));
+      if (sum > 0) w.appendChild(el('<div class="remx-bar" aria-hidden="true">' + parts.map(function(p){ var v = Math.max(0, Number(r[p.k] || 0)); return v > 0 ? '<i style="flex-grow:' + v + ';background:' + p.c + '"></i>' : ''; }).join('') + '</div>'));
+      var list = el('<section class="remx-list"><h3>' + esc(t('rem_where')) + '</h3></section>');
+      parts.forEach(function(p){
+        var v = Number(r[p.k] || 0), on = Math.abs(v) > 0.004, go = can[p.go] ? p.go : (can.handoffs ? 'handoffs' : '');
+        var pct = sum > 0 && on ? Math.round(Math.max(0, v) / sum * 100) : 0, open = on && go;
+        var row = el('<button type="button" class="remx-row' + (on ? '' : ' zero') + '"' + (open ? '' : ' disabled') + '>' +
+          '<span class="remx-dot" style="background:' + p.c + '"></span>' +
+          '<span class="remx-t"><b>' + esc(t(p.lb)) + '</b><small>' + esc(open ? t('nav_' + go) : t('rem_none')) + '</small></span>' +
+          '<span class="remx-a"><b class="num">' + esc(money(v)) + '</b>' + (on ? '<small class="num">' + pct + '%</small>' : '') + '</span>' +
+          '<span class="remx-ch">' + (open ? icon_('chevron') : '') + '</span></button>');
+        if (open) row.addEventListener('click', function(){ drawerClose_(); goScreen_(go); });
+        list.appendChild(row);
       });
-      if (can.dashboard) {
-        var d = el('<button type="button" class="btn secondary" style="width:100%">' + esc(t('rem_dash')) + '</button>');
+      w.appendChild(list);
+      w.appendChild(el('<p class="remx-note">' + esc(t('rem_lead')) + '</p>'));
+      if (can.dashboard && state.screen !== 'dashboard') {
+        var d = el('<button type="button" class="btn secondary remx-go">' + esc(t('rem_dash')) + '</button>');
         d.addEventListener('click', function(){ drawerClose_(); goScreen_('dashboard'); });
-        wrap.appendChild(d);
+        w.appendChild(d);
       }
-      b.appendChild(wrap);
+      b.appendChild(w);
     }
   });
 }
@@ -22972,7 +23022,10 @@ function colStack_(g, enter, i, stages){
 function renderCollections(body){
   var S = colState_(), meta = state.meta || {};
   body.innerHTML = skeleton_();
-  apiCached('collectionsData', {}, body, function(res){
+  // only the days the screen counts: the period and the one it compares with (2026-12-02, speed); All reads everything
+  var R0 = colRange_(S), P0 = R0.from ? sdPrev_(R0.from, R0.to) : null;
+  var colSince = R0.from ? (P0 && P0.from && P0.from < R0.from ? P0.from : R0.from) : '';
+  apiCached('collectionsData', colSince ? { since: colSince } : {}, body, function(res){
     if (!res.ok) { body.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
     var reqs = res.requests || [];
     body.innerHTML = '';

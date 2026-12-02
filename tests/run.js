@@ -8774,5 +8774,20 @@ console.log('\n--- speed: a handover\'s dates from the entry-date index ---');
   ctx.writeRow(SHEETS.ENTRIES, live);
 })();
 
+// ---- speed: collectionsData {since} keeps the period's days and every request not banked (2026-12-02) ----
+console.log('\n--- speed: the Collections data with a since window ---');
+(function () {
+  var all = call({ action: 'collectionsData', token: adminTok });
+  var fut = call({ action: 'collectionsData', token: adminTok, since: '2099-01-01' });
+  var keptIds = {}; fut.requests.forEach(function (r) { keptIds[r.id] = 1; });
+  var missOpen = all.requests.filter(function (r) { return r.stage !== 'deposited' && r.stage !== 'rejected' && !keptIds[r.id]; });
+  check(all.ok && fut.ok && missOpen.length === 0, 'every request not banked comes whatever its day');
+  check(fut.olderHidden === all.requests.length - fut.requests.length && fut.since === '2099-01-01', 'banked requests before the window are left out and counted (' + fut.olderHidden + ' of ' + all.requests.length + ')');
+  var old = call({ action: 'collectionsData', token: adminTok, since: '2000-01-01' });
+  check(old.requests.length === all.requests.length && JSON.stringify(old.requests) === JSON.stringify(all.requests), 'a window from 2000 is the whole list, row for row');
+  var rep = call({ action: 'collectionReports', token: adminTok });
+  check(rep.ok && rep.requests.length === all.requests.length, 'Collection reports still read every request');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

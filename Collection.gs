@@ -3081,10 +3081,15 @@ function actionCollectionsData_(req, user) {
   var rows = readSheet(SHEETS.HANDOFFS), byId = Object.create(null);
   rows.forEach(function (h) { byId[h.id] = h; });
   var wide = isCompanyWide_(user.role), see = collectionsScope_(user), out = [], dctx = hoDateCtx_();
+  // since (2026-12-02, speed): the Collections screen counts a request by its day, so it asks only from the
+  // first day it shows (its period or the period it compares with). Requests not banked yet come whatever
+  // their day. Collection reports send no since: some of their reports read every request.
+  var since = req && /^\d{4}-\d{2}-\d{2}$/.test(String(req.since || '')) ? String(req.since) : '', older = 0;
   rows.forEach(function (h) {
     if (h.kind !== 'cluster_to_collector') return;
     var f = followRequest_(h, byId);
     if (!f) return;
+    if (since && hoDay_(dctx, h) < since && (f.stage === 'deposited' || f.stage === 'rejected')) { older++; return; }
     var hops = f.hops, holder = f.holder, stage = f.stage, stageAt = f.stageAt, dep = f.dep, now = f.now, hopShort = f.hopShort;
     if (!see(h, hops, holder)) return;
     var depSeen = dep && (wide || dep.fromUserId === user.id);
@@ -3099,7 +3104,7 @@ function actionCollectionsData_(req, user) {
     }));
   });
   out.sort(function (a, b) { var x = String(a.createdAt), y = String(b.createdAt); return x === y ? 0 : (y < x ? -1 : 1); });
-  return { ok: true, requests: out };
+  return since ? { ok: true, requests: out, since: since, olderHidden: older } : { ok: true, requests: out };
 }
 
 // ---------- Collection reports (2026-10-15): collectionsData plus what the reports read ----------
