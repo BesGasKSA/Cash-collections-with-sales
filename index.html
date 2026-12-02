@@ -8710,7 +8710,7 @@ function srvLogoutAll_(){
 function logout(all){
   if (all === true) srvLogoutAll_();
   SB_SCROLL_ = 0;
-  sharedClear_(); ENT_SINCE_ = null;
+  sharedClear_(); ENT_SINCE_ = null; HO_RECENT_ = 15;
   FIRST_DAY_ = '';
   try { MS_HIST_INIT_ = false; MS_SUB_ = null; adminProfile = null; } catch (e) {}
   // this device stops receiving the person's notifications (while the session can still say so)
@@ -14628,7 +14628,7 @@ var SD_MONEY_ = ['totColl', 'totDed', 'netDeposit', 'totPos', 'net', 'deposited'
 var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRisk: 1, highRisk: 1, disputed: 1, short: 1, owed: 1, overdue: 1, oldest: 1, pendingAmt: 1 };
 (function(){
   var add = {
-    en: { per_yesterday:'Yesterday, {d}', per_today:'Today, {d}', per_range:'{a} to {b}', per_from:'{a} to today', per_upto:'Up to {b}', per_all:'All dates', per_now:'Now', per_showing:'Showing', per_vs:'compared with {p}', per_vsList:'Compared with',
+    en: { ho_olderN:'Settled handovers before {d} are not loaded. Everything still open, held or waiting is here', per_yesterday:'Yesterday, {d}', per_today:'Today, {d}', per_range:'{a} to {b}', per_from:'{a} to today', per_upto:'Up to {b}', per_all:'All dates', per_now:'Now', per_showing:'Showing', per_vs:'compared with {p}', per_vsList:'Compared with',
       sd_title:'At a glance', sd_vs:'Compared with {from} to {to}', sd_noPrev:'No earlier period to compare with', sd_insights:'Smart insights', sd_sheet:'Dashboard',
       sd_byDay:'{m} by day', sd_byGroup:'{m} by {g}', sd_g_branch:'branch', sd_g_collector:'collector', sd_g_customer:'customer', sd_g_area:'area', sd_g_kind:'kind', sd_g_severity:'severity', sd_g_status:'status',
       sd_flat:'No change', sd_new:'New this period', sd_prevWas:'Previous period: {v}', sd_open:'Open details', sd_more:'and {n} more',
@@ -14650,7 +14650,7 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'Open risks', sd_k_highRisk:'High severity open', sd_k_newRisk:'Raised in 30 days', sd_k_resolved:'Resolved in 30 days', sd_k_age:'Average age of open (days)',
       sd_k_waiting:'Waiting on me', sd_k_held:'Cash I hold', sd_k_myDisputes:'My disputes',
       sd_k_netSales:'Net sales', sd_k_gross:'Gross margin', sd_k_contrib:'Contribution margin', sd_k_profit:'Net profit', sd_k_margin:'Net margin %' },
-    ar: { per_yesterday:'أمس، {d}', per_today:'اليوم، {d}', per_range:'من {a} إلى {b}', per_from:'من {a} حتى اليوم', per_upto:'حتى {b}', per_all:'كل التواريخ', per_now:'الآن', per_showing:'المعروض', per_vs:'مقارنةً بـ {p}', per_vsList:'مقارنةً بـ',
+    ar: { ho_olderN:'التسليمات المكتملة قبل {d} غير محمّلة. كل ما زال مفتوحًا أو محتجزًا أو بانتظار إجراء موجود هنا', per_yesterday:'أمس، {d}', per_today:'اليوم، {d}', per_range:'من {a} إلى {b}', per_from:'من {a} حتى اليوم', per_upto:'حتى {b}', per_all:'كل التواريخ', per_now:'الآن', per_showing:'المعروض', per_vs:'مقارنةً بـ {p}', per_vsList:'مقارنةً بـ',
       sd_title:'نظرة سريعة', sd_vs:'مقارنةً بالفترة من {from} إلى {to}', sd_noPrev:'لا توجد فترة سابقة للمقارنة', sd_insights:'رؤى ذكية', sd_sheet:'لوحة المؤشرات',
       sd_byDay:'{m} حسب اليوم', sd_byGroup:'{m} حسب {g}', sd_g_branch:'الفرع', sd_g_collector:'المحصّل', sd_g_customer:'العميل', sd_g_area:'المنطقة', sd_g_kind:'النوع', sd_g_severity:'الخطورة', sd_g_status:'الحالة',
       sd_flat:'بلا تغيير', sd_new:'جديد في هذه الفترة', sd_prevWas:'الفترة السابقة: {v}', sd_open:'عرض التفاصيل', sd_more:'و{n} غيرها',
@@ -14672,7 +14672,7 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'مخاطر مفتوحة', sd_k_highRisk:'عالية الخطورة مفتوحة', sd_k_newRisk:'سُجّلت خلال 30 يومًا', sd_k_resolved:'حُلّت خلال 30 يومًا', sd_k_age:'متوسط عمر المفتوح (أيام)',
       sd_k_waiting:'بانتظاري', sd_k_held:'النقد الذي معي', sd_k_myDisputes:'اعتراضاتي',
       sd_k_netSales:'صافي المبيعات', sd_k_gross:'مجمل الربح', sd_k_contrib:'هامش المساهمة', sd_k_profit:'صافي الربح', sd_k_margin:'هامش صافي الربح %' },
-    ur: { per_yesterday:'کل، {d}', per_today:'آج، {d}', per_range:'{a} سے {b} تک', per_from:'{a} سے آج تک', per_upto:'{b} تک', per_all:'تمام تاریخیں', per_now:'ابھی', per_showing:'دکھایا جا رہا ہے', per_vs:'{p} کے مقابلے میں', per_vsList:'موازنہ',
+    ur: { ho_olderN:'{d} سے پہلے کی مکمل حوالگیاں لوڈ نہیں ہوئیں۔ جو ابھی کھلی، رکی یا منتظر ہیں وہ سب یہاں ہیں', per_yesterday:'کل، {d}', per_today:'آج، {d}', per_range:'{a} سے {b} تک', per_from:'{a} سے آج تک', per_upto:'{b} تک', per_all:'تمام تاریخیں', per_now:'ابھی', per_showing:'دکھایا جا رہا ہے', per_vs:'{p} کے مقابلے میں', per_vsList:'موازنہ',
       sd_title:'ایک نظر میں', sd_vs:'{from} سے {to} کے مقابلے میں', sd_noPrev:'موازنے کے لیے پچھلی مدت نہیں', sd_insights:'سمارٹ نکات', sd_sheet:'ڈیش بورڈ',
       sd_byDay:'{m} دن بہ دن', sd_byGroup:'{m} بلحاظ {g}', sd_g_branch:'برانچ', sd_g_collector:'کلیکٹر', sd_g_customer:'گاہک', sd_g_area:'علاقہ', sd_g_kind:'قسم', sd_g_severity:'شدت', sd_g_status:'حالت',
       sd_flat:'کوئی تبدیلی نہیں', sd_new:'اس مدت میں نیا', sd_prevWas:'پچھلی مدت: {v}', sd_open:'تفصیل دیکھیں', sd_more:'اور {n} مزید',
@@ -16864,7 +16864,7 @@ function renderHome(body){
     if (state.user.role === 'collector') {
       var cpHost = el('<div class="cpv-home"></div>');
       body.appendChild(cpHost);
-      api('listHandoffs', {}, { silent: true }).then(function(hr){
+      api('listHandoffs', { recentDays: 15 }, { silent: true }).then(function(hr){
         if (!hr || !hr.ok || !cpHost.isConnected) return;
         cpHost.appendChild(collectPivotCard_(hr.handoffs || [], { mine: true, onRequest: cpOpenRequest_ }));
       });
@@ -18366,6 +18366,9 @@ function fmtDay_(iso){
 }
 // the Entries screen reads 14 days of history plus everything not yet banked (60 until 2026-11-30: 13.7 MB for an admin); '' = all of it
 var ENT_SINCE_ = null;
+// the Handoffs screen reads the last 15 days plus everything still open (recentDays, 2026-12-02, speed);
+// 0 = everything, after "Show older history" or a filter that starts earlier
+var HO_RECENT_ = 15;
 function localDaysAgo_(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function renderEntries(body){
   var role = state.user.role;
@@ -25126,7 +25129,8 @@ function renderHandoffs(body){
   }
 
   markDirtyOnInput_(body);
-  apiCached('listHandoffs', {}, body, function(res){
+  var hoRecent = HO_RECENT_, hoFrom = hoRecent ? localDaysAgo_(hoRecent - 1) : '';
+  apiCached('listHandoffs', hoRecent ? { recentDays: hoRecent } : {}, body, function(res){
     if(!res.ok){ body.innerHTML='<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
     body.innerHTML = '';
     // where the cash is right now, from the car to the bank (2026-11-29)
@@ -25519,8 +25523,15 @@ function renderHandoffs(body){
       people: (state.meta.users||[]).map(function(u){ return [u.id, u.name]; }),
       labels: { person: 'handoff_from' },
       state: HF_STATE_,
-      onChange: function(){ draw_(); }
+      // dates before the loaded window bring the whole history first
+      onChange: function(){ var fv = hFilter.values(); if (HO_RECENT_ && fv.from && fv.from < hoFrom) { HO_RECENT_ = 0; render(); return; } draw_(); }
     });
+    if (res.partial) {
+      var hoOlder = el('<div class="el-older"><span></span><button type="button" class="btn secondary">'+esc(t('el_olderBtn'))+'</button></div>');
+      qs('span', hoOlder).textContent = t('ho_olderN').replace('{d}', perDay_(hoFrom));
+      qs('button', hoOlder).addEventListener('click', function(){ HO_RECENT_ = 0; render(); });
+      setTimeout(function(){ if (hFilter.node.parentNode) hFilter.node.parentNode.insertBefore(hoOlder, hFilter.node.nextSibling); }, 0);
+    }
     // Two or more ways to send cash (an admin sees all four): one tab row, one
     // form at a time, remembered for the session
     var sendForms = Array.prototype.slice.call(body.childNodes, sendStart).filter(function(n){ return n.nodeType === 1 && n.classList.contains('card'); });
