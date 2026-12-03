@@ -1,0 +1,45 @@
+# Uptime alarm (2026-12-03, after the morning outage). Every 5 minutes, from outside Google:
+#  1. the live server is asked a harmless question that reads the Users sheet and changes nothing
+#     (inviteInfo with a made-up token: the answer is always {"ok":true,"status":"invalid"});
+#  2. the published app's version.json must load.
+# Each check gets three tries of 30 s, like the app itself. When all three fail the run fails,
+# and GitHub emails the repository owner (Settings > Notifications > Actions: failed workflows).
+name: Uptime alarm
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Server answers (reads the Sheet)
+        env:
+          EXEC_URL: https://script.google.com/macros/s/AKfycbxgS7bhn4Nn0szYnKVRb6rjGEKumqCJkQ8jY2uNjDrf2wP2YQYgTvltLrwsbKviD7I/exec
+        run: |
+          for i in 1 2 3; do
+            start=$(date +%s.%N)
+            body=$(curl -sSL -m 30 -H 'Content-Type: text/plain' -d '{"action":"inviteInfo","inviteToken":"uptime-check"}' "$EXEC_URL" || true)
+            took=$(echo "$(date +%s.%N) - $start" | bc)
+            echo "try $i: ${took}s -> ${body:0:120}"
+            if echo "$body" | grep -q '"status":"invalid"'; then
+              echo "::notice::Server OK in ${took}s (try $i)"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The live server did not answer in 3 tries of 30 s: the app is hanging or down"
+          exit 1
+      - name: App page loads
+        run: |
+          for i in 1 2 3; do
+            if curl -sSf -m 30 "https://besgasksa.github.io/Cash-collections-with-sales/version.json?t=$(date +%s)"; then echo; exit 0; fi
+            sleep 5
+          done
+          echo "::error::The published app (GitHub Pages) did not load"
+          exit 1
