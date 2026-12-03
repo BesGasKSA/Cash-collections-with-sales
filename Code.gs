@@ -919,6 +919,10 @@ function userStatus_(u) {
 // ---------- Web app entry points ----------
 
 function doGet(e) {
+  // The clients' 4-minute warm-up ping must answer at once (outage 2026-12-03): each ping ran the jobs below,
+  // took over a minute, and with every open device pinging, Google's 30 runs-at-once limit was full, so real
+  // requests queued and the app hung. The jobs run only on an explicit ?jobs=1 (the one-time ones also run from route_).
+  if (!e || !e.parameter || e.parameter.jobs !== '1') return json_({ ok: true, service: 'bestgas-cash-collection' });
   // The warm-up ping also runs the one-time data jobs, so they finish on the
   // deploy's own check rather than on a person's first tap.
   try { resetExecMemo_(); runOneTimeMigrations_(); }
