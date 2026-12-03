@@ -6064,14 +6064,14 @@
   .si-city em{position:relative;font-style:normal;font-size:calc(var(--fs) - 2px);font-weight:700;line-height:1.1;color:#E0B54A;text-shadow:0 1px 2px rgba(10,20,14,.45);font-variant-numeric:tabular-nums;}
   html[dir="rtl"] .si-city em{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
-  /* the closing bubble: in the middle, twice the size, after the others have gone (19.4 s), held, then gone before the next round */
-  .si-city.si-city-all{--sz2:calc(var(--sz) * 2.1);inset-inline-start:calc(50% - var(--sz2) / 2);top:calc(42% - var(--sz2) / 2);width:var(--sz2);height:var(--sz2);gap:4px;
+  /* the closing bubble: beside the emblem on a phone and beside the cylinder on a wide screen (never over them), 1.8 times the size, after the others have gone (19.4 s), held, then gone before the next round */
+  .si-city.si-city-all{--sz2:calc(var(--sz) * 1.8);inset-inline-start:2%;top:6%;width:var(--sz2);height:var(--sz2);gap:4px;
     animation:siCityBig 6s ease 19.4s both;}
   .si-city.si-city-all b{font-size:calc(var(--fs) * 1.7);font-weight:800;color:#F2EEE4;}
   .si-city.si-city-all em{font-size:calc(var(--fs) * 1.45);}
   .si-city.si-city-all i{width:8px;height:8px;}
   @keyframes siCityBig{0%{opacity:0;scale:.4;}12%{opacity:1;scale:1.06;}20%{scale:1;}85%{opacity:1;scale:1;}100%{opacity:0;scale:.7;}}
-  @media (min-width:900px){ .si-city.si-city-all{inset-inline-start:calc(50% - var(--sz2) / 2);top:calc(42% - var(--sz2) / 2);} }
+  @media (min-width:900px){ .si-city.si-city-all{inset-inline-start:3%;top:45%;} }
   .si.si-cityoff .si-city.si-city-all{display:none;}
   @keyframes siCityAll{0%{opacity:0;scale:.5;}12%{opacity:1;scale:1.05;}20%{scale:1;}85%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
@@ -6419,7 +6419,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:31 · d5e0df4';
+var BUILD_ID = '2026-12-03 16:37 · 848c576';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
