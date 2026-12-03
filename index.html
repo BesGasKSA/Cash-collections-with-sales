@@ -6339,7 +6339,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 08:18 · 414f925';
+var BUILD_ID = '2026-12-03 08:15 · 4d01f15';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -7921,7 +7921,9 @@ function apiNet_(action, payload, opts){
   if (ctl) abortT = setTimeout(function(){ timedOut = true; try { ctl.abort(); } catch (e) {} }, opts.timeoutMs);
   // a phone reads behind skeletons and a thin top bar, never the blocking veil (2026-10-18);
   // a save still takes the veil, so a second tap cannot send it twice
-  var quiet = !!opts.silent || !!(state.user && READ_ACTIONS[action] && action !== 'login' && typeof msPhone_ === 'function' && msPhone_());
+  // the computer too (2026-12-03, the owner: "still hanging at 90%"): opening a screen shows its skeleton and
+  // the thin bar; the cylinder veil is for saves only. Nothing behind still takes a click until it lands.
+  var quiet = !!opts.silent || !!(state.user && READ_ACTIONS[action] && action !== 'login');
   var isWrite = !READ_ACTIONS[action];
   if (isWrite) MS_WRITES_++;
   // a read the person asked for on a phone: no veil, but nothing behind takes a click until it lands
