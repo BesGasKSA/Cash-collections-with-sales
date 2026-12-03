@@ -23,8 +23,9 @@ if [ ! -f /swapfile ]; then
 fi
 
 # open 80/443 in the VM's own firewall (Oracle images ship iptables rules that block them)
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+# before the image's own REJECT rule, wherever it sits (a fixed position 6 landed after it on 2026-12-03)
+REJ=$(sudo iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')
+for p in 443 80; do sudo iptables -C INPUT -m state --state NEW -p tcp --dport $p -j ACCEPT 2>/dev/null || sudo iptables -I INPUT ${REJ:-1} -m state --state NEW -p tcp --dport $p -j ACCEPT; done
 echo iptables-persistent iptables-persistent/autosave_v4 boolean true | sudo debconf-set-selections
 echo iptables-persistent iptables-persistent/autosave_v6 boolean true | sudo debconf-set-selections
 apt install -y iptables-persistent && sudo netfilter-persistent save

@@ -1,5 +1,18 @@
 # Moving the backend from Apps Script + Sheets to Supabase
 
+Status: **LIVE since 2026-12-03 ~12:56 UTC** (owner: "do it now", after Google's web-app front end kept losing replies).
+- API: https://207-127-101-146.sslip.io, Oracle Always Free Ampere VM in Jeddah (2 OCPU / 12 GB, Ubuntu 24.04), Caddy +
+  systemd `bestgas-api` running this branch from /opt/bestgas/app. HTTPS name from sslip.io (no DNS needed).
+- DB: Supabase `asawyvzleyhrkruelqdn` (Frankfurt), session pooler aws-1-eu-central-1. Bridge: Apps Script "Best Gas Bridge".
+- Cut-over: old deployment @194 refuses everything (Moved.js loaded last also no-ops the three timed jobs), then two
+  imports a few minutes apart were identical (36 tables, row count + md5 each), every TXSEQ/SEQ counter equal to the
+  highest number in the data; MAIL_OFF/CRON_OFF set to 0; client DEFAULT_API_URL switched (a saved old URL is ignored).
+- Rollback: remove Moved.js from the live script, clasp push + deploy, point DEFAULT_API_URL back (data written on
+  the new server since then would need the bridge backup restored to the Sheet first: restoreBackupToSheet_).
+- Settings went in through two owner-run windows (server-settings.ps1, bridge-settings.ps1, kept outside the repo):
+  Windows PowerShell 5.1 strips double quotes from native arguments and pipes a BOM and CRLF, which once emptied .env.
+
+Earlier status (2026-12-02): parked; kept for the record:
 Status: **parked, 2026-12-02. The owner chose to stay on Apps Script and make it faster.** No card (so no Oracle),
 no second computer, and one office PC alone was refused as a single point of failure. Supabase Edge Functions alone were
 tested on the live data (35 MB): a restarted function needs 0.5-4 s of CPU to reload it (limit 2 s, maybe 0.2 s) and
