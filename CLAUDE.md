@@ -2483,3 +2483,11 @@ The owner: "a lot of white and empty spaces while need more details … not only
   (`crpSplitDays_`, id `<request id>@<day>`; `colOpenDoc_` strips the suffix). Found on 1 Dec: HAC-2026-002017
   carried 4 lines of 30 Nov (4,575.00 sales, 1,360.00 net), so Collection reports showed 890,220.90 against the
   Dashboard's 885,645.90. The Collections screen still counts a request on its latest day (its sf note says so).
+
+## Month vs month, the yesterday default, Entries filter, folded Home list, products in Comparison (2026-12-03, the owner)
+- `sdPrev_`: a whole month (or whole months) compares with the same number of whole months before; the 1st to day N compares with the previous month's 1st to day N; anything else with the equal-length period before.
+- `openPeriod_(today)`: every screen opens on yesterday; on a Sunday on Thursday to Saturday (`sun: true`). Used by the Dashboard, Collections, Collection reports, Comparison, Inventory, P&L, Sales report, Home and its glance (`hg_titleWk`).
+- Entries: the filter bar (`ENT_LF_`) sits inside the "My entries" header card, opens on `openPeriod_`, and drives the quick look, the analysis and the list. Open on wide screens, folded on phones.
+- Home hero: the waiting rows start folded (`PEND_HERO_OPEN_`), one button shows or hides them.
+- Comparison: "Sales by product" (`cmpProducts_`, pure, tested): quantity, cash + card sales and credit sales per product per period, with the change, under the same filters; its own export sheet.
+- Fixed: `cmpDraw_` used an undeclared `sentence` (the screen threw once it had data, since 2026-12-02).

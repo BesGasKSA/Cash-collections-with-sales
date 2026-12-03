@@ -1890,6 +1890,7 @@
   .el-hub-acts .btn{display:inline-flex;align-items:center;gap:6px;}
   .el-hub-acts .btn svg{width:18px;height:18px;}
   .ehLast{margin-top:12px;}
+  .el-hub-lf{margin-top:12px;border:1px solid var(--border);border-radius:12px;}
   .eh-last{width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:start;background:var(--bg-soft,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit;color:inherit;}
   .eh-last:hover{border-color:var(--green);}
   .eh-last-k{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;}
@@ -6989,7 +6990,7 @@ var L = {
       sc_hi:'Before saving', sc_title:'The system will record this day as', sc_diff:'The screen showed {p}. This is the exact figure that will be saved.', sc_back:'Back to the form', sc_save:'Save the day',
       av_hint:'Admin: cancel this whole transaction, every line, whoever entered it. If it is in a handover nobody has received yet, that handover is cancelled too and its other days go back to be sent again. Nothing is deleted: it stays in the audit trail.', av_btn:'Cancel the whole transaction', av_confirm:'Cancel every line of this transaction, with its bank deposit and any handover not yet received?', av_done:'Cancelled: {n} lines, {h} handovers', err_entryHandedOn:'This day is in a handover already received or passed on ({no}). Settle it through that handover instead.',
       hp_title:'Here is what you hold now', hp_held:'Cash with you now', hp_heldN:'from {n} received handovers not yet passed on', hp_nothing:'Nothing left with you. All handed on.', hp_coming:'Still on its way to you ({n})', hp_received:'Received {amount} SAR', hp_banked:'Deposited {amount} SAR',
-      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_ck_perDay:'Profit per day', pq_title:'Where the cash is now', pq_sub:'From the car to the bank; tap a stage to see its handovers', pq_car:'Car to branch', pq_atBranch:'At the branch', pq_area:'With area managers', pq_branch:'Branch to area', pq_deputy:'Deputy check', pq_toCollector:'On its way to a collector', pq_held:'With collectors', pq_banked:'Banked', pq_count:'{n} handovers', pq_oldest:'oldest {d} days', rpg_summary:'Summary', rpg_places:'By place', rpg_time:'By time', rpg_products:'By product', rpg_detail:'Detail', sh_total:'Sales in the period', sh_perDay:'{a} a day', sh_lines:'{n} lines', sh_branches:'{n} branches', sh_cash:'Cash', sh_card:'Card', sh_credit:'Credit', sh_topBranches:'Leading branches', sh_topProducts:'Leading products', df_more:'More filters: dates, city, area, branch', dsb_label:'Sections', kf_foldTitle:'Key figures, line by line', kf_foldSub:'Tap to open the full ledger', hg_title:'Yesterday at a glance', hg_sales:'Sales', hg_cashPos:'cash {c} · card {p}', hg_lines:'Lines entered', hg_branches:'{n} of {all} branches posted', hg_profit:'Net profit', hg_profitSub:'Tap for the profit report', hg_profitEst:'costs estimated', hg_missing:'Branches with nothing', hg_missingSub:'Active branches with no entry', pl_ck_mix:'What the costs are made of', pl_ck_mixSub:'All costs in the period: {a}', pl_ck_margin:'{p} net margin', pl_ck_vsPrev:'against the period before', pl_ck_estPart:'includes {a} of estimated costs', pl_ck_bridge:'From sales to profit', pl_ck_bridgeSub:'What each step takes off, as a share of sales', pl_ck_sales:'Sales', pl_ck_dayProfit:'Net profit by day', pl_ck_monthProfit:'Net profit by month', pl_ck_dayProfitSub:'Above the line a profit, below it a loss; hatched days use estimated costs', pl_ck_running:'Running total', pl_ck_league:'Who makes the profit', pl_ck_marginShort:'Margin', pl_ck_more:'Full statement and details', pl_ck_moreSub:'Income statement, key figures and every measure', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
+      err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_ck_perDay:'Profit per day', pq_title:'Where the cash is now', pq_sub:'From the car to the bank; tap a stage to see its handovers', pq_car:'Car to branch', pq_atBranch:'At the branch', pq_area:'With area managers', pq_branch:'Branch to area', pq_deputy:'Deputy check', pq_toCollector:'On its way to a collector', pq_held:'With collectors', pq_banked:'Banked', pq_count:'{n} handovers', pq_oldest:'oldest {d} days', rpg_summary:'Summary', rpg_places:'By place', rpg_time:'By time', rpg_products:'By product', rpg_detail:'Detail', sh_total:'Sales in the period', sh_perDay:'{a} a day', sh_lines:'{n} lines', sh_branches:'{n} branches', sh_cash:'Cash', sh_card:'Card', sh_credit:'Credit', sh_topBranches:'Leading branches', sh_topProducts:'Leading products', df_more:'More filters: dates, city, area, branch', dsb_label:'Sections', kf_foldTitle:'Key figures, line by line', kf_foldSub:'Tap to open the full ledger', hg_titleWk:'Thursday to Saturday at a glance', hg_title:'Yesterday at a glance', hg_sales:'Sales', hg_cashPos:'cash {c} · card {p}', hg_lines:'Lines entered', hg_branches:'{n} of {all} branches posted', hg_profit:'Net profit', hg_profitSub:'Tap for the profit report', hg_profitEst:'costs estimated', hg_missing:'Branches with nothing', hg_missingSub:'Active branches with no entry', pl_ck_mix:'What the costs are made of', pl_ck_mixSub:'All costs in the period: {a}', pl_ck_margin:'{p} net margin', pl_ck_vsPrev:'against the period before', pl_ck_estPart:'includes {a} of estimated costs', pl_ck_bridge:'From sales to profit', pl_ck_bridgeSub:'What each step takes off, as a share of sales', pl_ck_sales:'Sales', pl_ck_dayProfit:'Net profit by day', pl_ck_monthProfit:'Net profit by month', pl_ck_dayProfitSub:'Above the line a profit, below it a loss; hatched days use estimated costs', pl_ck_running:'Running total', pl_ck_league:'Who makes the profit', pl_ck_marginShort:'Margin', pl_ck_more:'Full statement and details', pl_ck_moreSub:'Income statement, key figures and every measure', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
       mm_screens:'Screens', navs_deputyReview:'Approvals', navs_users:'Users', navs_areaBulk:'Area upload', navs_reconciliation:'Bank', navs_customers:'Customers', navs_comparison:'Compare', navs_profit:'Profit',
       en_line0:'Every riyal you hand over on time keeps Best Gas strong. Thank you for today.', en_line1:'A clear day starts with one small step. You have got this.',
       en_line2:'Your care with the numbers is what customers never see, and always feel.', en_line3:'Good work is quiet. Today it adds up to something big.',
@@ -7018,7 +7019,7 @@ var L = {
       sc_hi:'قبل الحفظ', sc_title:'سيُسجّل النظام هذا اليوم هكذا', sc_diff:'الشاشة عرضت {p}. هذا هو الرقم الدقيق الذي سيُحفظ.', sc_back:'العودة إلى النموذج', sc_save:'حفظ اليوم',
       av_hint:'للمسؤول: إلغاء هذه المعاملة كاملة بكل أسطرها أيًّا كان مُدخِلها. إن كانت في تسليم لم يُستلم بعد، يُلغى التسليم أيضًا وتعود أيامه الأخرى لتُرسل من جديد. لا يُحذف شيء: يبقى في سجل التدقيق.', av_btn:'إلغاء المعاملة كاملة', av_confirm:'إلغاء كل أسطر هذه المعاملة مع إيداعها البنكي وأي تسليم لم يُستلم بعد؟', av_done:'أُلغي: {n} سطر، {h} تسليم', err_entryHandedOn:'هذا اليوم في تسليم تم استلامه أو تمريره ({no}). عالجه من خلال ذلك التسليم.',
       hp_title:'هذا ما لديك الآن', hp_held:'النقدية التي معك الآن', hp_heldN:'من {n} تسليمات استلمتها ولم تُسلَّم بعد', hp_nothing:'لا يوجد لديك شيء. سُلّم كل شيء.', hp_coming:'ما زال في الطريق إليك ({n})', hp_received:'استلمت {amount} ر.س', hp_banked:'أودعت {amount} ر.س',
-      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_ck_perDay:'الربح في اليوم', pq_title:'أين النقدية الآن', pq_sub:'من السيارة إلى البنك؛ اضغط أي مرحلة لترى تسليماتها', pq_car:'من السيارة إلى الفرع', pq_atBranch:'في الفرع', pq_area:'لدى مديري المناطق', pq_branch:'من الفرع إلى المنطقة', pq_deputy:'مراجعة النائب', pq_toCollector:'في الطريق إلى المحصّل', pq_held:'لدى المحصّلين', pq_banked:'أُودع', pq_count:'{n} تسليمات', pq_oldest:'الأقدم {d} أيام', rpg_summary:'ملخص', rpg_places:'حسب المكان', rpg_time:'حسب الوقت', rpg_products:'حسب المنتج', rpg_detail:'تفصيلي', sh_total:'مبيعات الفترة', sh_perDay:'{a} في اليوم', sh_lines:'{n} سطرًا', sh_branches:'{n} فرعًا', sh_cash:'نقدي', sh_card:'شبكة', sh_credit:'آجل', sh_topBranches:'الفروع الأعلى', sh_topProducts:'المنتجات الأعلى', df_more:'فلاتر أخرى: التاريخ والمدينة والمنطقة والفرع', dsb_label:'الأقسام', kf_foldTitle:'المؤشرات الرئيسية سطرًا بسطر', kf_foldSub:'اضغط لفتح الدفتر الكامل', hg_title:'أمس في لمحة', hg_sales:'المبيعات', hg_cashPos:'نقدي {c} · شبكة {p}', hg_lines:'الأسطر المدخلة', hg_branches:'{n} من {all} فرعًا أدخلت', hg_profit:'صافي الربح', hg_profitSub:'اضغط لتقرير الربحية', hg_profitEst:'بتكاليف تقديرية', hg_missing:'فروع بلا معاملات', hg_missingSub:'فروع نشطة بلا أي إدخال', pl_ck_mix:'مم تتكون التكاليف', pl_ck_mixSub:'كل تكاليف الفترة: {a}', pl_ck_margin:'هامش صافٍ {p}', pl_ck_vsPrev:'مقارنة بالفترة السابقة', pl_ck_estPart:'منها {a} تكاليف تقديرية', pl_ck_bridge:'من المبيعات إلى الربح', pl_ck_bridgeSub:'ما يقتطعه كل بند، كنسبة من المبيعات', pl_ck_sales:'المبيعات', pl_ck_dayProfit:'صافي الربح يومًا بيوم', pl_ck_monthProfit:'صافي الربح شهرًا بشهر', pl_ck_dayProfitSub:'فوق الخط ربح وتحته خسارة؛ الأيام المظللة بتكاليف تقديرية', pl_ck_running:'المجموع التراكمي', pl_ck_league:'من يصنع الربح', pl_ck_marginShort:'الهامش', pl_ck_more:'القائمة الكاملة والتفاصيل', pl_ck_moreSub:'قائمة الدخل والمؤشرات وكل المقاييس', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
+      err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_ck_perDay:'الربح في اليوم', pq_title:'أين النقدية الآن', pq_sub:'من السيارة إلى البنك؛ اضغط أي مرحلة لترى تسليماتها', pq_car:'من السيارة إلى الفرع', pq_atBranch:'في الفرع', pq_area:'لدى مديري المناطق', pq_branch:'من الفرع إلى المنطقة', pq_deputy:'مراجعة النائب', pq_toCollector:'في الطريق إلى المحصّل', pq_held:'لدى المحصّلين', pq_banked:'أُودع', pq_count:'{n} تسليمات', pq_oldest:'الأقدم {d} أيام', rpg_summary:'ملخص', rpg_places:'حسب المكان', rpg_time:'حسب الوقت', rpg_products:'حسب المنتج', rpg_detail:'تفصيلي', sh_total:'مبيعات الفترة', sh_perDay:'{a} في اليوم', sh_lines:'{n} سطرًا', sh_branches:'{n} فرعًا', sh_cash:'نقدي', sh_card:'شبكة', sh_credit:'آجل', sh_topBranches:'الفروع الأعلى', sh_topProducts:'المنتجات الأعلى', df_more:'فلاتر أخرى: التاريخ والمدينة والمنطقة والفرع', dsb_label:'الأقسام', kf_foldTitle:'المؤشرات الرئيسية سطرًا بسطر', kf_foldSub:'اضغط لفتح الدفتر الكامل', hg_titleWk:'من الخميس إلى السبت في لمحة', hg_title:'أمس في لمحة', hg_sales:'المبيعات', hg_cashPos:'نقدي {c} · شبكة {p}', hg_lines:'الأسطر المدخلة', hg_branches:'{n} من {all} فرعًا أدخلت', hg_profit:'صافي الربح', hg_profitSub:'اضغط لتقرير الربحية', hg_profitEst:'بتكاليف تقديرية', hg_missing:'فروع بلا معاملات', hg_missingSub:'فروع نشطة بلا أي إدخال', pl_ck_mix:'مم تتكون التكاليف', pl_ck_mixSub:'كل تكاليف الفترة: {a}', pl_ck_margin:'هامش صافٍ {p}', pl_ck_vsPrev:'مقارنة بالفترة السابقة', pl_ck_estPart:'منها {a} تكاليف تقديرية', pl_ck_bridge:'من المبيعات إلى الربح', pl_ck_bridgeSub:'ما يقتطعه كل بند، كنسبة من المبيعات', pl_ck_sales:'المبيعات', pl_ck_dayProfit:'صافي الربح يومًا بيوم', pl_ck_monthProfit:'صافي الربح شهرًا بشهر', pl_ck_dayProfitSub:'فوق الخط ربح وتحته خسارة؛ الأيام المظللة بتكاليف تقديرية', pl_ck_running:'المجموع التراكمي', pl_ck_league:'من يصنع الربح', pl_ck_marginShort:'الهامش', pl_ck_more:'القائمة الكاملة والتفاصيل', pl_ck_moreSub:'قائمة الدخل والمؤشرات وكل المقاييس', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
       mm_screens:'الشاشات', navs_deputyReview:'الاعتمادات', navs_users:'المستخدمون', navs_areaBulk:'رفع المنطقة', navs_reconciliation:'البنك', navs_comparison:'المقارنة', navs_profit:'الأرباح', navs_customers:'العملاء',
       en_line0:'كل ريال تسلّمه في وقته يقوّي شركتنا. شكرًا لك على اليوم.', en_line1:'اليوم الواضح يبدأ بخطوة صغيرة. أنت قدّها.',
       en_line2:'دقتك في الأرقام لا يراها العميل، لكنه يشعر بها دائمًا.', en_line3:'العمل الجيد هادئ، واليوم يصنع فرقًا كبيرًا.',
@@ -7048,7 +7049,7 @@ var L = {
       sc_hi:'محفوظ کرنے سے پہلے', sc_title:'سسٹم یہ دن اس طرح درج کرے گا', sc_diff:'اسکرین نے {p} دکھایا۔ یہی درست رقم محفوظ ہو گی۔', sc_back:'فارم پر واپس', sc_save:'دن محفوظ کریں',
       av_hint:'ایڈمن: یہ پورا لین دین منسوخ کریں، ہر سطر، جس نے بھی درج کیا ہو۔ اگر یہ کسی ایسی ترسیل میں ہے جو ابھی وصول نہیں ہوئی تو وہ ترسیل بھی منسوخ ہو گی اور اس کے دوسرے دن دوبارہ بھیجنے کے لیے واپس جائیں گے۔ کچھ حذف نہیں ہوتا: یہ آڈٹ ریکارڈ میں رہتا ہے۔', av_btn:'پورا لین دین منسوخ کریں', av_confirm:'اس لین دین کی ہر سطر، اس کی بینک جمع اور ابھی وصول نہ ہونے والی ترسیل منسوخ کریں؟', av_done:'منسوخ: {n} سطریں، {h} ترسیل', err_entryHandedOn:'یہ دن ایسی ترسیل میں ہے جو وصول یا آگے جا چکی ({no})۔ اسے اسی ترسیل کے ذریعے نمٹائیں۔',
       hp_title:'اب آپ کے پاس یہ ہے', hp_held:'ابھی آپ کے پاس نقدی', hp_heldN:'{n} وصول شدہ ترسیل سے، جو ابھی آگے نہیں گئیں', hp_nothing:'آپ کے پاس کچھ باقی نہیں۔ سب آگے دے دیا گیا۔', hp_coming:'ابھی آپ کی طرف راستے میں ({n})', hp_received:'{amount} ریال وصول ہوئے', hp_banked:'{amount} ریال جمع ہوئے',
-      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_ck_perDay:'یومیہ منافع', pq_title:'نقدی اس وقت کہاں ہے', pq_sub:'گاڑی سے بینک تک؛ کسی مرحلے کو دبا کر اس کی حوالگیاں دیکھیں', pq_car:'گاڑی سے برانچ', pq_atBranch:'برانچ میں', pq_area:'علاقہ مینیجرز کے پاس', pq_branch:'برانچ سے علاقہ', pq_deputy:'نائب کی جانچ', pq_toCollector:'کلکٹر کی طرف راستے میں', pq_held:'کلکٹرز کے پاس', pq_banked:'جمع شدہ', pq_count:'{n} حوالگیاں', pq_oldest:'سب سے پرانی {d} دن', rpg_summary:'خلاصہ', rpg_places:'جگہ کے لحاظ سے', rpg_time:'وقت کے لحاظ سے', rpg_products:'پروڈکٹ کے لحاظ سے', rpg_detail:'تفصیل', sh_total:'اس مدت کی فروخت', sh_perDay:'{a} یومیہ', sh_lines:'{n} سطریں', sh_branches:'{n} برانچیں', sh_cash:'نقد', sh_card:'کارڈ', sh_credit:'ادھار', sh_topBranches:'سرفہرست برانچیں', sh_topProducts:'سرفہرست مصنوعات', df_more:'مزید فلٹر: تاریخ، شہر، علاقہ، برانچ', dsb_label:'حصے', kf_foldTitle:'اہم اعداد، سطر بہ سطر', kf_foldSub:'مکمل لیجر کھولنے کے لیے دبائیں', hg_title:'کل ایک نظر میں', hg_sales:'فروخت', hg_cashPos:'نقد {c} · کارڈ {p}', hg_lines:'درج سطریں', hg_branches:'{all} میں سے {n} برانچوں نے درج کیا', hg_profit:'خالص منافع', hg_profitSub:'منافع کی رپورٹ کے لیے دبائیں', hg_profitEst:'تخمینی اخراجات', hg_missing:'بغیر اندراج برانچیں', hg_missingSub:'فعال برانچیں جن کا کوئی اندراج نہیں', pl_ck_mix:'اخراجات کس چیز پر ہیں', pl_ck_mixSub:'اس مدت کے تمام اخراجات: {a}', pl_ck_margin:'خالص مارجن {p}', pl_ck_vsPrev:'پچھلی مدت کے مقابلے', pl_ck_estPart:'جن میں {a} تخمینی اخراجات', pl_ck_bridge:'فروخت سے منافع تک', pl_ck_bridgeSub:'ہر مرحلہ فروخت کا کتنا حصہ کم کرتا ہے', pl_ck_sales:'فروخت', pl_ck_dayProfit:'روزانہ خالص منافع', pl_ck_monthProfit:'ماہانہ خالص منافع', pl_ck_dayProfitSub:'لائن کے اوپر منافع، نیچے نقصان؛ دھاری دار دن تخمینی اخراجات کے ساتھ', pl_ck_running:'مجموعی کل', pl_ck_league:'منافع کون بناتا ہے', pl_ck_marginShort:'مارجن', pl_ck_more:'مکمل گوشوارہ اور تفصیل', pl_ck_moreSub:'آمدنی کا گوشوارہ، اہم اعداد اور ہر پیمانہ', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
+      err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_ck_perDay:'یومیہ منافع', pq_title:'نقدی اس وقت کہاں ہے', pq_sub:'گاڑی سے بینک تک؛ کسی مرحلے کو دبا کر اس کی حوالگیاں دیکھیں', pq_car:'گاڑی سے برانچ', pq_atBranch:'برانچ میں', pq_area:'علاقہ مینیجرز کے پاس', pq_branch:'برانچ سے علاقہ', pq_deputy:'نائب کی جانچ', pq_toCollector:'کلکٹر کی طرف راستے میں', pq_held:'کلکٹرز کے پاس', pq_banked:'جمع شدہ', pq_count:'{n} حوالگیاں', pq_oldest:'سب سے پرانی {d} دن', rpg_summary:'خلاصہ', rpg_places:'جگہ کے لحاظ سے', rpg_time:'وقت کے لحاظ سے', rpg_products:'پروڈکٹ کے لحاظ سے', rpg_detail:'تفصیل', sh_total:'اس مدت کی فروخت', sh_perDay:'{a} یومیہ', sh_lines:'{n} سطریں', sh_branches:'{n} برانچیں', sh_cash:'نقد', sh_card:'کارڈ', sh_credit:'ادھار', sh_topBranches:'سرفہرست برانچیں', sh_topProducts:'سرفہرست مصنوعات', df_more:'مزید فلٹر: تاریخ، شہر، علاقہ، برانچ', dsb_label:'حصے', kf_foldTitle:'اہم اعداد، سطر بہ سطر', kf_foldSub:'مکمل لیجر کھولنے کے لیے دبائیں', hg_titleWk:'جمعرات سے ہفتہ تک ایک نظر میں', hg_title:'کل ایک نظر میں', hg_sales:'فروخت', hg_cashPos:'نقد {c} · کارڈ {p}', hg_lines:'درج سطریں', hg_branches:'{all} میں سے {n} برانچوں نے درج کیا', hg_profit:'خالص منافع', hg_profitSub:'منافع کی رپورٹ کے لیے دبائیں', hg_profitEst:'تخمینی اخراجات', hg_missing:'بغیر اندراج برانچیں', hg_missingSub:'فعال برانچیں جن کا کوئی اندراج نہیں', pl_ck_mix:'اخراجات کس چیز پر ہیں', pl_ck_mixSub:'اس مدت کے تمام اخراجات: {a}', pl_ck_margin:'خالص مارجن {p}', pl_ck_vsPrev:'پچھلی مدت کے مقابلے', pl_ck_estPart:'جن میں {a} تخمینی اخراجات', pl_ck_bridge:'فروخت سے منافع تک', pl_ck_bridgeSub:'ہر مرحلہ فروخت کا کتنا حصہ کم کرتا ہے', pl_ck_sales:'فروخت', pl_ck_dayProfit:'روزانہ خالص منافع', pl_ck_monthProfit:'ماہانہ خالص منافع', pl_ck_dayProfitSub:'لائن کے اوپر منافع، نیچے نقصان؛ دھاری دار دن تخمینی اخراجات کے ساتھ', pl_ck_running:'مجموعی کل', pl_ck_league:'منافع کون بناتا ہے', pl_ck_marginShort:'مارجن', pl_ck_more:'مکمل گوشوارہ اور تفصیل', pl_ck_moreSub:'آمدنی کا گوشوارہ، اہم اعداد اور ہر پیمانہ', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
       mm_screens:'اسکرینیں', navs_deputyReview:'منظوریاں', navs_users:'صارفین', navs_areaBulk:'ایریا اپ لوڈ', navs_reconciliation:'بینک', navs_comparison:'موازنہ', navs_profit:'منافع', navs_customers:'گاہک',
       en_line0:'وقت پر دیا گیا ہر ریال کمپنی کو مضبوط رکھتا ہے۔ آج کے لیے شکریہ۔', en_line1:'اچھا دن ایک چھوٹے قدم سے شروع ہوتا ہے۔ آپ کر سکتے ہیں۔',
       en_line2:'اعداد میں آپ کی احتیاط گاہک نہیں دیکھتا، مگر ہمیشہ محسوس کرتا ہے۔', en_line3:'اچھا کام خاموش ہوتا ہے، آج یہ بڑا فرق بنائے گا۔',
@@ -7078,21 +7079,21 @@ var L = {
   var X = {
     en: { nav_comparison: 'Comparison', cmp_kicker: 'Compare periods', cmp_sub: 'This period against the ones before, by the date of the entries: every figure, its change and which way is good',
       cmp_with: 'Compare with', cmp_prevPeriods: 'Previous period(s)', cmp_prevYears: 'Previous year(s)', cmp_n: 'Number of periods', cmp_comparing: 'Comparing', cmp_to: 'to',
-      cmp_metric: 'Figure', cmp_table: 'Period by period', cmp_tableHint: 'Each column is a period, the newest last. Under each figure, its change against the column before: green when it went the good way, red when not.',
+      cmp_metric: 'Figure', cmp_prodTitle: 'Sales by product', cmp_prodHint: 'What each product sold in each period, with its change against the column before. The same filters as above.', cmp_prod_sales: 'Sales (cash + card)', cmp_prod_qty: 'Quantity', cmp_prod_credit: 'Credit sales', cmp_table: 'Period by period', cmp_tableHint: 'Each column is a period, the newest last. Under each figure, its change against the column before: green when it went the good way, red when not.',
       cmp_small: 'Each figure across the periods', cmp_smallHint: 'One small chart per figure, each on its own scale; the darker bar is the chosen period.',
       cmp_breakdown: 'Breakdown', cmp_breakdownHint: 'One figure per area, branch, collector or city across the same periods', cmp_by: 'Breakdown by',
       cmp_m_sales: 'Sales', cmp_m_card: 'Card (POS)', cmp_m_direct: 'Direct deposits', cmp_m_other: 'Other deductions', cmp_m_additions: 'Additions (other collections)', cmp_m_net: 'Cash to collect',
       cmp_m_deposited: 'Deposited', cmp_m_remaining: 'Remaining', cmp_m_short: 'Shortfalls', cmp_m_requests: 'Requests', cmp_m_days: 'Average days to the bank' },
     ar: { nav_comparison: 'المقارنة', cmp_kicker: 'مقارنة الفترات', cmp_sub: 'هذه الفترة مقابل الفترات السابقة حسب تاريخ الإدخالات: كل رقم وتغيره وأي اتجاه هو الأفضل',
       cmp_with: 'قارن مع', cmp_prevPeriods: 'الفترات السابقة', cmp_prevYears: 'السنوات السابقة', cmp_n: 'عدد الفترات', cmp_comparing: 'المقارنة', cmp_to: 'حتى',
-      cmp_metric: 'الرقم', cmp_table: 'فترة بفترة', cmp_tableHint: 'كل عمود فترة، والأحدث في الآخر. تحت كل رقم تغيره عن العمود السابق: أخضر إن تحسن، وأحمر إن لم يتحسن.',
+      cmp_metric: 'الرقم', cmp_prodTitle: 'المبيعات حسب المنتج', cmp_prodHint: 'ما باعه كل منتج في كل فترة، مع تغيره عن العمود السابق. بنفس الفلاتر أعلاه.', cmp_prod_sales: 'المبيعات (نقد + شبكة)', cmp_prod_qty: 'الكمية', cmp_prod_credit: 'مبيعات الآجل', cmp_table: 'فترة بفترة', cmp_tableHint: 'كل عمود فترة، والأحدث في الآخر. تحت كل رقم تغيره عن العمود السابق: أخضر إن تحسن، وأحمر إن لم يتحسن.',
       cmp_small: 'كل رقم عبر الفترات', cmp_smallHint: 'رسم صغير لكل رقم بمقياسه الخاص؛ العمود الأغمق هو الفترة المختارة.',
       cmp_breakdown: 'التفصيل', cmp_breakdownHint: 'رقم واحد لكل منطقة أو فرع أو محصل أو مدينة عبر الفترات نفسها', cmp_by: 'التفصيل حسب',
       cmp_m_sales: 'المبيعات', cmp_m_card: 'الشبكة (نقاط البيع)', cmp_m_direct: 'الموازنات', cmp_m_other: 'خصومات أخرى', cmp_m_additions: 'إضافات (تحصيلات أخرى)', cmp_m_net: 'النقدية المستحقة',
       cmp_m_deposited: 'المودع', cmp_m_remaining: 'المتبقي', cmp_m_short: 'العجز', cmp_m_requests: 'الطلبات', cmp_m_days: 'متوسط الأيام حتى الإيداع' },
     ur: { nav_comparison: 'موازنہ', cmp_kicker: 'مدتوں کا موازنہ', cmp_sub: 'یہ مدت پچھلی مدتوں کے مقابلے میں، اندراج کی تاریخ کے لحاظ سے: ہر عدد، اس کی تبدیلی اور کون سی سمت بہتر ہے',
       cmp_with: 'موازنہ کریں', cmp_prevPeriods: 'پچھلی مدت(یں)', cmp_prevYears: 'پچھلے سال', cmp_n: 'مدتوں کی تعداد', cmp_comparing: 'موازنہ', cmp_to: 'تک',
-      cmp_metric: 'عدد', cmp_table: 'مدت بہ مدت', cmp_tableHint: 'ہر کالم ایک مدت ہے، سب سے نئی آخر میں۔ ہر عدد کے نیچے پچھلے کالم سے تبدیلی: بہتری ہو تو سبز، نہ ہو تو سرخ۔',
+      cmp_metric: 'عدد', cmp_prodTitle: 'پروڈکٹ کے حساب سے فروخت', cmp_prodHint: 'ہر مدت میں ہر پروڈکٹ کی فروخت، پچھلے کالم کے مقابلے میں تبدیلی کے ساتھ۔ اوپر والے فلٹر ہی لاگو ہیں۔', cmp_prod_sales: 'فروخت (نقد + کارڈ)', cmp_prod_qty: 'مقدار', cmp_prod_credit: 'ادھار فروخت', cmp_table: 'مدت بہ مدت', cmp_tableHint: 'ہر کالم ایک مدت ہے، سب سے نئی آخر میں۔ ہر عدد کے نیچے پچھلے کالم سے تبدیلی: بہتری ہو تو سبز، نہ ہو تو سرخ۔',
       cmp_small: 'ہر عدد مدتوں میں', cmp_smallHint: 'ہر عدد کا چھوٹا چارٹ، اپنے پیمانے پر؛ گہری پٹی چنی گئی مدت ہے۔',
       cmp_breakdown: 'تفصیل', cmp_breakdownHint: 'ہر علاقے، برانچ، کلکٹر یا شہر کا ایک عدد انہی مدتوں میں', cmp_by: 'تفصیل بلحاظ',
       cmp_m_sales: 'فروخت', cmp_m_card: 'کارڈ (POS)', cmp_m_direct: 'براہ راست جمع (موازنہ)', cmp_m_other: 'دیگر کٹوتیاں', cmp_m_additions: 'اضافے (دیگر وصولیاں)', cmp_m_net: 'وصول طلب نقدی',
@@ -8938,7 +8939,7 @@ function srvLogoutAll_(){
 function logout(all){
   if (all === true) srvLogoutAll_();
   SB_SCROLL_ = 0;
-  sharedClear_(); ENT_SINCE_ = null; HO_RECENT_ = 5;
+  sharedClear_(); ENT_SINCE_ = null; ENT_LF_ = null; HO_RECENT_ = 5;
   FIRST_DAY_ = '';
   try { MS_HIST_INIT_ = false; MS_SUB_ = null; adminProfile = null; } catch (e) {}
   // this device stops receiving the person's notifications (while the session can still say so)
@@ -10850,7 +10851,9 @@ function refreshPending_(opts){
 }
 
 // The home hero: how many things wait, the first four as rows, and "and N
-// more". Redrawn whenever the list is refreshed.
+// more". Redrawn whenever the list is refreshed. The rows start folded (the owner,
+// 2026-12-03: "auto collapse"); one tap shows them, for the rest of the visit.
+var PEND_HERO_OPEN_ = false;
 function pendHeroPaint_(){
   try { msStoriesPaint_(); } catch (e) {}
   var hero = qs('.hero');
@@ -10866,8 +10869,11 @@ function pendHeroPaint_(){
     cta.innerHTML = '<div class="big">' + icon_('check').replace('<svg', '<svg style="width:40px;height:40px;stroke:#fff;fill:none;stroke-width:2.4"') + '</div><div class="cap">' + esc(t('home_actionNone')) + '</div>';
   }
   host.innerHTML = '';
-  items.slice(0, 4).forEach(function(it){ host.appendChild(pendRow_(it, true)); });
-  if (items.length > 4) {
+  var tog = el('<button type="button" class="pa-more pa-tog" aria-expanded="' + PEND_HERO_OPEN_ + '">' + esc(PEND_HERO_OPEN_ ? t('pa_hideList') : pendFill_(t('pa_showList'), { n: total || items.length })) + '</button>');
+  tog.addEventListener('click', function(){ PEND_HERO_OPEN_ = !PEND_HERO_OPEN_; pendHeroPaint_(); });
+  host.appendChild(tog);
+  if (PEND_HERO_OPEN_) items.slice(0, 4).forEach(function(it){ host.appendChild(pendRow_(it, true)); });
+  if (PEND_HERO_OPEN_ && items.length > 4) {
     var more = el('<button type="button" class="pa-more">' + esc(pendFill_(t('pa_more'), { n: items.length - 4 })) + '</button>');
     more.addEventListener('click', pendOpen_);
     host.appendChild(more);
@@ -10888,19 +10894,19 @@ function pendHeroPaint_(){
       act_close:'Close', act_bell:'Activity, {n} waiting', act_bell0:'Activity', act_dismiss:'Dismiss',
       act_v_confirm_receipt:'Receive', act_v_deputy_validate:'Review', act_v_deputy_batch:'Review', act_v_returned_fix:'Fix',
       act_v_batch_rejected:'Fix', act_v_send_ready:'Send', act_v_car_handover:'Hand over', act_v_dispute_open:'Settle',
-      act_v_second_approval:'Approve', act_v_deposit_due:'Deposit', act_v_risk_high:'Open', act_v_stock_short:'Check stock', act_v_purchases_due:'Enter' },
+      act_v_second_approval:'Approve', act_v_deposit_due:'Deposit', act_v_risk_high:'Open', act_v_stock_short:'Check stock', act_v_purchases_due:'Enter', pa_showList:'Show what is waiting ({n})', pa_hideList:'Hide the list' },
     ar: { act_title:'النشاط', act_now:'الآن', act_today:'اليوم', act_earlier:'سابقًا', act_waiting:'{n} بانتظارك',
       act_caught:'أنجزت كل شيء', act_caughtSub:'لا شيء بانتظارك الآن. يظهر هنا كل جديد لحظة وصوله.',
       act_close:'إغلاق', act_bell:'النشاط، {n} بانتظارك', act_bell0:'النشاط', act_dismiss:'إخفاء',
       act_v_confirm_receipt:'استلم', act_v_deputy_validate:'راجِع', act_v_deputy_batch:'راجِع', act_v_returned_fix:'صحّح',
       act_v_batch_rejected:'صحّح', act_v_send_ready:'أرسل', act_v_car_handover:'سلّم', act_v_dispute_open:'افصل',
-      act_v_second_approval:'اعتمد', act_v_deposit_due:'أودِع', act_v_risk_high:'افتح', act_v_stock_short:'راجِع المخزون', act_v_purchases_due:'أدخِل' },
+      act_v_second_approval:'اعتمد', act_v_deposit_due:'أودِع', act_v_risk_high:'افتح', act_v_stock_short:'راجِع المخزون', act_v_purchases_due:'أدخِل', pa_showList:'عرض ما ينتظرك ({n})', pa_hideList:'إخفاء القائمة' },
     ur: { act_title:'سرگرمی', act_now:'ابھی', act_today:'آج', act_earlier:'پہلے', act_waiting:'{n} آپ کے منتظر',
       act_caught:'سب کام مکمل', act_caughtSub:'ابھی آپ کا کوئی کام منتظر نہیں۔ نیا کام آتے ہی یہاں نظر آئے گا۔',
       act_close:'بند کریں', act_bell:'سرگرمی، {n} منتظر', act_bell0:'سرگرمی', act_dismiss:'ہٹائیں',
       act_v_confirm_receipt:'وصول کریں', act_v_deputy_validate:'جائزہ لیں', act_v_deputy_batch:'جائزہ لیں', act_v_returned_fix:'درست کریں',
       act_v_batch_rejected:'درست کریں', act_v_send_ready:'بھیجیں', act_v_car_handover:'حوالے کریں', act_v_dispute_open:'فیصلہ کریں',
-      act_v_second_approval:'منظور کریں', act_v_deposit_due:'جمع کریں', act_v_risk_high:'کھولیں', act_v_stock_short:'اسٹاک دیکھیں', act_v_purchases_due:'درج کریں' }
+      act_v_second_approval:'منظور کریں', act_v_deposit_due:'جمع کریں', act_v_risk_high:'کھولیں', act_v_stock_short:'اسٹاک دیکھیں', act_v_purchases_due:'درج کریں', pa_showList:'منتظر کام دکھائیں ({n})', pa_hideList:'فہرست چھپائیں' }
   };
   Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
 })();
@@ -14993,6 +14999,23 @@ function sdIsoAdd_(iso, n){ var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d
 function sdPrev_(from, to){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(to || '')) || to < from) return null;
   var n = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5) + 1;
+  // a month compares with a month (2026-12-03, the owner): whole months with the same number of whole months
+  // before; a month so far (the 1st to a day of the same month) with the month before to the same day
+  if (from.slice(8) === '01') {
+    var mEnd = function(y, m){ return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); };
+    var fy = +from.slice(0, 4), fm = +from.slice(5, 7) - 1, ty = +to.slice(0, 4), tm = +to.slice(5, 7) - 1, td = +to.slice(8);
+    var iso = function(y, m, d){ return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10); };
+    if (td === mEnd(ty, tm)) {
+      var k = (ty - fy) * 12 + (tm - fm) + 1, a = new Date(Date.UTC(fy, fm - k, 1));
+      var p = { from: a.toISOString().slice(0, 10), to: iso(fy, fm, 0) };
+      p.days = Math.round((Date.parse(p.to + 'T00:00:00Z') - Date.parse(p.from + 'T00:00:00Z')) / 864e5) + 1;
+      return p;
+    }
+    if (fy === ty && fm === tm) {
+      var py = fm === 0 ? fy - 1 : fy, pm = fm === 0 ? 11 : fm - 1, pd = Math.min(td, mEnd(py, pm));
+      return { from: iso(py, pm, 1), to: iso(py, pm, pd), days: pd };
+    }
+  }
   return { from: sdIsoAdd_(from, -n), to: sdIsoAdd_(from, -1), days: n };
 }
 // pure: every day of [from, to], at most the last `max`
@@ -16219,7 +16242,8 @@ function dashFilterBar_(onChange){
 }
 // the dashboard's period, set before the first request; "today" and "yesterday" move with the clock
 function dashF_(){
-  var F = DASH_F_ || (DASH_F_ = { p: 'yesterday', from: '', to: '', city: '', clusterId: '', locationId: '' });
+  if (!DASH_F_) { var o0 = openPeriod_(); DASH_F_ = { p: o0.sun ? '' : 'yesterday', from: o0.from, to: o0.to, city: '', clusterId: '', locationId: '' }; }
+  var F = DASH_F_;
   if (F.p === 'yesterday') F.from = F.to = localYesterday_();
   else if (F.p === 'today') F.from = F.to = localToday_();
   return F;
@@ -17001,11 +17025,11 @@ function zeroReceiptWarn_(host, amount){
 // Yesterday at a glance (2026-11-29). Sales, lines entered and branches that posted come from the entries
 // Home already holds; the estimated net profit (cost roles) and the branches with nothing come in after.
 function homeGlance_(entries, ctx){
-  var y = localYesterday_(), yd = entries.filter(function(e){ return !e.voided && String(e.date).slice(0, 10) === y; });
+  var yo = openPeriod_(), y = yo.to, yd = entries.filter(function(e){ var d = String(e.date).slice(0, 10); return !e.voided && d >= yo.from && d <= yo.to; });
   var sales = 0, cash = 0, pos = 0, locs = {};
   yd.forEach(function(e){ sales += Number(e.cashSales || 0) + Number(e.posSales || 0); cash += Number(e.cashSales || 0); pos += Number(e.posSales || 0); if (e.locationId) locs[e.locationId] = 1; });
   var nLocs = Object.keys(locs).length, allLocs = ((state.meta || {}).locations || []).filter(function(l){ return l.active !== false; }).length;
-  var box = el('<section class="card hg no-collapse" aria-label="' + esc(t('hg_title')) + '"><div class="hg-h"><h2>' + esc(t('hg_title')) + '</h2><span class="muted">' + esc(plDayName_ ? plDayName_(y) : y) + '</span></div><div class="hg-grid"></div></section>');
+  var box = el('<section class="card hg no-collapse" aria-label="' + esc(t(yo.sun ? 'hg_titleWk' : 'hg_title')) + '"><div class="hg-h"><h2>' + esc(t(yo.sun ? 'hg_titleWk' : 'hg_title')) + '</h2><span class="muted">' + esc(yo.sun ? perWords_(yo.from, yo.to) : (plDayName_ ? plDayName_(y) : y)) + '</span></div><div class="hg-grid"></div></section>');
   var grid = qs('.hg-grid', box);
   function tile(k, label, valueHtml, sub, tone, onClick){
     var b = el('<button type="button" class="hg-t' + (tone ? ' ' + tone : '') + '" data-k="' + k + '"><span class="hg-l">' + esc(label) + '</span><b class="hg-v">' + valueHtml + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>');
@@ -17017,8 +17041,8 @@ function homeGlance_(entries, ctx){
   tile('lines', t('hg_lines'), yd.length.toLocaleString('en-US'), esc(t('hg_branches').replace('{n}', nLocs).replace('{all}', allLocs)), nLocs < allLocs ? 'warn' : 'good', null);
   var pr = null;
   if (typeof plCanSee_ === 'function' && plCanSee_()) {
-    pr = tile('profit', t('hg_profit'), '<span class="hg-wait">\u2026</span>', esc(t('hg_profitSub')), '', function(){ PL_.custom = true; PL_.preset = 'yesterday'; PL_.tab = 'overview'; PL_.focus = 'company'; try { plSave_(); } catch (e) {} goScreen_('profit'); });
-    api('getProfitReport', { dateFrom: y, dateTo: y, basis: 'sales' }, { silent: true }).then(function(r){
+    pr = tile('profit', t('hg_profit'), '<span class="hg-wait">\u2026</span>', esc(t('hg_profitSub')), '', function(){ PL_.custom = true; PL_.preset = yo.sun ? '' : 'yesterday'; PL_.from = yo.from; PL_.to = yo.to; PL_.tab = 'overview'; PL_.focus = 'company'; try { plSave_(); } catch (e) {} goScreen_('profit'); });
+    api('getProfitReport', { dateFrom: yo.from, dateTo: yo.to, basis: 'sales' }, { silent: true }).then(function(r){
       if (!r || !r.ok || !pr.isConnected) { if (pr.isConnected) qs('.hg-v', pr).textContent = '\u2014'; return; }
       var T = (r.nodes || []).filter(function(n){ return n.key === 'company'; })[0]; T = T ? T.T : null; if (!T) return;
       qs('.hg-v', pr).innerHTML = plAmt_(T.profit);
@@ -17044,13 +17068,13 @@ function renderHome(body){
   // yesterday's glance tiles ask these after the main answer; start them now (2026-12-02, speed)
   if (isCompanyWide) {
     prefetch_('missingEntryBranches', {});
-    try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preY = localYesterday_(); prefetch_('getProfitReport', { dateFrom: preY, dateTo: preY, basis: 'sales' }); } } catch (eP) {}
+    try { if (typeof plCanSee_ === 'function' && plCanSee_()) { var preO = openPeriod_(); prefetch_('getProfitReport', { dateFrom: preO.from, dateTo: preO.to, basis: 'sales' }); } } catch (eP) {}
   } else if (['cluster_manager','store_manager'].indexOf(state.user.role) >= 0) prefetch_('missingEntryBranches', {});
   try { if (invCanRead_() && navItemsForRole_().some(function(it){ return it[0] === 'inventory'; })) prefetch_('getInventoryLive', { locationId: null, slimShort: true }); } catch (eP) {}
   // the phone's handover feed at the foot of Home: ask with the rest, not after them (one wait less, 2026-12-02)
   try { if (msPhone_()) prefetch_('listHandoffs', { recentDays: 5 }); } catch (eP) {}
   // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
-  var homeY = localYesterday_(), homeP = { dateFrom: homeY, dateTo: homeY }, homePrev = sdPrev_(homeY, homeY);
+  var homeO = openPeriod_(), homeP = { dateFrom: homeO.from, dateTo: homeO.to }, homePrev = sdPrev_(homeO.from, homeO.to);
   if (isCompanyWide) try { sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(){}); } catch (eP) {}
   if (isCompanyWide) {
     apiCached('getDashboardAll', homeP, body, function(all){
@@ -17108,7 +17132,7 @@ function renderHome(body){
     try {
       var sdNode = null;
       if (entries) {
-        var mkH = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: homeY, to: homeY, prev: pr ? homePrev : null }); };
+        var mkH = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: homeO.from, to: homeO.to, prev: pr ? homePrev : null }); };
         sdNode = sdMount_(body, mkH(null));
         // placed under the hero before the day before is asked: an answer already kept replaces it in place at once
         if (sdNode && hero.parentNode === body) body.insertBefore(sdNode, hero.nextSibling);
@@ -17224,7 +17248,7 @@ function renderHome(body){
 
     // ---- company-wide overview ----
     if (report){
-      body.appendChild(secTitle_(t('dash_overview'), perDay_(homeY)));
+      body.appendChild(secTitle_(t('dash_overview'), homeO.from === homeO.to ? perDay_(homeO.to) : perWords_(homeO.from, homeO.to)));
       body.appendChild(eqForScreen_(report.entries || [], handoffs || [], report, open));
       // the cash panel and sales by product side by side, so neither leaves half the row empty (2026-12-02)
       var g = el('<div class="g2" style="margin-bottom:18px;"></div>');
@@ -18486,6 +18510,14 @@ function listFilters_(opts){
 
 // every period screen opens on yesterday (the owner, 2026-11-03); a choice made in the tab is kept
 function localYesterday_(){ var x = localToday_().split('-').map(Number), d = new Date(Date.UTC(x[0], x[1] - 1, x[2] - 1)); return d.toISOString().slice(0, 10); }
+// The period every screen opens on (2026-12-03, the owner): yesterday, except on a Sunday, when it is Thursday to
+// Saturday (the weekend's days, read together on the first working day). sun says which.
+function openPeriod_(today){
+  var td = today || localToday_(), x = td.split('-').map(Number);
+  function back(n){ return new Date(Date.UTC(x[0], x[1] - 1, x[2] - n)).toISOString().slice(0, 10); }
+  if (new Date(Date.UTC(x[0], x[1] - 1, x[2])).getUTCDay() === 0) return { from: back(3), to: back(1), sun: true };
+  var y = back(1); return { from: y, to: y, sun: false };
+}
 // Today's date on this device, for the date pickers (the server checks the
 // real rule against Riyadh time).
 function localToday_(){
@@ -18670,6 +18702,8 @@ function fmtDay_(iso){
 }
 // the Entries screen reads 14 days of history plus everything not yet banked (60 until 2026-11-30: 13.7 MB for an admin); '' = all of it
 var ENT_SINCE_ = null;
+// the Entries filter bar, kept while the screen is redrawn; it opens on yesterday (Thursday to Saturday on a Sunday)
+var ENT_LF_ = null;
 // the Handoffs screen reads the last 15 days plus everything still open (recentDays, 2026-12-02, speed);
 // 0 = everything, after "Show older history" or a filter that starts earlier
 var HO_RECENT_ = 5;
@@ -20387,14 +20421,16 @@ function renderEntries(body){
 
   var entOlder = 0;
   if (ENT_SINCE_ === null) ENT_SINCE_ = localDaysAgo_(4);
+  // the owner, 2026-12-03: the filter sits in the header card, open, and opens on yesterday
+  if (!ENT_LF_) { var oE = openPeriod_(); ENT_LF_ = { v: { lfFrom: oE.from, lfTo: oE.to }, open: !(window.matchMedia && window.matchMedia('(max-width: 768px)').matches) }; }
   var entryFilter = listFilters_({
+    state: ENT_LF_,
     fields: ['text','date','area','branch','sourceType','payment','movement','status','person','amount'],
     status: [['open', t('el_open')], ['submitted', t('el_submitted')], ['approved', t('el_approved')], ['voided', t('el_voided')]],
     people: (meta.users||[]).filter(function(u){ return ['driver','branch_worker','store_manager','cluster_manager','admin'].indexOf(u.role) >= 0; })
       .map(function(u){ return [u.id, u.name]; }),
     onChange: drawEntryList
   });
-  body.appendChild(entryFilter.node);
   // saved days open by branch, as a pivot; the cards are one tap away
   var elView = 'branch'; try { elView = sessionStorage.getItem('bgc_elView') || 'branch'; } catch (e) {}
   var listCard = el('<div class="card no-collapse"><div class="rp-head el-viewhead"><h2>'+esc(t('entry_list'))+'</h2>' +
@@ -20421,6 +20457,9 @@ function renderEntries(body){
       (canEnter ? '<div class="el-hub-acts">' + (hasDraft ? '<button type="button" class="btn secondary ehDraft">'+icon_('doc')+'<span>'+esc(t('eh_continueDraft'))+'</span></button>' : '') +
         '<button type="button" class="btn ehNew">'+icon_('plus')+'<span>'+esc(t('eh_new'))+'</span></button></div>' : '') +
     '</div><div class="ehLast"></div></div>');
+  // the filter bar lives in the header card and drives the quick look, the analysis and the list below
+  entryFilter.node.classList.remove('card'); entryFilter.node.classList.add('el-hub-lf');
+  hub.insertBefore(entryFilter.node, qs('.ehLast', hub));
   var dash = el('<div class="el-dash"></div>');
   var back = el('<div class="draft-bar el-backbar" role="navigation">'+icon_('back')+'<span>'+esc(t('eh_backHint'))+'</span><button type="button" class="btn secondary">'+esc(t('eh_back'))+'</button></div>');
   body.insertBefore(hub, body.firstChild);
@@ -23164,7 +23203,8 @@ var COL_ = null, COL_DRAWN_ = false;
 window.COL_ST_ALL_ = COL_ST_;
 function colState_(){
   if (COL_) return COL_;
-  COL_ = { preset: 'yesterday', from: '', to: '', city: '', area: '', branch: '', collector: '', sort: 'new', more: 0 };
+  var o0 = openPeriod_();
+  COL_ = { preset: o0.sun ? 'custom' : 'yesterday', from: o0.sun ? o0.from : '', to: o0.sun ? o0.to : '', city: '', area: '', branch: '', collector: '', sort: 'new', more: 0 };
   try { var s = JSON.parse(sessionStorage.getItem('bgc_col') || 'null'); if (s) Object.keys(s).forEach(function(k){ COL_[k] = s[k]; }); } catch (e) {}
   return COL_;
 }
@@ -24962,7 +25002,8 @@ var CRP_IC_ = { summary: 'dashboard', mix: 'layers', exceptions: 'alert', movers
 COL_C_.returned = COL_C_.returned || '#B5642A'; COL_C_.disputed = COL_C_.disputed || '#C14A30'; COL_C_.rejected = COL_C_.rejected || '#767b71';
 function crpState_(){
   if (CRP_) return CRP_;
-  CRP_ = { rep: 'summary', preset: 'yesterday', from: '', to: '', city: '', area: '', branch: '', collector: '', day: '', stage: '', q: '', gran: 'day', mixBy: 'branch', who: '', more: false, lv: 'city', tOpen: {} };
+  var o0 = openPeriod_();
+  CRP_ = { rep: 'summary', preset: o0.sun ? 'custom' : 'yesterday', from: o0.sun ? o0.from : '', to: o0.sun ? o0.to : '', city: '', area: '', branch: '', collector: '', day: '', stage: '', q: '', gran: 'day', mixBy: 'branch', who: '', more: false, lv: 'city', tOpen: {} };
   try { var s = JSON.parse(sessionStorage.getItem('bgc_crp') || 'null'); if (s) Object.keys(s).forEach(function(k){ CRP_[k] = s[k]; }); } catch (e) {}
   if (!CRP_REPS_[CRP_.rep]) CRP_.rep = 'summary';
   return CRP_;
@@ -25161,7 +25202,8 @@ function cmpNextLevel_(lv, S){
 }
 function cmpState_(){
   if (CMP_) return CMP_;
-  CMP_ = { preset: 'yesterday', from: '', to: '', mode: 'period', n: 2, city: '', area: '', branch: '', collector: '', by: 'area', metric: 'net' };
+  var o0 = openPeriod_();
+  CMP_ = { preset: o0.sun ? 'custom' : 'yesterday', from: o0.sun ? o0.from : '', to: o0.sun ? o0.to : '', mode: 'period', n: 2, city: '', area: '', branch: '', collector: '', by: 'area', metric: 'net' };
   try { var s = JSON.parse(sessionStorage.getItem('bgc_cmp') || 'null'); if (s) Object.keys(s).forEach(function(k){ CMP_[k] = s[k]; }); } catch (e) {}
   if (CMP_.preset === 'all') CMP_.preset = 'month';
   return CMP_;
@@ -25254,6 +25296,26 @@ function cmpLabel_(p, preset){
   if (p.from === p.to) return crpShortDate_(p.from) + ' ' + p.from.slice(0, 4);
   return crpShortDate_(p.from) + ' – ' + crpShortDate_(p.to) + ' ' + p.to.slice(0, 4);
 }
+// pure: what each product sold in each period (the owner, 2026-12-03: "compare sales products"), counted as the
+// Sales report counts it: quantity and cash + card sales from the lines that name a product, credit sold on account
+// from the credit items (a credit customer's units are already part of the lines, so they add no quantity)
+function cmpProducts_(entries, periods, include){
+  var map = Object.create(null);
+  function row(id){ return map[id] || (map[id] = { id: id, per: periods.map(function(){ return { qty: 0, sales: 0, credit: 0 }; }) }); }
+  (entries || []).forEach(function(e){
+    if (e.voided || (include && !include(e))) return;
+    var d = String(e.date || '').slice(0, 10);
+    periods.forEach(function(p, i){
+      if ((p.from && d < p.from) || (p.to && d > p.to)) return;
+      if (e.productId) { var c = row(e.productId).per[i]; c.qty += Number(e.qty || 0); c.sales += Number(e.cashSales || 0) + Number(e.posSales || 0); }
+      (e.creditItems || []).forEach(function(it){ if (it.productId) row(it.productId).per[i].credit += Number(it.amount != null ? it.amount : Number(it.qty || 0) * Number(it.unitPrice || 0)); });
+    });
+  });
+  return Object.keys(map).map(function(k){
+    map[k].per.forEach(function(c){ c.qty = Math.round(c.qty * 1000) / 1000; c.sales = Math.round(c.sales * 100) / 100; c.credit = Math.round(c.credit * 100) / 100; });
+    return map[k];
+  });
+}
 function renderComparison(body){
   var S = cmpState_(), meta = state.meta || {};
   body.innerHTML = crpSkeleton_();
@@ -25325,6 +25387,8 @@ function cmpDraw_(body, S, periods, entries, handoffs){
   var place = [S.city, S.area && clusterName(S.area), S.branch && locationName(S.branch), S.owner && (entries.filter(function(e){ return e.sourceType + ':' + e.sourceId === S.owner; }).map(function(e){ return sourceName_(e); })[0] || ''), S.collector && userName(S.collector)].filter(Boolean);
   // which period is shown and which ones it is compared with, in words (2026-12-02)
   var pw = P.map(function(p){ return perWords_(p.from, p.to); });
+  // the exports' one-line note: what is shown, where, and what it is compared with (it was left undefined on 2026-12-02)
+  var sentence = pw[0] + (place.length ? ' — ' + place.join(' · ') : '') + (pw.length > 1 ? ' · ' + t('per_vsList') + ': ' + pw.slice(1).join(' · ') : '');
   qs('.crp-sent', bar).innerHTML = '<b>'+esc(t('per_showing'))+':</b> '+esc(pw[0] + (place.length ? ' — ' + place.join(' · ') : '')) +
     (pw.length > 1 ? '<br><b>'+esc(t('per_vsList'))+':</b> '+esc(pw.slice(1).join(' · ')) : '');
   var sheets = [];
@@ -25364,6 +25428,29 @@ function cmpDraw_(body, S, periods, entries, handoffs){
   // a money cell opens the entries of that period behind it, in the same cents
   mc.addEventListener('click', function(ev){ var td = ev.target.closest('td.cmp-tap'); if (!td) return; var p = cols2[Number(td.dataset.ci)], k = td.dataset.k;
     cardDrawer_({ title: t('cmp_m_' + k) + ' \u00B7 ' + labels[Number(td.dataset.ci)], items: cmpItems_(p.L || [], CMP_COH_, k) }); });
+  // sales by product, period by period (the owner, 2026-12-03): the same periods and filters as the table above
+  (function(){
+    var prods = cmpProducts_(entries, cols2, include);
+    if (!prods.length) return;
+    var pm = ['sales', 'qty', 'credit'].indexOf(S.pm) >= 0 ? S.pm : 'sales', last = cols2.length - 1;
+    prods.sort(function(a, b){ return (b.per[last][pm] - a.per[last][pm]) || (b.per[last].sales - a.per[last].sales) || String(productName_(a.id)).localeCompare(String(productName_(b.id))); });
+    function fmt(v){ return pm === 'qty' ? fmtQtyCmp_(v) : money(v); }
+    function fmtQtyCmp_(v){ return (Math.round(v * 1000) / 1000).toLocaleString('en-US'); }
+    function cellP(v, prev, i){ var dl = i ? cmpDelta_(v, prev, 'sales') : null;
+      return '<b>'+esc(fmt(v))+'</b>' + (dl && dl.d ? '<span class="cmp-dl '+dl.tone+'">'+(dl.d > 0 ? '▲ ' : '▼ ')+esc(fmt(Math.abs(dl.d)))+(dl.pct != null ? ' · ' + esc(crpPctTxt_(Math.abs(dl.pct))) : ' · ' + esc(t('crp_new')))+'</span>' : ''); }
+    var tot = cols2.map(function(p, i){ return prods.reduce(function(a, r){ return a + r.per[i][pm]; }, 0); });
+    var pc = el('<section class="card crp-card no-collapse cmp-prod"><h2>'+esc(t('cmp_prodTitle'))+'</h2><p class="muted crp-hint">'+esc(t('cmp_prodHint'))+'</p>' +
+      '<div class="col-chips" role="group" aria-label="'+esc(t('cmp_metric'))+'">' + ['sales', 'qty', 'credit'].map(function(k){ return '<button type="button" class="col-chip'+(k === pm ? ' on' : '')+'" data-pm="'+k+'" aria-pressed="'+(k === pm)+'">'+esc(t('cmp_prod_' + k))+'</button>'; }).join('') + '</div>' +
+      '<div class="crp-tw cmp-tw" data-noexport><table class="crp-tbl cmp-tbl" data-nosort><thead><tr><th scope="col">'+esc(t('entry_lineProduct'))+'</th>' + labels.map(function(l, i){ return '<th scope="col" class="num'+(i === last ? ' cmp-cur' : '')+'">'+esc(l)+'</th>'; }).join('') + '</tr></thead><tbody>' +
+      prods.map(function(r){ return '<tr><th scope="row">'+esc(productName_(r.id) || t('report_unspecified'))+'</th>' + r.per.map(function(c, i){ return '<td class="num'+(i === last ? ' cmp-cur' : '')+'">'+cellP(c[pm], i ? r.per[i - 1][pm] : null, i)+'</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody><tfoot><tr class="crp-tot"><th scope="row">'+esc(t('rp_total'))+'</th>' + tot.map(function(v, i){ return '<td class="num'+(i === last ? ' cmp-cur' : '')+'">'+cellP(v, i ? tot[i - 1] : null, i)+'</td>'; }).join('') + '</tr></tfoot></table></div></section>');
+    qs('.col-chips', pc).addEventListener('click', function(ev){ var b = ev.target.closest('.col-chip'); if (!b) return; S.pm = b.dataset.pm; cmpSave_(); cmpDraw_(body, S, periods, entries, handoffs); try { var again2 = qs('.cmp-prod', body); if (again2) again2.scrollIntoView({ block: 'start' }); } catch (e) {} });
+    root.appendChild(pc);
+    // the workbook: one sheet, each product's quantity, sales and credit in every period
+    var hd = [t('entry_lineProduct')]; cols2.forEach(function(p, i){ ['qty', 'sales', 'credit'].forEach(function(k){ hd.push(labels[i] + ' · ' + t('cmp_prod_' + k)); }); });
+    var rowsX = [hd].concat(prods.map(function(r){ var x = [productName_(r.id) || t('report_unspecified')]; r.per.forEach(function(c){ x.push(c.qty, crpXv_(c.sales, 'money'), crpXv_(c.credit, 'money')); }); return x; }));
+    sheets.push({ name: t('cmp_prodTitle'), rows: rowsX, noBars: true, noPivot: true });
+  })();
   // the workbook follows the user's formula (2026-10-25): collections, deductions, net to deposit, POS deposits,
   // cash to deposit, deposited, remaining; a part that is zero in every period is left out. The screen keeps its table.
   function mbOfCmp(x){
@@ -26494,7 +26581,7 @@ function renderReport(body){
 
   qs('#rRun').addEventListener('click', runReport);
   var rpSaved = null; try { rpSaved = JSON.parse(sessionStorage.getItem('bgc_rp') || 'null'); } catch (e) {}
-  var rpP = rpSaved ? rpSaved.p : 'yesterday', rr = rpP && rpP !== '' ? periodRange_(rpP) : [rpSaved.from || '', rpSaved.to || ''];
+  var rpO = openPeriod_(), rpP = rpSaved ? rpSaved.p : (rpO.sun ? '' : 'yesterday'), rr = rpP && rpP !== '' ? periodRange_(rpP) : (rpSaved ? [rpSaved.from || '', rpSaved.to || ''] : [rpO.from, rpO.to]);
   qs('#rFrom').value = rr[0]; qs('#rTo').value = rr[1];
   qsa('.rp-periods button').forEach(function(x){ x.classList.toggle('on', x.dataset.p === rpP); });
   runReport();
@@ -27680,7 +27767,7 @@ function renderInventory(body){
   body.innerHTML = '';
   var meta = state.meta || {}, role = state.user.role;
   var today = localToday_();
-  if (!INV_.from) INV_.p = 'yesterday';
+  if (!INV_.from) { var o0 = openPeriod_(); INV_.p = o0.sun ? '' : 'yesterday'; INV_.from = o0.from; INV_.to = o0.to; }
   if (INV_.p === 'yesterday') INV_.from = INV_.to = localYesterday_();
   var canEdit = ['admin', 'finance', 'cluster_manager', 'store_manager'].indexOf(role) >= 0;
   var mine = invMyBranches_();
@@ -28008,7 +28095,7 @@ function renderInventory(body){
 // tree; every figure on screen is the server's, the screen only adds up the
 // stores and cars under the place for the day-by-day series.
 var PL_ = { tab: 'overview', month: '', custom: true, preset: 'yesterday', from: '', to: '', basis: 'sales', focus: 'company', measure: 'profit', kind: 'car', by: 'place', rep: 'rank', rlv: '', rdir: 'best' };
-try { (function(){ var s = JSON.parse(sessionStorage.getItem('bgc_pl') || 'null'); if (s) Object.keys(PL_).forEach(function(k){ if (s[k] != null) PL_[k] = s[k]; }); })(); } catch (e) {}
+try { (function(){ var s = JSON.parse(sessionStorage.getItem('bgc_pl') || 'null'); if (s) Object.keys(PL_).forEach(function(k){ if (s[k] != null) PL_[k] = s[k]; }); else { var o0 = openPeriod_(); if (o0.sun) { PL_.preset = ''; PL_.from = o0.from; PL_.to = o0.to; } } })(); } catch (e) {}
 function plSave_(){ try { sessionStorage.setItem('bgc_pl', JSON.stringify(PL_)); } catch (e) {} }
 var PL_GROUPS_ = ['vehicle', 'staff', 'premises', 'operations', 'admin'];
 var PL_KIND_GROUPS_ = { car: ['vehicle', 'staff', 'operations'], store: ['premises', 'staff', 'operations'], location: ['staff', 'premises', 'operations'],
