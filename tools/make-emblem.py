@@ -78,11 +78,79 @@ base = svg([d for d, b in shapes if not in_letter(b)])
 print('full', len(full), 'bytes; base', len(base), 'bytes')
 print('letter boxes (left out):', boxes)
 
+
+# --- the cylinder on its own (2026-12-03, the owner: "only the cylinder without the frame" flies in) ---
+# The emblem is a cream disc (the frame) with the cylinder cut into it as green. Three masks:
+#   FRAME  the disc's two cream halves, solid (no cylinder hole), so the cylinder can land on it
+#   CYL    the cylinder's green silhouette, across the band too (edges joined straight through it)
+#   CYLD   the cream details inside the cylinder (flame, valve, base line)
+cream = up > 0.5
+yy, xx = np.mgrid[0:N, 0:N]
+c = (N - 1) / 2.0
+disc = (xx - c) ** 2 + (yy - c) ** 2 <= (N / 2.0 - 3 * K) ** 2
+green = disc & ~cream
+chord = disc.sum(1)
+cr = (cream & disc).sum(1)
+# the band is the gap between the two big cream halves (the traced letters sit in it, so not a row count)
+n2, lab2, st2, _ = cv2.connectedComponentsWithStats((cream & disc).astype(np.uint8), 8)
+big = sorted(range(1, n2), key=lambda i: -st2[i, cv2.CC_STAT_AREA])[:2]
+top, bot = sorted(big, key=lambda i: st2[i, cv2.CC_STAT_TOP])
+b0 = st2[top, cv2.CC_STAT_TOP] + st2[top, cv2.CC_STAT_HEIGHT]
+b1 = st2[bot, cv2.CC_STAT_TOP] - 1
+cyl = green.copy()
+cyl[b0:b1 + 1] = False
+def edges(y):
+    xs = np.where(green[y] & (np.abs(np.arange(N) - c) < N * .3))[0]
+    return xs.min(), xs.max()
+(l0, r0), (l1, r1) = edges(b0 - 1), edges(b1 + 1)
+for y in range(b0, b1 + 1):
+    a = (y - b0) / float(max(1, b1 - b0))
+    x0, x1 = int(round(l0 + (l1 - l0) * a)), int(round(r0 + (r1 - r0) * a)) + 1
+    cyl[y, x0:x1] = ~cream[y, x0:x1]   # the flame stays cream
+# every green piece of the cylinder (the flame splits it into head and body); rim slivers dropped
+n, lab, st, _ = cv2.connectedComponentsWithStats(cyl.astype(np.uint8), 8)
+keep = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > (6 * K) ** 2 and abs(st[i, cv2.CC_STAT_LEFT] + st[i, cv2.CC_STAT_WIDTH] / 2.0 - c) < N * .2]
+cyl = np.isin(lab, keep)
+# the cream details: every cream island that is neither one of the two halves nor a traced letter
+det = np.zeros_like(cyl)
+for i in range(1, n2):
+    if i in big:
+        continue
+    bx = [st2[i, cv2.CC_STAT_LEFT] * f, st2[i, cv2.CC_STAT_TOP] * f, st2[i, cv2.CC_STAT_WIDTH] * f, st2[i, cv2.CC_STAT_HEIGHT] * f]
+    if st2[i, cv2.CC_STAT_AREA] > (2 * K) ** 2 and not in_letter(bx):
+        det |= lab2 == i
+sil = cyl | det
+flood = sil.astype(np.uint8).copy()
+cv2.floodFill(flood, np.zeros((N + 2, N + 2), np.uint8), (0, 0), 2)
+sil = flood != 2
+
+
+def layer(mask, mode):
+    cs, _ = cv2.findContours(mask.astype(np.uint8), mode, cv2.CHAIN_APPROX_NONE)
+    out = []
+    for cc in cs:
+        if cv2.contourArea(cc) < (2 * K) ** 2:
+            continue
+        sp = smooth(cc, SMOOTH * K).astype(np.float32).reshape(-1, 1, 2)
+        pts = cv2.approxPolyDP(sp, 0.06 * K, True)[:, 0, :] * f
+        out.append('M' + ' '.join('%.1f %.1f' % (px, py) for px, py in pts) + 'Z')
+    return out
+
+
+B0, B1 = b0 * f, (b1 + 1) * f
+frame = svg(['M0 0H720V%.1fH0Z' % B0, 'M0 %.1fH720V720H0Z' % B1])
+cylsvg = svg(layer(sil, cv2.RETR_EXTERNAL))
+detsvg = svg(layer(det, cv2.RETR_CCOMP))
+print('band rows %.1f-%.1f; frame %d, cylinder %d, details %d bytes' % (B0, B1, len(frame), len(cylsvg), len(detsvg)))
+
 if '--write' in sys.argv:
     new = src
-    for name, body in (('EMBLEM_BASE_SRC', base),):
+    for name, body in (('EMBLEM_BASE_SRC', base), ('EMBLEM_FRAME_SRC', frame), ('EMBLEM_CYL_SRC', cylsvg), ('EMBLEM_CYLD_SRC', detsvg)):
         url = 'data:image/svg+xml;base64,' + base64.b64encode(body.encode('ascii')).decode('ascii')
         new, n = re.subn(r"var %s = '[^']+';" % name, lambda m: "var %s = '%s';" % (name, url), new)
+        if n == 0 and name != 'EMBLEM_BASE_SRC':
+            # first run: add it right after EMBLEM_BASE_SRC
+            new, n = re.subn(r"(var EMBLEM_BASE_SRC = '[^']+';)", lambda m: m.group(1) + "\r\nvar %s = '%s';" % (name, url), new)
         if n != 1:
             sys.exit(name + ' not found')
     open(HTML, 'w', encoding='utf-8', newline='').write(new)
