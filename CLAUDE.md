@@ -938,6 +938,34 @@ discipline already consistent everywhere user/admin-entered text renders
 (names, notes, dispute reasons, audit log, CSV-import preview) — no gaps
 found, nothing to fix there.
 
+## Live backend: the Jeddah server, since 2026-12-03
+
+**Read this before the Apps Script deploy notes below: they describe the old backend.** On 2026-12-03 Google's
+web-app front end kept losing replies (executions finished in 1-11 s, the reply never arrived; a new deployment
+address hung too), and the owner had the backend moved the same day.
+
+- **API**: `https://207-127-101-146.sslip.io`, an Oracle Always Free Ampere VM in Jeddah (Ubuntu 24.04). Caddy
+  (HTTPS) in front of systemd `bestgas-api`, which runs branch `supabase-backend` from `/opt/bestgas/app`: the same
+  .gs files, unchanged, executed by `server/server.mjs` over Postgres. SSH: `ssh -i ~/.ssh/bestgas-api.key ubuntu@207.127.101.146`.
+- **Database**: Supabase project `asawyvzleyhrkruelqdn` (Frankfurt; PDPL cross-border is the owner's call).
+- **Bridge**: Apps Script project "Best Gas Bridge" (clasp folder `bestgas-cash-collection/bridge-deploy`): mail,
+  slips in the same Drive folder, translation, and the nightly 02:00 copy of every table into a new Google Sheet.
+- **A backend change** now goes to the server: commit to `supabase-backend` (merge main's .gs changes into it), then on
+  the VM `cd /opt/bestgas/app && git pull --ff-only && node tools/build-edge-bundle.js && sudo systemctl restart
+  bestgas-api`. `clasp push` to the old script changes nothing live any more.
+- **The old Apps Script deployment (@194) is frozen**: `apps-script/Moved.js`, loaded last, answers every request
+  `server_moved` and turns the three timed jobs into no-ops. Rollback: delete Moved.js, `clasp push`, `clasp deploy -i
+  <id>`, point `DEFAULT_API_URL` back. Rows written on the new server after the switch then need the bridge's backup
+  restored to the Sheet first.
+- **Client**: `DEFAULT_API_URL` is the new server; a device that saved the old Google address in `bgc_apiUrl` is sent
+  to the new one (`OLD_API_URL_`). The uptime workflow checks the new server.
+- **Secrets** (`APP_SECRET` = the live SECRET, the database password, `BRIDGE_SECRET`) were typed by the owner into
+  two local windows, `bestgas-cash-collection/server-settings.ps1` and `bridge-settings.ps1`, which write them over SSH.
+  **Trap:** Windows PowerShell 5.1 strips double quotes from native arguments and pipes a BOM and a trailing CR; a
+  quoted awk once emptied the server's .env. Remote commands sent from PowerShell use no double quotes and strip BOM/CR.
+  Passwords are HMAC'd with SECRET, so a wrong APP_SECRET refuses every correct password; server-settings.ps1 checks
+  the pasted value against the live SECRET's SHA-256 fingerprint before saving.
+
 ## Deploying — live since 2026-09-10
 
 Deployed. Script project id `1IvXuVjao9KsxrXDgT8Z51QOpgTnUSWSNVWT08G5KFMMXLwz9_9IQEukD`,
