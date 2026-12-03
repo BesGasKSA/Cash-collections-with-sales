@@ -70,6 +70,8 @@ var SHEETS = {
   // unit cost over time
   COST_TYPES: 'cost_types',
   COST_LINES: 'cost_lines',
+  // a month's sales and cost of goods brought in from the ledger, for months the app has no day entries for (2026-12-02)
+  HISTORY_SALES: 'history_sales',
   PRODUCT_COSTS: 'product_costs',
   // every change to a price, a cost, a delivery fee or a commission, old and new (2026-10-04)
   RATE_CHANGES: 'rate_changes',
@@ -214,7 +216,11 @@ function sheet_(name) {
 function verKey_(name) { return 'ver_' + name; }
 
 function version_(name) {
-  return scriptProps_()[verKey_(name)] || '0';
+  var v = scriptProps_()[verKey_(name)] || '0';
+  // while a cacheable answer is worked out, every sheet it looks at is noted with the version it saw (2026-12-02)
+  var ex = EXEC_;
+  if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) ex.deps[name] = v;
+  return v;
 }
 
 // A random value, not a counter: a counter read from a stale memo by two
@@ -234,9 +240,24 @@ function bumpVersion_(name) {
 // now split across several keys and fetched back in one getAll call.
 var CACHE_TTL_SEC = 1800;
 var CACHE_CHUNK_CHARS = 30000; // <= 100KB even if every char is 3 UTF-8 bytes
+// A big value goes in gzipped (2026-12-02, speed): the entries sheet was about 430 pieces of 30,000
+// characters, read back on every request (0.6-1.6 s on live) and crowding the handovers out of the
+// cache (read from the sheet itself, 1.3-2 s). Gzipped and base64ed it is about a tenth: a few dozen
+// pieces. Anything that fails on the way back is a miss, and the sheet is read as before.
+var CACHE_GZ_CHUNK_CHARS = 90000; // base64 is plain ASCII: one byte a character, under the 100KB cap
 function cacheGetBig_(cache, key) {
   var head = cache.get(key);
   if (head === null || head === undefined) return null;
+  if (head.indexOf('__gz__:') === 0) {
+    try {
+      var gn = Number(head.slice(7)), gkeys = [];
+      for (var g = 0; g < gn; g++) gkeys.push(key + '#' + g);
+      var gparts = cache.getAll(gkeys), b64 = [];
+      for (var q = 0; q < gkeys.length; q++) { var pc = gparts[gkeys[q]]; if (pc === null || pc === undefined) return null; b64.push(pc); }
+      var gz = Utilities.newBlob(Utilities.base64Decode(b64.join('')), 'application/x-gzip');
+      return Utilities.ungzip(gz).getDataAsString('UTF-8');
+    } catch (e) { return null; }
+  }
   if (head.indexOf('__chunks__:') !== 0) return head;
   var n = Number(head.slice(11));
   var keys = [];
@@ -251,6 +272,15 @@ function cacheGetBig_(cache, key) {
 }
 function cachePutBig_(cache, key, str, ttl) {
   if (str.length <= CACHE_CHUNK_CHARS) { cache.put(key, str, ttl); return; }
+  var b64 = null;
+  try { b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(str, 'application/json')).getBytes()); } catch (e) { b64 = null; }
+  if (b64) {
+    var gn = Math.ceil(b64.length / CACHE_GZ_CHUNK_CHARS), gchunks = {};
+    for (var g = 0; g < gn; g++) gchunks[key + '#' + g] = b64.substr(g * CACHE_GZ_CHUNK_CHARS, CACHE_GZ_CHUNK_CHARS);
+    cache.putAll(gchunks, ttl);
+    cache.put(key, '__gz__:' + gn, ttl);
+    return;
+  }
   var n = Math.ceil(str.length / CACHE_CHUNK_CHARS);
   var chunks = {};
   for (var i = 0; i < n; i++) chunks[key + '#' + i] = str.substr(i * CACHE_CHUNK_CHARS, CACHE_CHUNK_CHARS);
@@ -264,17 +294,30 @@ function readSheet(name) {
   var t0 = Date.now();
   try { return readSheetInner_(name); } finally { rsNote_(name, t0, exec_().rsSrc); }
 }
+// Reads a cached sheet in either form: plain JSON, or the compact 'C1' form a short-lived build wrote (2026-12-03)
+function rowsDecode_(str) {
+  if (str.charCodeAt(0) !== 67 || str.charCodeAt(1) !== 49) return JSON.parse(str);
+  var o = JSON.parse(str.slice(2)), keys = o.k, src = o.r, rows = new Array(src.length);
+  for (var i = 0; i < src.length; i++) {
+    var a = src[i], r = {};
+    for (var j = 0; j < a.length; j += 2) r[keys[a[j]]] = a[j + 1];
+    rows[i] = r;
+  }
+  return rows;
+}
+
 function readSheetInner_(name) {
   var ex = exec_(); ex.rsSrc = 'm';
+  if (ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) version_(name);
   // Memoized as a string and re-parsed per call, so callers still get their
   // own fresh objects exactly as before (several mutate what they read).
-  if (ex.rows[name] !== undefined) return JSON.parse(ex.rows[name]);
+  if (ex.rows[name] !== undefined) return rowsDecode_(ex.rows[name]);
 
   var cacheKey = name + '@' + version_(name);
   var cache = CacheService.getScriptCache();
   var cached = null;
   try { cached = cacheGetBig_(cache, cacheKey); } catch (e) { cached = null; }
-  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return JSON.parse(cached); }
+  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return rowsDecode_(cached); }
   ex.rsSrc = 's';
 
   var sh = sheet_(name);
@@ -308,6 +351,11 @@ function readSheetRO_(name) {
   var rows = readSheet(name);
   ex.ro[name] = { src: ex.rows[name], rows: rows };
   return rows;
+}
+// Own top-level copies of rows read through readSheetRO_, for code that sets or deletes a row's fields
+// (lockState, leanRows_): the request's shared parse stays as the sheet has it (2026-12-02, speed)
+function copyRows_(rows) {
+  return rows.map(function (r) { var o = {}; for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) o[k] = r[k]; return o; });
 }
 function findRow_(sh, id) {
   var lastRow = sh.getLastRow();
@@ -878,6 +926,10 @@ function userStatus_(u) {
 // ---------- Web app entry points ----------
 
 function doGet(e) {
+  // The clients' 4-minute warm-up ping must answer at once (outage 2026-12-03): each ping ran the jobs below,
+  // took over a minute, and with every open device pinging, Google's 30 runs-at-once limit was full, so real
+  // requests queued and the app hung. The jobs run only on an explicit ?jobs=1 (the one-time ones also run from route_).
+  if (!e || !e.parameter || e.parameter.jobs !== '1') return json_({ ok: true, service: 'bestgas-cash-collection' });
   // The warm-up ping also runs the one-time data jobs, so they finish on the
   // deploy's own check rather than on a person's first tap.
   try { resetExecMemo_(); runOneTimeMigrations_(); }
@@ -949,6 +1001,26 @@ function dataVersion_() {
     if (SHEETS.hasOwnProperty(k) && k !== 'PUSH_TOKENS' && k !== 'AUDIT') parts.push(version_(SHEETS[k]));
   }
   return parts.join('.');
+}
+
+// A cached answer is keyed by the sheets it read (2026-12-02, speed): any write anywhere used to change every
+// key (dataVersion_), so a list was worked out again after an unrelated save (a photo, a stock move, a push
+// device). Each answer now notes the sheets it read and the version of each at that moment (version_ and
+// readSheet note them in exec_().deps); it is filed under those versions, and the list of sheets an action
+// reads is kept per action (rdeps_, it only grows). A lookup builds the key from the current versions of that
+// list: a write to any of them after the answer was worked out gives another key, so a stale answer is never
+// served. Costing, listMeta (shared with the sign-in) and the audit list keep the old global key.
+var RESP_GLOBAL_KEY_ = { listMeta: 1, listAudit: 1, listCosts: 1, getCostReport: 1, getProfitReport: 1 };
+var RESP_DEPS_SKIP_ = { push_tokens: 1, audit: 1 };   // never read by a cached answer, written all day
+function respDepsKey_(action) { return 'rdeps2_' + action; }
+function respDepsGet_(cache, action) {
+  try { var s = cache.get(respDepsKey_(action)); var a = s ? JSON.parse(s) : null; return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; }
+}
+function respSheetKey_(action, req, user, pairs) {
+  var payload = {};
+  safeOwnKeys_(req).forEach(function (k) { if (k !== 'token' && k !== 'action') payload[k] = req[k]; });
+  var raw = user.id + '|' + action + '|' + JSON.stringify(payload) + '|' + pairs.join('.');
+  return 'resps_' + hmac_(raw, secret_() + '|resps').slice(0, 96);
 }
 
 // CacheService keys cap at 250 characters, and a report request carries a
@@ -1098,7 +1170,7 @@ function route_(req) {
     purchaseDayConfirm: function () { return actionPurchaseDayConfirm_(req, user); },
     replaceOpenings: function () { return actionReplaceOpenings_(req, user); },
     adminImportPurchases: function () { return actionAdminImportPurchases_(req, user); },
-    getInventoryReport: function () { return actionInventoryReport_(req, user); },
+    getInventoryReport: function () { return invLeanShort_(actionInventoryReport_(req, user)); },
     firstDataDay: function () { return actionFirstDataDay_(); },
     getInventoryLive: function () { return actionInventoryLive_(req, user); },
     getStockLedger: function () { return actionStockLedger_(req, user); },
@@ -1125,6 +1197,8 @@ function route_(req) {
     endCostLine: function () { return actionEndCostLine_(req, user); },
     voidCostLine: function () { return actionVoidCostLine_(req, user); },
     importCostLines: function () { return actionImportCostLines_(req, user); },
+    importHistorySales: function () { return actionImportHistorySales_(req, user); },
+    listHistorySales: function () { return actionListHistorySales_(req, user); },
     setProductCost: function () { return withMeta_(actionSetProductCost_(req, user), req, user); },
     setStockItemCost: function () { return withMeta_(actionSetStockItemCost_(req, user), req, user); },
     getRateHistory: function () { return actionGetRateHistory_(req, user); },
@@ -1208,7 +1282,24 @@ function route_(req) {
   if (!hasOwn_(handlers, action)) throw new Error('unknown_action');
 
   var cacheable = hasOwn_(CACHEABLE_READ_ACTIONS_, action);
-  var respKey = null, cache = null;
+  var respKey = null, cache = null, bySheet = null;
+  if (cacheable && !hasOwn_(RESP_GLOBAL_KEY_, action)) {
+    try {
+      cache = CacheService.getScriptCache();
+      var known = respDepsGet_(cache, action) || [], start = Object.create(null);
+      known.forEach(function (n) { start[n] = version_(n); });
+      if (known.length) {
+        var hk = respSheetKey_(action, req, user, known.map(function (n) { return n + ':' + start[n]; }));
+        msMark_('key');
+        var hitS = cacheGetBig_(cache, hk);
+        if (hitS) { var cs = JSON.parse(hitS); cs.token = newToken; msMark_('hit'); cs._ms = msOut_(); return cs; }
+        msMark_('miss');
+      }
+      bySheet = { known: known, start: start };
+      exec_().deps = Object.create(null);
+    } catch (e) { bySheet = null; exec_().deps = null; }
+    cacheable = false;
+  }
   if (cacheable) {
     try {
       cache = CacheService.getScriptCache();
@@ -1230,6 +1321,22 @@ function route_(req) {
   msMark_('pre');
   var result = handlers[action]();
   msMark_('act');
+  if (bySheet) {
+    var seen = exec_().deps || {}; exec_().deps = null;
+    if (result && result.ok) {
+      try {
+        var names = Object.create(null);
+        bySheet.known.forEach(function (n) { names[n] = 1; });
+        Object.keys(seen).forEach(function (n) { if (!RESP_DEPS_SKIP_[n]) names[n] = 1; });
+        var list = Object.keys(names).sort();
+        var pairs = list.map(function (n) { return n + ':' + (Object.prototype.hasOwnProperty.call(seen, n) ? seen[n] : bySheet.start[n]); });
+        if (list.length !== bySheet.known.length) cache.put(respDepsKey_(action), JSON.stringify(list), 21600);
+        var tcS = {};
+        safeOwnKeys_(result).forEach(function (k) { if (k !== 'token') tcS[k] = result[k]; });
+        cachePutBig_(cache, respSheetKey_(action, req, user, pairs), JSON.stringify(tcS), RESP_CACHE_TTL_SEC);
+      } catch (e) { /* the cache never fails a request */ }
+    }
+  }
   // an action that answered ok:false did not happen: nothing it queued goes out
   if (result && result.ok === false) exec_().pushBatch = null;
   else { try { pushFlush_(); } catch (e) { /* push is best-effort */ } }

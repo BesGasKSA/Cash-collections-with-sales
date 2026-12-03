@@ -954,14 +954,33 @@ function actionInventoryLive_(req, user) {
   var today = todayRiyadh_();
   // polled every minute by every open Home: worked out again only when the stock has changed
   var key = 'invlive_' + hmac_([user.id, req.locationId || '', activeAreaOf_(user.id) || '', today, dataVersion_()].join('|'), secret_() + '|invlive').slice(0, 96);
+  // the minute's refresh sends the version it already shows; nothing changed = a few bytes, not 1 MB (2026-12-02)
+  if (req.ifVer && String(req.ifVer) === key) return { ok: true, same: true, ver: key };
   var cache = null;
-  try { cache = CacheService.getScriptCache(); var hit = cacheGetBig_(cache, key); if (hit) return JSON.parse(hit); } catch (x) { cache = null; }
+  try { cache = CacheService.getScriptCache(); var hit = cacheGetBig_(cache, key); if (hit) return invSlimShort_(req, JSON.parse(hit)); } catch (x) { cache = null; }
   var res = actionInventoryReport_({ dateFrom: today, dateTo: today, locationId: req.locationId || null }, user);
   if (!res.ok) return res;
   res.asOf = new Date().toISOString();
   res.live = true;
+  res.ver = key;
   delete res.moves;                  // the live card shows stock, not the day's movements
+  invLeanShort_(res);
   try { if (cache) cachePutBig_(cache, key, JSON.stringify(res), 600); } catch (x) { /* the answer still stands */ }
+  return invSlimShort_(req, res);
+}
+// Home's live card asks with slimShort (2026-12-02, speed: 604 KB of the 1.1 MB answer): each short line keeps
+// its count, and the sales behind it are asked for when that line is opened (the branch's own live answer)
+function invSlimShort_(req, res) {
+  if (req && req.slimShort === true && res && res.ok && Array.isArray(res.rows)) {
+    res.rows.forEach(function (r) { if (r.shortSales) { if (r.shortSalesCount == null) r.shortSalesCount = r.shortSales.length; delete r.shortSales; } });
+  }
+  return res;
+}
+
+// The sales saved without stock travel only with the lines short now: the screens list them only there
+// (nsShortList_). Every other line keeps its count (2026-12-02, speed: 700 KB of the 1.2 MB live answer).
+function invLeanShort_(res) {
+  if (res && res.ok && Array.isArray(res.rows)) res.rows.forEach(function (r) { if (!r.short && r.shortSales) delete r.shortSales; });
   return res;
 }
 
@@ -1760,7 +1779,8 @@ function stockShortPending_(user) {
   try { cache = CacheService.getScriptCache(); var hit = cache.get(key); if (hit) return JSON.parse(hit); } catch (x) { cache = null; }
   var since = Utilities.formatDate(new Date(Date.parse(today + 'T12:00:00Z') - INV_SHORT_PENDING_DAYS_ * 86400000), 'UTC', 'yyyy-MM-dd');
   var res = [];
-  var entries = readSheet(SHEETS.ENTRIES);
+  // read only here and in the inventory report (which reads them the same way): one parse a request
+  var entries = readSheetRO_(SHEETS.ENTRIES);
   // cheap first look: no recent flagged sale in reach, nothing to work out
   if (entries.some(function (e) { return !e.voided && e.stockShort && e.date >= since && (!scope || scope.indexOf(e.locationId) >= 0); })) {
     var rep = actionInventoryReport_({ dateFrom: today, dateTo: today, locationId: scope && scope.length === 1 ? scope[0] : null }, INV_SYSTEM_READER_, null, null, { entries: entries });

@@ -938,6 +938,34 @@ discipline already consistent everywhere user/admin-entered text renders
 (names, notes, dispute reasons, audit log, CSV-import preview) — no gaps
 found, nothing to fix there.
 
+## Live backend: the Jeddah server, since 2026-12-03
+
+**Read this before the Apps Script deploy notes below: they describe the old backend.** On 2026-12-03 Google's
+web-app front end kept losing replies (executions finished in 1-11 s, the reply never arrived; a new deployment
+address hung too), and the owner had the backend moved the same day.
+
+- **API**: `https://207-127-101-146.sslip.io`, an Oracle Always Free Ampere VM in Jeddah (Ubuntu 24.04). Caddy
+  (HTTPS) in front of systemd `bestgas-api`, which runs branch `supabase-backend` from `/opt/bestgas/app`: the same
+  .gs files, unchanged, executed by `server/server.mjs` over Postgres. SSH: `ssh -i ~/.ssh/bestgas-api.key ubuntu@207.127.101.146`.
+- **Database**: Supabase project `asawyvzleyhrkruelqdn` (Frankfurt; PDPL cross-border is the owner's call).
+- **Bridge**: Apps Script project "Best Gas Bridge" (clasp folder `bestgas-cash-collection/bridge-deploy`): mail,
+  slips in the same Drive folder, translation, and the nightly 02:00 copy of every table into a new Google Sheet.
+- **A backend change** now goes to the server: commit to `supabase-backend` (merge main's .gs changes into it), then on
+  the VM `cd /opt/bestgas/app && git pull --ff-only && node tools/build-edge-bundle.js && sudo systemctl restart
+  bestgas-api`. `clasp push` to the old script changes nothing live any more.
+- **The old Apps Script deployment (@194) is frozen**: `apps-script/Moved.js`, loaded last, answers every request
+  `server_moved` and turns the three timed jobs into no-ops. Rollback: delete Moved.js, `clasp push`, `clasp deploy -i
+  <id>`, point `DEFAULT_API_URL` back. Rows written on the new server after the switch then need the bridge's backup
+  restored to the Sheet first.
+- **Client**: `DEFAULT_API_URL` is the new server; a device that saved the old Google address in `bgc_apiUrl` is sent
+  to the new one (`OLD_API_URL_`). The uptime workflow checks the new server.
+- **Secrets** (`APP_SECRET` = the live SECRET, the database password, `BRIDGE_SECRET`) were typed by the owner into
+  two local windows, `bestgas-cash-collection/server-settings.ps1` and `bridge-settings.ps1`, which write them over SSH.
+  **Trap:** Windows PowerShell 5.1 strips double quotes from native arguments and pipes a BOM and a trailing CR; a
+  quoted awk once emptied the server's .env. Remote commands sent from PowerShell use no double quotes and strip BOM/CR.
+  Passwords are HMAC'd with SECRET, so a wrong APP_SECRET refuses every correct password; server-settings.ps1 checks
+  the pasted value against the live SECRET's SHA-256 fingerprint before saving.
+
 ## Deploying — live since 2026-09-10
 
 Deployed. Script project id `1IvXuVjao9KsxrXDgT8Z51QOpgTnUSWSNVWT08G5KFMMXLwz9_9IQEukD`,
@@ -2000,6 +2028,29 @@ Deputy screen filtered by `createdAt`. Live: of 216 lines of 13 Oct, 190 were ha
   as a fifth argument for it.
 - Tests: section "costing: month by month and the CEO reports" in `tests/run.js`.
 
+## Monthly IFRS P&L on the Comparison report (2026-12-02, the owner)
+
+- **Server (`Costing.gs`).** `getProfitReport {bucket:'month', typeSeries:true}` adds `tm` to each
+  unit in `res.units`: `{'<field>|<id>': [per-month amounts]}`, the same keys as node `types`
+  (`net|<productId>`, `cogs|…`, `fixedStaff|<typeId>`, `ovhCompany|<typeId>`, `dep|`, …), filled by
+  `tmAdd`/`tmSer` next to every `costAddType_` in `profitCompute_` (entries, history sales spread over
+  the month's days, cost lines, pool shares). Opt-in, month bucket only; the prev and prev-year
+  computes do not get it (their columns come from node `types`). A unit's `tm` sums equal its node
+  `types`. **Needs the Apps Script deploy**; an older server returns no `tm` and the card shows `im_old`.
+- **Client (`index.html`).** `IFRS_MAP_` is the one table that maps cost items and fields to lines
+  (IAS 1, expenses by function): items by name (`normName_`) first — الزكاة → `zakat`, فوائد التمويل
+  and رسوم بنكية → `fin` — then fields: `net`/`deliveryIncome` → revenue, `cogs` → cost of sales,
+  commission, vehicle, staff, premises, operations and location/area/city overheads → selling and
+  distribution, `fixedAdmin`/`ovhCompany` → administrative, `expenses` → other operating. Rows are
+  `IFRS_M_ROWS_`. `plIfrsMonthModel_` builds the statement (a column per month, total, period before,
+  same dates last year; each line is the sum of its items, subtotals are running sums, cents foot per
+  column with `plFoot_`, the total is the sum of the month cents). `plIfrsMonthItems_` gives the drawer
+  for any figure: subtotal → line → item → city → area → branch → unit (store/car/channel) → its
+  transactions or cost lines (`plLeafOpen_`), footed to the figure with `plItemsFoot_`. Drawn first
+  on CEO reports → Comparison, with Excel/PDF (`plIfrsMonthSheet_`, outline from depth).
+- Tests: section "the monthly IFRS statement" in `tests/run.js` (its own harness: Jan and Sep 2026
+  seeded to the owner's ledger totals; every line equals its drill-down; prev column = month before).
+
 ## Traps
 
 ### 1. A bare `<tr>` built through `el()` silently loses its content
@@ -2434,3 +2485,60 @@ Measured on live (admin): `getDashboardAll` 7-17 s, `listEntries` 12.6 s for 13.
 - **Entries reads 14 days** (`ENT_SINCE_`, was 60) plus everything not yet banked, as before; "Show older history" still loads the rest. The area manager's Handoffs screen reads its own open days the same way.
 - **Big lists leave out zeros and false** (`leanRows_`: listEntries, listHandoffs, getSalesReport, the dashboard bundle's entries). About a third of the entries' bytes. `LEAN_KEEP_ZERO_` (amount, originalAmount, shortfall, receivedAmount, unitPrice, carried, canVoid) keeps its zeros and false because the client tests those with `!= null`. A new field the client tests with `!= null`, `=== 0` or `=== false` on entries or handovers belongs in that list.
 - The database move (Supabase, `app-pg` worktree, plan in `docs/supabase-migration.md`) was put off by the owner on 2026-11-30 ("Not yet"); on Sheets, a request stays around 3-7 s.
+
+## Fuller layout, the cash not deposited on every screen, Handoffs reads 15 days (2026-12-02, the owner)
+
+The owner: "a lot of white and empty spaces while need more details … not only home screen", "always highlight the remaining cash not deposited", "only last 15 days … to increase the speed".
+- **No half-empty rows.** `.g2` and `.sd-charts`: an odd last panel spans the row. `.tiles` is `auto-fit` (was `auto-fill`, which left an empty fourth slot); five tiles sit 3 + 2 at ≥901px. From 701px `.sd-kpis`, `.an-grid`, `.inv-live-grid`, `.gc-tiles`, `.org-grid`, `.cmp-sm` are wrapping flex rows, so the last line stretches (7 KPIs sit 4 + 3, 5 sit 3 + 2). A new grid of cards should use one of these classes, not its own `auto-fill` grid.
+- **Home tiles say more:** amount, count, people (when more than one) and how long the oldest has waited (`home_oldest`, `home_people`, `home_noneNow`). Where-is-the-cash and sales by product share one `.g2`.
+- **The cash not deposited yet** is a pill in the top bar of every screen (`remPillHtml_`/`remPaint_`, `rem_*` strings), amber, red once the oldest received cash is 2+ days old, green at zero; a tap opens the Dashboard; the tooltip gives the four parts. The figure is `myPendingActions`' `remaining` (money and company-wide roles only), refreshed with the bell: `notHanded` (each person's open entries, `computeNet_` net cash owed, positives only) + `inBatch` (entries in a deputy batch not yet a handover) + `transit` (pending, pending_deputy, disputed handovers) + `held` (confirmed, not passed on or deposited), and `oldestHeld`.
+- **`listHandoffs { recentDays: N }`** (1-366) returns the last N days by business day (`hoDay_`), every handover still open whatever its age (pending, pending_deputy, disputed, returned, or a non-deposit confirmed and not `consumedBy`), and the earlier handovers those were made from (`sourceHandoffIds`, transitively), with `partial: true`. Without it nothing changes. Asked with 15 by: the held-cash popup, the activity feed, the collector's home, the deputy review (and its prefetch), the branch collectors card; with 32 by the profile's month figures. Full history stays on Handoffs, Comparison and the drill-down. The server still reads the whole sheet, so this mainly cuts what is sent and drawn. Tests: "listHandoffs recentDays" in `tests/run.js`.
+
+## The books start on 1 January 2026; IFRS in the sidebar (2026-12-02, the owner)
+
+- **`BOOKS_START_ = '2026-01-01'`** (Costing.gs and index.html). December 2025 (recurring cost
+  lines from before) stays on file, but nothing reads before it: `getProfitReport` moves `dateFrom`
+  up, a range wholly before it answers `before_books` (`err_beforeBooks`), `compare`/`compareYear`
+  leave out a period before it; `getCostReport` clamps `monthFrom` the same way. Client: `capped()`
+  and the month-by-month 12-month window never start before it. The test harness sets it to
+  2020-01-01 (sample data is 2025); the "books start" checks in `tests/run.js` set it on `ctx`.
+- **Sidebar "Profit or loss statement (IFRS)"** (`nav_ifrs`, admin/finance/accountant): opens
+  Profitability → CEO reports → Comparison, which the owner could not find.
+- **Collection reports split a mixed request by sales day (2026-12-02, the owner: "different numbers in every
+  screen").** `collectionReports` adds `split` [{day, sent, now, mix}] to a request whose entries span days
+  (`crpSplitByDay_`: each earlier day is its entries' own `computeNet_`, the request's own day takes the rest, so
+  the parts add up to the cent and a shortfall stays on it). The client turns it into one row per day
+  (`crpSplitDays_`, id `<request id>@<day>`; `colOpenDoc_` strips the suffix). Found on 1 Dec: HAC-2026-002017
+  carried 4 lines of 30 Nov (4,575.00 sales, 1,360.00 net), so Collection reports showed 890,220.90 against the
+  Dashboard's 885,645.90. The Collections screen still counts a request on its latest day (its sf note says so).
+
+## Month vs month, the yesterday default, Entries filter, folded Home list, products in Comparison (2026-12-03, the owner)
+- `sdPrev_`: a whole month (or whole months) compares with the same number of whole months before; the 1st to day N compares with the previous month's 1st to day N; anything else with the equal-length period before.
+- `openPeriod_(today)`: every screen opens on yesterday; on a Sunday on Thursday to Saturday (`sun: true`). Used by the Dashboard, Collections, Collection reports, Comparison, Inventory, P&L, Sales report, Home and its glance (`hg_titleWk`).
+- Entries: the filter bar (`ENT_LF_`) sits inside the "My entries" header card, opens on `openPeriod_`, and drives the quick look, the analysis and the list. Open on wide screens, folded on phones.
+- Home hero: the waiting rows start folded (`PEND_HERO_OPEN_`), one button shows or hides them.
+- Comparison: "Sales by product" (`cmpProducts_`, pure, tested): quantity, cash + card sales and credit sales per product per period, with the change, under the same filters; its own export sheet.
+- Fixed: `cmpDraw_` used an undeclared `sentence` (the screen threw once it had data, since 2026-12-02).
+
+## Sales report: Peaks and patterns (2026-12-03, the owner)
+- New tab `patterns` (`rpPatternsCard_`, maths in pure `rpPatterns_`, tested): per day of the filtered period (sales, net or units), read by weekday (average per day with entries, share, index, how many weeks each weekday was the peak), week by week (Sunday to Saturday, peak and weakest cell), month by month (peak date, top 3 dates, weakest day), dates of the month 1–31 as a heat map (★ months it peaked), versus (days 1–10 / 11–20 / 21–end, weekdays Sun–Thu vs weekend Fri–Sat), the 10 best and weakest days, and each product's busiest weekday. Exports one sheet per view.
+
+## Sidebar favourites and the heat maps (2026-12-03, the owner)
+
+- **Favourites.** A star on every sidebar item (shown on hover, always on touch, hidden on the
+  narrow tablet rail) pins the screen to a Favourites group at the top of the menu
+  (`favStar_`, `sbFavPaint_`, `favWire_`; the star click is caught in the capture phase so the
+  item does not open). The phone's More sheet has the same stars, and the bottom tabs take the
+  favourites first. Saved per person on the device only: `localStorage bgc_fav_<userId>`.
+  `favToggleList_` is pure and tested.
+- **Heat maps** (Sales report → By time → Heat maps, `rpHeatCard_`, state `RP_HM_`): views
+  calendar (weekday × week, company), by weekday (average day), week by week (totals plus a
+  trend: later weeks against earlier), date of the month; rows city, area, branch or product;
+  metric sales, net, units, transactions; amounts or each row against its own average (index,
+  100 = the row's average, red below, green above). Every cell is `eqTotals_` of its entries.
+  Findings on top, worked out from the same figures: strongest/weakest weekday, the hottest
+  branch × weekday, the top fifth's share, branches peaking on another day, steadiest and most
+  volatile branch, rising and falling (second half of the period against the first), unusual
+  days (`heatOdd_`: |z| ≥ 2 against the same weekday, four or more of it) and branches with
+  missing days. `heatMatrix_` and `heatOdd_` are pure and tested. Excel/PDF: findings plus the
+  map shown.

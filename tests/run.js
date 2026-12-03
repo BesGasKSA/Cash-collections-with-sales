@@ -3736,9 +3736,19 @@ check(pfReport({ dateFrom: '2026-01-01', dateTo: '2026-06-30', bucket: 'day' }).
 check(pfReport({ bucket: 'week' }).error === 'invalid_input', 'an unknown column size is refused');
 var pfUnits = Object.keys(pfNode(pfR, 'company') && ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).types || {}).filter(function (k) { return k.indexOf('units|') === 0; });
 close(pfUnits.reduce(function (s, k) { return s + ((pfR.nodes || []).filter(function (n) { return n.key === 'company'; })[0].types[k] || 0); }, 0), 200, 'units sold are kept per product, adding up to the units sold');
+ctx.BOOKS_START_ = '2026-01-01';
 var pfYr = pfReport({ compareYear: true });
-check(pfYr.ok && pfYr.prevYearFrom === '2025-03-01' && pfYr.prevYearTo === '2025-03-31' && pfYr.prevYear && pfYr.prevYear.company, 'the same month a year earlier comes with compareYear');
-close(pfYr.prevYear.company.net, 0, 'nothing was sold in March 2025');
+// the books start on 1 January 2026 (the owner, 2026-12-02): March 2025 is before them, so no column for it
+check(pfYr.ok && !pfYr.prevYear && !pfYr.prevYearFrom, 'the same month a year earlier is left out when it is before the books start');
+var pfYr2 = pfReport({ dateFrom: '2027-03-01', dateTo: '2027-03-31', compareYear: true });
+check(pfYr2.ok && pfYr2.prevYearFrom === '2026-03-01' && pfYr2.prevYearTo === '2026-03-31' && pfYr2.prevYear && pfYr2.prevYear.company, 'the same month a year earlier comes with compareYear');
+var pfBb = pfReport({ dateFrom: '2025-12-01', dateTo: '2025-12-31' });
+check(pfBb.ok === false && pfBb.error === 'before_books', 'December 2025 is before the books: refused');
+var pfBc = pfReport({ dateFrom: '2025-12-01', dateTo: '2026-01-31', bucket: 'month' });
+check(pfBc.ok && pfBc.dateFrom === '2026-01-01' && pfBc.buckets.join() === '2026-01', 'a period reaching into December 2025 starts on 1 January 2026');
+var pfBp = pfReport({ dateFrom: '2026-01-01', dateTo: '2026-01-31', compare: true });
+check(pfBp.ok && !pfBp.prev, 'January 2026 has no period before (December 2025)');
+ctx.BOOKS_START_ = '2020-01-01';
 check(!pfReport().prevYear, 'and only when asked');
 var pfLeap = pfReport({ dateFrom: '2028-02-01', dateTo: '2028-02-29', compareYear: true });
 check(pfLeap.ok && pfLeap.prevYearTo === '2027-02-28', 'a leap day falls back to the 28th');
@@ -5794,6 +5804,16 @@ console.log('--- a handover has its own date, defaulted from its entries (2026-1
   check(cl2 && cl2.dateMismatch === true && cl2.entryDates.join() === D3 + ',' + D1, 'its entry dates still list both days');
   var cr = call({ action: 'collectionsData', token: mgrTok }), crow = cr.ok && cr.requests.filter(function (r) { return r.id === clu.handoff.id; })[0];
   check(crow && crow.handoffDate === D1 && crow.entryDates.join() === D3 + ',' + D1, 'the Collections rows carry the dates');
+  // Collection reports split a mixed request by sales day (2026-12-02, the owner: one figure on every screen)
+  var rrow = call({ action: 'collectionReports', token: mgrTok }).requests.filter(function (r) { return r.id === clu.handoff.id; })[0];
+  var sp = rrow && rrow.split, spDays = sp ? sp.map(function (p) { return p.day; }).join() : '';
+  check(sp && spDays === D3 + ',' + D1, 'the report row carries one part per sales day (' + spDays + ')');
+  check(sp && sp[0].mix.cashSales === 300 && sp[0].sent === 300 && sp[1].mix.cashSales === 700 && sp[1].sent === 700, 'each part holds its own day\'s takings (' + JSON.stringify(sp && sp.map(function (p) { return [p.day, p.mix.cashSales, p.sent]; })) + ')');
+  check(sp && Math.round((sp[0].now + sp[1].now) * 100) === Math.round(rrow.amount * 100) && Math.round((sp[0].mix.net + sp[1].mix.net) * 100) === Math.round(rrow.rp.mix.net * 100), 'the parts add up to the request to the cent');
+  var splitFn = new Function(clientFn_('crpSplitDays_') + '; return crpSplitDays_;')(), parts = splitFn([rrow]);
+  check(parts.length === 2 && parts[0].handoffDate === D3 && parts[1].handoffDate === D1 && parts[0].id === rrow.id + '@' + D3 && parts[0].txNo === rrow.txNo && parts[0].rp.mix.cashSales === 300 && !parts[0].split, 'the screen counts each part on its own day');
+  var plainRow = call({ action: 'collectionReports', token: adminTok }).requests.filter(function (r) { return !r.dateMismatch; })[0];
+  check(!plainRow || (!plainRow.split && splitFn([plainRow])[0] === plainRow), 'a one-day request is left as it is');
   check(call({ action: 'deputyValidateHandoff', token: walidTok, id: clu.handoff.id }).ok, 'the deputy validates');
   check(call({ action: 'confirmHandoff', token: xTok, id: clu.handoff.id }).ok, 'X receives');
   // collector -> collector
@@ -7522,7 +7542,50 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(vars.join('\n') + '\n' + names.map(function (n) { var s = clientFn_(n); check(!!s, 'dashboard: ' + n + ' exists'); return s; }).join('\n'), sx);
   function J(x) { return JSON.stringify(x); }
   // the previous equal period
-  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-05', to: '2026-09-30', days: 26 }), 'the period before 1 to 26 Oct is 5 to 30 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-01', to: '2026-09-26', days: 26 }), 'a month so far (1 to 26 Oct) compares with 1 to 26 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-11-01', '2026-11-30')", sx)) === J({ from: '2026-10-01', to: '2026-10-31', days: 31 }), 'November compares with the whole of October (the owner, 2026-12-03)');
+  check(J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-31')", sx)) === J({ from: '2026-02-01', to: '2026-02-28', days: 28 }) && J(vm.runInContext("sdPrev_('2026-01-01', '2026-01-31')", sx)) === J({ from: '2025-12-01', to: '2025-12-31', days: 31 }), 'March compares with February, January with December');
+  check(J(vm.runInContext("sdPrev_('2026-01-01', '2026-03-31')", sx)) === J({ from: '2025-10-01', to: '2025-12-31', days: 92 }), 'a quarter compares with the quarter before');
+  check(J(vm.runInContext("sdPrev_('2026-03-31', '2026-03-31')", sx)) === J({ from: '2026-03-30', to: '2026-03-30', days: 1 }) && J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-01')", sx)) === J({ from: '2026-02-01', to: '2026-02-01', days: 1 }), 'a single day compares with the day before, or the 1st of the month before');
+    (function(){ var op = new Function('localToday_', clientFn_('openPeriod_') + '; return openPeriod_;')(function(){ return '2026-12-03'; });
+    check(JSON.stringify(op('2026-12-03')) === JSON.stringify({ from: '2026-12-02', to: '2026-12-02', sun: false }), 'a weekday opens on yesterday');
+    check(JSON.stringify(op('2026-12-06')) === JSON.stringify({ from: '2026-12-03', to: '2026-12-05', sun: true }), 'a Sunday opens on Thursday to Saturday (the owner, 2026-12-03)');
+    check(JSON.stringify(op('2026-11-01')) === JSON.stringify({ from: '2026-10-29', to: '2026-10-31', sun: true }) && op('2026-12-07').from === '2026-12-06' && op().from === '2026-12-02', 'across a month end, Monday, and no date given');
+    check((clientHtml.match(/openPeriod_()/g) || []).length >= 10, 'every screen opens on it');
+    check(clientHtml.indexOf('ENT_LF_ = { v: { lfFrom: oE.from, lfTo: oE.to }, open: ') >= 0 && clientHtml.indexOf('hub.insertBefore(entryFilter.node') >= 0, 'Entries: the filter sits open in the header card and opens on the same period (the owner, 2026-12-03)');
+    (function(){ var cp = new Function(clientFn_('cmpProducts_') + '; return cmpProducts_;')();
+      var per = [{ from: '2026-11-01', to: '2026-11-30' }, { from: '2026-10-01', to: '2026-10-31' }];
+      var r = cp([{ date: '2026-11-03', productId: 'A', qty: 4, cashSales: 100, posSales: 20, creditItems: [{ productId: 'A', qty: 1, unitPrice: 30 }] }, { date: '2026-10-09', productId: 'A', qty: 2, cashSales: 60 }, { date: '2026-11-04', productId: 'B', qty: 1, cashSales: 9, voided: true }, { date: '2026-10-02', productId: 'B', qty: 3, posSales: 45, locationId: 'x' }], per, function(e){ return e.locationId !== 'skip'; });
+      var A = r.filter(function(x){ return x.id === 'A'; })[0], B = r.filter(function(x){ return x.id === 'B'; })[0];
+      check(A && A.per[0].qty === 4 && A.per[0].sales === 120 && A.per[0].credit === 30 && A.per[1].qty === 2 && A.per[1].sales === 60 && B && B.per[0].sales === 0 && B.per[1].sales === 45 && B.per[1].qty === 3, 'Comparison: sales by product, each period on its own, voided days left out (the owner, 2026-12-03)');
+    })();
+    check(clientHtml.indexOf('var sentence = pw[0]') >= 0 && !/homeY/.test(clientHtml), 'Comparison declares its export note, Home names no stale day variable (both threw on 2026-12-03)');
+    (function(){ var hm = new Function(clientFn_('heatMatrix_') + '; return heatMatrix_;')(), odd = new Function(clientFn_('heatOdd_') + '; return heatOdd_;')(), fav = new Function(clientFn_('favToggleList_') + '; return favToggleList_;')();
+      var M = hm({ A: { 0: { sum: 300, n: 3 }, 4: { sum: 600, n: 2 } }, B: { 0: { sum: 50, n: 1 } } }, ['B', 'A'], [0, 4], true);
+      var A = M.rows[0];
+      check(A.key === 'A' && A.cells[0].v === 100 && A.cells[1].v === 300 && A.mean === 200 && A.cells[1].idx === 150 && A.cells[0].idx === 50 && A.peak === 1 && A.low === 0 && Math.round(A.cv) === 50, 'Heat map: per-cell average, index against the row and peak/low (the owner, 2026-12-03)');
+      check(M.rows[1].key === 'B' && M.rows[1].cells[1] === null && M.rows[1].low === null && M.grand === 950 && M.cols[0].total === 350 && M.max === 300 && M.idxMax === 50, 'Heat map: empty cells stay empty, totals add up, rows sorted by total');
+      var W = hm({ A: { w1: { sum: 10, n: 2 }, w2: { sum: 30, n: 3 } } }, ['A'], ['w1', 'w2'], false);
+      check(W.rows[0].cells[0].v === 10 && W.rows[0].cells[1].v === 30 && W.rows[0].total === 40, 'Heat map: week columns are totals, not averages');
+      var d = []; for (var k = 0; k < 8; k++) { var dt = new Date(Date.UTC(2026, 9, 1 + k * 7)); d.push({ date: dt.toISOString().slice(0, 10), v: k === 5 ? 1000 : 100 + k }); }
+      var o = odd(d);
+      check(o.length === 1 && o[0].v === 1000 && o[0].z > 2, 'Heat map: a day far from its own weekday is flagged as unusual');
+      check(JSON.stringify(fav(['home'], 'report')) === '["home","report"]' && JSON.stringify(fav(['home', 'report'], 'home')) === '["report"]' && JSON.stringify(fav(null, 'x')) === '["x"]' && JSON.stringify(fav([1, 'a', ''], '')) === '["a"]', 'Favourites: a star tap adds or removes the screen, junk is dropped (the owner, 2026-12-03)');
+      check(clientHtml.indexOf("key: 'heat'") >= 0 && clientHtml.indexOf("heat: 'rpg_time'") >= 0 && clientHtml.indexOf('sbFavPaint_(sbNav, navItems, badge);') >= 0, 'The heat-map tab and the sidebar favourites are wired in');
+    })();
+    (function(){ var rp = new Function(clientFn_('rpPatterns_') + '; return rpPatterns_;')();
+      // Sun 1 Nov 2026 .. Sat 14 Nov: two weeks; Thursdays strongest, Fridays weakest
+      var daily = [], vals = [100, 110, 120, 130, 300, 50, 90, 100, 110, 120, 130, 320, 60, 95];
+      vals.forEach(function(v, i){ daily.push({ date: '2026-11-' + (i < 9 ? '0' : '') + (i + 1), v: v }); });
+      daily.push({ date: '2026-12-01', v: 400 }, { date: '2026-12-02', v: 10 }, { date: 'bad', v: 5 });
+      var P = rp(daily);
+      check(P.days === 16 && P.peakWd === 4 && P.lowWd === 5 && P.peakCount[4] === 2 && P.lowCount[5] === 2, 'Patterns: Thursday peaks both weeks, Friday is the weakest (the owner, 2026-12-03)');
+      check(P.months.length === 2 && P.months[0].peakDate === '2026-11-12' && P.months[0].top3[1].date === '2026-11-05' && P.months[1].peakDate === '2026-12-01' && P.domPeakCount[12] === 1 && P.domPeakCount[1] === 1, 'Patterns: each month names its peak date and top three');
+      check(P.weeks.length === 3 && P.weeks[0].start === '2026-11-01' && P.weeks[0].peakWd === 4 && P.weekend.n === 4 && P.top[0].date === '2026-12-01' && P.bottom[0].date === '2026-12-02', 'Patterns: weeks run Sunday to Saturday, the weekend is Friday and Saturday, best and weakest days ranked');
+      check(rp([]).days === 0 && rp([]).peakWd === null, 'Patterns: an empty period gives nothing to rank');
+    })();
+    check(/var PEND_HERO_OPEN_ = false;/.test(clientHtml) && clientHtml.indexOf('if (PEND_HERO_OPEN_) items.slice(0, 4)') >= 0, 'Home: the waiting rows start folded (the owner, 2026-12-03)');
+  })();
   check(vm.runInContext("sdPrev_('', '2026-10-01') === null && sdPrev_('2026-10-05', '2026-10-01') === null", sx), 'no dates, no earlier period');
   // thin data: nothing to say
   sx.thin = { kpis: [{ label: 'Net', v: 50, prev: 45, kind: 'money' }], groups: [{ name: 'Olaya', v: 50 }], days: [{ d: '2026-10-01', v: 50 }, { d: '2026-10-02', v: 0 }], oldest: { days: 1, amount: 10, name: 'x' } };
@@ -8517,24 +8580,349 @@ console.log('--- the sweep: nothing lost, nothing doubled (2026-10-30) ---');
   check(cn.ok && co.ok && cn.requests.some(function (r) { return r.id === 'swQ'; }) && co.requests.some(function (r) { return r.id === 'swQ'; }), 'both see it on Collections');
 })();
 
-console.log('--- a sign-in key of its own (TOKEN_SECRET, 2026-12-02) ---');
+console.log('--- speed: a big sheet is cached gzipped, and comes back the same (2026-12-02) ---');
 (function () {
-  var c = harness.buildContext();
-  var r = function (p) { try { return c.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } };
-  var salt = c.randomSalt_();
-  c.writeRow(c.SHEETS.USERS, { id: 'tkU', name: 'Token Test', email: 'tk@bestgas.sa', role: 'admin', active: true, salt: salt, pass: c.hashPw_('Token#Pass1', salt), mustChangePw: false });
-  c.resetExecMemo_();
-  var before = r({ action: 'login', email: 'tk@bestgas.sa', password: 'Token#Pass1' });
-  check(before.ok && r({ action: 'bootstrap', token: before.token }).ok, 'without TOKEN_SECRET a token works as before');
-  c._debug.scriptProps.TOKEN_SECRET = 'a-new-sign-in-key-0123456789abcdef';
-  c.resetExecMemo_();
-  var old = r({ action: 'bootstrap', token: before.token });
-  check(!old.ok && old.error === 'auth_required', 'once TOKEN_SECRET is set, a token made before stops working (' + old.error + ')');
-  c.resetExecMemo_();
-  var after = r({ action: 'login', email: 'tk@bestgas.sa', password: 'Token#Pass1' });
-  check(after.ok, 'the same password still signs in (passwords stay with SECRET)');
-  c.resetExecMemo_();
-  check(after.ok && r({ action: 'bootstrap', token: after.token }).ok, 'and the new token works');
+  var gc = harness.buildContext(), C = gc.CacheService.getScriptCache();
+  var big = JSON.stringify(Array.from({ length: 4000 }, function (_, i) { return { id: 'r' + i, name: 'فرع ' + i, note: 'x'.repeat(30), amount: i * 1.5 }; }));
+  gc.cachePutBig_(C, 'gzT', big, 600);
+  var head = gc._debug.cache['gzT'];
+  check(/^__gz__:\d+$/.test(String(head)) && Number(String(head).slice(7)) < big.length / gc.CACHE_CHUNK_CHARS / 3, 'a big value goes in gzipped, in far fewer pieces than plain (' + head + ')');
+  check(gc.cacheGetBig_(C, 'gzT') === big, 'and comes back character for character, Arabic included');
+  delete gc._debug.cache['gzT#0'];
+  check(gc.cacheGetBig_(C, 'gzT') === null, 'a missing piece is a miss, never half a value');
+  gc._debug.cache['gzT2'] = '__gz__:1'; gc._debug.cache['gzT2#0'] = 'not gzip';
+  check(gc.cacheGetBig_(C, 'gzT2') === null, 'a broken piece is a miss too');
+  gc.cachePutBig_(C, 'gzS', '{"small":1}', 600);
+  check(gc.cacheGetBig_(C, 'gzS') === '{"small":1}' && gc._debug.cache['gzS'] === '{"small":1}', 'a small value stays plain');
+  gc._debug.cache['gzO'] = '__chunks__:2'; gc._debug.cache['gzO#0'] = 'ab'; gc._debug.cache['gzO#1'] = 'cd';
+  check(gc.cacheGetBig_(C, 'gzO') === 'abcd', 'what an older build cached in plain pieces still reads');
+})();
+console.log('--- sales from the ledger for months before the day entries (2026-12-02) ---');
+(function () {
+  var loc = ctx.readSheet(SHEETS.LOCATIONS)[0], loc2 = ctx.readSheet(SHEETS.LOCATIONS)[1], ch = ctx.readSheet(SHEETS.CHANNELS)[0];
+  var gas = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services'; })[0], svc = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type === 'services'; })[0];
+  check(!!loc && !!loc2 && !!gas, 'a branch and a product to test with');
+  function hs(month, rows, tok) { return call({ action: 'importHistorySales', token: tok || adminTok, month: month, rows: rows }); }
+  function rep(f, t, o) { var p = { action: 'getProfitReport', token: adminTok, dateFrom: f, dateTo: t }; Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; }); return call(p); }
+  function co(r) { return ((r.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).T || {}; }
+  var before = co(rep('2025-03-01', '2025-03-31'));
+  var rows = [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: 1000, net: 30000, cogs: 21000 },
+    { centreType: 'location', centreId: loc.id, productId: '', qty: 0, net: 500, cogs: 0 },
+    { centreType: 'location', centreId: loc2.id, productId: gas.id, qty: 400, net: 12000, cogs: 8400 },
+    { centreType: 'company', productId: '', qty: 0, net: -250, cogs: 100 }];
+  if (ch) rows.push({ centreType: 'channel', centreId: ch.id, productId: gas.id, qty: 50, net: 1500, cogs: 1050 });
+  if (svc) rows.push({ centreType: 'location', centreId: loc2.id, productId: svc.id, qty: 30, net: 300, cogs: 0 });
+  var netT = rows.reduce(function (a, r) { return a + r.net; }, 0), cogsT = rows.reduce(function (a, r) { return a + r.cogs; }, 0);
+  var goodsQ = rows.reduce(function (a, r) { return a + (r.productId === gas.id ? r.qty : 0); }, 0);
+  var r1 = hs('2025-03', rows);
+  check(r1.ok && Math.abs(r1.net - netT) < 1e-6 && Math.abs(r1.cogs - cogsT) < 1e-6, 'a month of ledger sales goes in (' + (r1.error || r1.net) + ')');
+  var c = co(rep('2025-03-01', '2025-03-31'));
+  close(c.net - (before.net || 0), netT, 'the month\'s net sales are the ledger\'s, to the halala');
+  close(c.cogs - (before.cogs || 0), cogsT, 'and its cost of goods');
+  close(c.qty - (before.qty || 0), goodsQ, 'units are the goods sold; a service is not a unit');
+  var r2 = hs('2025-03', rows);
+  check(r2.ok && r2.replaced === r1.places, 'the same month again replaces it (' + r2.replaced + ' places)');
+  close(co(rep('2025-03-01', '2025-03-31')).net, c.net, 'and never counts it twice');
+  close(co(rep('2025-03-01', '2025-03-15')).net - (before.net || 0) * 15 / 31, netT * 15 / 31, 'half a month carries its days\' share');
+  var mb = rep('2025-01-01', '2025-04-30', { bucket: 'month' });
+  close((mb.units || []).reduce(function (a, u) { return a + u.series.net[2]; }, 0), c.net, 'the month-by-month series carries it in March');
+  var locN = ((mb.nodes || []).filter(function (n) { return n.key === 'location:' + loc.id; })[0] || {});
+  close(((locN.types || {})['net|' + gas.id] || 0), 30000, 'under its branch, by product');
+  check(hs('2025-03', [{ centreType: 'location', centreId: 'nope', productId: gas.id, qty: 1, net: 1, cogs: 1 }]).error === 'invalid_centre', 'an unknown branch is refused');
+  check(hs('2025-03', [{ centreType: 'location', centreId: loc.id, productId: 'nope', qty: 1, net: 1, cogs: 1 }]).error === 'invalid_product', 'an unknown product is refused');
+  check(hs('2025-03', [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: -1, net: 1, cogs: 1 }]).error === 'invalid_amount', 'negative units are refused');
+  check(hs('2025-03', [rows[0], rows[0]]).error === 'duplicate_line', 'the same branch and product twice is refused');
+  check(hs('2026-03', rows).error === 'month_has_entries', 'a month with day entries is refused: its entries are its sales');
+  check(hs('2025-03', rows, saraTok).error === 'forbidden', 'only a manager loads them');
+  var lst = call({ action: 'listHistorySales', token: adminTok });
+  check(lst.ok && lst.months.length === 1 && lst.months[0].month === '2025-03' && Math.abs(lst.months[0].net - netT) < 1e-6, 'the months loaded are listed with their totals');
+  var r3 = hs('2025-03', []);
+  check(r3.ok && r3.places === 0, 'an empty month clears it');
+  close(co(rep('2025-03-01', '2025-03-31')).net || 0, before.net || 0, 'and the month is as before');
+})();
+console.log('--- the cash not deposited yet, on every screen (2026-12-02) ---');
+(function () {
+  var r = call({ action: 'myPendingActions', token: adminTok });
+  var m = r.remaining || {};
+  check(r.ok && r.remaining && typeof m.amount === 'number', 'admin gets the cash not deposited yet with the pending list');
+  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its four parts');
+  var hs = ctx.readSheet(SHEETS.HANDOFFS), held = 0;
+  hs.forEach(function (h) { if (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy) held += Number(h.amount || 0); });
+  check(Math.round(m.held * 100) === Math.round(held * 100), 'received but not deposited = every confirmed handover not passed on or deposited');
+  var dr = call({ action: 'myPendingActions', token: hassanTok });
+  check(dr.ok && !dr.remaining, 'a driver does not get the company figure');
+})();
+
+console.log('--- listHandoffs recentDays: the last days, everything open, and the chain behind them (2026-12-02) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(payload) { try { return ctx.route_(payload); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  (function () { var salt = ctx.randomSalt_(); ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'Rd Admin', email: 'rd.admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); })();
+  var tok = call({ action: 'login', email: 'rd.admin@bestgas.sa', password: 'Bootstrap#1' }).token;
+  var today = ctx.todayRiyadh_(), old = ctx.addDaysIso_(today, -60), recent = ctx.addDaysIso_(today, -3);
+  function ho(id, day, status, extra) { var r = { id: id, kind: 'handover', status: status, amount: 100, fromUserId: 'u1', toUserId: 'u2', handoffDate: day, createdAt: day + 'T09:00:00.000Z' }; Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; }); ctx.writeRow(SHEETS.HANDOFFS, r); }
+  ho('rd-oldClosed', old, 'confirmed', { consumedBy: 'rd-oldDep' });
+  ho('rd-oldDep', old, 'confirmed', { kind: 'deposit', sourceHandoffIds: ['rd-oldClosed'] });
+  ho('rd-oldPending', old, 'pending');
+  ho('rd-oldHeld', old, 'confirmed');
+  ho('rd-chainSrc', old, 'confirmed', { consumedBy: 'rd-recentDep' });
+  ho('rd-recentDep', recent, 'confirmed', { kind: 'deposit', sourceHandoffIds: ['rd-chainSrc'] });
+  var full = call({ action: 'listHandoffs', token: tok });
+  var part = call({ action: 'listHandoffs', token: tok, recentDays: 15 });
+  var ids = function (r) { return (r.handoffs || []).map(function (h) { return h.id; }); };
+  check(full.ok && ids(full).length === 6 && !full.partial, 'without recentDays every handover comes back, as before');
+  var pi = ids(part);
+  check(part.ok && part.partial === true && part.recentDays === 15, 'recentDays says the list is partial');
+  check(pi.indexOf('rd-recentDep') >= 0, 'a handover from the last 15 days is kept');
+  check(pi.indexOf('rd-oldPending') >= 0 && pi.indexOf('rd-oldHeld') >= 0, 'an old one still pending, or received and not passed on, is kept');
+  check(pi.indexOf('rd-chainSrc') >= 0, 'an old handover a recent one was made from is kept, so the chain is whole');
+  check(pi.indexOf('rd-oldClosed') < 0 && pi.indexOf('rd-oldDep') < 0, 'old closed history is left out');
+  var bad = call({ action: 'listHandoffs', token: tok, recentDays: 'x' });
+  check(bad.ok && ids(bad).length === 6 && !bad.partial, 'a bad recentDays is ignored');
+})();
+
+console.log('--- the monthly IFRS statement: every line is its drill-down, Jan and Sep 2026 are the ledger (2026-12-02) ---');
+(function () {
+  // a system of its own, so January and September 2026 hold only the ledger figures seeded below
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(payload) { try { return ctx.route_(payload); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  (function () { var salt = ctx.randomSalt_(); ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'Im Admin', email: 'im.admin@bestgas.sa', role: 'admin', active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); })();
+  var adminTok = call({ action: 'login', email: 'im.admin@bestgas.sa', password: 'Bootstrap#1' }).token;
+  var ent = function (kind, data) { return call({ action: 'adminSaveEntity', token: adminTok, kind: kind, data: data }).entity; };
+  var usr = function (name, email, role) { return call({ action: 'adminCreateUser', token: adminTok, data: { name: name, email: email, role: role, phone: '0550000000' } }).user; };
+  var mgr = usr('Im Area', 'im.area@bestgas.sa', 'cluster_manager'), col = usr('Im Collector', 'im.col@bestgas.sa', 'collector');
+  var smg = usr('Im Store', 'im.store@bestgas.sa', 'store_manager'), drv = usr('Im Driver', 'im.drv@bestgas.sa', 'driver');
+  var area = ent('cluster', { name: 'Im Area', clusterManagerUserId: mgr.id });
+  ent('location', { city: 'Riyadh', name: 'Im R1', clusterId: area.id, collectorUserId: col.id });
+  ent('location', { city: 'Jeddah', name: 'Im J1', clusterId: area.id, collectorUserId: col.id });
+  ent('product', { name: 'Im Gas 12', type: 'goods' }); ent('product', { name: 'Im Gas 48', type: 'goods' });
+  ent('channel', { name: 'Im Souq' });
+  var locs0 = ctx.readSheet(SHEETS.LOCATIONS);
+  ent('car', { locationId: locs0[0].id, label: 'Im Truck', driverUserId: drv.id });
+  ent('store', { locationId: locs0[1].id, name: 'Im Store', storeManagerUserId: smg.id });
+  ctx.seedCostTypesOnce_();
+  var types = ctx.readSheet(SHEETS.COST_TYPES), tByName = function (n) { return (types.filter(function (x) { return x.name === n; })[0] || {}).id; };
+  var tyZ = tByName('الزكاة'), tyFin = tByName('فوائد التمويل'), tyBank = tByName('رسوم بنكية'), tyRent = tByName('إيجار المحل'), tyHq = tByName('إيجار المكتب الرئيسي');
+  var tySal = (types.filter(function (x) { return x.group === 'staff'; })[0] || {}).id, tyAdm = (types.filter(function (x) { return x.group === 'admin' && [tyZ, tyFin, tyHq].indexOf(x.id) < 0; })[0] || {}).id;
+  check(tyZ && tyFin && tyBank && tyRent && tyHq && tySal && tyAdm, 'the zakat, finance, bank, rent, salary and admin cost items exist');
+  var locs = ctx.readSheet(SHEETS.LOCATIONS), loc = locs[0], loc2 = locs[1], car = ctx.readSheet(SHEETS.CARS).filter(function (c) { return c.locationId === loc.id; })[0];
+  var store = ctx.readSheet(SHEETS.STORES).filter(function (s) { return s.locationId === loc2.id; })[0], ch = ctx.readSheet(SHEETS.CHANNELS)[0];
+  var gas = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services'; })[0], gas2 = ctx.readSheet(SHEETS.PRODUCTS).filter(function (p) { return p.type !== 'services' && p.id !== gas.id; })[0] || gas;
+  check(!!(loc && loc2 && car && store && gas), 'places and products to test with');
+  function rep(f, to, o) { var p = { action: 'getProfitReport', token: adminTok, dateFrom: f, dateTo: to }; Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; }); return call(p); }
+  function co(r) { return ((r.nodes || []).filter(function (n) { return n.key === 'company'; })[0] || {}).T || {}; }
+  function c2(v) { return Math.round(Number(v || 0) * 100); }
+  // the owner's ledger months (Odoo, to the halala): sales, cost of goods, expenses
+  var LEDGER = { '2026-01': { net: 16016887.05, cogs: 13413436.51, exp: 1629590.33 }, '2026-09': { net: 19040767.90, cogs: 16804414.44, exp: 1933531.04 } };
+  Object.keys(LEDGER).forEach(function (m) {
+    var T0 = co(rep(m + '-01', m + '-' + (m === '2026-09' ? '30' : '31')));
+    check(c2(T0.net) === 0 && c2(T0.cogs) === 0 && c2(T0.fixed + T0.ovh) === 0, m + ' starts empty in the test sheet');
+  });
+  // sales and cost of goods split over branches, a channel and the company; expenses over every level
+  function split(total, parts) { var cents = c2(total), out = [], left = cents; parts.forEach(function (p, i) { var v = i === parts.length - 1 ? left : Math.round(cents * p); left -= v; out.push(v / 100); }); return out; }
+  var seeded = {};
+  Object.keys(LEDGER).forEach(function (m) {
+    var L = LEDGER[m], n = split(L.net, [0.5, 0.3, 0.15, 0.04, 0.01]), g = split(L.cogs, [0.52, 0.28, 0.15, 0.05, 0]);
+    var hsRows = [{ centreType: 'location', centreId: loc.id, productId: gas.id, qty: 100000, net: n[0], cogs: g[0] },
+      { centreType: 'location', centreId: loc.id, productId: gas2.id, qty: 40000, net: n[1], cogs: g[1] },
+      { centreType: 'location', centreId: loc2.id, productId: gas.id, qty: 30000, net: n[2], cogs: g[2] },
+      { centreType: ch ? 'channel' : 'location', centreId: ch ? ch.id : loc2.id, productId: ch ? gas.id : gas2.id, qty: 9000, net: n[3], cogs: g[3] },
+      { centreType: 'company', productId: '', qty: 0, net: n[4], cogs: g[4] }];
+    var hr = call({ action: 'importHistorySales', token: adminTok, month: m, rows: hsRows });
+    check(hr.ok, m + ': ledger sales load (' + (hr.error || 'ok') + ')');
+    var e = split(L.exp, [0.30, 0.18, 0.12, 0.10, 0.08, 0.07, 0.05, 0.04, 0.06]);
+    var cl = [{ centreType: 'car', centreId: car.id, typeId: tySal, amount: e[0] }, { centreType: 'store', centreId: store.id, typeId: tyRent, amount: e[1] },
+      { centreType: 'location', centreId: loc.id, typeId: tyRent, amount: e[2] }, { centreType: 'cluster', centreId: loc.clusterId, typeId: tySal, amount: e[3] },
+      { centreType: 'city', centreId: loc.city, typeId: tyBank, amount: e[4] }, { centreType: 'company', centreId: 'company', typeId: tyHq, amount: e[5] },
+      { centreType: 'company', centreId: 'company', typeId: tyFin, amount: e[6] }, { centreType: 'company', centreId: 'company', typeId: tyZ, amount: e[7] },
+      { centreType: 'company', centreId: 'company', typeId: tyAdm, amount: e[8] }];
+    var ir = call({ action: 'importCostLines', token: adminTok, month: m, oneOff: true, actual: true, rows: cl });
+    check(ir.ok, m + ': ledger expenses load (' + (ir.error || 'ok') + ')');
+    seeded[m] = { fin: e[6] + e[4], zakat: e[7], loc: n[0] + n[1] };
+  });
+
+  // the server: what each line came to in each month adds up to its total, and to the month series
+  var R = rep('2026-01-01', '2026-09-30', { bucket: 'month', typeSeries: true, compare: true, compareYear: true });
+  check(R.ok && R.buckets.length === 9 && (R.units || []).some(function (u) { return u.tm; }), 'typeSeries sends each unit\'s lines month by month');
+  check(!(rep('2026-01-01', '2026-09-30', { bucket: 'month' }).units || []).some(function (u) { return u.tm; }), 'and only when asked');
+  var ixN = {}; R.nodes.forEach(function (nd) { ixN[nd.key] = nd; });
+  var tmBad = 0, serBad = 0;
+  R.units.forEach(function (u) {
+    var ty = (ixN[u.key] || {}).types || {};
+    Object.keys(ty).forEach(function (k) { var s = ((u.tm || {})[k] || []).reduce(function (a, v) { return a + v; }, 0); if (Math.abs(s - ty[k]) > 0.01) tmBad++; });
+    R.buckets.forEach(function (b, i) {
+      var net = 0; Object.keys(u.tm || {}).forEach(function (k) { if (k.indexOf('net|') === 0) net += u.tm[k][i]; });
+      if (Math.abs(net - u.series.net[i]) > 0.01) serBad++;
+    });
+  });
+  check(tmBad === 0, 'every unit: its lines\' months add up to the line (' + tmBad + ' off)');
+  check(serBad === 0, 'every unit: the month\'s sales by product add up to its sales series (' + serBad + ' off)');
+
+  // the client: the statement model, in the client's own code
+  var sx = vm.createContext({ t: function (k) { return k; }, money: function (v) { return Number(v || 0).toFixed(2); }, clusterName: function (x) { return x; }, productName_: function (x) { return 'P' + x; },
+    state: { meta: { costTypes: types, locations: locs, stores: ctx.readSheet(SHEETS.STORES), cars: ctx.readSheet(SHEETS.CARS), channels: ctx.readSheet(SHEETS.CHANNELS), expenseItems: [] }, lang: 'en' } });
+  var fnames = ['byId', 'normName_', 'cohortCents_', 'plIndex_', 'plPath_', 'plUnitName_', 'plNodeName_', 'plLevelLabel_', 'plUnitsUnder_', 'plFootKids_', 'plFoot_', 'plItemsFoot_', 'plIfrsLineName_',
+    'plMonthDays_', 'plMonthEnd_', 'ifrsLineOf_', 'ifrsItemOf_', 'ifrsItemName_', 'plIfrsMonthModel_', 'plIfrsMonthR_', 'plIfrsMonthItems_', 'plIfrsMonthColsOf_'];
+  var src = [clientVar_('IFRS_MAP_', '\n};'), clientVar_('IFRS_M_ROWS_', '];')].concat(fnames.map(function (n) { var s = clientFn_(n); check(!!s, 'statement: ' + n + ' exists'); return s; }));
+  vm.runInContext(src.join('\n'), sx);
+  var M = sx.plIfrsMonthModel_(R, 'company', sx.state.meta);
+  check(!!M && M.rows.length === 11 && M.cols.length === 9 && M.hasPrev && M.hasPy, 'eleven lines, nine months, the period before and last year');
+  function row(m, L) { return m.rows.filter(function (r) { return r.L === L; })[0]; }
+  ['2026-01', '2026-09'].forEach(function (mo) {
+    var col = 'c' + R.buckets.indexOf(mo), L = LEDGER[mo];
+    var opex = ['sd', 'ga', 'oth', 'fin', 'zakat'].reduce(function (a, k) { return a + c2(row(M, k)[col]); }, 0);
+    check(c2(row(M, 'rev')[col]) === c2(L.net), mo + ': revenue ' + row(M, 'rev')[col] + ' = the ledger ' + L.net);
+    check(c2(row(M, 'cos')[col]) === c2(L.cogs), mo + ': cost of sales ' + row(M, 'cos')[col] + ' = the ledger ' + L.cogs);
+    check(c2(row(M, 'gp')[col]) === c2(L.net) - c2(L.cogs), mo + ': gross profit = revenue - cost of sales');
+    check(opex === c2(L.exp), mo + ': the expense lines add up to the ledger\'s ' + L.exp + ' (' + opex / 100 + ')');
+    check(c2(row(M, 'fin')[col]) === c2(seeded[mo].fin), mo + ': loan interest and bank charges are finance costs (' + row(M, 'fin')[col] + ')');
+    check(c2(row(M, 'zakat')[col]) === c2(seeded[mo].zakat), mo + ': the zakat item is the zakat line (' + row(M, 'zakat')[col] + ')');
+    check(c2(row(M, 'pfp')[col]) === c2(L.net) - c2(L.cogs) - c2(L.exp), mo + ': profit for the period ' + row(M, 'pfp')[col]);
+  });
+  close(row(M, 'pfp')['c0'], 973860.21, 'January\'s profit is the ledger\'s 973,860.21');
+  close(row(M, 'pfp')['c8'], 302822.42, 'September\'s profit is the ledger\'s 302,822.42');
+  // every figure: its items add up to it, the lines to the subtotals, the months to the total, and the drawer to the figure
+  var cols = sx.plIfrsMonthColsOf_(M), bad = [], drawers = 0, levels = { line: 0, item: 0, city: 0 };
+  M.rows.forEach(function (r) {
+    cols.forEach(function (c) {
+      if (!r.measure && r.kids.length && r.kids.reduce(function (a, k) { return a + c2(k[c]); }, 0) !== c2(r[c])) bad.push(r.L + ' ' + c + ' items');
+    });
+    var mt = M.cols.reduce(function (a, c) { return a + c2(r[c]); }, 0); if (mt !== c2(r.tot)) bad.push(r.L + ' total');
+  });
+  var run = {}; cols.forEach(function (c) { run[c] = 0; });
+  M.rows.forEach(function (r) { cols.forEach(function (c) { if (r.measure) { if (run[c] !== c2(r[c])) bad.push(r.L + ' ' + c + ' subtotal'); } else run[c] += r.sign * c2(r[c]); }); });
+  M.flat.forEach(function (r) {
+    cols.forEach(function (c) {
+      if (Math.abs(r[c]) < 0.005) return;
+      var its = sx.plIfrsMonthItems_(R, M, r.id, c), s = its.reduce(function (a, it) { return a + c2(it.amount); }, 0);
+      drawers++;
+      if (s !== c2(r[c])) bad.push(r.id + ' ' + c + ' drawer ' + s / 100 + ' vs ' + r[c]);
+      if (its[0]) levels[its[0].place[0][2]] = (levels[its[0].place[0][2]] || 0) + 1;
+    });
+  });
+  check(bad.length === 0, 'every one of ' + drawers + ' figures: items, subtotals, total and drawer add up to the cent' + (bad.length ? ' (' + bad.slice(0, 5).join('; ') + ')' : ''));
+  check(levels.line > 0 && levels.item > 0 && levels.city > 0, 'a subtotal opens by line, a line by item, an item by city (then area, branch, store or car)');
+  var itsRev = sx.plIfrsMonthItems_(R, M, row(M, 'rev').id, 'c0');
+  check(itsRev.every(function (it) { return it.place.length === 4 && it.place[0][2] === 'item' && it.place[3][2] === 'branch'; }), 'revenue opens product > city > area > branch > the store, car or channel');
+  var locKey = 'location:' + loc.id, ML = sx.plIfrsMonthModel_(R, locKey, sx.state.meta);
+  check(!!ML && c2(row(ML, 'rev')['c0']) === c2(seeded['2026-01'].loc), 'a branch\'s own statement: its revenue is its ledger sales (' + row(ML, 'rev')['c0'] + ')');
+  // the period before, by itself: a month's statement against the month before it
+  var RS = rep('2026-09-01', '2026-09-30', { bucket: 'month', typeSeries: true, compare: true, compareYear: true }), MS = sx.plIfrsMonthModel_(RS, 'company', sx.state.meta);
+  check(RS.prevFrom === '2026-08-01' && c2(row(MS, 'rev').prv) === c2(row(M, 'rev')['c7']) && c2(row(MS, 'pfp').prv) === c2(row(M, 'pfp')['c7']), 'September\'s period before is August, as in the nine-month statement');
+  check(c2(row(MS, 'pfp').c0) === c2(row(M, 'pfp')['c8']), 'and September alone is September in the nine months');
+  check(sx.plIfrsMonthModel_({ buckets: ['2026-01'], nodes: R.nodes, units: [{ key: 'x', series: {} }] }, 'company', sx.state.meta) === null, 'an older server (no month figures by line) is told apart');
+  // leave the sheet as it was
+  Object.keys(LEDGER).forEach(function (m) { call({ action: 'importHistorySales', token: adminTok, month: m, rows: [] }); });
+  ctx.readSheet(SHEETS.COST_LINES).filter(function (l) { return l.actual && (l.fromMonth === '2026-01' || l.fromMonth === '2026-09') && !l.voided; })
+    .forEach(function (l) { call({ action: 'voidCostLine', token: adminTok, id: l.id, reason: 'test clean-up' }); });
+})();
+
+// ---- speed: a handover's dates come from the small entry index, the same as from the full rows (2026-12-02) ----
+console.log('\n--- speed: a handover\'s dates from the entry-date index ---');
+(function () {
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var hs = ctx.readSheet(SHEETS.HANDOFFS), es = ctx.readSheet(SHEETS.ENTRIES);
+  var full = { hById: Object.create(null), eById: Object.create(null), memo: Object.create(null) };
+  hs.forEach(function (h) { full.hById[h.id] = h; }); es.forEach(function (e) { full.eById[e.id] = e; });
+  var fast = ctx.hoDateCtx_(), diff = [];
+  hs.forEach(function (h) { var a = JSON.stringify(ctx.hoDateInfo_(full, h)), b = JSON.stringify(ctx.hoDateInfo_(fast, h)); if (a !== b) diff.push(h.id + ' ' + a + ' vs ' + b); });
+  check(hs.length > 20 && diff.length === 0, 'every one of ' + hs.length + ' handovers gets the same dates from the index as from the whole entries sheet' + (diff.length ? ' (' + diff.slice(0, 3).join('; ') + ')' : ''));
+  var voided = es.filter(function (e) { return e.voided; })[0], live = es.filter(function (e) { return !e.voided && e.date; })[0];
+  var idx = ctx.entryDateIndex_();
+  check(voided && idx[voided.id] === '' && idx[live.id] === String(live.date).slice(0, 10), 'the index holds an entry\'s date, and nothing for a cancelled one');
+  var v0 = ctx.version_(SHEETS.ENTRIES);
+  ctx.writeRow(SHEETS.ENTRIES, Object.assign({}, live, { date: '2001-01-01' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  check(ctx.version_(SHEETS.ENTRIES) !== v0 && ctx.entryDateIndex_()[live.id] === '2001-01-01', 'a saved entry changes the index at once (never an older copy)');
+  ctx.writeRow(SHEETS.ENTRIES, live);
+})();
+
+// ---- speed: collectionsData {since} keeps the period's days and every request not banked (2026-12-02) ----
+console.log('\n--- speed: the Collections data with a since window ---');
+(function () {
+  var all = call({ action: 'collectionsData', token: adminTok });
+  var fut = call({ action: 'collectionsData', token: adminTok, since: '2099-01-01' });
+  var keptIds = {}; fut.requests.forEach(function (r) { keptIds[r.id] = 1; });
+  var missOpen = all.requests.filter(function (r) { return r.stage !== 'deposited' && r.stage !== 'rejected' && !keptIds[r.id]; });
+  check(all.ok && fut.ok && missOpen.length === 0, 'every request not banked comes whatever its day');
+  check(fut.olderHidden === all.requests.length - fut.requests.length && fut.since === '2099-01-01', 'banked requests before the window are left out and counted (' + fut.olderHidden + ' of ' + all.requests.length + ')');
+  var old = call({ action: 'collectionsData', token: adminTok, since: '2000-01-01' });
+  check(old.requests.length === all.requests.length && JSON.stringify(old.requests) === JSON.stringify(all.requests), 'a window from 2000 is the whole list, row for row');
+  var rep = call({ action: 'collectionReports', token: adminTok });
+  check(rep.ok && rep.requests.length === all.requests.length, 'Collection reports still read every request');
+})();
+
+// ---- speed: live stock answers "same" to the version it already sent; short-sale lists only on short lines (2026-12-02) ----
+console.log('\n--- speed: live stock, same version and short lines ---');
+(function () {
+  var a = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  check(a.ok && typeof a.ver === 'string' && a.ver.length > 10, 'the live stock answer carries its version');
+  var b = call({ action: 'getInventoryLive', token: adminTok, locationId: null, ifVer: a.ver });
+  check(b.ok && b.same === true && !b.rows, 'asked again with that version and nothing moved: "same", no rows');
+  var c = call({ action: 'getInventoryLive', token: adminTok, locationId: null, ifVer: 'other' });
+  check(c.ok && !c.same && Array.isArray(c.rows), 'another version gets the full answer');
+  var rep = call({ action: 'getInventoryReport', token: adminTok, dateFrom: '2020-01-01', dateTo: '2099-12-31', locationId: null });
+  check(rep.ok && (rep.rows || []).every(function (r) { return r.short || !r.shortSales; }), 'sales without stock travel only with lines short now');
+})();
+
+// ---- speed: Home and Handovers ask for less (2026-12-02) ----
+console.log('\n--- speed: slim live stock, the feed, the area card entries ---');
+(function () {
+  var full = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  var slim = call({ action: 'getInventoryLive', token: adminTok, locationId: null, slimShort: true });
+  check(slim.ok && (slim.rows || []).every(function (r) { return !r.shortSales; }), 'slimShort: no sale lists on the live card');
+  check((full.rows || []).every(function (r, i) { var s2 = slim.rows[i]; return s2 && s2.ending === r.ending && (!r.shortSales || s2.shortSalesCount === (r.shortSalesCount || r.shortSales.length)); }), 'slimShort: same figures and the same count of sales per line');
+  var again = call({ action: 'getInventoryLive', token: adminTok, locationId: null });
+  check(JSON.stringify(again.rows) === JSON.stringify(full.rows), 'a slim answer never strips the cached full one');
+  var all = call({ action: 'listEntries', token: adminTok });
+  var some = (all.entries || []).filter(function (e) { return e.lockState === 'open'; })[0];
+  if (some) {
+    var ob = call({ action: 'listEntries', token: adminTok, openBy: some.enteredBy });
+    check(ob.ok && ob.entries.length > 0 && ob.entries.every(function (e) { return e.lockState === 'open' && e.enteredBy === some.enteredBy; }), 'openBy: only that person\'s open entries');
+    var exp = (all.entries || []).filter(function (e) { return e.lockState === 'open' && e.enteredBy === some.enteredBy; }).length;
+    check(ob.entries.length === exp, 'openBy: every one of them');
+  }
+  var fd = call({ action: 'listHandoffs', token: adminTok, recentDays: 5, feed: true });
+  var rd = call({ action: 'listHandoffs', token: adminTok, recentDays: 5 });
+  check(fd.ok && fd.handoffs.length <= rd.handoffs.length, 'feed: no more rows than the plain recent list');
+})();
+
+// ---- a copy cached in the compact form a short-lived build wrote still reads (2026-12-03) ----
+console.log('\n--- the sheet cache reads both forms ---');
+(function () {
+  var c1 = 'C1' + JSON.stringify({ k: ['id', 'n', 'f', 's', 'z', 'o'], r: [[0, 'a', 1, 0, 2, false, 3, '', 4, null, 5, { x: ['ع'] }], [0, 'b']] });
+  check(JSON.stringify(ctx.rowsDecode_(c1)) === JSON.stringify([{ id: 'a', n: 0, f: false, s: '', z: null, o: { x: ['ع'] } }, { id: 'b' }]), 'the compact form reads back exactly');
+  check(JSON.stringify(ctx.rowsDecode_('[{"a":1}]')) === '[{"a":1}]', 'plain JSON reads as before');
+})();
+
+// ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
+console.log('\n--- speed: the response cache keyed per sheet ---');
+(function () {
+  function hit(r) { return !!(r && r._ms && r._ms.hit != null); }
+  var a1 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  var a2 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a1.ok && a2.ok && hit(a2) && JSON.stringify(a1.handoffs) === JSON.stringify(a2.handoffs), 'the same question asked twice is answered from the cache, the same rows');
+  ctx.writeRow(SHEETS.RISK_ITEMS, { title: 'cache test', severity: 'low', status: 'open', createdAt: new Date().toISOString() });
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a3 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a3.ok && hit(a3), 'a save to a sheet the list never reads leaves its cached answer in place');
+  var h = ctx.readSheet(SHEETS.HANDOFFS).filter(function (x) { return x.kind === 'location_to_cluster'; })[0];
+  var old = h.note;
+  ctx.writeRow(SHEETS.HANDOFFS, Object.assign({}, h, { note: 'cache-check-123' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a4 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  var seen = (a4.handoffs || []).filter(function (x) { return x.id === h.id; })[0];
+  check(a4.ok && !hit(a4) && seen && seen.note === 'cache-check-123', 'a save to the handovers is seen at once: never an older copy');
+  var e = ctx.readSheet(SHEETS.ENTRIES).filter(function (x) { return !x.voided && x.date; })[0];
+  ctx.writeRow(SHEETS.ENTRIES, Object.assign({}, e, { note: 'x' }));
+  if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var a5 = call({ action: 'listHandoffs', token: adminTok, recentDays: 400 });
+  check(a5.ok && !hit(a5), 'a save to the entries (a handover takes its day from them) is a new answer too');
+  ctx.writeRow(SHEETS.HANDOFFS, Object.assign({}, h, { note: old }));
+  ctx.writeRow(SHEETS.ENTRIES, e);
+  var p1 = call({ action: 'listCosts', token: adminTok }); ctx.writeRow(SHEETS.RISK_ITEMS, { title: 'cache test 2', severity: 'low', status: 'open' }); if (ctx.resetExecMemo_) ctx.resetExecMemo_();
+  var p2 = call({ action: 'listCosts', token: adminTok });
+  check(!p1.ok || !hit(p2), 'costing keeps the global key: any save gives a new answer');
 })();
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

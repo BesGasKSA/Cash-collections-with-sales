@@ -1080,7 +1080,15 @@ function leanRows_(rows) {
   return rows;
 }
 function actionListEntries_(req, user) {
-  var rows = readSheet(SHEETS.ENTRIES).filter(entriesScope_(user));
+  // one parse of the entries per request, shared with the journey below; the rows kept are copies,
+  // since their lockState and stage are set here (2026-12-02, speed)
+  var rows = copyRows_(readSheetRO_(SHEETS.ENTRIES).filter(entriesScope_(user)));
+  // the area card's question (openBy) is about open days only: an open day is in no handover yet, so the
+  // handovers sheet is read only when there is one to describe (2026-12-03, speed: 5 s on live for nothing)
+  if (req.openBy) {
+    rows = rows.filter(function (e) { return e.enteredBy === String(req.openBy) && !e.consumedBy && !e.voided; });
+    if (!rows.length) return { ok: true, entries: [], cohort: {}, since: null, olderHidden: 0 };
+  }
 
   if (req.locationId) rows = rows.filter(function (e) { return e.locationId === req.locationId; });
   if (req.date) rows = rows.filter(function (e) { return e.date === req.date; });
@@ -1091,7 +1099,7 @@ function actionListEntries_(req, user) {
   // handover or batch awaiting the next level — locked), approved (the next
   // level confirmed it — locked for good), or voided.
   var hStatus = {}, bankMatched = {};
-  readSheet(SHEETS.HANDOFFS).forEach(function (h) {
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) {
     hStatus[h.id] = h.status;
     if (h.kind === 'deposit' && h.direct && h.reconciled && h.status !== 'voided') {
       (h.sourceEntryIds || []).forEach(function (id) { bankMatched[id] = true; });
@@ -1111,6 +1119,9 @@ function actionListEntries_(req, user) {
       : null;
     e.canVoid = e.lockState === 'open' && !e.voidBlock;
   });
+  // the area card on Handovers needs only the area manager's own open days (req.openBy, 2026-12-02, speed: 2.7 MB for
+  // an admin); a viewer still sees only what their scope allows
+  if (req.openBy) rows = rows.filter(function (e) { return e.lockState === 'open' && e.enteredBy === String(req.openBy); });
   // recent history plus everything not yet approved (2026-11-06, speed): `since` keeps a day from that date on;
   // an open or submitted entry is kept whatever its date, so the work queue stays whole
   var since = req.since && /^\d{4}-\d{2}-\d{2}$/.test(String(req.since)) ? String(req.since) : '', older = 0;
@@ -1131,7 +1142,7 @@ function actionListEntries_(req, user) {
   } catch (x) { /* the list still stands */ }
   // each entry's place in the chain and its share, for the Entries screen's key figures (2026-10-15)
   var coh = entryCohort_(rows).byEntry;
-  return { ok: true, entries: leanRows_(rows), cohort: coh, since: since || null, olderHidden: older };
+  return { ok: true, entries: leanRows_(rows).map(function (e) { if (e.createdAt && e.updatedAt) delete e.updatedAt; return e; }), cohort: coh, since: since || null, olderHidden: older };
 }
 
 // Cash or approvals still in motion around a person: entries they wrote
@@ -2777,8 +2788,29 @@ function hoDateCtx_() {
   var c = { hById: Object.create(null), eById: Object.create(null), memo: Object.create(null) };
   // lookups only, nothing here changes a row: the request's shared parse (2026-12-02, speed)
   readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) { c.hById[h.id] = h; });
-  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { c.eById[e.id] = e; });
+  // a handover's date needs only each entry's date and whether it was cancelled: read from the small
+  // index, not the whole entries sheet (21 MB on 2026-12-02, most of every handover read's time)
+  var idx = entryDateIndex_();
+  for (var id in idx) if (Object.prototype.hasOwnProperty.call(idx, id)) c.eById[id] = idx[id] ? { date: idx[id] } : { voided: true };
   return c;
+}
+// entry id -> its date (yyyy-MM-dd), '' when cancelled. Kept in the script cache under the entries
+// sheet's version, which every save of an entry changes, so it is never older than the sheet (2026-12-02, speed).
+function entryDateIndex_() {
+  var ex = exec_(), ver = version_(SHEETS.ENTRIES);
+  if (ex.edIdx && ex.edIdx.ver === ver) return ex.edIdx.map;
+  var key = 'edix_' + ver, cache = null, map = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  // a request that already parsed the whole sheet builds it from that, with no trip to the cache
+  var parsed = ex.rows && ex.rows[SHEETS.ENTRIES] !== undefined;
+  if (cache && !parsed) { try { var hit = cacheGetBig_(cache, key); if (hit) map = JSON.parse(hit); } catch (e) { map = null; } }
+  if (!map) {
+    map = {};
+    readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { if (e && e.id) map[e.id] = e.voided ? '' : String(e.date || '').slice(0, 10); });
+    if (cache) { try { cachePutBig_(cache, key, JSON.stringify(map), CACHE_TTL_SEC); } catch (e) { /* a full cache never fails a read */ } }
+  }
+  ex.edIdx = { ver: ver, map: map };
+  return map;
 }
 function hoSrcDates_(c, h, depth) {
   var set = {};
@@ -2843,6 +2875,28 @@ function actionListHandoffs_(req, user) {
   rows = filterHandoffs_(rows, req, all);
   if (req.status) rows = rows.filter(function (h) { return h.status === req.status; });
   if (req.kind) rows = rows.filter(function (h) { return h.kind === req.kind; });
+  // recentDays (2026-12-02, speed; the owner: "only the last 15 days"): the last N days, everything still
+  // open whatever its age, and the earlier handovers the kept ones were made from, so a chain is never cut.
+  // Only screens that show what is open or recent ask for it; history screens still get every row.
+  var recentN = Math.floor(Number(req.recentDays));
+  var partial = false;
+  if (recentN >= 1 && recentN <= 366) {
+    var since = addDaysIso_(todayRiyadh_(), -(recentN - 1)), keep = Object.create(null), byIdR = Object.create(null), rdctx = hoDateCtx_();
+    rows.forEach(function (h) { byIdR[h.id] = h; });
+    var openH = function (h) { return ['pending', 'pending_deputy', 'disputed', 'returned'].indexOf(h.status) >= 0 || (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy); };
+    var stack = [];
+    // the phone's activity feed (req.feed, 2026-12-02, speed: 721 KB for an admin): the recent days, and of the older
+    // open ones only the viewer's own; no earlier hops, since a post stands alone
+    if (req.feed === true) {
+      rows.forEach(function (h) { if (hoDay_(rdctx, h) >= since || (openH(h) && (h.toUserId === user.id || h.fromUserId === user.id))) keep[h.id] = 1; });
+    } else rows.forEach(function (h) { if (openH(h) || hoDay_(rdctx, h) >= since) { keep[h.id] = 1; stack.push(h); } });
+    while (stack.length) {
+      var hh = stack.pop();
+      (hh.sourceHandoffIds || []).forEach(function (id) { var src = byIdR[id]; if (src && !keep[id]) { keep[id] = 1; stack.push(src); } });
+    }
+    partial = rows.length > Object.keys(keep).length;
+    rows = rows.filter(function (h) { return keep[h.id]; });
+  }
   rows.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
   var dctx = hoDateCtx_();
   rows.forEach(function (h) { hoDecorate_(dctx, h, h); });
@@ -2852,7 +2906,7 @@ function actionListHandoffs_(req, user) {
     if (Array.isArray(h.perCluster)) h.perCluster = h.perCluster.map(function (p) { return { clusterId: p.clusterId, amount: p.amount }; });
     if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { return { locationId: p.locationId, amount: p.amount }; });
   });
-  return { ok: true, handoffs: leanRows_(rows) };
+  return partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
 }
 
 // ---------- The Collections screen: every area request followed to the bank (2026-10-11) ----------
@@ -3040,10 +3094,15 @@ function actionCollectionsData_(req, user) {
   var rows = readSheet(SHEETS.HANDOFFS), byId = Object.create(null);
   rows.forEach(function (h) { byId[h.id] = h; });
   var wide = isCompanyWide_(user.role), see = collectionsScope_(user), out = [], dctx = hoDateCtx_();
+  // since (2026-12-02, speed): the Collections screen counts a request by its day, so it asks only from the
+  // first day it shows (its period or the period it compares with). Requests not banked yet come whatever
+  // their day. Collection reports send no since: some of their reports read every request.
+  var since = req && /^\d{4}-\d{2}-\d{2}$/.test(String(req.since || '')) ? String(req.since) : '', older = 0;
   rows.forEach(function (h) {
     if (h.kind !== 'cluster_to_collector') return;
     var f = followRequest_(h, byId);
     if (!f) return;
+    if (since && hoDay_(dctx, h) < since && (f.stage === 'deposited' || f.stage === 'rejected')) { older++; return; }
     var hops = f.hops, holder = f.holder, stage = f.stage, stageAt = f.stageAt, dep = f.dep, now = f.now, hopShort = f.hopShort;
     if (!see(h, hops, holder)) return;
     var depSeen = dep && (wide || dep.fromUserId === user.id);
@@ -3058,7 +3117,7 @@ function actionCollectionsData_(req, user) {
     }));
   });
   out.sort(function (a, b) { var x = String(a.createdAt), y = String(b.createdAt); return x === y ? 0 : (y < x ? -1 : 1); });
-  return { ok: true, requests: out };
+  return since ? { ok: true, requests: out, since: since, olderHidden: older } : { ok: true, requests: out };
 }
 
 // ---------- Collection reports (2026-10-15): collectionsData plus what the reports read ----------
@@ -3096,8 +3155,46 @@ function actionCollectionReports_(req, user) {
         expense: n(b, 'expenses'), discount: n(b, 'discounts'), cCom: n(b, 'creditCommissions'), chCom: n(b, 'channelCommissions'), cUnpaid: n(b, 'creditDeliveryUnpaid'),
         vat: n(b, 'vatOnDelivery'), net: n(b, 'netCashOwed'), short: n(b, 'shortfall') } : null
     };
+    if (r.dateMismatch && r.rp.mix) { var sp = crpSplitByDay_(h, r, byId); if (sp) r.split = sp; }
   });
   return base;
+}
+// A request that carries entries of more than one sales day (2026-12-02, the owner: "different numbers in every
+// screen"): one part per day, so the reports count each line on its own day as the Dashboard and the Sales report
+// do. Every earlier day is its entries' own computeNet_; the request's own day takes what is left of the mix,
+// the amount sent and the amount now, so the parts add up to the request to the cent and a shortfall stays on it.
+var CRP_MIX_KEYS_ = ['cashSales', 'card', 'credit', 'transfer', 'direct', 'other', 'dFee', 'cFee', 'chFee', 'expense', 'discount', 'cCom', 'chCom', 'cUnpaid', 'vat', 'net', 'short'];
+function crpMixOfBreakdown_(b) {
+  function n(k) { return Math.round(Number((b || {})[k] || 0) * 100) / 100; }
+  return { cashSales: Math.round((n('storeCash') + n('carCash') + n('posCash')) * 100) / 100, card: n('posSales'), credit: n('creditSales'), transfer: n('bankTransfers'),
+    direct: n('directDeposit'), other: n('otherCash'), dFee: n('deliveryFee'), cFee: n('creditDeliveryFees'), chFee: n('channelDeliveryFees'),
+    expense: n('expenses'), discount: n('discounts'), cCom: n('creditCommissions'), chCom: n('channelCommissions'), cUnpaid: n('creditDeliveryUnpaid'),
+    vat: n('vatOnDelivery'), net: n('netCashOwed'), short: 0 };
+}
+function crpSplitByDay_(h, r, byId) {
+  var ex = exec_();
+  if (!ex.crpEById) { ex.crpEById = Object.create(null); readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { if (e && e.id) ex.crpEById[e.id] = e; }); }
+  var eById = ex.crpEById, byDay = Object.create(null), seen = Object.create(null);
+  (function walk(x, depth) {
+    if (!x || seen[x.id] || depth > HO_DATE_DEPTH_) return; seen[x.id] = 1;
+    (x.sourceEntryIds || []).forEach(function (id) { var e = eById[id]; if (e && !e.voided && e.date) (byDay[String(e.date).slice(0, 10)] = byDay[String(e.date).slice(0, 10)] || []).push(e); });
+    (x.sourceHandoffIds || []).forEach(function (id) { walk(byId[id], depth + 1); });
+  })(h, 0);
+  var days = Object.keys(byDay).sort(), own = r.handoffDate;
+  if (days.length < 2) return null;
+  var c = function (v) { return Math.round(Number(v || 0) * 100); };
+  var left = {}; CRP_MIX_KEYS_.forEach(function (k) { left[k] = c(r.rp.mix[k]); });
+  var sentLeft = c(r.sentAmount), nowLeft = c(r.amount), parts = [];
+  days.forEach(function (d) {
+    if (d === own) return;
+    var m = crpMixOfBreakdown_(computeNet_(byDay[d]));
+    CRP_MIX_KEYS_.forEach(function (k) { left[k] -= c(m[k]); });
+    sentLeft -= c(m.net); nowLeft -= c(m.net);
+    parts.push({ day: d, sent: m.net, now: m.net, mix: m });
+  });
+  var mm = {}; CRP_MIX_KEYS_.forEach(function (k) { mm[k] = left[k] / 100; });
+  parts.push({ day: own, sent: sentLeft / 100, now: nowLeft / 100, mix: mm });
+  return parts;
 }
 
 // ---------- Attachments (deposit slips) — private Drive, never public ----------
@@ -3529,7 +3626,8 @@ function actionMyPendingActions_(req, user) {
   // cash ready to pass up: confirmed handovers held, and the person's own open entries
   var entries = null;
   function openEntries_() {
-    if (!entries) entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.consumedBy && !e.voided; });
+    // read only (computeNet_, dates): the request's shared parse, as the stock check below (2026-12-02, speed)
+    if (!entries) entries = readSheetRO_(SHEETS.ENTRIES).filter(function (e) { return !e.consumedBy && !e.voided; });
     return entries;
   }
   function ready_(held, own) {
@@ -3588,12 +3686,39 @@ function actionMyPendingActions_(req, user) {
     try { stockShortPending_(user).forEach(function (o) { add('stock_short', o); }); } catch (x) { console.error('stock_short pending: ' + x); }
   }
 
+  // the company's cash not yet deposited, now and from every day, for the bar on every screen
+  // (2026-12-02, the owner: "always highlight the remaining cash not deposited"). The same four parts
+  // as the "where is the cash" panel: entries not handed over yet (per person, what they owe), area
+  // batches with the deputy, handovers on the way, and handovers confirmed but not deposited.
+  var remaining = null;
+  if (isMoney || isCompanyWide_(user.role)) {
+    try {
+      var allE = readSheetRO_(SHEETS.ENTRIES), hIds = {}, vh = vatHistory_();
+      handoffs.forEach(function (h) { hIds[h.id] = 1; });
+      var sumBy = function (list) {
+        var by = {}; list.forEach(function (e) { var k = e.enteredBy || '_'; (by[k] = by[k] || []).push(e); });
+        return Object.keys(by).reduce(function (s, k) { var v = Number(computeNet_(by[k], vh).netCashOwed || 0); return s + (v > 0.004 ? v : 0); }, 0);
+      };
+      var notHanded = sumBy(allE.filter(function (e) { return !e.consumedBy && !e.voided; }));
+      var inBatch = sumBy(allE.filter(function (e) { return !e.voided && e.consumedBy && e.batchId && !hIds[e.consumedBy]; }));
+      var transit = 0, held = 0, oldest = '';
+      handoffs.forEach(function (h) {
+        if (h.kind === 'deposit') return;
+        var v = Number(h.amount || 0);
+        if (['pending', 'pending_deputy', 'disputed'].indexOf(h.status) >= 0) transit += v;
+        else if (h.status === 'confirmed' && !h.consumedBy) { held += v; var d = h.confirmedAt || h.createdAt || ''; if (d && (!oldest || d < oldest)) oldest = d; }
+      });
+      var r2 = function (v) { return Math.round(v * 100) / 100; };
+      remaining = { amount: r2(notHanded + inBatch + transit + held), notHanded: r2(notHanded), inBatch: r2(inBatch), transit: r2(transit), held: r2(held), oldestHeld: oldest || null };
+    } catch (x) { console.error('remaining: ' + x); }
+  }
+
   items.sort(function (a, b) {
     var k = PENDING_KINDS_.indexOf(a.kind) - PENDING_KINDS_.indexOf(b.kind);
     if (k) return k;
     return new Date(a.since || 0) - new Date(b.since || 0);
   });
-  return { ok: true, items: items, total: items.length };
+  return remaining ? { ok: true, items: items, total: items.length, remaining: remaining } : { ok: true, items: items, total: items.length };
 }
 
 // ---------- Every entry's journey (2026-10-05) ----------
@@ -3619,7 +3744,7 @@ function jrCtx_(user) {
   var c = { user: user, hById: Object.create(null), eById: Object.create(null), bById: Object.create(null), uById: Object.create(null),
     locById: Object.create(null), clusterById: Object.create(null), storeByLoc: Object.create(null), carById: Object.create(null),
     byEntry: Object.create(null), bySource: Object.create(null), siblings: Object.create(null), memo: Object.create(null), lines: null, posMap: null,
-    myLocs: Object.create(null), myStore: null, handoffs: readSheet(SHEETS.HANDOFFS), entries: readSheet(SHEETS.ENTRIES) };
+    myLocs: Object.create(null), myStore: null, handoffs: readSheetRO_(SHEETS.HANDOFFS), entries: readSheetRO_(SHEETS.ENTRIES) }; // lookups only
   c.handoffs.forEach(function (h) {
     c.hById[h.id] = h;
     if (h.kind !== 'deposit' || h.direct) (h.sourceEntryIds || []).forEach(function (id) { (c.byEntry[id] = c.byEntry[id] || []).push(h); });
@@ -3945,7 +4070,8 @@ function actionSalesReport_(req, user) {
   // actionDeputyRejectBatch_) was never real committed sales activity —
   // exclude it from reporting the same way it's excluded from ever
   // re-entering a handoff.
-  var entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; });
+  // the request's shared parse; nothing below changes a row, and the rows returned are copies (2026-12-02, speed)
+  var entries = readSheetRO_(SHEETS.ENTRIES).filter(function (e) { return !e.voided; });
   var locations = readSheet(SHEETS.LOCATIONS);
   var locById = {};
   locations.forEach(function (l) { locById[l.id] = l; });
@@ -4130,7 +4256,7 @@ function actionSalesReport_(req, user) {
     byLocation: locationRows, byProduct: productRows, byDate: dateRows, byCustomer: customerRows,
     cylinderByLocation: cylinderByLocation,
     cohort: entryCohort_(entries),
-    entries: entries
+    entries: copyRows_(entries)
   };
 }
 
