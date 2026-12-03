@@ -2494,3 +2494,23 @@ The owner: "a lot of white and empty spaces while need more details … not only
 
 ## Sales report: Peaks and patterns (2026-12-03, the owner)
 - New tab `patterns` (`rpPatternsCard_`, maths in pure `rpPatterns_`, tested): per day of the filtered period (sales, net or units), read by weekday (average per day with entries, share, index, how many weeks each weekday was the peak), week by week (Sunday to Saturday, peak and weakest cell), month by month (peak date, top 3 dates, weakest day), dates of the month 1–31 as a heat map (★ months it peaked), versus (days 1–10 / 11–20 / 21–end, weekdays Sun–Thu vs weekend Fri–Sat), the 10 best and weakest days, and each product's busiest weekday. Exports one sheet per view.
+
+## Sidebar favourites and the heat maps (2026-12-03, the owner)
+
+- **Favourites.** A star on every sidebar item (shown on hover, always on touch, hidden on the
+  narrow tablet rail) pins the screen to a Favourites group at the top of the menu
+  (`favStar_`, `sbFavPaint_`, `favWire_`; the star click is caught in the capture phase so the
+  item does not open). The phone's More sheet has the same stars, and the bottom tabs take the
+  favourites first. Saved per person on the device only: `localStorage bgc_fav_<userId>`.
+  `favToggleList_` is pure and tested.
+- **Heat maps** (Sales report → By time → Heat maps, `rpHeatCard_`, state `RP_HM_`): views
+  calendar (weekday × week, company), by weekday (average day), week by week (totals plus a
+  trend: later weeks against earlier), date of the month; rows city, area, branch or product;
+  metric sales, net, units, transactions; amounts or each row against its own average (index,
+  100 = the row's average, red below, green above). Every cell is `eqTotals_` of its entries.
+  Findings on top, worked out from the same figures: strongest/weakest weekday, the hottest
+  branch × weekday, the top fifth's share, branches peaking on another day, steadiest and most
+  volatile branch, rising and falling (second half of the period against the first), unusual
+  days (`heatOdd_`: |z| ≥ 2 against the same weekday, four or more of it) and branches with
+  missing days. `heatMatrix_` and `heatOdd_` are pure and tested. Excel/PDF: findings plus the
+  map shown.

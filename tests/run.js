@@ -7560,6 +7560,19 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
       check(A && A.per[0].qty === 4 && A.per[0].sales === 120 && A.per[0].credit === 30 && A.per[1].qty === 2 && A.per[1].sales === 60 && B && B.per[0].sales === 0 && B.per[1].sales === 45 && B.per[1].qty === 3, 'Comparison: sales by product, each period on its own, voided days left out (the owner, 2026-12-03)');
     })();
     check(clientHtml.indexOf('var sentence = pw[0]') >= 0 && !/homeY/.test(clientHtml), 'Comparison declares its export note, Home names no stale day variable (both threw on 2026-12-03)');
+    (function(){ var hm = new Function(clientFn_('heatMatrix_') + '; return heatMatrix_;')(), odd = new Function(clientFn_('heatOdd_') + '; return heatOdd_;')(), fav = new Function(clientFn_('favToggleList_') + '; return favToggleList_;')();
+      var M = hm({ A: { 0: { sum: 300, n: 3 }, 4: { sum: 600, n: 2 } }, B: { 0: { sum: 50, n: 1 } } }, ['B', 'A'], [0, 4], true);
+      var A = M.rows[0];
+      check(A.key === 'A' && A.cells[0].v === 100 && A.cells[1].v === 300 && A.mean === 200 && A.cells[1].idx === 150 && A.cells[0].idx === 50 && A.peak === 1 && A.low === 0 && Math.round(A.cv) === 50, 'Heat map: per-cell average, index against the row and peak/low (the owner, 2026-12-03)');
+      check(M.rows[1].key === 'B' && M.rows[1].cells[1] === null && M.rows[1].low === null && M.grand === 950 && M.cols[0].total === 350 && M.max === 300 && M.idxMax === 50, 'Heat map: empty cells stay empty, totals add up, rows sorted by total');
+      var W = hm({ A: { w1: { sum: 10, n: 2 }, w2: { sum: 30, n: 3 } } }, ['A'], ['w1', 'w2'], false);
+      check(W.rows[0].cells[0].v === 10 && W.rows[0].cells[1].v === 30 && W.rows[0].total === 40, 'Heat map: week columns are totals, not averages');
+      var d = []; for (var k = 0; k < 8; k++) { var dt = new Date(Date.UTC(2026, 9, 1 + k * 7)); d.push({ date: dt.toISOString().slice(0, 10), v: k === 5 ? 1000 : 100 + k }); }
+      var o = odd(d);
+      check(o.length === 1 && o[0].v === 1000 && o[0].z > 2, 'Heat map: a day far from its own weekday is flagged as unusual');
+      check(JSON.stringify(fav(['home'], 'report')) === '["home","report"]' && JSON.stringify(fav(['home', 'report'], 'home')) === '["report"]' && JSON.stringify(fav(null, 'x')) === '["x"]' && JSON.stringify(fav([1, 'a', ''], '')) === '["a"]', 'Favourites: a star tap adds or removes the screen, junk is dropped (the owner, 2026-12-03)');
+      check(clientHtml.indexOf("key: 'heat'") >= 0 && clientHtml.indexOf("heat: 'rpg_time'") >= 0 && clientHtml.indexOf('sbFavPaint_(sbNav, navItems, badge);') >= 0, 'The heat-map tab and the sidebar favourites are wired in');
+    })();
     (function(){ var rp = new Function(clientFn_('rpPatterns_') + '; return rpPatterns_;')();
       // Sun 1 Nov 2026 .. Sat 14 Nov: two weeks; Thursdays strongest, Fridays weakest
       var daily = [], vals = [100, 110, 120, 130, 300, 50, 90, 100, 110, 120, 130, 320, 60, 95];

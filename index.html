@@ -1890,6 +1890,39 @@
   .el-hub-acts .btn{display:inline-flex;align-items:center;gap:6px;}
   .el-hub-acts .btn svg{width:18px;height:18px;}
   .ehLast{margin-top:12px;}
+  /* heat maps (2026-12-03) */
+  .hm-ctl{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px;} .hm-ctl .col-chips{margin:0;}
+  .hm-find{margin:4px 0 14px;padding-inline-start:22px;display:grid;gap:6px;line-height:1.55;} .hm-find li::marker{color:var(--green);font-weight:800;}
+  .hm-find .pos{color:var(--green);} .hm-find .neg{color:var(--danger);}
+  .hm-tbl{border-collapse:separate;border-spacing:2px;} .hm-tbl th[scope=row]{position:sticky;inset-inline-start:0;z-index:1;background:var(--card);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hm-tbl thead th{font-size:.72rem;white-space:nowrap;}
+  .hm-tbl td.hm-c{min-width:46px;text-align:center;font-size:.72rem;font-variant-numeric:tabular-nums;border-radius:6px;padding:6px 4px;background:color-mix(in srgb,var(--green) calc(var(--a) * 80%),var(--card));}
+  .hm-tbl td.hm-c.hm-dn{background:color-mix(in srgb,var(--danger) calc(var(--a) * 70%),var(--card));}
+  .hm-tbl td.hm-c.hm-dk{color:#fff;font-weight:700;} .hm-tbl td.hm-c.none{color:var(--muted);background:transparent;} .hm-tbl td.hm-c.out{background:transparent;}
+  .hm-tbl td.hm-pk{box-shadow:inset 0 0 0 2px var(--green);} .hm-tbl td.hm-lo{box-shadow:inset 0 0 0 2px var(--danger);}
+  .hm-tbl td.hm-odd{box-shadow:inset 0 0 0 2px #C9962B;border-radius:50%;}
+  .hm-tbl td.pos{color:var(--green);font-weight:700;} .hm-tbl td.neg{color:var(--danger);font-weight:700;}
+  .hm-tbl tfoot td,.hm-tbl tfoot th{font-weight:700;border-top:1px solid var(--border);}
+  .hm-leg{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted);margin:2px 0 6px;}
+  .hm-leg i{display:inline-block;width:120px;height:10px;border-radius:5px;}
+  .hm-leg-sq{background:linear-gradient(90deg,var(--card),var(--green));border:1px solid var(--border);}
+  html[dir="rtl"] .hm-leg-sq{background:linear-gradient(270deg,var(--card),var(--green));}
+  .hm-leg-dv{background:linear-gradient(90deg,var(--danger),var(--card),var(--green));border:1px solid var(--border);}
+  html[dir="rtl"] .hm-leg-dv{background:linear-gradient(270deg,var(--danger),var(--card),var(--green));}
+  .hm-more{margin-top:8px;}
+  @media (max-width:700px){ .hm-tbl th[scope=row]{max-width:110px;} .hm-tbl td.hm-c{min-width:40px;font-size:.66rem;} }
+  /* favourites (2026-12-03) */
+  .sb-star{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;margin-inline-start:auto;border-radius:8px;opacity:0;transition:opacity .15s ease,background .15s ease;cursor:pointer;}
+  .sb-star svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;}
+  .sb-item:hover .sb-star,.sb-item:focus-visible .sb-star,.sb-star:focus-visible,.sb-star.on{opacity:1;}
+  .sb-star.on svg{fill:#E9C877;stroke:#E9C877;} .sb-star:hover{background:rgba(255,255,255,.14);}
+  .sb-star:focus-visible{outline:2px solid #E9C877;outline-offset:1px;}
+  .sb-item.fav .sb-star{opacity:0;} .sb-item.fav:hover .sb-star,.sb-item.fav:focus-visible .sb-star{opacity:1;}
+  .sb-fav-empty{flex:none;font-size:.75rem;line-height:1.45;color:#cfd8c9;padding:2px 12px 8px;}
+  @media (hover:none){ .sb-star{opacity:.55;} .sb-star.on{opacity:1;} }
+  @media (max-width:1100px) and (min-width:701px){ .sb-star,.sb-fav-empty{display:none;} }
+  .bt-tile{position:relative;} .bt-tile .sb-star{position:absolute;top:4px;inset-inline-end:4px;opacity:.6;width:30px;height:30px;}
+  .bt-tile .sb-star.on{opacity:1;} .bt-tile .sb-star.on svg{fill:#C9962B;stroke:#C9962B;}
   /* peaks and patterns (2026-12-03) */
   .pat .col-chips{margin:6px 0 10px;}
   .pat-bars{display:grid;gap:6px;margin:6px 0 14px;}
@@ -9757,6 +9790,70 @@ document.addEventListener('keydown', function(e){
   }
 });
 
+// Favourite screens (2026-12-03, the owner): a star on each sidebar item pins it to a
+// Favourites group at the top of the menu, and the phone's bottom tabs show the favourites
+// first. Kept per person on this device (localStorage bgc_fav_<userId>), never sent.
+function favToggleList_(list, k){
+  var a = (Array.isArray(list) ? list : []).filter(function(x){ return typeof x === 'string' && x; });
+  var i = a.indexOf(k);
+  if (i >= 0) a.splice(i, 1); else if (k) a.push(k);
+  return a;
+}
+function favKey_(){ return 'bgc_fav_' + (state.user ? state.user.id : ''); }
+function favList_(){
+  try { var v = JSON.parse(localStorage.getItem(favKey_()) || '[]'); return Array.isArray(v) ? v.filter(function(x){ return typeof x === 'string'; }) : []; } catch (e) { return []; }
+}
+function favSave_(a){ try { localStorage.setItem(favKey_(), JSON.stringify(a)); } catch (e) {} }
+function favStar_(k){
+  var on = favList_().indexOf(k) >= 0, lb = t(on ? 'fav_remove' : 'fav_add');
+  return '<span class="sb-star' + (on ? ' on' : '') + '" role="button" tabindex="0" data-fav="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(lb) + '" title="' + esc(lb) + '">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></svg></span>';
+}
+// draws the Favourites group at the top of the sidebar menu (again after every star tap)
+function sbFavPaint_(sbNav, navItems, badge){
+  qsa('.sb-fav-sec, .sb-item.fav, .sb-fav-empty', sbNav).forEach(function(x){ x.remove(); });
+  var keys = navItems.map(function(it){ return it[0]; });
+  var favs = favList_().filter(function(k){ return keys.indexOf(k) >= 0; });
+  var after = qs('.sb-ind', sbNav);
+  function put(node){ sbNav.insertBefore(node, after ? after.nextSibling : sbNav.firstChild); after = node; }
+  put(el('<div class="sb-sec sb-fav-sec" role="presentation"><span>' + esc(t('fav_title')) + '</span></div>'));
+  if (!favs.length) { put(el('<div class="sb-fav-empty">' + esc(t('fav_hint')) + '</div>')); return; }
+  favs.forEach(function(k){
+    var it = navItems[keys.indexOf(k)];
+    var b = el('<button type="button" class="sb-item fav' + (state.screen === k ? ' active' : '') + '" data-k="' + esc(k) + '" title="' + esc(t(it[1])) + '"' + (state.screen === k ? ' aria-current="page"' : '') + '>' +
+      icon_(k) + '<span class="lbl">' + esc(t(it[1])) + '</span>' + (k === 'handoffs' ? badge : '') + favStar_(k) + '</button>');
+    b.addEventListener('click', function(){ goScreen_(k); });
+    put(b);
+  });
+}
+// a tap (or Enter/Space) on a star toggles that screen; the item itself does not open
+function favWire_(root, onChange){
+  function hit(e){
+    var st = e.target && e.target.closest ? e.target.closest('.sb-star') : null;
+    if (!st || !root.contains(st)) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); e.stopPropagation();
+    var k = st.getAttribute('data-fav'), a = favToggleList_(favList_(), k), on = a.indexOf(k) >= 0, lb = t(on ? 'fav_remove' : 'fav_add');
+    favSave_(a);
+    qsa('.sb-star', root).forEach(function(x){
+      if (x.getAttribute('data-fav') !== k) return;
+      x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.setAttribute('aria-label', lb); x.setAttribute('title', lb);
+    });
+    toast(on ? 'fav_added' : 'fav_removed');
+    if (onChange) onChange();
+  }
+  root.addEventListener('click', hit, true);
+  root.addEventListener('keydown', hit, true);
+}
+(function(){
+  var add = {
+    en: { fav_title:'Favourites', fav_hint:'Tap the star beside any screen to keep it here.', fav_add:'Add to favourites', fav_remove:'Remove from favourites', fav_added:'Added to favourites', fav_removed:'Removed from favourites' },
+    ar: { fav_title:'المفضلة', fav_hint:'اضغط النجمة بجانب أي شاشة لتثبيتها هنا.', fav_add:'إضافة إلى المفضلة', fav_remove:'إزالة من المفضلة', fav_added:'أضيفت إلى المفضلة', fav_removed:'أزيلت من المفضلة' },
+    ur: { fav_title:'پسندیدہ', fav_hint:'کسی بھی اسکرین کے ساتھ ستارہ دبائیں تاکہ وہ یہاں رہے۔', fav_add:'پسندیدہ میں شامل کریں', fav_remove:'پسندیدہ سے ہٹائیں', fav_added:'پسندیدہ میں شامل ہو گئی', fav_removed:'پسندیدہ سے ہٹا دی گئی' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
+
 function renderShell(){
   // an area manager on several areas: the screens draw only once the meta is the area he is in
   if (!areaEnsure_()) return;
@@ -9804,11 +9901,13 @@ function renderShell(){
   navItems.forEach(function(it){
     if (sbGrouped && navGroupOf_(it[0]) !== sbGroup) { sbGroup = navGroupOf_(it[0]); sbNav.appendChild(el('<div class="sb-sec" role="presentation"><span>' + esc(navGroupLabel_(sbGroup)) + '</span></div>')); }
     var b = el('<button type="button" class="sb-item'+(state.screen===it[0]?' active':'')+(sbInd_ && sbInd_.key===it[0] && state.screen!==it[0]?' was':'')+'" data-k="'+esc(it[0])+'" title="'+esc(t(it[1]))+'"'+(state.screen===it[0]?' aria-current="page"':'')+'>' +
-      icon_(it[0]) + '<span class="lbl">'+esc(t(it[1]))+'</span>' + (it[0]==='handoffs' ? badge : '') +
+      icon_(it[0]) + '<span class="lbl">'+esc(t(it[1]))+'</span>' + (it[0]==='handoffs' ? badge : '') + favStar_(it[0]) +
     '</button>');
     b.addEventListener('click', function(){ goScreen_(it[0]); });
     sbNav.appendChild(b);
   });
+  sbFavPaint_(sbNav, navItems, badge);
+  favWire_(sbNav, function(){ sbFavPaint_(sbNav, navItems, badge); sbIndPlace_(sbNav, false); });
   root.appendChild(sb);
   // the menu scrolls on its own now (the account card stays in view): a redraw keeps its place, and the open screen stays visible
   try {
@@ -10097,16 +10196,17 @@ function btSheet_(navItems, badge){
     '<div class="bt-sheet-panel"><button type="button" class="bt-sheet-handle" aria-label="'+esc(t('ui_close'))+'"><i></i></button>' +
       '<div class="bt-sheet-grid">' + navItems.map(function(it, i){
         return '<button type="button" class="bt-tile'+(state.screen===it[0]?' active':'')+'" data-k="'+esc(it[0])+'" style="--i:'+i+'">' +
-          '<span class="bt-tile-ic">'+icon_(it[0])+(it[0]==='handoffs' ? badge : '')+'</span><span class="bt-tile-l">'+esc(t(it[1]))+'</span></button>';
+          '<span class="bt-tile-ic">'+icon_(it[0])+(it[0]==='handoffs' ? badge : '')+'</span><span class="bt-tile-l">'+esc(t(it[1]))+'</span>'+favStar_(it[0])+'</button>';
       }).join('') + '</div></div></div>');
   function close(){
     document.removeEventListener('keydown', onKey);
     sh.classList.add('out');
-    setTimeout(function(){ sh.remove(); }, 220);
+    setTimeout(function(){ sh.remove(); if (sh._favChanged) render(); }, 220);
   }
   function onKey(e){ if (e.key === 'Escape') close(); }
   qs('.bt-sheet-bg', sh).addEventListener('click', close);
   qs('.bt-sheet-handle', sh).addEventListener('click', close);
+  favWire_(sh, function(){ sh._favChanged = true; });
   qsa('.bt-tile', sh).forEach(function(b){ b.addEventListener('click', function(){ var k = b.getAttribute('data-k'); close(); goScreen_(k); }); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(sh);
@@ -10134,7 +10234,7 @@ function buildBottomSwitcher_(navItems, badge, justNavigated){
   var tabs = navItems, more = false;
   if (navItems.length > 5) {
     var keys = navItems.map(function(it){ return it[0]; });
-    var want = ['home', 'handoffs', 'entries', 'deputyReview', 'dashboard', 'report', 'profit'].filter(function(k){ return keys.indexOf(k) >= 0; });
+    var want = favList_().concat(['home', 'handoffs', 'entries', 'deputyReview', 'dashboard', 'report', 'profit']).filter(function(k, i, a){ return keys.indexOf(k) >= 0 && a.indexOf(k) === i; });
     var pick = want.slice(0, 3);
     if (pick.indexOf(state.screen) < 0 && keys.indexOf(state.screen) >= 0) pick.push(state.screen);
     else if (want[3]) pick.push(want[3]);
@@ -13398,6 +13498,307 @@ function rpPatternsCard_(entries){
   ]; };
   return card;
 }
+// Heat maps (2026-12-03, the owner: "heatmaps with full analysis"). One card on the sales
+// report: four views (calendar, by weekday, week by week, date of the month), rows at city,
+// area, branch or product level, amounts or each row against its own average, and a list of
+// findings worked out from the same figures. Figures per cell come from eqTotals_ over the
+// cell's entries, so they agree with every other tab.
+// heatMatrix_ is pure: cells {row: {col: {sum, n}}} -> rows with per-cell average (sum / n),
+// the row's own average cell, an index per cell (100 = the row's average), peak and low
+// columns, the row's day-to-day swing (coefficient of variation, %), and column totals.
+function heatMatrix_(cells, rowKeys, colKeys, useAvg){
+  var out = { rows: [], cols: colKeys.map(function(){ return { total: 0, n: 0 }; }), max: 0, min: null, idxMax: 0, grand: 0 };
+  rowKeys.forEach(function(r){
+    var cr = cells[r] || {}, row = { key: r, cells: [], total: 0, n: 0 }, vals = [];
+    colKeys.forEach(function(c, j){
+      var x = cr[c];
+      if (!x || !x.n) { row.cells.push(null); return; }
+      var v = useAvg ? x.sum / x.n : x.sum;
+      row.cells.push({ v: v, sum: x.sum, n: x.n });
+      row.total += x.sum; row.n += x.n; vals.push(v);
+      out.cols[j].total += x.sum; out.cols[j].n += x.n;
+      if (v > out.max) out.max = v;
+      if (out.min == null || v < out.min) out.min = v;
+    });
+    var mean = vals.length ? vals.reduce(function(a, b){ return a + b; }, 0) / vals.length : 0;
+    row.mean = mean;
+    var sd = vals.length > 1 ? Math.sqrt(vals.reduce(function(a, b){ return a + (b - mean) * (b - mean); }, 0) / vals.length) : 0;
+    row.cv = mean ? sd / Math.abs(mean) * 100 : null;
+    row.peak = null; row.low = null;
+    row.cells.forEach(function(x, j){
+      if (!x) return;
+      x.idx = mean ? x.v / mean * 100 : null;
+      if (x.idx != null && Math.abs(x.idx - 100) > out.idxMax) out.idxMax = Math.abs(x.idx - 100);
+      if (row.peak == null || x.v > row.cells[row.peak].v) row.peak = j;
+      if (row.low == null || x.v < row.cells[row.low].v) row.low = j;
+    });
+    if (vals.length < 2) row.low = null;
+    out.grand += row.total;
+    out.rows.push(row);
+  });
+  out.rows.sort(function(a, b){ return b.total - a.total; });
+  return out;
+}
+// days that sit far from the normal for their own weekday: |z| >= 2 with at least four of that weekday
+function heatOdd_(daily){
+  var by = [[], [], [], [], [], [], []];
+  daily.forEach(function(d){ by[new Date(d.date + 'T00:00:00Z').getUTCDay()].push(d); });
+  var odd = [];
+  by.forEach(function(list){
+    if (list.length < 4) return;
+    var m = list.reduce(function(a, d){ return a + d.v; }, 0) / list.length;
+    var sd = Math.sqrt(list.reduce(function(a, d){ return a + (d.v - m) * (d.v - m); }, 0) / list.length);
+    if (!sd) return;
+    list.forEach(function(d){ var z = (d.v - m) / sd; if (Math.abs(z) >= 2) odd.push({ date: d.date, v: d.v, z: z, norm: m }); });
+  });
+  return odd.sort(function(a, b){ return Math.abs(b.z) - Math.abs(a.z); });
+}
+var RP_HM_ = { view: 'wd', lv: 'branch', mode: 'abs', m: 'sales', all: false };
+function rpHeatCard_(entries){
+  var S = RP_HM_, meta = state.meta || {}, locBy = {};
+  (meta.locations || []).forEach(function(l){ locBy[l.id] = l; });
+  if (['sales', 'net', 'qty', 'count'].indexOf(S.m) < 0) S.m = 'sales';
+  var list = (entries || []).filter(function(e){ return e && !e.voided && e.date; });
+  function dk(e){ return String(e.date).slice(0, 10); }
+  function wdOf(k){ return new Date(k + 'T00:00:00Z').getUTCDay(); }
+  function wkOf(k){ var d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.toISOString().slice(0, 10); }
+  function val(arr){ var T = eqTotals_(arr); return S.m === 'qty' ? T.qty : S.m === 'count' ? T.count : T[S.m]; }
+  function keyOf(e, lv){
+    if (lv === 'product') return e.productId || '_';
+    var l = locBy[e.locationId] || {};
+    if (lv === 'city') return l.city || '_';
+    if (lv === 'area') return l.clusterId || '_';
+    return e.locationId || '_';
+  }
+  function nameOf(k, lv){
+    if (k === '_') return t('report_unspecified');
+    if (lv === 'product') return productName_(k) || t('report_unspecified');
+    if (lv === 'city') return k;
+    if (lv === 'area') return clusterName(k);
+    var l = locBy[k]; return l ? l.name : '—';
+  }
+  function fmt(v){ return v == null ? '—' : S.m === 'qty' || S.m === 'count' ? String(Math.round(v * 10) / 10) : money(v); }
+  function short(v){
+    if (v == null) return '·';
+    if (S.m === 'qty' || S.m === 'count') return String(Math.round(v * 10) / 10);
+    var a = Math.abs(v), sg = v < 0 ? '−' : '';
+    return sg + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'K' : String(Math.round(a)));
+  }
+  function pct(v){ return (v >= 0 ? '+' : '−') + crpPctTxt_(Math.abs(v)); }
+  function wdN(w, s){ return rpWdName_(w, s); }
+  function dd(k){ return crpShortDate_(k); }
+  // day values per group: group -> date -> entries
+  function daily(lv){
+    var g = {};
+    list.forEach(function(e){ var r = lv ? keyOf(e, lv) : '*', k = dk(e); var x = g[r] || (g[r] = {}); (x[k] = x[k] || []).push(e); });
+    var out = {};
+    Object.keys(g).forEach(function(r){ out[r] = Object.keys(g[r]).sort().map(function(k){ return { date: k, v: val(g[r][k]) }; }); });
+    return out;
+  }
+  var dates = {}; list.forEach(function(e){ dates[dk(e)] = 1; });
+  var allDates = Object.keys(dates).sort();
+  var card = el('<section class="card crp-card no-collapse hm"><div class="rp-head"><h2>'+esc(t('hm_tab'))+'</h2></div><p class="muted crp-hint">'+esc(t('hm_hint'))+'</p><div class="hm-ctl"></div><div class="hm-body"></div></section>');
+  card._title = t('hm_tab');
+  var ctl = qs('.hm-ctl', card), body = qs('.hm-body', card);
+  function chips(name, items, cur, label){
+    return '<div class="col-chips" role="group" aria-label="'+esc(label)+'" data-g="'+name+'">' + items.map(function(it){ return '<button type="button" class="col-chip'+(it[0] === cur ? ' on' : '')+'" data-v="'+it[0]+'" aria-pressed="'+(it[0] === cur)+'">'+esc(t(it[1]))+'</button>'; }).join('') + '</div>';
+  }
+  ctl.innerHTML = chips('view', [['cal', 'hm_v_cal'], ['wd', 'hm_v_wd'], ['wk', 'hm_v_wk'], ['dom', 'hm_v_dom']], S.view, t('hm_view')) +
+    (S.view === 'cal' ? '' : chips('lv', [['city', 'pl_lv_city'], ['area', 'pl_lv_cluster'], ['branch', 'pl_lv_location'], ['product', 'entry_lineProduct']], S.lv, t('hm_rows'))) +
+    chips('m', [['sales', 'pat_m_sales'], ['net', 'pat_m_net'], ['qty', 'pat_m_qty'], ['count', 'hm_m_count']], S.m, t('cmp_metric')) +
+    (S.view === 'cal' ? '' : chips('mode', [['abs', 'hm_mode_abs'], ['idx', 'hm_mode_idx']], S.mode, t('hm_mode')));
+  ctl.addEventListener('click', function(ev){
+    var b = ev.target.closest('.col-chip'); if (!b) return;
+    var g = b.parentNode.getAttribute('data-g'); S[g] = b.dataset.v; if (g !== 'mode') S.all = false;
+    var nc = rpHeatCard_(entries); nc._note = card._note; nc._filters = card._filters; card.replaceWith(nc);
+  });
+  if (!allDates.length) { body.innerHTML = '<div class="muted">'+esc(t('noData'))+'</div>'; card._aoa = function(){ return [[t('noData')]]; }; return card; }
+
+  // ---------- findings (always at company and branch level, whatever the view) ----------
+  var co = (daily(null)['*'] || []), coP = rpPatterns_(co);
+  var brDaily = daily('branch'), brKeys = Object.keys(brDaily);
+  var find = [];
+  if (coP.days >= 7 && coP.peakWd != null) {
+    var pw = coP.wd[coP.peakWd], lw = coP.wd[coP.lowWd];
+    find.push({ k: 'peak', html: t('hm_f_peak').replace('{d}', '<b>'+esc(wdN(coP.peakWd))+'</b>').replace('{p}', '<b>'+esc(crpPctTxt_(Math.abs(pw.avg / coP.avg * 100 - 100)))+'</b>').replace('{l}', '<b>'+esc(wdN(coP.lowWd))+'</b>').replace('{q}', '<b>'+esc(crpPctTxt_(Math.abs(100 - lw.avg / coP.avg * 100)))+'</b>') });
+  }
+  // the hottest branch x weekday
+  var wdCells = {};
+  brKeys.forEach(function(r){ brDaily[r].forEach(function(d){ var c = (wdCells[r] = wdCells[r] || {}), w = wdOf(d.date); c[w] = c[w] || { sum: 0, n: 0 }; c[w].sum += d.v; c[w].n++; }); });
+  var brWd = heatMatrix_(wdCells, brKeys, [0, 1, 2, 3, 4, 5, 6], true);
+  var hot = null;
+  brWd.rows.forEach(function(r){ r.cells.forEach(function(x, j){ if (x && x.n >= 2 && (!hot || x.v > hot.v)) hot = { r: r.key, w: j, v: x.v }; }); });
+  if (hot && brKeys.length > 1) find.push({ k: 'hot', html: t('hm_f_hot').replace('{r}', '<b>'+esc(nameOf(hot.r, 'branch'))+'</b>').replace('{d}', '<b>'+esc(wdN(hot.w))+'</b>').replace('{v}', '<b class="num">'+esc(fmt(hot.v))+'</b>') });
+  // concentration: the top fifth of branches
+  if (brWd.rows.length >= 5 && brWd.grand > 0) {
+    var k5 = Math.max(1, Math.round(brWd.rows.length / 5)), s5 = brWd.rows.slice(0, k5).reduce(function(a, r){ return a + r.total; }, 0);
+    find.push({ k: 'conc', html: t('hm_f_conc').replace('{k}', '<b>'+k5+'</b>').replace('{n}', brWd.rows.length).replace('{s}', '<b>'+esc(crpPctTxt_(s5 / brWd.grand * 100))+'</b>') });
+  }
+  // branches whose own peak day is not the company's
+  if (coP.peakWd != null && brWd.rows.length > 1) {
+    var diff = brWd.rows.filter(function(r){ return r.peak != null && r.n >= 7 && r.peak !== coP.peakWd; });
+    if (diff.length) find.push({ k: 'diff', html: t('hm_f_diff').replace('{n}', '<b>'+diff.length+'</b>').replace('{m}', brWd.rows.filter(function(r){ return r.n >= 7; }).length).replace('{list}', diff.slice(0, 4).map(function(r){ return esc(nameOf(r.key, 'branch')) + ' (' + esc(wdN(r.peak)) + ')'; }).join(state.lang === 'en' ? ', ' : '، ')) });
+  }
+  // steadiest and most volatile branch (day to day)
+  var sw = brKeys.map(function(r){ var v = brDaily[r].map(function(d){ return d.v; }); if (v.length < 7) return null; var m = v.reduce(function(a, b){ return a + b; }, 0) / v.length; if (!m) return null; var sd = Math.sqrt(v.reduce(function(a, b){ return a + (b - m) * (b - m); }, 0) / v.length); return { r: r, cv: sd / Math.abs(m) * 100 }; }).filter(Boolean).sort(function(a, b){ return a.cv - b.cv; });
+  if (sw.length >= 2) find.push({ k: 'steady', html: t('hm_f_steady').replace('{a}', '<b>'+esc(nameOf(sw[0].r, 'branch'))+'</b>').replace('{x}', esc(crpPctTxt_(sw[0].cv))).replace('{b}', '<b>'+esc(nameOf(sw[sw.length - 1].r, 'branch'))+'</b>').replace('{y}', esc(crpPctTxt_(sw[sw.length - 1].cv))) });
+  // rising and falling: second half of the period against the first, average per day
+  var mid = allDates[Math.floor(allDates.length / 2)], mv = [];
+  if (allDates.length >= 14) {
+    brKeys.forEach(function(r){ var a = [], b = []; brDaily[r].forEach(function(d){ (d.date < mid ? a : b).push(d.v); }); if (a.length < 3 || b.length < 3) return; var ma = a.reduce(function(x, y){ return x + y; }, 0) / a.length, mb = b.reduce(function(x, y){ return x + y; }, 0) / b.length; if (ma > 0) mv.push({ r: r, ch: (mb - ma) / ma * 100 }); });
+    mv.sort(function(a, b){ return b.ch - a.ch; });
+    if (mv.length && mv[0].ch > 0) find.push({ k: 'up', html: t('hm_f_up').replace('{a}', '<b>'+esc(nameOf(mv[0].r, 'branch'))+'</b>').replace('{x}', '<b class="pos">'+esc(pct(mv[0].ch))+'</b>') });
+    var lo = mv[mv.length - 1];
+    if (lo && lo.ch < 0) find.push({ k: 'down', html: t('hm_f_down').replace('{a}', '<b>'+esc(nameOf(lo.r, 'branch'))+'</b>').replace('{x}', '<b class="neg">'+esc(pct(lo.ch))+'</b>') });
+  }
+  // unusual company days
+  var odd = heatOdd_(co), oddSet = {};
+  odd.forEach(function(o){ oddSet[o.date] = o; });
+  if (odd.length) find.push({ k: 'odd', html: t('hm_f_odd').replace('{list}', odd.slice(0, 4).map(function(o){ return esc(dd(o.date) + ' ' + o.date.slice(0, 4)) + ' (' + esc(wdN(wdOf(o.date))) + ', <span class="num">' + esc(fmt(o.v)) + '</span> ' + (o.z > 0 ? '▲' : '▼') + ')'; }).join(' · ')) });
+  // gaps: days with entries somewhere but none at this branch
+  if (brKeys.length > 1 && allDates.length >= 3) {
+    var gaps = brKeys.filter(function(r){ return r !== '_'; }).map(function(r){ var first = brDaily[r][0].date, inRange = allDates.filter(function(d){ return d >= first; }).length; return { r: r, g: inRange - brDaily[r].length }; }).filter(function(x){ return x.g > 0; }).sort(function(a, b){ return b.g - a.g; });
+    if (gaps.length) find.push({ k: 'gap', html: t('hm_f_gap').replace('{n}', '<b>'+gaps.length+'</b>').replace('{a}', '<b>'+esc(nameOf(gaps[0].r, 'branch'))+'</b>').replace('{x}', gaps[0].g) });
+  }
+  body.appendChild(secTitle_(t('hm_find'), ''));
+  body.appendChild(el(find.length ? '<ol class="hm-find">' + find.map(function(f){ return '<li data-k="'+f.k+'">'+f.html+'</li>'; }).join('') + '</ol>' : '<p class="muted">'+esc(t('hm_f_none'))+'</p>'));
+
+  // ---------- the map ----------
+  var M, colKeys, colHead, title, hint, useAvg = true, trendCol = false, rows;
+  function legend(){
+    return S.mode === 'idx' && S.view !== 'cal'
+      ? '<div class="hm-leg"><span>'+esc(t('hm_below'))+'</span><i class="hm-leg-dv"></i><span>'+esc(t('hm_above'))+'</span></div>'
+      : '<div class="hm-leg"><span>'+esc(t('hm_low'))+'</span><i class="hm-leg-sq"></i><span>'+esc(t('hm_high'))+'</span></div>';
+  }
+  function cellHtml(x, max, title, extra){
+    if (!x) return '<td class="hm-c none" title="'+esc(title)+'">·</td>';
+    var a, cls = 'hm-c', txt;
+    if (S.mode === 'idx' && S.view !== 'cal') {
+      var d = x.idx == null ? 0 : x.idx - 100; a = M.idxMax ? Math.min(1, Math.abs(d) / M.idxMax) : 0; cls += d < 0 ? ' hm-dn' : ' hm-up'; txt = x.idx == null ? '—' : String(Math.round(x.idx));
+    } else { a = max > 0 ? Math.max(0, x.v) / max : 0; txt = short(x.v); }
+    if (a > .58) cls += ' hm-dk';
+    return '<td class="'+cls+(extra || '')+'" style="--a:'+a.toFixed(3)+'" title="'+esc(title)+'">'+esc(txt)+'</td>';
+  }
+  if (S.view === 'cal') {
+    var weeks = {}; co.forEach(function(d){ (weeks[wkOf(d.date)] = weeks[wkOf(d.date)] || {})[wdOf(d.date)] = d; });
+    var wks = Object.keys(weeks).sort(), mx = Math.max.apply(null, co.map(function(d){ return d.v; }).concat([0]));
+    title = t('hm_v_cal'); hint = t('hm_calHint');
+    var html = '<div class="crp-tw hm-tw"><table class="crp-tbl hm-tbl hm-cal" data-nosort><thead><tr><th scope="col">'+esc(t('pat_wd'))+'</th>' + wks.map(function(w){ return '<th scope="col">'+esc(dd(w))+'</th>'; }).join('') + '<th scope="col" class="num">'+esc(t('pat_avgDay'))+'</th></tr></thead><tbody>' +
+      [0, 1, 2, 3, 4, 5, 6].map(function(w){
+        var b = coP.wd[w];
+        return '<tr><th scope="row">'+esc(wdN(w))+'</th>' + wks.map(function(wk){ var d = weeks[wk][w]; if (!d) return '<td class="hm-c out"></td>'; var o = oddSet[d.date];
+          return cellHtml({ v: d.v }, mx, d.date + ' · ' + wdN(w) + ': ' + fmt(d.v) + (o ? ' · ' + t('hm_odd') : ''), (o ? ' hm-odd' : '') + (d.v === mx ? ' hm-pk' : '')); }).join('') +
+          '<td class="num'+(w === coP.peakWd ? ' pat-pk' : w === coP.lowWd ? ' pat-lo' : '')+'"><b>'+esc(b.n ? fmt(b.avg) : '—')+'</b></td></tr>';
+      }).join('') + '</tbody></table></div>';
+    body.appendChild(secTitle_(title, hint));
+    body.appendChild(el('<div>'+legend()+html+'</div>'));
+    rows = [[t('pat_wd')].concat(wks)].concat([0, 1, 2, 3, 4, 5, 6].map(function(w){ return [wdN(w)].concat(wks.map(function(wk){ var d = weeks[wk][w]; return d ? Math.round(d.v * 100) / 100 : ''; })); }));
+  } else {
+    var g = {}, lv = S.lv;
+    list.forEach(function(e){ var r = keyOf(e, lv), k = dk(e); var x = g[r] || (g[r] = {}); (x[k] = x[k] || []).push(e); });
+    var cells = {};
+    if (S.view === 'wd') { colKeys = [0, 1, 2, 3, 4, 5, 6]; colHead = colKeys.map(function(w){ return wdN(w, true); }); title = t('hm_v_wd'); hint = t('hm_wdHint'); }
+    else if (S.view === 'dom') { colKeys = []; for (var i = 1; i <= 31; i++) colKeys.push(i); colHead = colKeys.map(String); title = t('hm_v_dom'); hint = t('hm_domHint'); }
+    else { var wset = {}; allDates.forEach(function(d){ wset[wkOf(d)] = 1; }); colKeys = Object.keys(wset).sort(); colHead = colKeys.map(dd); title = t('hm_v_wk'); hint = t('hm_wkHint'); useAvg = false; trendCol = colKeys.length >= 2; }
+    Object.keys(g).forEach(function(r){
+      var c = cells[r] = {};
+      Object.keys(g[r]).forEach(function(k){
+        var col = S.view === 'wd' ? wdOf(k) : S.view === 'dom' ? Number(k.slice(8, 10)) : wkOf(k);
+        var v = val(g[r][k]); c[col] = c[col] || { sum: 0, n: 0 }; c[col].sum += v; c[col].n++;
+      });
+    });
+    M = heatMatrix_(cells, Object.keys(cells), colKeys, useAvg);
+    if (S.mode === 'idx') hint += ' ' + t('hm_idxHint');
+    var shown = S.all ? M.rows : M.rows.slice(0, 25);
+    var th = '<tr><th scope="col">'+esc(t(lv === 'product' ? 'entry_lineProduct' : lv === 'city' ? 'pl_lv_city' : lv === 'area' ? 'pl_lv_cluster' : 'pl_lv_location'))+'</th>' + colHead.map(function(h){ return '<th scope="col">'+esc(h)+'</th>'; }).join('') +
+      '<th scope="col" class="num">'+esc(t('rp_total'))+'</th><th scope="col">'+esc(t('pat_peakDay'))+'</th><th scope="col" class="num">'+esc(t('pat_swing'))+'</th>' + (trendCol ? '<th scope="col" class="num">'+esc(t('hm_trend'))+'</th>' : '') + '</tr>';
+    function trendOf(r){ var v = r.cells.filter(Boolean); if (v.length < 2) return null; var h = Math.floor(v.length / 2), a = v.slice(0, h), b = v.slice(v.length - h); var ma = a.reduce(function(x, y){ return x + y.v; }, 0) / a.length, mb = b.reduce(function(x, y){ return x + y.v; }, 0) / b.length; return ma > 0 ? (mb - ma) / ma * 100 : null; }
+    var tb = shown.map(function(r){
+      var nm = nameOf(r.key, lv), tr = trendCol ? trendOf(r) : null; r.trend = tr;
+      return '<tr><th scope="row" title="'+esc(nm)+'">'+esc(nm)+'</th>' + r.cells.map(function(x, j){ return cellHtml(x, M.max, nm + ' · ' + colHead[j] + ': ' + (x ? fmt(x.v) + (x.idx != null ? ' · ' + t('pat_index') + ' ' + Math.round(x.idx) : '') + (useAvg ? ' · ' + t('pat_daysN').replace('{n}', x.n) : '') : '—'), (j === r.peak ? ' hm-pk' : j === r.low ? ' hm-lo' : '')); }).join('') +
+        '<td class="num"><b>'+esc(fmt(r.total))+'</b></td><td>'+esc(r.peak == null ? '—' : colHead[r.peak])+'</td><td class="num">'+esc(r.cv == null ? '—' : crpPctTxt_(r.cv))+'</td>' +
+        (trendCol ? '<td class="num '+(tr == null ? '' : tr >= 0 ? 'pos' : 'neg')+'">'+esc(tr == null ? '—' : (tr >= 0 ? '▲ ' : '▼ ') + crpPctTxt_(Math.abs(tr)))+'</td>' : '') + '</tr>';
+    }).join('');
+    var colDays = colKeys.map(function(){ return 0; });
+    allDates.forEach(function(k){ var col = S.view === 'wd' ? wdOf(k) : S.view === 'dom' ? Number(k.slice(8, 10)) : wkOf(k), j = colKeys.indexOf(col); if (j >= 0) colDays[j]++; });
+    var colTot = '<tr class="hm-tot"><th scope="row">'+esc(t(useAvg ? 'pat_avgDay' : 'rp_total'))+'</th>' + M.cols.map(function(c, j){ return '<td class="num">'+(c.n ? esc(short(useAvg ? c.total / Math.max(1, colDays[j]) : c.total)) : '·')+'</td>'; }).join('') + '<td class="num"><b>'+esc(fmt(M.grand))+'</b></td><td></td><td></td>' + (trendCol ? '<td></td>' : '') + '</tr>';
+    body.appendChild(secTitle_(title, hint));
+    var wrap = el('<div>'+legend()+'<div class="crp-tw hm-tw"><table class="crp-tbl hm-tbl" data-nosort><thead>'+th+'</thead><tbody>'+tb+'</tbody><tfoot>'+colTot+'</tfoot></table></div></div>');
+    if (M.rows.length > 25) {
+      var more = el('<button type="button" class="btn ghost sm hm-more">'+esc(S.all ? t('hm_showTop') : t('hm_showAll').replace('{n}', M.rows.length))+'</button>');
+      more.addEventListener('click', function(){ S.all = !S.all; var nc = rpHeatCard_(entries); nc._note = card._note; nc._filters = card._filters; card.replaceWith(nc); });
+      wrap.appendChild(more);
+    }
+    body.appendChild(wrap);
+    rows = [[t('hm_rows')].concat(colHead, [t('rp_total'), t('pat_peakDay'), t('pat_swing')], trendCol ? [t('hm_trend')] : [])].concat(M.rows.map(function(r){
+      var tr = trendCol ? (function(){ var v = r.cells.filter(Boolean); if (v.length < 2) return ''; var h = Math.floor(v.length / 2), a = v.slice(0, h), b = v.slice(v.length - h); var ma = a.reduce(function(x, y){ return x + y.v; }, 0) / a.length, mb = b.reduce(function(x, y){ return x + y.v; }, 0) / b.length; return ma > 0 ? Math.round((mb - ma) / ma * 1000) / 10 : ''; })() : null;
+      return [nameOf(r.key, lv)].concat(r.cells.map(function(x){ return x ? (S.mode === 'idx' ? Math.round(x.idx || 0) : Math.round(x.v * 100) / 100) : ''; }), [Math.round(r.total * 100) / 100, r.peak == null ? '' : colHead[r.peak], r.cv == null ? '' : Math.round(r.cv * 10) / 10], trendCol ? [tr] : []);
+    }));
+  }
+  var tmp = document.createElement('div');
+  card._aoa = function(){ return [[t('hm_find')]].concat(find.map(function(f){ tmp.innerHTML = f.html; return [tmp.textContent]; })); };
+  card._more = function(){ return [{ name: title, rows: rows }]; };
+  return card;
+}
+(function(){
+  var add = {
+    en: { hm_tab:'Heat maps', hm_hint:'Where and when the sales run hot or cold, for the period and filters chosen. Darker is stronger; green outline marks each row’s peak, red its weakest. The findings are worked out from the same figures.',
+      hm_view:'View', hm_rows:'Rows', hm_mode:'Show', hm_v_cal:'Calendar', hm_v_wd:'By weekday', hm_v_wk:'Week by week', hm_v_dom:'Date of the month',
+      hm_mode_abs:'Amounts', hm_mode_idx:'Against own average', hm_m_count:'Transactions',
+      hm_calHint:'Every day of the period, one column per week (Sunday to Saturday). A ringed cell is unusual for its weekday.',
+      hm_wdHint:'The average day for each weekday, per row.', hm_wkHint:'Each week’s total, per row. Trend compares the later weeks with the earlier ones.',
+      hm_domHint:'The average for each date of the month, per row.', hm_idxHint:'100 is the row’s own average: green above it, red below.',
+      hm_low:'Lower', hm_high:'Higher', hm_below:'Below its own average', hm_above:'Above', hm_trend:'Trend', hm_odd:'unusual for this weekday',
+      hm_showAll:'Show all {n}', hm_showTop:'Show the top 25', hm_find:'What the heat maps say',
+      hm_f_peak:'{d} is the strongest day, {p} above the average day; {l} is the weakest, {q} below.',
+      hm_f_hot:'The hottest spot is {r} on {d}: {v} on an average day.',
+      hm_f_conc:'The top {k} of {n} branches bring {s} of the total.',
+      hm_f_diff:'{n} of {m} branches peak on a different day from the company: {list}.',
+      hm_f_steady:'Steadiest branch: {a} (day-to-day swing {x}). Most volatile: {b} ({y}).',
+      hm_f_up:'Rising most: {a}, {x} in the second half of the period against the first.',
+      hm_f_down:'Falling most: {a}, {x} over the same comparison.',
+      hm_f_odd:'Unusual days, far from the normal for their weekday: {list}.',
+      hm_f_gap:'Branches with days missing while others traded: {n}. Most gaps: {a} ({x} days).',
+      hm_f_none:'Not enough days yet to draw findings.' },
+    ar: { hm_tab:'الخرائط الحرارية', hm_hint:'أين ومتى تسخن المبيعات أو تبرد، للفترة والفلاتر المختارة. الأغمق أقوى؛ الإطار الأخضر ذروة كل صف والأحمر أضعفه. الاستنتاجات محسوبة من الأرقام نفسها.',
+      hm_view:'العرض', hm_rows:'الصفوف', hm_mode:'إظهار', hm_v_cal:'التقويم', hm_v_wd:'حسب يوم الأسبوع', hm_v_wk:'أسبوعًا بأسبوع', hm_v_dom:'تاريخ الشهر',
+      hm_mode_abs:'المبالغ', hm_mode_idx:'مقابل متوسطه', hm_m_count:'عدد العمليات',
+      hm_calHint:'كل يوم في الفترة، عمود لكل أسبوع (الأحد إلى السبت). الخانة المحاطة بدائرة غير معتادة ليومها من الأسبوع.',
+      hm_wdHint:'متوسط اليوم لكل يوم من أيام الأسبوع، لكل صف.', hm_wkHint:'إجمالي كل أسبوع لكل صف. الاتجاه يقارن الأسابيع الأخيرة بالأولى.',
+      hm_domHint:'متوسط كل تاريخ من الشهر، لكل صف.', hm_idxHint:'100 هو متوسط الصف نفسه: الأخضر فوقه والأحمر تحته.',
+      hm_low:'أقل', hm_high:'أعلى', hm_below:'تحت متوسطه', hm_above:'فوقه', hm_trend:'الاتجاه', hm_odd:'غير معتاد لهذا اليوم',
+      hm_showAll:'عرض الكل ({n})', hm_showTop:'عرض أعلى 25', hm_find:'ماذا تقول الخرائط الحرارية',
+      hm_f_peak:'{d} أقوى يوم، أعلى من متوسط اليوم بـ {p}؛ و{l} أضعفها، أقل بـ {q}.',
+      hm_f_hot:'أسخن نقطة: {r} يوم {d}، {v} في اليوم المعتاد.',
+      hm_f_conc:'أعلى {k} من {n} فروع تجلب {s} من الإجمالي.',
+      hm_f_diff:'{n} من {m} فروع ذروتها في يوم غير يوم ذروة الشركة: {list}.',
+      hm_f_steady:'أكثر الفروع ثباتًا: {a} (تذبذب يومي {x}). وأكثرها تقلبًا: {b} ({y}).',
+      hm_f_up:'الأكثر صعودًا: {a}، {x} في النصف الثاني من الفترة مقابل الأول.',
+      hm_f_down:'الأكثر هبوطًا: {a}، {x} في المقارنة نفسها.',
+      hm_f_odd:'أيام غير معتادة، بعيدة عن المعتاد ليومها من الأسبوع: {list}.',
+      hm_f_gap:'فروع لها أيام بلا إدخالات بينما كانت فروع أخرى تعمل: {n}. أكثرها: {a} ({x} يوم).',
+      hm_f_none:'لا توجد أيام كافية بعد لاستخلاص نتائج.' },
+    ur: { hm_tab:'ہیٹ میپس', hm_hint:'منتخب مدت اور فلٹرز میں فروخت کہاں اور کب زیادہ یا کم رہی۔ گہرا زیادہ مضبوط؛ سبز فریم ہر قطار کا عروج، سرخ سب سے کمزور۔ نتائج انہی اعداد سے نکالے گئے ہیں۔',
+      hm_view:'منظر', hm_rows:'قطاریں', hm_mode:'دکھائیں', hm_v_cal:'کیلنڈر', hm_v_wd:'ہفتے کے دن کے حساب سے', hm_v_wk:'ہفتہ بہ ہفتہ', hm_v_dom:'مہینے کی تاریخ',
+      hm_mode_abs:'رقوم', hm_mode_idx:'اپنی اوسط کے مقابلے', hm_m_count:'لین دین',
+      hm_calHint:'مدت کا ہر دن، ہر ہفتے کا ایک کالم (اتوار تا ہفتہ)۔ دائرے والا خانہ اپنے دن کے لیے غیر معمولی ہے۔',
+      hm_wdHint:'ہر قطار کے لیے ہفتے کے ہر دن کی اوسط۔', hm_wkHint:'ہر قطار کا ہر ہفتے کا کل۔ رجحان بعد کے ہفتوں کا پہلے سے موازنہ ہے۔',
+      hm_domHint:'ہر قطار کے لیے مہینے کی ہر تاریخ کی اوسط۔', hm_idxHint:'100 قطار کی اپنی اوسط ہے: سبز اوپر، سرخ نیچے۔',
+      hm_low:'کم', hm_high:'زیادہ', hm_below:'اپنی اوسط سے نیچے', hm_above:'اوپر', hm_trend:'رجحان', hm_odd:'اس دن کے لیے غیر معمولی',
+      hm_showAll:'سب دکھائیں ({n})', hm_showTop:'سرفہرست 25 دکھائیں', hm_find:'ہیٹ میپس کیا بتاتے ہیں',
+      hm_f_peak:'{d} سب سے مضبوط دن ہے، اوسط دن سے {p} اوپر؛ {l} سب سے کمزور، {q} نیچے۔',
+      hm_f_hot:'سب سے گرم جگہ: {r}، {d} کو، اوسط دن میں {v}۔',
+      hm_f_conc:'{n} برانچوں میں سے سرفہرست {k} کل کا {s} لاتی ہیں۔',
+      hm_f_diff:'{m} میں سے {n} برانچوں کا عروج کمپنی سے مختلف دن ہے: {list}۔',
+      hm_f_steady:'سب سے مستحکم برانچ: {a} (روزانہ اتار چڑھاؤ {x})۔ سب سے غیر مستحکم: {b} ({y})۔',
+      hm_f_up:'سب سے زیادہ بڑھنے والی: {a}، مدت کے دوسرے نصف میں پہلے کے مقابلے {x}۔',
+      hm_f_down:'سب سے زیادہ گرنے والی: {a}، اسی موازنے میں {x}۔',
+      hm_f_odd:'غیر معمولی دن، اپنے ہفتے کے دن کے معمول سے دور: {list}۔',
+      hm_f_gap:'برانچیں جن کے کچھ دن اندراج کے بغیر رہے جبکہ دوسری کام کر رہی تھیں: {n}۔ سب سے زیادہ: {a} ({x} دن)۔',
+      hm_f_none:'نتائج کے لیے ابھی کافی دن نہیں۔' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
 function rpGroup_(entries, keyFn, nameFn){
   var map = {}, order = [];
   entries.forEach(function(e){
@@ -13686,6 +14087,7 @@ function reportTabs_(entries, res, note, filters, payload){
         [{ h: t('rp_source'), v: function(r){ return r.name; } }, { h: t('admin_location'), v: function(r){ return locationName(r.e0.locationId); } }].concat(moneyCols, [countCol]),
         sources, total, function(r){ drill(r.name, r.entries); }); } },
     { key: 'patterns', label: t('pat_tab'), card: function(){ return rpPatternsCard_(entries); } },
+    { key: 'heat', label: t('hm_tab'), card: function(){ return rpHeatCard_(entries); } },
     { key: 'days', label: t('rp_tabDays'), card: function(){ return rpTableCard_(t('rp_tabDays'),
         [{ h: t('rp_date'), v: function(r){ return r.name; } }].concat(moneyCols, [countCol]), days, total, function(r){ drill(r.name, r.entries); }); } },
     { key: 'products', label: t('rp_tabProducts'), card: function(){
@@ -13810,7 +14212,7 @@ function reportTabs_(entries, res, note, filters, payload){
     bodyEl.appendChild(cardNow);
   }
   // the tabs in groups (2026-11-29): a label before each group's first tab
-  var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', breakdowns: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', patterns: 'rpg_time', days: 'rpg_time',
+  var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', breakdowns: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', patterns: 'rpg_time', heat: 'rpg_time', days: 'rpg_time',
     products: 'rpg_products', channels: 'rpg_products', customers: 'rpg_products', ledger: 'rpg_detail', tx: 'rpg_detail' }, lastG = '';
   tabs.forEach(function(tb){
     var g = RP_GROUP_[tb.key] || '';
