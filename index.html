@@ -3908,18 +3908,21 @@
     background:radial-gradient(closest-side,rgba(242,238,228,.20),rgba(242,238,228,.06) 55%,rgba(242,238,228,0) 80%);
     opacity:0;animation:lgwGlow 5.5s ease-in-out 4.2s infinite alternate;}
   .lgw-sheen{display:none;}
-  /* sign-in: the company name comes in slowly, word by word, then a gold frame lights up around it and a shine runs
-     round it (the owner, 2026-12-03). 8 words, one every 0.9 s from 1.2 s; the frame after the last. */
+  /* sign-in: the company name comes in slowly, word by word; each word, as it lands, gets a gold edge drawn
+     round its own letters (drop-shadows follow the letter shapes), which then keeps shining (the owner,
+     2026-12-03: "the golden frame per word with edge of letters"). 8 words, one every 0.9 s from 1.2 s. */
   .si-stage .lg3d-word{overflow:visible;margin:10px 0 14px;}
-  .si-stage .lgw{animation:lgwIn 1.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1.2s + var(--i) * .9s);}
+  .si-stage .lgw{animation:siWordIn 1.6s cubic-bezier(.2,.8,.2,1) both,siWordShine 3.2s ease-in-out infinite;
+    animation-delay:calc(1.2s + var(--i) * .9s),calc(2.8s + var(--i) * .9s);}
   .si-stage .lgw::after{animation-delay:calc(9.6s + var(--i) * .18s);}
-  .si-stage .lgw-sheen{display:block;position:absolute;inset:-9px -12px;border-radius:14px;padding:1.6px;pointer-events:none;
-    background:linear-gradient(110deg,rgba(224,181,74,.45) 0%,rgba(224,181,74,.45) 38%,#fff3c4 48%,#E0B54A 52%,rgba(224,181,74,.45) 62%,rgba(224,181,74,.45) 100%);background-size:300% 100%;
-    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-    box-shadow:0 0 14px rgba(224,181,74,.25);opacity:0;animation:siFrameIn 1.4s ease 8.6s forwards,siFrameShine 4.5s linear 9.2s infinite;}
-  @keyframes siFrameIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:none;}}
-  @keyframes siFrameShine{from{background-position:100% 0;}to{background-position:-100% 0;}}
-  @media (prefers-reduced-motion:reduce){ .si-stage .lgw-sheen{animation:none;opacity:1;} }
+  @keyframes siWordIn{
+    0%{opacity:0;transform:translateY(9px) scale(.96);filter:blur(7px) contrast(1.2) brightness(1.15);}
+    55%{opacity:1;transform:none;filter:blur(0) contrast(1.2) brightness(1.15);}
+    100%{opacity:1;transform:none;filter:contrast(1.2) brightness(1.15) drop-shadow(.8px 0 0 #E0B54A) drop-shadow(-.8px 0 0 #E0B54A) drop-shadow(0 .8px 0 #E0B54A) drop-shadow(0 -.8px 0 #E0B54A) drop-shadow(0 0 4px rgba(236,196,110,.55));}}
+  @keyframes siWordShine{
+    0%,100%{filter:contrast(1.2) brightness(1.15) drop-shadow(.8px 0 0 #E0B54A) drop-shadow(-.8px 0 0 #E0B54A) drop-shadow(0 .8px 0 #E0B54A) drop-shadow(0 -.8px 0 #E0B54A) drop-shadow(0 0 4px rgba(236,196,110,.55));}
+    50%{filter:contrast(1.2) brightness(1.15) drop-shadow(.8px 0 0 #FFE7A3) drop-shadow(-.8px 0 0 #FFE7A3) drop-shadow(0 .8px 0 #FFE7A3) drop-shadow(0 -.8px 0 #FFE7A3) drop-shadow(0 0 9px rgba(255,226,140,.9));}}
+  @media (prefers-reduced-motion:reduce){ .si-stage .lgw{animation:none;opacity:1;filter:contrast(1.2) brightness(1.15) drop-shadow(.8px 0 0 #E0B54A) drop-shadow(-.8px 0 0 #E0B54A) drop-shadow(0 .8px 0 #E0B54A) drop-shadow(0 -.8px 0 #E0B54A);} }
   @keyframes lgwShine{0%{-webkit-mask-position:120% 0;mask-position:120% 0;}24%,100%{-webkit-mask-position:-20% 0;mask-position:-20% 0;}}
   /* Arabic reads right to left, the English line left to right: the light follows */
   .lgw:nth-child(n+5)::after{animation-name:lgwShineLtr;-webkit-mask-position:-20% 0;mask-position:-20% 0;}
@@ -6407,7 +6410,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:24 · e9bf4c2';
+var BUILD_ID = '2026-12-03 16:27 · bb13d29';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8620,6 +8623,20 @@ function renderLogin(still){
   siHush_();
   // a browser that fills the saved sign-in does it a moment after the page is drawn
   setTimeout(function(){ siLevel_(); siHush_(); }, 600);
+  siCityLoop_();
+}
+// While the sign-in page stays open the bubbles play again: one by one, then all together, then gone,
+// and again (the owner, 2026-12-03). Swapping in a fresh copy restarts their CSS animations; the cycle
+// ends at 19.2 s (siCityAll 16.6 s + 2.6 s), so the next round starts at 21 s.
+var SI_CITY_LOOP_MS_ = 21000, siCityTimer_ = null;
+function siCityLoop_(){
+  clearTimeout(siCityTimer_);
+  siCityTimer_ = setTimeout(function again(){
+    var c = qs('.brand-page.si .si-cities');
+    if (!c) return;                                   // left the sign-in page: stop
+    if (!document.hidden) c.parentNode.replaceChild(c.cloneNode(true), c);
+    siCityTimer_ = setTimeout(again, SI_CITY_LOOP_MS_);
+  }, SI_CITY_LOOP_MS_);
 }
 // The moment the server says yes: the loading scene stays for a breath with the cylinder full and the
 // flame lit, then lifts off the app that is already drawn under it. It takes no click and delays nothing:
