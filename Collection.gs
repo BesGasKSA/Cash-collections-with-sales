@@ -1083,6 +1083,12 @@ function actionListEntries_(req, user) {
   // one parse of the entries per request, shared with the journey below; the rows kept are copies,
   // since their lockState and stage are set here (2026-12-02, speed)
   var rows = copyRows_(readSheetRO_(SHEETS.ENTRIES).filter(entriesScope_(user)));
+  // the area card's question (openBy) is about open days only: an open day is in no handover yet, so the
+  // handovers sheet is read only when there is one to describe (2026-12-03, speed: 5 s on live for nothing)
+  if (req.openBy) {
+    rows = rows.filter(function (e) { return e.enteredBy === String(req.openBy) && !e.consumedBy && !e.voided; });
+    if (!rows.length) return { ok: true, entries: [], cohort: {}, since: null, olderHidden: 0 };
+  }
 
   if (req.locationId) rows = rows.filter(function (e) { return e.locationId === req.locationId; });
   if (req.date) rows = rows.filter(function (e) { return e.date === req.date; });

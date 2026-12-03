@@ -7885,7 +7885,9 @@ function apiNet_(action, payload, opts){
   if (ctl) abortT = setTimeout(function(){ timedOut = true; try { ctl.abort(); } catch (e) {} }, opts.timeoutMs);
   // a phone reads behind skeletons and a thin top bar, never the blocking veil (2026-10-18);
   // a save still takes the veil, so a second tap cannot send it twice
-  var quiet = !!opts.silent || !!(state.user && READ_ACTIONS[action] && action !== 'login' && typeof msPhone_ === 'function' && msPhone_());
+  // the computer too (2026-12-03, the owner: "still hanging at 90%"): opening a screen shows its skeleton and
+  // the thin bar; the cylinder veil is for saves only. Nothing behind still takes a click until it lands.
+  var quiet = !!opts.silent || !!(state.user && READ_ACTIONS[action] && action !== 'login');
   var isWrite = !READ_ACTIONS[action];
   if (isWrite) MS_WRITES_++;
   // a read the person asked for on a phone: no veil, but nothing behind takes a click until it lands
