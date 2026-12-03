@@ -8844,6 +8844,14 @@ console.log('\n--- speed: slim live stock, the feed, the area card entries ---')
   check(fd.ok && fd.handoffs.length <= rd.handoffs.length, 'feed: no more rows than the plain recent list');
 })();
 
+// ---- a copy cached in the compact form a short-lived build wrote still reads (2026-12-03) ----
+console.log('\n--- the sheet cache reads both forms ---');
+(function () {
+  var c1 = 'C1' + JSON.stringify({ k: ['id', 'n', 'f', 's', 'z', 'o'], r: [[0, 'a', 1, 0, 2, false, 3, '', 4, null, 5, { x: ['ع'] }], [0, 'b']] });
+  check(JSON.stringify(ctx.rowsDecode_(c1)) === JSON.stringify([{ id: 'a', n: 0, f: false, s: '', z: null, o: { x: ['ع'] } }, { id: 'b' }]), 'the compact form reads back exactly');
+  check(JSON.stringify(ctx.rowsDecode_('[{"a":1}]')) === '[{"a":1}]', 'plain JSON reads as before');
+})();
+
 // ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
 console.log('\n--- speed: the response cache keyed per sheet ---');
 (function () {
