@@ -6390,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 10:20 · 43e64af';
+var BUILD_ID = '2026-12-03 10:25 · a4b96b7';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8553,9 +8553,9 @@ function renderLogin(still){
   var keepId = '', keepPw = ''; try { var old = qs('#loginEmail'), oldPw = qs('#loginPw'); if (still === true && old) { keepId = old.value; if (oldPw) keepPw = oldPw.value; } } catch (e) {}
   var root = qs('#app'); root.innerHTML='';
   var steps = [['cash', 'in_s1'], ['handoffs', 'in_s2'], ['bank', 'in_s3']];
-  var box = el('<div class="brand-page si' + (still === true ? ' si-still' : '') + '" lang="' + esc(state.lang) + '">' +
+  var box = el('<div class="brand-page si si-still" lang="' + esc(state.lang) + '">' +
     '<div class="si-stage">' +
-      siCities_() + siEmblem_() + lg3dWords_() + siHero_() +
+      siEmblem_() + siHero_() +   // the flying cylinder, sounds, city bubbles and 3D words are off (2026-12-03, the owner: speed)
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
       '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
@@ -8587,8 +8587,6 @@ function renderLogin(still){
   siLevel_();
   ['focusin', 'focusout', 'input'].forEach(function(ev){ box.addEventListener(ev, function(){ setTimeout(siHush_, 0); }); });
   siHush_();
-  siEmbWire_();
-  if (still !== true) siEmbReveal_(false);
   // a browser that fills the saved sign-in does it a moment after the page is drawn
   setTimeout(function(){ siLevel_(); siHush_(); }, 600);
 }
