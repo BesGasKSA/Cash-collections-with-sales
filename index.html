@@ -6085,6 +6085,13 @@
   @media (min-width:900px){ .si-cities{--sz:92px;--fs:14px;} .si-city{inset-inline-start:var(--xw);top:var(--yw);gap:5px;} .si-city i{width:6px;height:6px;} }
   @media (prefers-color-scheme:dark){ .si-city b{color:rgba(242,238,228,.86);} }
   @media (prefers-reduced-motion:reduce){ .si-city,.si.si-still .si-city,.si-city::before{animation:none !important;} }
+  /* The cities line (siReach_, 2026-12-03): one sentence under the tagline, in the title block's flow, so it
+     can never cover anything. The two figures are the only gold on it and count up once; the city by city
+     list is its tooltip. */
+  .si-reach{margin:8px 0 0;font-size:.875rem;line-height:1.6;color:rgba(242,238,228,.78);animation:siUp .7s cubic-bezier(.2,.8,.2,1) .34s both;}
+  .si-reach strong{font-size:1.0625rem;font-weight:800;color:#F3CC6A;font-variant-numeric:tabular-nums;}
+  @media (min-width:900px){ .si-reach{text-align:start;margin:-8px 0 18px;font-size:1rem;} .si-reach strong{font-size:1.25rem;} }
+  @media (prefers-reduced-motion:reduce){ .si-reach{animation:none;} }
   .si-date{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:8px 14px;border-radius:14px;border:1px solid rgba(242,238,228,.18);
     background:rgba(242,238,228,.07);color:#F2EEE4;text-align:start;animation:siUp .55s cubic-bezier(.2,.8,.2,1) .5s both;}
   .si-date svg{width:22px;height:22px;flex:none;color:#E9C46A;}
@@ -6100,7 +6107,8 @@
     .si-stage .lg3d-word{--w:280px;}
     .si-emblem{--e:min(170px,18vw,22vh);align-self:center;margin:0 0 14px;}
     .si-stage .lg3d-word{--w:min(400px,34vw) !important;align-self:center;margin-bottom:0;}
-    .si-stage .si-hero{align-self:center;width:min(24vw,36vh,320px) !important;margin:auto 0 !important;}
+    .si-stage .si-hero{align-self:center;width:min(24vw,30vh,320px) !important;margin:auto 0 !important;}
+    @media (max-height:820px){ .si-stage .si-hero{width:min(24vw,21vh,320px) !important;} }
     /* the gauge comes alive (2026-11-29): a wake-up sweep, then a gentle twitch; the rotate property composes with the level the script sets */
     .si-cyl .lc-ndl{animation:siNdlWake 2.4s cubic-bezier(.45,0,.2,1) .7s 1,siNdlIdle 5.5s ease-in-out 3.4s infinite;}
     .si-cyl .lc-gauge{animation:siDialGlow 3.2s ease-in-out infinite;}
@@ -6423,7 +6431,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:41 · a7da722';
+var BUILD_ID = '2026-12-03 16:53 · 166aae9';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8421,41 +8429,72 @@ function wireLangPills(onPicked){
 // cylinder that fills as the person types (the dial's needle and the pilot flame follow it); the form sits in
 // a sheet on a phone and in its own half on a wide screen. Every id doLogin uses is unchanged.
 var SI_TEXT_ = {
-  ar: { si_title:'أهلاً بعودتك', si_hint:'ادخل ببريدك أو رقم إقامتك لتكمل تحصيل اليوم.', si_branches:'{n} فروع', si_branch1:'فرع واحد', si_cities:'{n} مدن' },
-  en: { si_title:'Welcome back', si_hint:'Use your email or iqama number to pick up today\u2019s collection.', si_branches:'{n} branches', si_branch1:'1 branch', si_cities:'{n} cities' },
-  ur: { si_title:'خوش آمدید', si_hint:'آج کی وصولی جاری رکھنے کے لیے اپنی ای میل یا اقامہ نمبر سے داخل ہوں۔', si_branches:'{n} برانچز', si_branch1:'1 برانچ', si_cities:'{n} شہر' }
+  ar: { si_title:'أهلاً بعودتك', si_hint:'ادخل ببريدك أو رقم إقامتك لتكمل تحصيل اليوم.', si_branches:'{n} فروع', si_branch1:'فرع واحد', si_reach:'نخدمكم في {c} عبر {b}' },
+  en: { si_title:'Welcome back', si_hint:'Use your email or iqama number to pick up today\u2019s collection.', si_branches:'{n} branches', si_branch1:'1 branch', si_reach:'Serving {c} through {b}' },
+  ur: { si_title:'خوش آمدید', si_hint:'آج کی وصولی جاری رکھنے کے لیے اپنی ای میل یا اقامہ نمبر سے داخل ہوں۔', si_branches:'{n} برانچز', si_branch1:'1 برانچ', si_reach:'{c} میں {b} کے ذریعے آپ کی خدمت' }
 };
 function siT_(k){ return (SI_TEXT_[state.lang] || SI_TEXT_.ar)[k]; }
 // The company emblem (the round cylinder badge of the logo) above its name (the owner, 2026-11-29).
 // Cut from LOGO_SRC: the emblem is the 240 x 240 square at (153, 50) of the 555 x 457 logo.
-// The cities Best Gas serves, one floating bubble each behind the sign-in (the owner, 2026-12-02).
-// Before sign-in nothing is loaded, so the list lives here: add, remove or rename a city in this one
-// constant. ar is the name as the branches write it; en and ur are shown when the app is in that language.
-// All bubbles are one size (CSS --sz). Where each floats, in % of the top panel (mirrored in Arabic and Urdu):
-// p = [phone inline-start, phone top, wide-screen inline-start, wide-screen top, drift x px, drift y px, seconds].
-// Phone: two side columns plus a pair beside the emblem. Wide screen: two side columns plus a pair under the cylinder.
+// The cities Best Gas serves and their active branches, on the sign-in page (the owner, 2026-12-03).
+// A card in the page's own flow, so it can never cover the emblem, the name or the cylinder: the total
+// (cities, branches) counts up, then one line per city with a gold bar for its share. The list comes
+// from the server (signInCities: active branches per city, public, cached ten minutes), so a new branch
+// or city shows by itself; the last answer is kept on the device, and SI_CITIES_ is the first-visit fallback.
 var SI_CITIES_ = [
-  { ar: 'الرياض',     en: 'Riyadh',        ur: 'ریاض',        n: 23, p: [2, 3, 5, 5, 10, 12, 26] },
-  { ar: 'جدة',        en: 'Jeddah',        ur: 'جدہ',         n: 2, p: [82, 3, 83, 6, -10, 14, 22] },
-  { ar: 'أملج',       en: 'Umluj',         ur: 'املج',        n: 1, p: [73, 17, 67, 63, -8, -10, 21] },
-  { ar: 'القصيم',     en: 'Qassim',        ur: 'قصیم',        n: 3, p: [1, 30, 3, 30, 10, -12, 24] },
-  { ar: 'حائل',       en: 'Hail',          ur: 'حائل',        n: 1, p: [83, 30, 85, 31, -10, -12, 20] },
-  { ar: 'عرعر',       en: 'Arar',          ur: 'عرعر',        n: 3, p: [82, 56, 83, 56, -10, -10, 23] }
+  { ar: 'الرياض', en: 'Riyadh', ur: 'ریاض',  n: 23 },
+  { ar: 'جدة',    en: 'Jeddah', ur: 'جدہ',   n: 3 },
+  { ar: 'القصيم', en: 'Qassim', ur: 'قصیم',  n: 3 },
+  { ar: 'عرعر',   en: 'Arar',   ur: 'عرعر',  n: 3 },
+  { ar: 'حائل',   en: 'Hail',   ur: 'حائل',  n: 1 }
 ];
-function siBranchText_(n){ if (n === 1) return siT_('si_branch1'); if (n === 2 && state.lang === 'ar') return 'فرعان'; return siT_('si_branches').split('{n}').join(String(n)).replace('فروع', n > 10 ? 'فرعاً' : 'فروع'); }
-// The show ends with one big bubble: how many cities and branches in all (the owner, 2026-12-03).
-function siCityTotal_(){
-  var n = SI_CITIES_.reduce(function(s, c){ return s + (c.n || 0); }, 0), L = esc(state.lang);
-  return '<span class="si-city si-city-all"><i></i><b lang="' + L + '">' + esc(siT_('si_cities').split('{n}').join(String(SI_CITIES_.length))) + '</b>' +
-    '<em lang="' + L + '">' + esc(siBranchText_(n)) + '</em></span>';
+function siReachList_(){
+  try { var s = JSON.parse(localStorage.getItem('bgc_siCities') || 'null'); if (s && s.length) return s; } catch (e) {}
+  return SI_CITIES_;
 }
-function siCities_(){
-  return '<div class="si-cities" aria-hidden="true">' + SI_CITIES_.map(function(c, i){
-    var p = c.p;
-    return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 1.8).toFixed(2) + 's">' +
-      '<i></i><b lang="' + esc(state.lang) + '">' + esc(c[state.lang] || c.ar) + '</b>' +
-      (c.n ? '<em lang="' + esc(state.lang) + '">' + esc(siBranchText_(c.n)) + '</em>' : '') + '</span>';
-  }).join('') + siCityTotal_() + '</div>';
+function siBranchText_(n){ if (n === 1) return siT_('si_branch1'); if (n === 2 && state.lang === 'ar') return 'فرعان'; return siT_('si_branches').split('{n}').join(String(n)).replace('فروع', n > 10 ? 'فرعاً' : 'فروع'); }
+function siCityWord_(n){ return state.lang === 'ar' ? (n <= 2 || n > 10 ? 'مدينة' : 'مدن') : state.lang === 'ur' ? 'شہر' : (n === 1 ? 'city' : 'cities'); }
+function siBranchWord_(n){ return state.lang === 'ar' ? (n <= 2 ? 'فرع' : n > 10 ? 'فرعاً' : 'فروع') : state.lang === 'ur' ? (n === 1 ? 'برانچ' : 'برانچز') : (n === 1 ? 'branch' : 'branches'); }
+function siReach_(){
+  var list = siReachList_().slice().sort(function(x, y){ return y.n - x.n; });
+  var total = list.reduce(function(s, c){ return s + (c.n || 0); }, 0);
+  var tip = list.map(function(c){ return (c[state.lang] || c.ar) + ' ' + c.n; }).join(state.lang === 'en' ? ', ' : '، ');
+  var txt = esc(siT_('si_reach'))
+    .split('{c}').join('<strong data-to="' + list.length + '">' + list.length + '</strong> ' + esc(siCityWord_(list.length)))
+    .split('{b}').join('<strong data-to="' + total + '">' + total + '</strong> ' + esc(siBranchWord_(total)));
+  return '<p class="si-reach" lang="' + esc(state.lang) + '" title="' + esc(tip) + '">' + txt + '</p>';
+}
+// After the page draws, the two figures count up once (not under reduced motion).
+function siReachWire_(){
+  var line = qs('.brand-page.si .si-reach');
+  if (!line || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  [].forEach.call(line.querySelectorAll('strong[data-to]'), function(el){
+    var to = Number(el.getAttribute('data-to')) || 0;
+    if (to < 2) return;
+    var t0 = null; el.textContent = '0';
+    setTimeout(function(){ requestAnimationFrame(function step(ts){
+      if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 1100), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = String(Math.round(to * e)); if (k < 1) requestAnimationFrame(step);
+    }); }, 700);
+  });
+}
+function siReachLoad_(){
+  siReachWire_();
+  api('signInCities', {}, { silent: true }).then(function(res){
+    if (!res || !res.ok || !Array.isArray(res.cities) || !res.cities.length) return;
+    var list = res.cities.map(function(c){ return { ar: String(c.ar || ''), en: String(c.en || c.ar || ''), ur: String(c.ur || c.ar || ''), n: Number(c.n) || 0 }; })
+      .filter(function(c){ return c.ar && c.n > 0; });
+    if (!list.length) return;
+    var was = JSON.stringify(siReachList_()), now = JSON.stringify(list);
+    try { localStorage.setItem('bgc_siCities', now); } catch (e) {}
+    if (was === now) return;
+    var card = qs('.brand-page.si .si-reach');
+    if (!card) return;
+    var fresh = el(siReach_());
+    fresh.style.animation = 'none';                         // no second entrance: it just updates
+    card.parentNode.replaceChild(fresh, card);
+    siReachWire_();
+  }).catch(function(){ /* keep what is shown */ });
 }
 // The bubbles step aside while someone signs in: hidden from the first tap in a box, back when the
 // form is left with both boxes empty (the owner, 2026-12-02).
@@ -8594,25 +8633,16 @@ function siLevel_(){
   if (nd) nd.style.transform = 'rotate(' + (-120 + 240 * lv).toFixed(1) + 'deg)';
   if (fl) fl.style.transform = 'scale(' + (0.55 + 0.55 * lv).toFixed(2) + ')';
 }
-// Today on the sign-in screen, Gregorian with the weekday and Hijri (Umm al-Qura), Riyadh time (2026-12-02, the owner)
-function siDateHtml_(){
-  var d = wlDates_();
-  if (!d.gregorian && !d.hijri) return '';
-  return '<div class="si-date" lang="' + esc(state.lang) + '">' + icon_('calendar') + '<div class="si-date-t">' +
-    (d.gregorian ? '<span class="si-date-g">' + esc(d.gregorian) + '</span>' : '') +
-    (d.hijri ? '<span class="si-date-h">' + esc(d.hijri) + '</span>' : '') + '</div></div>';
-}
 function renderLogin(still){
   var keepId = '', keepPw = ''; try { var old = qs('#loginEmail'), oldPw = qs('#loginPw'); if (still === true && old) { keepId = old.value; if (oldPw) keepPw = oldPw.value; } } catch (e) {}
   var root = qs('#app'); root.innerHTML='';
   var steps = [['cash', 'in_s1'], ['handoffs', 'in_s2'], ['bank', 'in_s3']];
   var box = el('<div class="brand-page si si-still' + (still === true ? ' si-cityoff' : '') + '" lang="' + esc(state.lang) + '">' +
     '<div class="si-stage">' +
-      siCities_() + siEmblem_() + lg3dWords_() + siHero_() +   // the flying cylinder and sounds are off (2026-12-03, the owner: speed); the city bubbles and the company name came back the same day (the owner)
+      siEmblem_() + lg3dWords_() + siHero_() +   // the flying cylinder, sounds, city bubbles and the date are off (2026-12-03, the owner); the cities are one line under the tagline (siReach_)
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
-      '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' +
+      '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' + siReach_() +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
-      siDateHtml_() +
     '</div>' +
     '<div class="si-sheet">' +
     '<div class="card login-card">' +
@@ -8642,86 +8672,7 @@ function renderLogin(still){
   siHush_();
   // a browser that fills the saved sign-in does it a moment after the page is drawn
   setTimeout(function(){ siLevel_(); siHush_(); }, 600);
-  siCityLoop_();
-  siCityPlace_();
-  setTimeout(siCityPlace_, 400);                       // again once fonts and the emblem have settled
-}
-// On a wide screen the bubbles are placed in the free space of the brand panel, measured, so they
-// never cover the emblem, the name, the cylinder or the text, and grow with the screen; the closing
-// big bubble takes the largest free spot nearest the middle (the owner, 2026-12-03: "fit the bubbles
-// to the screen size, desktop", "without any overwrite"). A phone keeps the CSS places.
-var SI_PLACE_PAD_ = 18;                                // room for the drift (siCityDrift moves up to 14 px)
-function siCityPlace_(){
-  var box = qs('.brand-page.si .si-cities');
-  if (!box) return;
-  var cities = [].slice.call(box.querySelectorAll('.si-city:not(.si-city-all)')), big = qs('.si-city-all', box);
-  var all = cities.concat(big ? [big] : []);
-  function clear(){ box.style.removeProperty('--sz'); box.style.removeProperty('--fs');
-    all.forEach(function(e){ ['left', 'top', 'right', 'width', 'height', 'insetInlineStart'].forEach(function(p){ e.style[p] = ''; }); e.style.removeProperty('--fsb'); }); }
-  if (window.innerWidth < 900) { clear(); return; }
-  var b = box.getBoundingClientRect(), W = b.width, H = b.height;
-  if (W < 200 || H < 200) return;
-  // what must stay uncovered: everything else on the stage (the copy block by its lines, which are narrower)
-  var obs = [];
-  [].forEach.call(box.parentNode.children, function(el){
-    if (el === box) return;
-    var parts = el.classList.contains('si-copy') ? [].slice.call(el.children) : [el];
-    parts.forEach(function(p){ var r = p.getBoundingClientRect(); if (r.width && r.height) obs.push([r.left - b.left, r.top - b.top, r.right - b.left, r.bottom - b.top]); });
-  });
-  function free(x, y, s){
-    if (x < 8 || y < 8 || x + s > W - 8 || y + s > H - 8) return false;
-    var m = SI_PLACE_PAD_;
-    for (var i = 0; i < obs.length; i++) { var o = obs[i]; if (x - m < o[2] && x + s + m > o[0] && y - m < o[3] && y + s + m > o[1]) return false; }
-    return true;
-  }
-  function spots(s){ var out = []; for (var y = 8; y + s <= H - 8; y += 8) for (var x = 8; x + s <= W - 8; x += 8) if (free(x, y, s)) out.push([x, y]); return out; }
-  // the small ones: as large as the screen allows, spread apart (each next one as far as possible from the others)
-  var s = Math.max(76, Math.min(150, Math.round(Math.min(W, H) * 0.13))), picked = null;
-  for (; s >= 56 && !picked; s = Math.round(s * 0.9)) {
-    var c = spots(s), got = [];
-    if (c.length) {
-      got.push(c[0]);
-      while (got.length < cities.length) {
-        var best = null, bd = -1;
-        c.forEach(function(p){ var d = Infinity; got.forEach(function(g){ d = Math.min(d, Math.hypot(p[0] - g[0], p[1] - g[1])); }); if (d > bd) { bd = d; best = p; } });
-        if (bd < s * 1.1) break;                      // no room for one more without two bubbles touching
-        got.push(best);
-      }
-    }
-    if (got.length === cities.length) picked = got;
-    if (picked) break;
-  }
-  if (!picked) { clear(); return; }
-  box.style.setProperty('--sz', s + 'px');
-  box.style.setProperty('--fs', Math.round(s * 0.15) + 'px');
-  function put(e, p, size){ e.style.insetInlineStart = 'auto'; e.style.right = 'auto'; e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px';
-    if (size) { e.style.width = size + 'px'; e.style.height = size + 'px'; e.style.setProperty('--fsb', Math.round(size * 0.16) + 'px'); } }
-  cities.forEach(function(e, i){ put(e, picked[i]); });
-  // the closing one: the biggest free spot, the one nearest the middle of the panel
-  if (big) {
-    for (var z = Math.min(300, Math.round(s * 2.2)); z >= Math.round(s * 1.3); z = Math.round(z * 0.92)) {
-      var bc = spots(z);
-      if (!bc.length) continue;
-      bc.sort(function(p, q){ return Math.hypot(p[0] + z / 2 - W / 2, p[1] + z / 2 - H / 2) - Math.hypot(q[0] + z / 2 - W / 2, q[1] + z / 2 - H / 2); });
-      put(big, bc[0], z);
-      break;
-    }
-  }
-}
-var siPlaceT_ = null;
-window.addEventListener('resize', function(){ clearTimeout(siPlaceT_); siPlaceT_ = setTimeout(siCityPlace_, 200); });
-// While the sign-in page stays open the bubbles play again: one by one, then all together, then gone,
-// and again (the owner, 2026-12-03). Swapping in a fresh copy restarts their CSS animations; the cycle
-// ends with the big bubble at 25.4 s (siCityBig 19.4 s + 6 s), so the next round starts at 27 s.
-var SI_CITY_LOOP_MS_ = 27000, siCityTimer_ = null;
-function siCityLoop_(){
-  clearTimeout(siCityTimer_);
-  siCityTimer_ = setTimeout(function again(){
-    var c = qs('.brand-page.si .si-cities');
-    if (!c) return;                                   // left the sign-in page: stop
-    if (!document.hidden) c.parentNode.replaceChild(c.cloneNode(true), c);
-    siCityTimer_ = setTimeout(again, SI_CITY_LOOP_MS_);
-  }, SI_CITY_LOOP_MS_);
+  siReachLoad_();
 }
 // The moment the server says yes: the loading scene stays for a breath with the cylinder full and the
 // flame lit, then lifts off the app that is already drawn under it. It takes no click and delays nothing:
