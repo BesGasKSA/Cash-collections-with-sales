@@ -6390,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 10:06 · fbba1ba';
+var BUILD_ID = '2026-12-03 10:20 · 43e64af';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -7973,16 +7973,33 @@ var NETQ_MAX_ = 2, NETQ_RUN_ = 0, NETQ_ = [];
 function netqNext_(){ while (NETQ_RUN_ < NETQ_MAX_ && NETQ_.length) { var j = NETQ_.shift(); NETQ_RUN_++; j(); } }
 function apiNet_(action, payload, opts){
   opts = opts || {};
-  if (!READ_ACTIONS[action] || action === 'login') return apiNetRun_(action, payload, opts);
+  if (!READ_ACTIONS[action]) return apiNetRun_(action, payload, opts);
+  if (action === 'login') return apiRetry_(action, payload, opts);
   return new Promise(function(resolve, reject){
     NETQ_.push(function(){
       var freed = false, free = function(){ if (freed) return; freed = true; clearTimeout(ft); NETQ_RUN_--; netqNext_(); };
-      var ft = setTimeout(free, 45000);   // a read that hangs gives its turn up after 45 s
-      var p; try { p = apiNetRun_(action, payload, opts); } catch (e) { p = Promise.reject(e); }
+      var ft = setTimeout(free, 100000);  // a safety net: each try below gives up on its own after 30 s
+      var p; try { p = apiRetry_(action, payload, opts); } catch (e) { p = Promise.reject(e); }
       Promise.resolve(p).then(function(r){ free(); resolve(r); }, function(e){ free(); reject(e); });
     });
     netqNext_();
   });
+}
+// Google's delivery step sometimes holds a reply for a minute or more although the script answered in seconds
+// (seen 2026-12-03 on PC and mobile, IPv4 and IPv6). A read or a sign-in that has not answered in 30 s is asked
+// again, up to three tries; asking again is safe for these. Saves are never retried here.
+function apiRetry_(action, payload, opts){
+  var tries = 0;
+  function go(){
+    tries++;
+    var o = {}; for (var k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
+    if (!o.timeoutMs || o.timeoutMs > 30000) o.timeoutMs = 30000;
+    return apiNetRun_(action, payload, o).then(function(r){
+      if (r && r.ok === false && (r.error === 'timeout' || r.error === 'network') && tries < 3) return go();
+      return r;
+    });
+  }
+  return go();
 }
 function apiNetRun_(action, payload, opts){
   // a request that must not wait forever (sign-in): the browser is told to give up after timeoutMs
