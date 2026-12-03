@@ -253,6 +253,28 @@ server.keepAliveTimeout = 65000;
 server.listen(PORT, env.HOST || '127.0.0.1', () => {
   console.log('bestgas api on :' + PORT + ' (gs ' + bundle.GS_HASH + ')' + (MAIL_OFF ? ' MAIL OFF' : '') + (env.CRON_OFF === '1' ? ' CRON OFF' : ''));
   // warm: load every table once, so the first person waits for nothing
-  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm')).catch((e) => console.error('warm-up failed', e));
+  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm')).then(warmScreens).catch((e) => console.error('warm-up failed', e));
 });
+
+// After a restart the first people waited 3-12 s while every report ran cold (2026-12-03). The server now
+// opens the main screens once itself, as the first active admin, with a token it signs and never sends out.
+// Reads only; any failure is ignored. WARM_SCREENS=0 turns it off.
+async function warmScreens() {
+  if (env.WARM_SCREENS === '0') return;
+  const t0 = Date.now();
+  const [u] = await sql.unsafe("select id, data->>'tokenEpoch' ep from app.users where data->>'role' = 'admin' and coalesce(data->>'active', 'true') <> 'false' order by seq limit 1");
+  if (!u) return;
+  const conn = await sql.reserve();
+  let token;
+  try {
+    const out = await core.runAsync(core.runRequest(eng, { action: 'warm', mode: 'read', invoke() { return bundle.createGs(eng.G).issueToken_(u.id, Number(u.ep) || 0); } }), ioFor(conn));
+    token = out.result;
+  } finally { conn.release(); }
+  if (!token) return;
+  for (const action of ['bootstrap', 'getDashboardAll', 'myPendingActions', 'missingEntryBranches', 'getInventoryLive', 'getHeldCashTrend',
+    'getDashboardComparison', 'getSalesReport', 'listHandoffs', 'listEntries', 'collectionsData']) {
+    await runGs('doPost', { postData: { contents: JSON.stringify({ action, token }), type: 'text/plain' }, parameter: {} }, action, 'read').catch(() => null);
+  }
+  console.log('screens warm in ' + (Date.now() - t0) + 'ms');
+}
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); sql.end({ timeout: 5 }).finally(() => process.exit(0)); });
