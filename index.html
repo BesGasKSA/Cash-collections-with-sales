@@ -3908,6 +3908,18 @@
     background:radial-gradient(closest-side,rgba(242,238,228,.20),rgba(242,238,228,.06) 55%,rgba(242,238,228,0) 80%);
     opacity:0;animation:lgwGlow 5.5s ease-in-out 4.2s infinite alternate;}
   .lgw-sheen{display:none;}
+  /* sign-in: the company name comes in slowly, word by word, then a gold frame lights up around it and a shine runs
+     round it (the owner, 2026-12-03). 8 words, one every 0.9 s from 1.2 s; the frame after the last. */
+  .si-stage .lg3d-word{overflow:visible;margin:10px 0 14px;}
+  .si-stage .lgw{animation:lgwIn 1.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1.2s + var(--i) * .9s);}
+  .si-stage .lgw::after{animation-delay:calc(9.6s + var(--i) * .18s);}
+  .si-stage .lgw-sheen{display:block;position:absolute;inset:-9px -12px;border-radius:14px;padding:1.6px;pointer-events:none;
+    background:linear-gradient(110deg,rgba(224,181,74,.45) 0%,rgba(224,181,74,.45) 38%,#fff3c4 48%,#E0B54A 52%,rgba(224,181,74,.45) 62%,rgba(224,181,74,.45) 100%);background-size:300% 100%;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+    box-shadow:0 0 14px rgba(224,181,74,.25);opacity:0;animation:siFrameIn 1.4s ease 8.6s forwards,siFrameShine 4.5s linear 9.2s infinite;}
+  @keyframes siFrameIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:none;}}
+  @keyframes siFrameShine{from{background-position:100% 0;}to{background-position:-100% 0;}}
+  @media (prefers-reduced-motion:reduce){ .si-stage .lgw-sheen{animation:none;opacity:1;} }
   @keyframes lgwShine{0%{-webkit-mask-position:120% 0;mask-position:120% 0;}24%,100%{-webkit-mask-position:-20% 0;mask-position:-20% 0;}}
   /* Arabic reads right to left, the English line left to right: the light follows */
   .lgw:nth-child(n+5)::after{animation-name:lgwShineLtr;-webkit-mask-position:-20% 0;mask-position:-20% 0;}
@@ -6045,6 +6057,9 @@
   .si-city i{position:relative;flex:none;width:5px;height:5px;border-radius:50%;background:#E0B54A;box-shadow:0 0 6px rgba(224,181,74,.45);opacity:.8;}
   .si-city b{position:relative;max-width:100%;font-weight:700;font-size:var(--fs);line-height:1.15;color:rgba(242,238,228,.8);font-weight:600;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(10,20,14,.4);}
   .si-city b:lang(en){letter-spacing:.01em;}
+  /* each city bubble carries a round branch count (the owner, 2026-12-03; SI_CITIES_ n) */
+  .si-city em{position:relative;font-style:normal;font-size:calc(var(--fs) - 2px);font-weight:700;line-height:1.1;color:#E0B54A;text-shadow:0 1px 2px rgba(10,20,14,.45);font-variant-numeric:tabular-nums;}
+  html[dir="rtl"] .si-city em{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
   @keyframes siCityAll{0%{opacity:0;scale:.5;}12%{opacity:1;scale:1.05;}20%{scale:1;}85%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
@@ -6392,7 +6407,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:14 · ad9a1df';
+var BUILD_ID = '2026-12-03 16:24 · e9bf4c2';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8390,9 +8405,9 @@ function wireLangPills(onPicked){
 // cylinder that fills as the person types (the dial's needle and the pilot flame follow it); the form sits in
 // a sheet on a phone and in its own half on a wide screen. Every id doLogin uses is unchanged.
 var SI_TEXT_ = {
-  ar: { si_title:'أهلاً بعودتك', si_hint:'ادخل ببريدك أو رقم إقامتك لتكمل تحصيل اليوم.' },
-  en: { si_title:'Welcome back', si_hint:'Use your email or iqama number to pick up today\u2019s collection.' },
-  ur: { si_title:'خوش آمدید', si_hint:'آج کی وصولی جاری رکھنے کے لیے اپنی ای میل یا اقامہ نمبر سے داخل ہوں۔' }
+  ar: { si_title:'أهلاً بعودتك', si_hint:'ادخل ببريدك أو رقم إقامتك لتكمل تحصيل اليوم.', si_branches:'+{n} فروع' },
+  en: { si_title:'Welcome back', si_hint:'Use your email or iqama number to pick up today\u2019s collection.', si_branches:'{n}+ branches' },
+  ur: { si_title:'خوش آمدید', si_hint:'آج کی وصولی جاری رکھنے کے لیے اپنی ای میل یا اقامہ نمبر سے داخل ہوں۔', si_branches:'{n}+ برانچز' }
 };
 function siT_(k){ return (SI_TEXT_[state.lang] || SI_TEXT_.ar)[k]; }
 // The company emblem (the round cylinder badge of the logo) above its name (the owner, 2026-11-29).
@@ -8404,20 +8419,20 @@ function siT_(k){ return (SI_TEXT_[state.lang] || SI_TEXT_.ar)[k]; }
 // p = [phone inline-start, phone top, wide-screen inline-start, wide-screen top, drift x px, drift y px, seconds].
 // Phone: two side columns plus a pair beside the emblem. Wide screen: two side columns plus a pair under the cylinder.
 var SI_CITIES_ = [
-  { ar: 'الرياض',     en: 'Riyadh',        ur: 'ریاض',        p: [2, 3, 5, 5, 10, 12, 26] },
-  { ar: 'جدة',        en: 'Jeddah',        ur: 'جدہ',         p: [82, 3, 83, 6, -10, 14, 22] },
-  { ar: 'الدرعية',    en: 'Diriyah',       ur: 'درعیہ',       p: [11, 17, 22, 63, 8, -10, 19] },
-  { ar: 'أملج',       en: 'Umluj',         ur: 'املج',        p: [73, 17, 67, 63, -8, -10, 21] },
-  { ar: 'القصيم',     en: 'Qassim',        ur: 'قصیم',        p: [1, 30, 3, 30, 10, -12, 24] },
-  { ar: 'حائل',       en: 'Hail',          ur: 'حائل',        p: [83, 30, 85, 31, -10, -12, 20] },
-  { ar: 'حفر الباطن', en: 'Hafr Al-Batin', ur: 'حفر الباطن',  p: [2, 56, 5, 54, 10, -10, 28] },
-  { ar: 'عرعر',       en: 'Arar',          ur: 'عرعر',        p: [82, 56, 83, 56, -10, -10, 23] }
+  { ar: 'الرياض',     en: 'Riyadh',        ur: 'ریاض',        n: 25, p: [2, 3, 5, 5, 10, 12, 26] },
+  { ar: 'جدة',        en: 'Jeddah',        ur: 'جدہ',         n: 5, p: [82, 3, 83, 6, -10, 14, 22] },
+  { ar: 'الدرعية',    en: 'Diriyah',       ur: 'درعیہ',       n: 5, p: [11, 17, 22, 63, 8, -10, 19] },
+  { ar: 'أملج',       en: 'Umluj',         ur: 'املج',        n: 5, p: [73, 17, 67, 63, -8, -10, 21] },
+  { ar: 'القصيم',     en: 'Qassim',        ur: 'قصیم',        n: 5, p: [1, 30, 3, 30, 10, -12, 24] },
+  { ar: 'حائل',       en: 'Hail',          ur: 'حائل',        n: 5, p: [83, 30, 85, 31, -10, -12, 20] },
+  { ar: 'عرعر',       en: 'Arar',          ur: 'عرعر',        n: 5, p: [82, 56, 83, 56, -10, -10, 23] }
 ];
 function siCities_(){
   return '<div class="si-cities" aria-hidden="true">' + SI_CITIES_.map(function(c, i){
     var p = c.p;
     return '<span class="si-city" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--xw:' + p[2] + '%;--yw:' + p[3] + '%;--dx:' + p[4] + 'px;--dy:' + p[5] + 'px;--t:' + p[6] + 's;--dl:-' + (i * 3.7).toFixed(1) + 's;--in:' + (2 + i * 1.8).toFixed(2) + 's">' +
-      '<i></i><b lang="' + esc(state.lang) + '">' + esc(c[state.lang] || c.ar) + '</b></span>';
+      '<i></i><b lang="' + esc(state.lang) + '">' + esc(c[state.lang] || c.ar) + '</b>' +
+      (c.n ? '<em lang="' + esc(state.lang) + '">' + esc(siT_('si_branches').split('{n}').join(String(c.n)).replace('فروع', c.n > 10 ? 'فرعاً' : 'فروع')) + '</em>' : '') + '</span>';
   }).join('') + '</div>';
 }
 // The bubbles step aside while someone signs in: hidden from the first tap in a box, back when the
@@ -8571,7 +8586,7 @@ function renderLogin(still){
   var steps = [['cash', 'in_s1'], ['handoffs', 'in_s2'], ['bank', 'in_s3']];
   var box = el('<div class="brand-page si si-still' + (still === true ? ' si-cityoff' : '') + '" lang="' + esc(state.lang) + '">' +
     '<div class="si-stage">' +
-      siCities_() + siEmblem_() + siHero_() +   // the flying cylinder, sounds and 3D words are off (2026-12-03, the owner: speed); the city bubbles came back the same day (the owner)
+      siCities_() + siEmblem_() + lg3dWords_() + siHero_() +   // the flying cylinder and sounds are off (2026-12-03, the owner: speed); the city bubbles and the company name came back the same day (the owner)
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
       '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
