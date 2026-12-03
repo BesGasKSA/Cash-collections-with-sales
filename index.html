@@ -212,27 +212,27 @@
   .card{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px;margin-bottom:18px;overflow-x:auto;box-shadow:var(--shadow-sm);transition:box-shadow .2s ease;}
   /* Your role card on Home (roleGuideCard_, 2026-12-03): duties on one side, the figures to watch on the other,
      each figure a tap to its screen; the line under the duties is the live count from the bell. */
-  .card.rg-card{padding:0;overflow:hidden;}
-  .rg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 20px;border:0;background:none;cursor:pointer;color:var(--text);font:inherit;text-align:start;}
-  .rg-t{font-size:.95rem;color:var(--muted);font-weight:600;} .rg-t b{color:var(--green-dark);font-weight:800;font-size:1.05rem;}
-  .rg-chev{width:9px;height:9px;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s ease;flex:none;margin-top:-4px;}
+  .card.rg-card{padding:0;overflow:hidden;border:1px solid rgba(201,154,46,.55);border-inline-start:5px solid #C99A2E;box-shadow:0 14px 34px rgba(36,64,44,.16),0 2px 6px rgba(36,64,44,.08);}
+  .rg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:18px 22px;border:0;cursor:pointer;color:var(--cream);font:inherit;text-align:start;background:radial-gradient(120% 160% at 100% 0%,rgba(233,196,106,.22),rgba(233,196,106,0) 55%),linear-gradient(135deg,var(--green-dark),var(--green));}
+  .rg-t{font-size:1rem;color:rgba(242,238,228,.85);font-weight:600;} .rg-t b{color:#F3CC6A;font-weight:800;font-size:1.3rem;}
+  .rg-chev{width:9px;height:9px;border-inline-end:2px solid var(--cream);border-bottom:2px solid var(--cream);transform:rotate(45deg);transition:transform .2s ease;flex:none;margin-top:-4px;}
   .rg-head[aria-expanded="false"] .rg-chev{transform:rotate(-45deg) scaleX(var(--fx));margin-top:0;}
-  .rg-head:focus-visible{outline:2px solid var(--green);outline-offset:-2px;}
-  .rg-body{display:grid;gap:18px;padding:0 20px 20px;border-top:1px solid var(--border-soft);padding-top:16px;}
+  .rg-head:focus-visible{outline:2px solid #F3CC6A;outline-offset:-4px;}
+  .rg-body{display:grid;gap:18px;padding:18px 22px 22px;background:linear-gradient(180deg,#fbf8ef,#fff 60%);}
   @media (min-width:760px){ .rg-body{grid-template-columns:1fr 1fr;gap:28px;} }
-  .rg-col h3{margin:0 0 10px;font-size:.8rem;font-weight:700;color:var(--muted);}
+  .rg-col h3{margin:0 0 12px;font-size:.95rem;font-weight:800;color:var(--green-dark);}
   .rg-do{margin:0;padding:0;list-style:none;display:grid;gap:9px;}
-  .rg-do li{position:relative;padding-inline-start:18px;font-size:.92rem;line-height:1.55;color:var(--text);}
-  .rg-do li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:7px;height:7px;border-radius:50%;background:#C99A2E;}
-  .rg-now{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 12px;border-radius:12px;font-size:.88rem;font-weight:600;}
+  .rg-do li{position:relative;padding-inline-start:20px;font-size:.95rem;line-height:1.6;color:var(--text);font-weight:500;}
+  .rg-do li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:9px;height:9px;border-radius:50%;background:#C99A2E;box-shadow:0 0 0 3px rgba(201,154,46,.18);}
+  .rg-now{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:12px;font-size:.95rem;font-weight:700;}
   .rg-now.rg-busy{background:var(--warn-bg);color:var(--warn);} .rg-now.rg-clear{background:var(--ok-bg);color:var(--ok);}
   .rg-now button{flex:none;border:0;border-radius:999px;padding:6px 14px;background:var(--warn);color:#fff;font:inherit;font-size:.82rem;cursor:pointer;}
   .rg-kpis{display:grid;gap:8px;}
-  .rg-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:11px 36px 11px 14px;padding-inline:14px 36px;border:1px solid var(--border);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;text-align:start;color:var(--text);transition:border-color .15s ease,background .15s ease;}
-  .rg-k span{font-weight:700;font-size:.92rem;} .rg-k small{color:var(--muted);font-size:.78rem;}
+  .rg-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:11px 36px 11px 14px;padding-inline:14px 36px;border:1px solid rgba(77,109,81,.28);border-radius:12px;background:var(--green-pale);cursor:pointer;font:inherit;text-align:start;color:var(--green-dark);transition:border-color .15s ease,background .15s ease;}
+  .rg-k span{font-weight:800;font-size:.95rem;} .rg-k small{color:var(--muted);font-size:.78rem;}
   .rg-k::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:7px;height:7px;border-inline-end:2px solid var(--muted-2);border-bottom:2px solid var(--muted-2);transform:translateY(-50%) rotate(-45deg) scaleX(var(--fx));}
   html[dir="rtl"] .rg-k::after{transform:translateY(-50%) rotate(45deg) scaleX(-1);}
-  .rg-k:hover{border-color:var(--green);background:var(--green-pale);} .rg-k:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  .rg-k:hover{border-color:var(--green);background:#dbe6dc;} .rg-k:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
   @media (prefers-reduced-motion:reduce){ .rg-chev,.rg-k{transition:none;} }
   .card h2{margin:0 0 14px;font-size:.9375rem;font-weight:700;color:var(--text);letter-spacing:-.01em;display:flex;align-items:center;justify-content:flex-start;text-align:start;gap:8px;}
   .card h2::before{content:'';width:4px;height:15px;border-radius:3px;background:var(--green);display:inline-block;flex-shrink:0;}
@@ -6455,7 +6455,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:58 · 02163f4';
+var BUILD_ID = '2026-12-03 17:06 · 4dc7c2c';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -18084,7 +18084,7 @@ function renderHome(body){
     // what is waiting on this person: the list refreshed by renderShell, drawn at once if known
     pendHeroPaint_();
     heroWisdom_(qs('.hero-wis', hero));
-    try { var rgc = roleGuideCard_(); if (rgc) body.appendChild(rgc); } catch (eR) { try { console.warn('role guide', eR); } catch (e2) {} }
+    var rgc = null; try { rgc = roleGuideCard_(); if (rgc) body.appendChild(rgc); } catch (eR) { try { console.warn('role guide', eR); } catch (e2) {} }
     // yesterday at a glance (2026-11-29): the figures a manager wants first, each one a tap from its detail
     if (entries) { try { var gl = homeGlance_(entries, ctx); if (gl) body.appendChild(gl); } catch (eG) { try { console.warn('glance', eG); } catch (e2) {} } }
     // the smart dashboard: company-wide, yesterday against the day before (was this month so far, 2026-12-02);
@@ -18108,6 +18108,8 @@ function renderHome(body){
       }
       if (sdNode && hero.parentNode === body) body.insertBefore(sdNode, hero.nextSibling);
     } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
+    // the role card sits straight under the greeting, above the figures (the owner: "more highlighted")
+    try { if (rgc && hero.parentNode === body) body.insertBefore(rgc, hero.nextSibling); } catch (eR) {}
 
     // a day typed but not saved (an idle sign-out keeps it): one tap back to it
     var dft = null;
