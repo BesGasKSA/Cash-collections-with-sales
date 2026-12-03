@@ -1890,6 +1890,23 @@
   .el-hub-acts .btn{display:inline-flex;align-items:center;gap:6px;}
   .el-hub-acts .btn svg{width:18px;height:18px;}
   .ehLast{margin-top:12px;}
+  /* peaks and patterns (2026-12-03) */
+  .pat .col-chips{margin:6px 0 10px;}
+  .pat-bars{display:grid;gap:6px;margin:6px 0 14px;}
+  .pat-bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;align-items:center;gap:4px 10px;}
+  .pat-bar small{grid-column:2 / -1;font-size:.72rem;margin-top:-4px;}
+  .pat-t{height:12px;border-radius:6px;background:var(--border-soft);overflow:hidden;}
+  .pat-t i{display:block;height:100%;border-radius:6px;background:color-mix(in srgb,var(--green) 55%,#fff);}
+  .pat-bar.hot .pat-t i{background:var(--green);} .pat-bar.cold .pat-t i{background:var(--danger);}
+  .pat-bar.hot .pat-l{font-weight:800;color:var(--green);}
+  .pat td.pat-pk{background:color-mix(in srgb,var(--green) 16%,transparent);font-weight:700;}
+  .pat td.pat-lo{background:color-mix(in srgb,var(--danger) 12%,transparent);}
+  .pat-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 14px;}
+  .pat-cell{border:1px solid var(--border);border-radius:10px;padding:6px;background:color-mix(in srgb,var(--green) calc(var(--a) * 70%),var(--card));display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .pat-cell span{font-size:.72rem;opacity:.75;} .pat-cell b{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pat-cell small{font-size:.68rem;} .pat-cell.hot{outline:2px solid var(--green);} .pat-cell.none{opacity:.45;}
+  .pat-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;} .pat-two h3{font-size:.95rem;margin:10px 0 6px;}
+  @media (max-width:700px){ .pat-two{grid-template-columns:1fr;} .pat-heat{gap:4px;} .pat-cell b{font-size:.66rem;} }
   .el-hub-lf{margin-top:12px;border:1px solid var(--border);border-radius:12px;}
   .eh-last{width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:start;background:var(--bg-soft,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit;color:inherit;}
   .eh-last:hover{border-color:var(--green);}
@@ -13200,6 +13217,187 @@ function pivotCard_(entries, opts){
 
 // ---------- the report's tables ----------
 var RP_MONEY_ = ['sales', 'aOther', 'aCreditDelivery', 'aChannelDelivery', 'additions', 'dPos', 'dCredit', 'dCreditDelivery', 'dCommission', 'dChannelCommission', 'dTransfer', 'dDelivery', 'dExpense', 'dBanked', 'deductions', 'net'];
+// ---------- Peaks and patterns (the owner, 2026-12-03: "which day peaks every week, which dates in the month peak, and versus") ----------
+// pure: daily = [{ date: 'YYYY-MM-DD', v: number }] (one row per day that has entries; repeated dates are added).
+// Averages are per day that has entries, so a day with nothing saved does not pull a weekday down.
+// Weekend in Saudi Arabia is Friday and Saturday; the month is read in thirds (1-10, 11-20, 21-end).
+function rpPatterns_(daily){
+  var byDate = Object.create(null);
+  (daily || []).forEach(function(d){ var k = String(d.date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return; byDate[k] = (byDate[k] || 0) + Number(d.v || 0); });
+  var dates = Object.keys(byDate).sort();
+  function r2(x){ return Math.round(x * 100) / 100; }
+  function wdOf(k){ return new Date(k + 'T00:00:00Z').getUTCDay(); }
+  function addDays(k, n){ var x = new Date(k + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  var total = 0; dates.forEach(function(k){ total += byDate[k]; });
+  var avg = dates.length ? total / dates.length : 0;
+  function idx(a){ return avg ? r2(a / avg * 100) : null; }
+  function bucket(){ return { total: 0, n: 0, max: null, maxDate: null, min: null, minDate: null }; }
+  function put(b, k, v){ b.total += v; b.n++; if (b.max == null || v > b.max) { b.max = v; b.maxDate = k; } if (b.min == null || v < b.min) { b.min = v; b.minDate = k; } }
+  function fin(b){ b.total = r2(b.total); b.avg = b.n ? r2(b.total / b.n) : 0; b.share = total ? r2(b.total / total * 100) : 0; b.idx = b.n ? idx(b.total / b.n) : null; if (b.max != null) b.max = r2(b.max); if (b.min != null) b.min = r2(b.min); return b; }
+  var wd = [0, 1, 2, 3, 4, 5, 6].map(bucket), dom = []; for (var i = 0; i <= 31; i++) dom.push(bucket());
+  var thirds = { early: bucket(), mid: bucket(), late: bucket() }, wk = { weekend: bucket(), workdays: bucket() };
+  var weeks = Object.create(null), months = Object.create(null);
+  dates.forEach(function(k){
+    var v = byDate[k], w = wdOf(k), d = Number(k.slice(8, 10));
+    put(wd[w], k, v); put(dom[d], k, v);
+    put(d <= 10 ? thirds.early : d <= 20 ? thirds.mid : thirds.late, k, v);
+    put(w === 5 || w === 6 ? wk.weekend : wk.workdays, k, v);
+    var ws = addDays(k, -w), W = weeks[ws] || (weeks[ws] = { start: ws, end: addDays(ws, 6), days: {}, b: bucket() });
+    W.days[w] = r2((W.days[w] || 0) + v); put(W.b, k, v);
+    var ym = k.slice(0, 7), M = months[ym] || (months[ym] = { ym: ym, b: bucket(), list: [] });
+    put(M.b, k, v); M.list.push({ date: k, v: r2(v) });
+  });
+  wd.forEach(fin); dom.forEach(fin); fin(thirds.early); fin(thirds.mid); fin(thirds.late); fin(wk.weekend); fin(wk.workdays);
+  function best(list, lo){ var p = null; list.forEach(function(x, i){ if (!x.n) return; if (p == null || (lo ? x.avg < list[p].avg : x.avg > list[p].avg)) p = i; }); return p; }
+  // which weekday peaks most often, week by week
+  var weekList = Object.keys(weeks).sort().map(function(s){ var W = weeks[s]; fin(W.b);
+    return { start: W.start, end: W.end, days: W.days, total: W.b.total, n: W.b.n, peakDate: W.b.maxDate, peakWd: W.b.maxDate ? wdOf(W.b.maxDate) : null, peak: W.b.max, lowDate: W.b.minDate, lowWd: W.b.minDate ? wdOf(W.b.minDate) : null, low: W.b.min }; });
+  var peakCount = [0, 0, 0, 0, 0, 0, 0], lowCount = [0, 0, 0, 0, 0, 0, 0];
+  weekList.forEach(function(W){ if (W.n > 1) { peakCount[W.peakWd]++; lowCount[W.lowWd]++; } });
+  var monthList = Object.keys(months).sort().map(function(ym){ var M = months[ym]; fin(M.b);
+    var top = M.list.slice().sort(function(a, b){ return b.v - a.v || a.date.localeCompare(b.date); });
+    return { ym: ym, total: M.b.total, n: M.b.n, avg: M.b.avg, peakDate: M.b.maxDate, peak: M.b.max, lowDate: M.b.minDate, low: M.b.min, top3: top.slice(0, 3) }; });
+  // which day of the month peaks most often, month by month
+  var domPeakCount = []; for (var j = 0; j <= 31; j++) domPeakCount.push(0);
+  monthList.forEach(function(M){ if (M.n > 1) domPeakCount[Number(M.peakDate.slice(8, 10))]++; });
+  var ranked = dates.map(function(k){ return { date: k, wd: wdOf(k), v: r2(byDate[k]) }; }).sort(function(a, b){ return b.v - a.v || a.date.localeCompare(b.date); });
+  var sd = 0; dates.forEach(function(k){ sd += Math.pow(byDate[k] - avg, 2); }); sd = dates.length > 1 ? Math.sqrt(sd / (dates.length - 1)) : 0;
+  return { days: dates.length, total: r2(total), avg: r2(avg), cv: avg ? r2(sd / avg * 100) : null,
+    wd: wd, peakWd: best(wd), lowWd: best(wd, true), peakCount: peakCount, lowCount: lowCount,
+    dom: dom, peakDom: best(dom), lowDom: best(dom, true), domPeakCount: domPeakCount,
+    thirds: thirds, weekend: wk.weekend, workdays: wk.workdays,
+    weeks: weekList, months: monthList, top: ranked.slice(0, 10), bottom: ranked.slice(-10).reverse() };
+}
+(function(){
+  var add = {
+    en: { pat_tab:'Peaks and patterns', pat_hint:'Every day of the chosen period and filters, read by weekday, by week, by date of the month, and against each other. Averages are per day that has entries.',
+      pat_m_sales:'Sales', pat_m_net:'Net to deposit', pat_m_qty:'Units sold', pat_peakWd:'Strongest weekday', pat_lowWd:'Weakest weekday', pat_avgDay:'Average per day', pat_vsAvg:'vs the average day',
+      pat_oftenPeak:'Peaks most weeks on', pat_ofWeeks:'the peak in {n} of {w} weeks', pat_peakDom:'Strongest date of the month', pat_bestDay:'Best single day', pat_weekendVs:'Weekend vs weekdays',
+      pat_weekend:'Weekend (Fri–Sat)', pat_workdays:'Weekdays (Sun–Thu)', pat_lateVsEarly:'Month end vs month start', pat_early:'Days 1–10', pat_mid:'Days 11–20', pat_late:'Days 21–end',
+      pat_daysN:'{n} days', pat_swing:'day-to-day swing', pat_byWd:'By weekday', pat_byWdHint:'The average day for each weekday; green is the strongest, red the weakest.',
+      pat_wdSub:'{n} days · {s} of the total · peak of the week {p}×', pat_week:'Week', pat_peakDay:'Peak day', pat_lowDay:'Weakest day', pat_weeks:'Week by week',
+      pat_weeksHint:'Each week Sunday to Saturday; the green cell is that week’s peak, the red its weakest day.', pat_month:'Month', pat_top3:'Top 3 dates', pat_months:'Month by month',
+      pat_monthsHint:'Each month’s peak date, its three best dates and its weakest day.', pat_dom:'Dates of the month', pat_domHint:'The average for each date 1 to 31 across the months; darker is stronger, ★ counts the months it was the peak.',
+      pat_vs:'Versus', pat_vsHint:'Start, middle and end of the month, weekdays and the weekend, each against the average day.', pat_top10:'The 10 best days', pat_bottom10:'The 10 weakest days',
+      pat_wd:'Weekday', pat_prod:'Each product’s busiest weekday', pat_prodHint:'Average units per selling day, by weekday; green is that product’s peak.',
+      pat_share:'Share %', pat_index:'Index (100 = average day)', pat_timesPeak:'Times the peak', pat_peakV:'Peak amount', pat_lowV:'Weakest amount', pat_dayOfMonth:'Date' },
+    ar: { pat_tab:'الذروات والأنماط', pat_hint:'كل يوم في الفترة والفلاتر المختارة، مقروءًا حسب يوم الأسبوع، وأسبوعًا بأسبوع، وحسب تاريخ الشهر، ومقارنةً ببعضها. المتوسطات لكل يوم فيه إدخالات.',
+      pat_m_sales:'المبيعات', pat_m_net:'صافي الإيداع', pat_m_qty:'الكميات المباعة', pat_peakWd:'أقوى يوم في الأسبوع', pat_lowWd:'أضعف يوم في الأسبوع', pat_avgDay:'متوسط اليوم', pat_vsAvg:'عن متوسط اليوم',
+      pat_oftenPeak:'الذروة في أغلب الأسابيع', pat_ofWeeks:'الذروة في {n} من {w} أسابيع', pat_peakDom:'أقوى تاريخ في الشهر', pat_bestDay:'أفضل يوم', pat_weekendVs:'نهاية الأسبوع مقابل أيام العمل',
+      pat_weekend:'نهاية الأسبوع (الجمعة–السبت)', pat_workdays:'أيام العمل (الأحد–الخميس)', pat_lateVsEarly:'آخر الشهر مقابل أوله', pat_early:'الأيام 1–10', pat_mid:'الأيام 11–20', pat_late:'الأيام 21–آخر الشهر',
+      pat_daysN:'{n} يوم', pat_swing:'تذبذب يومي', pat_byWd:'حسب يوم الأسبوع', pat_byWdHint:'متوسط اليوم لكل يوم من أيام الأسبوع؛ الأخضر الأقوى والأحمر الأضعف.',
+      pat_wdSub:'{n} يوم · {s} من الإجمالي · ذروة الأسبوع {p} مرة', pat_week:'الأسبوع', pat_peakDay:'يوم الذروة', pat_lowDay:'أضعف يوم', pat_weeks:'أسبوعًا بأسبوع',
+      pat_weeksHint:'كل أسبوع من الأحد إلى السبت؛ الخانة الخضراء ذروة الأسبوع، والحمراء أضعف أيامه.', pat_month:'الشهر', pat_top3:'أفضل 3 تواريخ', pat_months:'شهرًا بشهر',
+      pat_monthsHint:'تاريخ ذروة كل شهر، وأفضل ثلاثة تواريخ فيه، وأضعف أيامه.', pat_dom:'تواريخ الشهر', pat_domHint:'متوسط كل تاريخ من 1 إلى 31 عبر الأشهر؛ الأغمق أقوى، و★ عدد الأشهر التي كان فيها الذروة.',
+      pat_vs:'مقارنات', pat_vsHint:'أول الشهر ووسطه وآخره، وأيام العمل ونهاية الأسبوع، كلٌّ مقابل متوسط اليوم.', pat_top10:'أفضل 10 أيام', pat_bottom10:'أضعف 10 أيام',
+      pat_wd:'يوم الأسبوع', pat_prod:'أقوى يوم لكل منتج', pat_prodHint:'متوسط الكمية في يوم البيع حسب يوم الأسبوع؛ الأخضر ذروة المنتج.',
+      pat_share:'النسبة %', pat_index:'المؤشر (100 = متوسط اليوم)', pat_timesPeak:'مرات الذروة', pat_peakV:'مبلغ الذروة', pat_lowV:'أضعف مبلغ', pat_dayOfMonth:'التاريخ' },
+    ur: { pat_tab:'عروج اور رجحانات', pat_hint:'منتخب مدت اور فلٹرز کا ہر دن: ہفتے کے دن، ہفتہ بہ ہفتہ، مہینے کی تاریخ کے حساب سے اور ایک دوسرے کے مقابلے میں۔ اوسط ہر اس دن کی ہے جس میں اندراج ہو۔',
+      pat_m_sales:'فروخت', pat_m_net:'جمع کرنے کا خالص', pat_m_qty:'فروخت شدہ مقدار', pat_peakWd:'ہفتے کا سب سے مضبوط دن', pat_lowWd:'ہفتے کا سب سے کمزور دن', pat_avgDay:'فی دن اوسط', pat_vsAvg:'اوسط دن کے مقابلے',
+      pat_oftenPeak:'اکثر ہفتوں میں عروج', pat_ofWeeks:'{w} میں سے {n} ہفتوں میں عروج', pat_peakDom:'مہینے کی سب سے مضبوط تاریخ', pat_bestDay:'بہترین دن', pat_weekendVs:'ویک اینڈ بمقابلہ کام کے دن',
+      pat_weekend:'ویک اینڈ (جمعہ–ہفتہ)', pat_workdays:'کام کے دن (اتوار–جمعرات)', pat_lateVsEarly:'مہینے کا آخر بمقابلہ آغاز', pat_early:'دن 1–10', pat_mid:'دن 11–20', pat_late:'دن 21–آخر',
+      pat_daysN:'{n} دن', pat_swing:'روزانہ اتار چڑھاؤ', pat_byWd:'ہفتے کے دن کے حساب سے', pat_byWdHint:'ہر دن کی اوسط؛ سبز سب سے مضبوط، سرخ سب سے کمزور۔',
+      pat_wdSub:'{n} دن · کل کا {s} · ہفتے کا عروج {p} بار', pat_week:'ہفتہ', pat_peakDay:'عروج کا دن', pat_lowDay:'کمزور ترین دن', pat_weeks:'ہفتہ بہ ہفتہ',
+      pat_weeksHint:'ہر ہفتہ اتوار سے ہفتہ؛ سبز خانہ اس ہفتے کا عروج، سرخ کمزور ترین دن۔', pat_month:'مہینہ', pat_top3:'بہترین 3 تاریخیں', pat_months:'مہینہ بہ مہینہ',
+      pat_monthsHint:'ہر مہینے کی عروج کی تاریخ، تین بہترین تاریخیں اور کمزور ترین دن۔', pat_dom:'مہینے کی تاریخیں', pat_domHint:'مہینوں میں ہر تاریخ 1 سے 31 کی اوسط؛ گہرا زیادہ مضبوط، ★ جتنے مہینے یہ عروج رہی۔',
+      pat_vs:'موازنہ', pat_vsHint:'مہینے کا آغاز، درمیان اور آخر، کام کے دن اور ویک اینڈ، ہر ایک اوسط دن کے مقابلے میں۔', pat_top10:'10 بہترین دن', pat_bottom10:'10 کمزور ترین دن',
+      pat_wd:'ہفتے کا دن', pat_prod:'ہر پروڈکٹ کا مصروف ترین دن', pat_prodHint:'فروخت کے دن کی اوسط مقدار؛ سبز اس پروڈکٹ کا عروج۔',
+      pat_share:'حصہ %', pat_index:'اشاریہ (100 = اوسط دن)', pat_timesPeak:'عروج کی تعداد', pat_peakV:'عروج کی رقم', pat_lowV:'کمزور ترین رقم', pat_dayOfMonth:'تاریخ' }
+  };
+  Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
+var RP_PAT_M_ = 'sales';
+function rpWdName_(w, short){
+  try { return new Date(Date.UTC(2026, 0, 4 + w)).toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : state.lang === 'ur' ? 'ur-PK-u-nu-latn' : 'en-GB', { weekday: short ? 'short' : 'long', timeZone: 'UTC' }); } catch (e) { return String(w); }
+}
+// the tab: the figure chosen (sales, net, quantity) per day, read every way the owner asked for
+function rpPatternsCard_(entries){
+  var m = ['sales', 'net', 'qty'].indexOf(RP_PAT_M_) >= 0 ? RP_PAT_M_ : 'sales';
+  var byDay = {}, prodWd = {};
+  (entries || []).forEach(function(e){
+    if (!e || e.voided || !e.date) return;
+    var k = String(e.date).slice(0, 10);
+    (byDay[k] = byDay[k] || []).push(e);
+    if (e.productId) { var w = new Date(k + 'T00:00:00Z').getUTCDay(), p = prodWd[e.productId] || (prodWd[e.productId] = { q: [0, 0, 0, 0, 0, 0, 0], days: [{}, {}, {}, {}, {}, {}, {}] }); p.q[w] += Number(e.qty || 0); p.days[w][k] = 1; }
+  });
+  var daily = Object.keys(byDay).map(function(k){ var T = eqTotals_(byDay[k]); return { date: k, v: m === 'qty' ? T.qty : T[m] }; });
+  var P = rpPatterns_(daily);
+  function fmt(v){ return v == null ? '—' : m === 'qty' ? String(Math.round(v * 100) / 100) : money(v); }
+  function pctTxt(v){ return v == null ? '—' : crpPctTxt_(v); }
+  function vsTxt(a, b){ if (!b) return '—'; var d = (a - b) / b * 100; return (d >= 0 ? '+' : '−') + crpPctTxt_(Math.abs(d)); }
+  function dd(k){ return k ? crpShortDate_(k) + ' ' + k.slice(0, 4) : '—'; }
+  function wdN(w, s){ return w == null ? '—' : rpWdName_(w, s); }
+  function bars(rows){ var mx = Math.max.apply(null, rows.map(function(r){ return r.v || 0; }).concat([0]));
+    return '<div class="pat-bars">' + rows.map(function(r){ return '<div class="pat-bar'+(r.hot ? ' hot' : '')+(r.cold ? ' cold' : '')+'"><span class="pat-l">'+esc(r.l)+'</span><span class="pat-t"><i style="width:'+(mx && !r.none ? Math.max(2, r.v / mx * 100).toFixed(1) : 0)+'%"></i></span><b class="num">'+esc(r.none ? '—' : fmt(r.v))+'</b><small class="muted">'+esc(r.none ? '' : r.s || '')+'</small></div>'; }).join('') + '</div>'; }
+  var card = el('<section class="card crp-card no-collapse pat"><div class="rp-head"><h2>'+esc(t('pat_tab'))+'</h2></div><p class="muted crp-hint">'+esc(t('pat_hint'))+'</p>' +
+    '<div class="col-chips" role="group" aria-label="'+esc(t('cmp_metric'))+'">' + ['sales', 'net', 'qty'].map(function(k){ return '<button type="button" class="col-chip'+(k === m ? ' on' : '')+'" data-m="'+k+'" aria-pressed="'+(k === m)+'">'+esc(t('pat_m_' + k))+'</button>'; }).join('') + '</div><div class="pat-body"></div></section>');
+  card._title = t('pat_tab');
+  qs('.col-chips', card).addEventListener('click', function(ev){ var b = ev.target.closest('.col-chip'); if (!b) return; RP_PAT_M_ = b.dataset.m; var nc = rpPatternsCard_(entries); nc._note = card._note; nc._filters = card._filters; card.replaceWith(nc); });
+  var bodyP = qs('.pat-body', card);
+  if (!P.days) { bodyP.innerHTML = '<div class="muted">'+esc(t('noData'))+'</div>'; card._aoa = function(){ return [[t('noData')]]; }; return card; }
+  var pw = P.peakWd, lw = P.lowWd, oftenPk = P.peakCount.indexOf(Math.max.apply(null, P.peakCount)), wkN = P.weeks.filter(function(W){ return W.n > 1; }).length;
+  // 1. the answers first
+  var top0 = P.top[0];
+  bodyP.appendChild(tiles_([
+    { label: t('pat_peakWd'), value: wdN(pw), icon: 'trend', foot: esc(t('pat_avgDay'))+': <span class="num">'+esc(fmt(P.wd[pw].avg))+'</span> · '+esc(vsTxt(P.wd[pw].avg, P.avg))+' '+esc(t('pat_vsAvg')) },
+    { label: t('pat_lowWd'), value: wdN(lw), icon: 'trend', foot: esc(t('pat_avgDay'))+': <span class="num">'+esc(fmt(P.wd[lw].avg))+'</span> · '+esc(vsTxt(P.wd[lw].avg, P.avg))+' '+esc(t('pat_vsAvg')) },
+    { label: t('pat_oftenPeak'), value: wkN ? wdN(oftenPk) : '—', icon: 'calendar', foot: wkN ? esc(t('pat_ofWeeks').replace('{n}', P.peakCount[oftenPk]).replace('{w}', wkN)) : '' },
+    { label: t('pat_peakDom'), value: P.peakDom != null ? String(P.peakDom) : '—', icon: 'calendar', foot: P.peakDom != null ? esc(t('pat_avgDay'))+': <span class="num">'+esc(fmt(P.dom[P.peakDom].avg))+'</span>' : '' },
+    { label: t('pat_bestDay'), value: dd(top0.date), icon: 'trend', foot: esc(wdN(top0.wd))+' · <span class="num">'+esc(fmt(top0.v))+'</span>' },
+    { label: t('pat_weekendVs'), value: P.weekend.n && P.workdays.n ? vsTxt(P.weekend.avg, P.workdays.avg) : '—', icon: 'layers', foot: esc(t('pat_weekend'))+' <span class="num">'+esc(fmt(P.weekend.avg))+'</span> · '+esc(t('pat_workdays'))+' <span class="num">'+esc(fmt(P.workdays.avg))+'</span>' },
+    { label: t('pat_lateVsEarly'), value: P.thirds.late.n && P.thirds.early.n ? vsTxt(P.thirds.late.avg, P.thirds.early.avg) : '—', icon: 'layers', foot: esc(t('pat_early'))+' <span class="num">'+esc(fmt(P.thirds.early.avg))+'</span> · '+esc(t('pat_late'))+' <span class="num">'+esc(fmt(P.thirds.late.avg))+'</span>' },
+    { label: t('pat_avgDay'), value: fmt(P.avg), icon: 'entries', foot: esc(t('pat_daysN').replace('{n}', P.days))+(P.cv != null ? ' · '+esc(t('pat_swing'))+' '+esc(crpPctTxt_(P.cv)) : '') }
+  ]));
+  // 2. weekdays
+  bodyP.appendChild(secTitle_(t('pat_byWd'), t('pat_byWdHint')));
+  bodyP.appendChild(el(bars([0, 1, 2, 3, 4, 5, 6].map(function(w){ var b = P.wd[w]; return { l: wdN(w), v: b.avg, none: !b.n, hot: w === pw, cold: w === lw && lw !== pw, s: b.n ? t('pat_wdSub').replace('{n}', b.n).replace('{s}', crpPctTxt_(b.share)).replace('{p}', P.peakCount[w]) : '' }; }))));
+  // 3. week by week: the peak of each week
+  var wHead = '<tr><th scope="col">'+esc(t('pat_week'))+'</th>' + [0, 1, 2, 3, 4, 5, 6].map(function(w){ return '<th scope="col" class="num">'+esc(wdN(w, true))+'</th>'; }).join('') + '<th scope="col" class="num">'+esc(t('rp_total'))+'</th><th scope="col">'+esc(t('pat_peakDay'))+'</th></tr>';
+  var wBody = P.weeks.slice().reverse().map(function(W){ return '<tr><th scope="row">'+esc(crpShortDate_(W.start)+' – '+crpShortDate_(W.end))+'</th>' + [0, 1, 2, 3, 4, 5, 6].map(function(w){ var v = W.days[w]; return '<td class="num'+(v != null && w === W.peakWd && W.n > 1 ? ' pat-pk' : v != null && w === W.lowWd && W.n > 1 ? ' pat-lo' : '')+'">'+(v == null ? '<span class="muted">·</span>' : esc(fmt(v)))+'</td>'; }).join('') + '<td class="num"><b>'+esc(fmt(W.total))+'</b></td><td>'+esc(W.peakDate ? wdN(W.peakWd) : '—')+'</td></tr>'; }).join('');
+  bodyP.appendChild(secTitle_(t('pat_weeks'), t('pat_weeksHint')));
+  bodyP.appendChild(el('<div class="crp-tw"><table class="crp-tbl pat-tbl" data-nosort><thead>'+wHead+'</thead><tbody>'+wBody+'</tbody></table></div>'));
+  // 4. month by month: the peak dates of each month
+  var mHead = '<tr><th scope="col">'+esc(t('pat_month'))+'</th><th scope="col" class="num">'+esc(t('rp_total'))+'</th><th scope="col" class="num">'+esc(t('pat_avgDay'))+'</th><th scope="col">'+esc(t('pat_peakDay'))+'</th><th scope="col">'+esc(t('pat_top3'))+'</th><th scope="col">'+esc(t('pat_lowDay'))+'</th></tr>';
+  var mBody = P.months.slice().reverse().map(function(M){ return '<tr><th scope="row">'+esc(crpMonthName_(M.ym))+'</th><td class="num"><b>'+esc(fmt(M.total))+'</b></td><td class="num">'+esc(fmt(M.avg))+'</td><td class="pat-pk">'+esc(dd(M.peakDate))+' · '+esc(wdN(new Date(M.peakDate + 'T00:00:00Z').getUTCDay()))+' · <span class="num">'+esc(fmt(M.peak))+'</span></td><td>'+M.top3.map(function(x){ return esc(String(Number(x.date.slice(8, 10)))) + ' <small class="muted num">('+esc(fmt(x.v))+')</small>'; }).join('، ')+'</td><td class="pat-lo">'+esc(dd(M.lowDate))+' · <span class="num">'+esc(fmt(M.low))+'</span></td></tr>'; }).join('');
+  bodyP.appendChild(secTitle_(t('pat_months'), t('pat_monthsHint')));
+  bodyP.appendChild(el('<div class="crp-tw"><table class="crp-tbl pat-tbl" data-nosort><thead>'+mHead+'</thead><tbody>'+mBody+'</tbody></table></div>'));
+  // 5. the days of the month, 1 to 31, as a heat map
+  var domMax = Math.max.apply(null, P.dom.slice(1).map(function(b){ return b.avg || 0; }).concat([0]));
+  bodyP.appendChild(secTitle_(t('pat_dom'), t('pat_domHint')));
+  bodyP.appendChild(el('<div class="pat-heat">' + P.dom.slice(1).map(function(b, i){ var d = i + 1, a = domMax && b.n ? b.avg / domMax : 0;
+    return '<div class="pat-cell'+(d === P.peakDom ? ' hot' : '')+(b.n ? '' : ' none')+'" style="--a:'+a.toFixed(3)+'" title="'+esc(d + ': ' + fmt(b.avg) + ' · ' + t('pat_daysN').replace('{n}', b.n))+'"><span>'+d+'</span><b class="num">'+(b.n ? esc(fmt(b.avg)) : '·')+'</b>'+(P.domPeakCount[d] ? '<small>★ '+P.domPeakCount[d]+'</small>' : '')+'</div>'; }).join('') + '</div>'));
+  // 6. versus
+  bodyP.appendChild(secTitle_(t('pat_vs'), t('pat_vsHint')));
+  bodyP.appendChild(el(bars([
+    { l: t('pat_early'), v: P.thirds.early.avg, none: !P.thirds.early.n, s: vsTxt(P.thirds.early.avg, P.avg) + ' ' + t('pat_vsAvg') },
+    { l: t('pat_mid'), v: P.thirds.mid.avg, none: !P.thirds.mid.n, s: vsTxt(P.thirds.mid.avg, P.avg) + ' ' + t('pat_vsAvg') },
+    { l: t('pat_late'), v: P.thirds.late.avg, none: !P.thirds.late.n, s: vsTxt(P.thirds.late.avg, P.avg) + ' ' + t('pat_vsAvg') },
+    { l: t('pat_workdays'), v: P.workdays.avg, none: !P.workdays.n, s: vsTxt(P.workdays.avg, P.avg) + ' ' + t('pat_vsAvg') },
+    { l: t('pat_weekend'), v: P.weekend.avg, none: !P.weekend.n, s: vsTxt(P.weekend.avg, P.avg) + ' ' + t('pat_vsAvg') }
+  ])));
+  // 7. the best and the weakest days
+  function dayRows(list){ return list.map(function(x, i){ return '<tr><td class="num">'+(i + 1)+'</td><th scope="row">'+esc(dd(x.date))+'</th><td>'+esc(wdN(x.wd))+'</td><td class="num"><b>'+esc(fmt(x.v))+'</b></td><td class="num">'+esc(vsTxt(x.v, P.avg))+'</td></tr>'; }).join(''); }
+  var dHead = '<thead><tr><th>#</th><th>'+esc(t('rp_date'))+'</th><th>'+esc(t('pat_wd'))+'</th><th class="num">'+esc(t('pat_m_' + m))+'</th><th class="num">'+esc(t('pat_vsAvg'))+'</th></tr></thead>';
+  bodyP.appendChild(el('<div class="pat-two"><div><h3>'+esc(t('pat_top10'))+'</h3><div class="crp-tw"><table class="crp-tbl" data-nosort>'+dHead+'<tbody>'+dayRows(P.top)+'</tbody></table></div></div><div><h3>'+esc(t('pat_bottom10'))+'</h3><div class="crp-tw"><table class="crp-tbl" data-nosort>'+dHead+'<tbody>'+dayRows(P.bottom)+'</tbody></table></div></div></div>'));
+  // 8. each product's busiest weekday (average units per day it sold)
+  var pRows = Object.keys(prodWd).map(function(id){ var p = prodWd[id], av = p.q.map(function(q, w){ var n = Object.keys(p.days[w]).length; return n ? q / n : null; }), pk = null;
+    av.forEach(function(a, w){ if (a != null && (pk == null || a > av[pk])) pk = w; }); return { id: id, av: av, pk: pk, tot: p.q.reduce(function(a, b){ return a + b; }, 0) }; }).sort(function(a, b){ return b.tot - a.tot; });
+  if (pRows.length) {
+    bodyP.appendChild(secTitle_(t('pat_prod'), t('pat_prodHint')));
+    bodyP.appendChild(el('<div class="crp-tw"><table class="crp-tbl pat-tbl" data-nosort><thead><tr><th>'+esc(t('entry_lineProduct'))+'</th>' + [0, 1, 2, 3, 4, 5, 6].map(function(w){ return '<th class="num">'+esc(wdN(w, true))+'</th>'; }).join('') + '<th>'+esc(t('pat_peakWd'))+'</th></tr></thead><tbody>' +
+      pRows.map(function(r){ return '<tr><th scope="row">'+esc(productName_(r.id) || t('report_unspecified'))+'</th>' + r.av.map(function(a, w){ return '<td class="num'+(w === r.pk ? ' pat-pk' : '')+'">'+(a == null ? '<span class="muted">·</span>' : esc(String(Math.round(a * 10) / 10)))+'</td>'; }).join('') + '<td>'+esc(wdN(r.pk))+'</td></tr>'; }).join('') + '</tbody></table></div>'));
+  }
+  // the workbook: every view above as its own sheet
+  function r2(v){ return Math.round(Number(v || 0) * 100) / 100; }
+  card._aoa = function(){ return [[t('pat_wd'), t('pat_avgDay'), t('rp_total'), t('pat_daysN').replace('{n}', '').trim(), t('pat_share'), t('pat_index'), t('pat_timesPeak')]].concat([0, 1, 2, 3, 4, 5, 6].map(function(w){ var b = P.wd[w]; return [wdN(w), r2(b.avg), r2(b.total), b.n, b.share, b.idx, P.peakCount[w]]; })); };
+  card._more = function(){ return [
+    { name: t('pat_weeks'), rows: [[t('pat_week')].concat([0, 1, 2, 3, 4, 5, 6].map(function(w){ return wdN(w); }), [t('rp_total'), t('pat_peakDay'), t('pat_lowDay')])].concat(P.weeks.map(function(W){ return [W.start + ' → ' + W.end].concat([0, 1, 2, 3, 4, 5, 6].map(function(w){ return W.days[w] == null ? '' : r2(W.days[w]); }), [r2(W.total), W.peakDate ? wdN(W.peakWd) + ' ' + W.peakDate : '', W.lowDate ? wdN(W.lowWd) + ' ' + W.lowDate : '']); })) },
+    { name: t('pat_months'), rows: [[t('pat_month'), t('rp_total'), t('pat_avgDay'), t('pat_peakDay'), t('pat_peakV'), t('pat_top3'), t('pat_lowDay'), t('pat_lowV')]].concat(P.months.map(function(M){ return [M.ym, r2(M.total), r2(M.avg), M.peakDate, r2(M.peak), M.top3.map(function(x){ return x.date.slice(8, 10); }).join(', '), M.lowDate, r2(M.low)]; })) },
+    { name: t('pat_dom'), rows: [[t('pat_dayOfMonth'), t('pat_avgDay'), t('rp_total'), t('pat_daysN').replace('{n}', '').trim(), t('pat_index'), t('pat_timesPeak')]].concat(P.dom.slice(1).map(function(b, i){ return [i + 1, r2(b.avg), r2(b.total), b.n, b.idx, P.domPeakCount[i + 1]]; })) },
+    { name: t('pat_top10'), rows: [[t('rp_date'), t('pat_wd'), t('pat_m_' + m)]].concat(P.top.map(function(x){ return [x.date, wdN(x.wd), x.v]; })) }
+  ]; };
+  return card;
+}
 function rpGroup_(entries, keyFn, nameFn){
   var map = {}, order = [];
   entries.forEach(function(e){
@@ -13487,6 +13685,7 @@ function reportTabs_(entries, res, note, filters, payload){
     { key: 'sources', label: t('rp_tabSources'), card: function(){ return rpTableCard_(t('rp_tabSources'),
         [{ h: t('rp_source'), v: function(r){ return r.name; } }, { h: t('admin_location'), v: function(r){ return locationName(r.e0.locationId); } }].concat(moneyCols, [countCol]),
         sources, total, function(r){ drill(r.name, r.entries); }); } },
+    { key: 'patterns', label: t('pat_tab'), card: function(){ return rpPatternsCard_(entries); } },
     { key: 'days', label: t('rp_tabDays'), card: function(){ return rpTableCard_(t('rp_tabDays'),
         [{ h: t('rp_date'), v: function(r){ return r.name; } }].concat(moneyCols, [countCol]), days, total, function(r){ drill(r.name, r.entries); }); } },
     { key: 'products', label: t('rp_tabProducts'), card: function(){
@@ -13611,7 +13810,7 @@ function reportTabs_(entries, res, note, filters, payload){
     bodyEl.appendChild(cardNow);
   }
   // the tabs in groups (2026-11-29): a label before each group's first tab
-  var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', breakdowns: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', days: 'rpg_time',
+  var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', breakdowns: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', patterns: 'rpg_time', days: 'rpg_time',
     products: 'rpg_products', channels: 'rpg_products', customers: 'rpg_products', ledger: 'rpg_detail', tx: 'rpg_detail' }, lastG = '';
   tabs.forEach(function(tb){
     var g = RP_GROUP_[tb.key] || '';

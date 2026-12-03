@@ -2491,3 +2491,6 @@ The owner: "a lot of white and empty spaces while need more details … not only
 - Home hero: the waiting rows start folded (`PEND_HERO_OPEN_`), one button shows or hides them.
 - Comparison: "Sales by product" (`cmpProducts_`, pure, tested): quantity, cash + card sales and credit sales per product per period, with the change, under the same filters; its own export sheet.
 - Fixed: `cmpDraw_` used an undeclared `sentence` (the screen threw once it had data, since 2026-12-02).
+
+## Sales report: Peaks and patterns (2026-12-03, the owner)
+- New tab `patterns` (`rpPatternsCard_`, maths in pure `rpPatterns_`, tested): per day of the filtered period (sales, net or units), read by weekday (average per day with entries, share, index, how many weeks each weekday was the peak), week by week (Sunday to Saturday, peak and weakest cell), month by month (peak date, top 3 dates, weakest day), dates of the month 1–31 as a heat map (★ months it peaked), versus (days 1–10 / 11–20 / 21–end, weekdays Sun–Thu vs weekend Fri–Sat), the 10 best and weakest days, and each product's busiest weekday. Exports one sheet per view.

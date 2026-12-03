@@ -7560,6 +7560,17 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
       check(A && A.per[0].qty === 4 && A.per[0].sales === 120 && A.per[0].credit === 30 && A.per[1].qty === 2 && A.per[1].sales === 60 && B && B.per[0].sales === 0 && B.per[1].sales === 45 && B.per[1].qty === 3, 'Comparison: sales by product, each period on its own, voided days left out (the owner, 2026-12-03)');
     })();
     check(clientHtml.indexOf('var sentence = pw[0]') >= 0 && !/homeY/.test(clientHtml), 'Comparison declares its export note, Home names no stale day variable (both threw on 2026-12-03)');
+    (function(){ var rp = new Function(clientFn_('rpPatterns_') + '; return rpPatterns_;')();
+      // Sun 1 Nov 2026 .. Sat 14 Nov: two weeks; Thursdays strongest, Fridays weakest
+      var daily = [], vals = [100, 110, 120, 130, 300, 50, 90, 100, 110, 120, 130, 320, 60, 95];
+      vals.forEach(function(v, i){ daily.push({ date: '2026-11-' + (i < 9 ? '0' : '') + (i + 1), v: v }); });
+      daily.push({ date: '2026-12-01', v: 400 }, { date: '2026-12-02', v: 10 }, { date: 'bad', v: 5 });
+      var P = rp(daily);
+      check(P.days === 16 && P.peakWd === 4 && P.lowWd === 5 && P.peakCount[4] === 2 && P.lowCount[5] === 2, 'Patterns: Thursday peaks both weeks, Friday is the weakest (the owner, 2026-12-03)');
+      check(P.months.length === 2 && P.months[0].peakDate === '2026-11-12' && P.months[0].top3[1].date === '2026-11-05' && P.months[1].peakDate === '2026-12-01' && P.domPeakCount[12] === 1 && P.domPeakCount[1] === 1, 'Patterns: each month names its peak date and top three');
+      check(P.weeks.length === 3 && P.weeks[0].start === '2026-11-01' && P.weeks[0].peakWd === 4 && P.weekend.n === 4 && P.top[0].date === '2026-12-01' && P.bottom[0].date === '2026-12-02', 'Patterns: weeks run Sunday to Saturday, the weekend is Friday and Saturday, best and weakest days ranked');
+      check(rp([]).days === 0 && rp([]).peakWd === null, 'Patterns: an empty period gives nothing to rank');
+    })();
     check(/var PEND_HERO_OPEN_ = false;/.test(clientHtml) && clientHtml.indexOf('if (PEND_HERO_OPEN_) items.slice(0, 4)') >= 0, 'Home: the waiting rows start folded (the owner, 2026-12-03)');
   })();
   check(vm.runInContext("sdPrev_('', '2026-10-01') === null && sdPrev_('2026-10-05', '2026-10-01') === null", sx), 'no dates, no earlier period');
