@@ -5817,7 +5817,7 @@
   /* the emblem as a polished coin: a gold bevelled rim, the cream mark raised over a
      recessed green field, a glossy dome and a light sweep. The art itself is never
      skewed or blurred: only a tiny lean toward the pointer and a slow bob */
-  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 2s cubic-bezier(.2,.8,.25,1) both;}
+  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn .6s cubic-bezier(.2,.8,.25,1) both;}
   .si-emblem::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.22) 0%,rgba(224,181,74,.07) 40%,rgba(224,181,74,0) 66%);pointer-events:none;}
   .si-emblem::after{content:'';position:absolute;left:14%;right:14%;bottom:-13%;height:10%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));filter:blur(2px);animation:siEmbGround 6s ease-in-out infinite alternate;}
   .si-emb-tilt{position:absolute;inset:0;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:siEmbBob 6s ease-in-out infinite alternate;}
@@ -5847,18 +5847,19 @@
   /* only the cylinder flies: the frame (the cream disc, solid) stays with the coin; the cylinder is its green
      silhouette plus its cream flame and valve, three masks traced by tools/make-emblem.py */
   .si-emb-face{-webkit-mask-image:var(--embf);mask-image:var(--embf);}
-  .si-emb-cyl{position:absolute;inset:0;animation:siEmbSpin 1.8s linear .1s both;}
+  .si-emb-cyl{position:absolute;inset:0;will-change:transform,opacity;animation:siEmbSpin 1.8s linear .1s both,siEmbCylIn .35s ease-out .1s both;}
   .si-emb-cg,.si-emb-cd{position:absolute;inset:0;-webkit-mask:var(--embc) center/100% 100% no-repeat;mask:var(--embc) center/100% 100% no-repeat;}
   .si-emb-cg{background:radial-gradient(circle at 38% 30%,#3c5f43 0%,#22392a 62%,#14241a 100%);}
   .si-emb-cd{-webkit-mask-image:var(--embd);mask-image:var(--embd);background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
-  /* no hanging at the end (2026-12-03, the owner): it sweeps in, speeds up into its slot, lands hard at 86% (1.65s),
-     squashes, bounces once and is still by 1.9s. The landing sets off the coin thud, the shockwave and the sparks. */
+  /* one unbroken flight (2026-12-03, the owner: "lack and abnormal move before insert"): it keeps speeding up all the
+     way into the slot (no stop half-way), spins flat so it never turns edge-on or mirrored, lands at 86% (1.65s),
+     squashes, bounces once and is still by 1.9s. Same transform list in every step; no animated filters (they dropped frames). */
   @keyframes siEmbSpin{
-    0%{opacity:0;transform:perspective(520px) translate(170%,-150%) rotateZ(-35deg) rotateY(720deg) scale(2.3);filter:blur(5px) brightness(1.5);animation-timing-function:cubic-bezier(.2,.5,.45,1);}
-    68%{opacity:1;transform:perspective(520px) translate(9%,-10%) rotateZ(-4deg) rotateY(80deg) scale(1.14);filter:blur(0) brightness(1.1);animation-timing-function:cubic-bezier(.6,0,1,.7);}
-    86%{transform:perspective(520px) translate(0,1.5%) rotateZ(0) rotateY(0) scale(.9,.94);filter:brightness(1.45) drop-shadow(0 0 8px rgba(240,200,110,.95));animation-timing-function:cubic-bezier(.2,.8,.3,1);}
-    94%{transform:perspective(520px) translate(0,-1%) scale(1.04);filter:brightness(1.15);}
-    100%{opacity:1;transform:none;filter:none;}}
+    0%{transform:perspective(600px) translate(150%,-140%) rotateZ(-540deg) rotateY(35deg) scale(2.1,2.1);animation-timing-function:cubic-bezier(.42,.12,.8,.62);}
+    86%{transform:perspective(600px) translate(0,2%) rotateZ(0deg) rotateY(0deg) scale(1.08,.9);animation-timing-function:cubic-bezier(.2,.8,.3,1);}
+    93%{transform:perspective(600px) translate(0,-1.2%) rotateZ(0deg) rotateY(0deg) scale(.97,1.04);animation-timing-function:ease-out;}
+    100%{transform:perspective(600px) translate(0,0) rotateZ(0deg) rotateY(0deg) scale(1,1);}}
+  @keyframes siEmbCylIn{from{opacity:0;}to{opacity:1;}}
   .si-emb-body{animation:siEmbThud .45s cubic-bezier(.2,.8,.3,1) 1.65s both;}
   @keyframes siEmbThud{0%{transform:scale(1);}25%{transform:scale(.94) translateY(2px);}60%{transform:scale(1.02);}100%{transform:none;}}
   .si-emb-tilt::before{animation:siEmbRim .7s ease-out 1.65s both;}
@@ -5869,7 +5870,7 @@
   .si-emb-sp{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;pointer-events:none;background:#fff3c4;box-shadow:0 0 6px 2px rgba(240,200,110,.85);opacity:0;transform:rotate(var(--a)) translateY(0);animation:siEmbSpark .7s cubic-bezier(.1,.7,.3,1) 1.65s forwards;}
   @keyframes siEmbSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--e) * -.28)) scale(1);}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--e) * -.78)) scale(.3);}}
   .si-emb-shine{background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:100% 0;animation:siEmbShine 7s ease-in-out 8.6s infinite;}
-  @keyframes siEmblemIn{from{opacity:0;transform:scale(.7);filter:blur(8px);}60%{opacity:1;filter:none;}to{opacity:1;transform:none;filter:none;}}
+  @keyframes siEmblemIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:none;}}
   @keyframes siEmbLetter{0%{opacity:0;transform:scale(3.2);filter:blur(4px);}50%{opacity:1;transform:scale(.88);filter:none;}68%{transform:scale(1.06);}84%{transform:scale(.98);}100%{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbKnock{25%{transform:scale(.955) translateY(1.5px);}60%{transform:scale(1.01);}}
   .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-cyl,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-body,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-tilt::before{animation:none;opacity:1;}
