@@ -8298,18 +8298,48 @@ var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
 // One single drum hit per letter, exactly as it lands, synthesised with Web Audio
 // (no sound files): skin slap + body + a little room echo, voiced for phone
 // speakers and pitched a step higher for each letter. Owner's request: every
-// letter one sound, nothing else. Browsers only let a page make
-// sound after the user has touched it, so on a cold load this is often silent;
-// tapping the emblem replays the whole reveal with sound.
-var siAudio_ = null;
-function siEmbBooms_(fromTap){
+// letter one sound, nothing else.
+// Phones (2026-12-03, the owner: "no sound on iOS or Android"): a phone never lets a page
+// make sound before it is touched, and the letters land in the first seven seconds, before
+// anyone touches anything, so the old code (which gave up when the context was not running)
+// was always silent there. Desktop Chrome lets a site the person uses often play at once,
+// which is why only the desktop had sound. Now the first touch, tap or key anywhere on the
+// sign-in page unlocks the sound (resume + a silent buffer, which iOS Safari and the
+// home-screen app need inside the gesture) and plays the letters still to land, each at its
+// own moment; tapping the emblem replays the whole reveal with sound, as before.
+var siAudio_ = null, siRevealT0_ = 0, siBoomed_ = true;
+function siAudioCtx_(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!siAudio_ || siAudio_.state === 'closed') { try { siAudio_ = new AC(); } catch (e) { return null; } }
+  return siAudio_;
+}
+// only ever called from inside a user gesture
+function siAudioUnlock_(){
+  var ac = siAudioCtx_(); if (!ac) return null;
   try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!siAudio_) siAudio_ = new AC();
+    if (ac.state !== 'running') { var p = ac.resume(); if (p && p.catch) p.catch(function(){}); }
+    var b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+  } catch (e) {}
+  return ac;
+}
+// play what is left of the current reveal once the context runs (now, or when a touch resumes it)
+function siEmbSound_(){
+  var ac = siAudio_; if (!ac || siBoomed_) return;
+  function go(){ if (siBoomed_ || ac.state !== 'running') return; siBoomed_ = true; siEmbBooms_((Date.now() - siRevealT0_) / 1000); }
+  if (ac.state === 'running') go(); else { try { var p = ac.resume(); if (p && p.then) p.then(go, function(){}); } catch (e) {} }
+}
+function siGesture_(){
+  if (siBoomed_ || !qs('.brand-page.si')) return;
+  siAudioUnlock_(); siEmbSound_();
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ try { document.addEventListener(ev, siGesture_, true); } catch (e) {} });
+// elapsed = seconds since the reveal started; letters that already landed stay silent
+function siEmbBooms_(elapsed){
+  try {
     var ac = siAudio_;
-    if (ac.state !== 'running') { ac.resume().catch(function(){}); if (!fromTap && ac.state !== 'running') return; }
-    var sr = ac.sampleRate, now = ac.currentTime;
+    if (!ac || ac.state !== 'running') return;
+    var sr = ac.sampleRate, now = ac.currentTime - (elapsed || 0);
     var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.25;
     var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
     var ir = ac.createBuffer(2, Math.round(sr * 1.4), sr);
@@ -8328,6 +8358,7 @@ function siEmbBooms_(fromTap){
     }
     SI_EMB_LETTERS_.forEach(function(c, i){
       var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1, up = Math.pow(2, i / 12);
+      if (t < ac.currentTime - 0.05) return; // landed before the sound was allowed
       // hit: skin slap + drum body
       noiseHit('lowpass', 2200, 0.7, t, last ? 0.9 : 0.7, 0.002, 0.12);
       var o = ac.createOscillator(), g = ac.createGain();
@@ -8348,7 +8379,10 @@ function siEmbKnocks_(){
 }
 function siEmbReveal_(fromTap){
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  siEmbKnocks_(); siEmbBooms_(fromTap);
+  siRevealT0_ = Date.now(); siBoomed_ = false;
+  siEmbKnocks_();
+  if (fromTap) siAudioUnlock_(); else siAudioCtx_();
+  siEmbSound_();
 }
 // tapping the emblem plays the reveal again, with sound
 function siEmbWire_(){

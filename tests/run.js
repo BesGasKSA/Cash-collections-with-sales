@@ -8874,5 +8874,52 @@ console.log('\n--- speed: the response cache keyed per sheet ---');
   check(!p1.ok || !hit(p2), 'costing keeps the global key: any save gives a new answer');
 })();
 
+console.log('--- sign-in sound on phones: the first touch unlocks it and plays the letters still to land (2026-12-03) ---');
+(function () {
+  var names = ['siAudioCtx_', 'siAudioUnlock_', 'siEmbSound_', 'siGesture_', 'siEmbBooms_', 'siEmbReveal_'];
+  var srcs = names.map(clientFn_);
+  check(srcs.every(Boolean), 'the sign-in sound functions exist');
+  if (!srcs.every(Boolean)) return;
+  // a phone browser: the context starts suspended and only a resume inside a gesture runs it
+  var made = 0, inGesture = false, starts = [], silent = 0;
+  function FakeAC() {
+    made++; var self = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {};
+    this.resume = function () { if (inGesture) self.state = 'running'; return { then: function (ok) { if (self.state === 'running') ok(); return this; }, catch: function () { return this; } }; };
+    function node(kind) {
+      var n = { connect: function () {}, stop: function () {}, start: function (t) { if (kind === 'osc') starts.push(t); if (kind === 'buf' && !n.buffer.big) silent++; },
+        gain: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
+        frequency: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
+        Q: { value: 0 }, threshold: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } };
+      return n;
+    }
+    this.createBuffer = function (ch, len) { return { big: len > 1, length: len, getChannelData: function () { return new Float32Array(len); } }; };
+    this.createBufferSource = function () { return node('buf'); };
+    this.createOscillator = function () { return node('osc'); };
+    ['createGain', 'createBiquadFilter', 'createDynamicsCompressor', 'createConvolver'].forEach(function (k) { self[k] = function () { return node(); }; });
+  }
+  var now = 1e12, listeners = {};
+  var win = { AudioContext: FakeAC, matchMedia: function () { return { matches: false }; } };
+  var doc = { addEventListener: function (ev, fn) { listeners[ev] = fn; } };
+  var K = new Function('window', 'document', 'qs', 'Date',
+    clientVar_('SI_EMB_START_', ';') + clientVar_('SI_EMB_LETTERS_', ';') +
+    '\nvar siAudio_ = null, siRevealT0_ = 0, siBoomed_ = true;\n' + srcs.join('\n') + '\nfunction siEmbKnocks_(){}\n' +
+    "['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ document.addEventListener(ev, siGesture_, true); });\n" +
+    'return { reveal: siEmbReveal_, ctx: function () { return siAudio_; } };'
+  )(win, doc, function () { return {}; }, { now: function () { return now; } });
+  // cold load: no touch yet, nothing may play
+  K.reveal(false);
+  check(made === 1 && K.ctx().state === 'suspended' && starts.length === 0, 'cold load on a phone: the context waits, no sound and no error');
+  // touched 3.6 s in: letters 1-2 have landed (2.7 s, 3.45 s); the other five play at their own time
+  now += 3600; inGesture = true; listeners.touchend(); inGesture = false;
+  check(K.ctx().state === 'running' && silent === 1, 'the first touch resumes the context and plays the silent unlock buffer (iOS)');
+  check(starts.length === 5 && Math.abs(starts[0] - 0.6) < 1e-6 && Math.abs(starts[4] - 3.6) < 1e-6, 'the letters still to land sound at their own moment: ' + starts.map(function (t) { return t.toFixed(2); }).join(', '));
+  listeners.click();
+  check(starts.length === 5, 'a second touch plays nothing twice');
+  // tapping the emblem replays the whole reveal with sound
+  starts = []; inGesture = true; K.reveal(true); inGesture = false;
+  check(starts.length === 7, 'tapping the emblem replays all seven letters');
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { check(typeof listeners[ev] === 'function', 'a ' + ev + ' anywhere on the sign-in page unlocks the sound'); });
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
