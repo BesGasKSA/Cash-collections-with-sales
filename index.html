@@ -210,6 +210,30 @@
   }
   main{max-width:min(1500px, 94vw);margin:0 auto;padding:22px 18px 60px;}
   .card{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px;margin-bottom:18px;overflow-x:auto;box-shadow:var(--shadow-sm);transition:box-shadow .2s ease;}
+  /* Your role card on Home (roleGuideCard_, 2026-12-03): duties on one side, the figures to watch on the other,
+     each figure a tap to its screen; the line under the duties is the live count from the bell. */
+  .card.rg-card{padding:0;overflow:hidden;}
+  .rg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 20px;border:0;background:none;cursor:pointer;color:var(--text);font:inherit;text-align:start;}
+  .rg-t{font-size:.95rem;color:var(--muted);font-weight:600;} .rg-t b{color:var(--green-dark);font-weight:800;font-size:1.05rem;}
+  .rg-chev{width:9px;height:9px;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s ease;flex:none;margin-top:-4px;}
+  .rg-head[aria-expanded="false"] .rg-chev{transform:rotate(-45deg) scaleX(var(--fx));margin-top:0;}
+  .rg-head:focus-visible{outline:2px solid var(--green);outline-offset:-2px;}
+  .rg-body{display:grid;gap:18px;padding:0 20px 20px;border-top:1px solid var(--border-soft);padding-top:16px;}
+  @media (min-width:760px){ .rg-body{grid-template-columns:1fr 1fr;gap:28px;} }
+  .rg-col h3{margin:0 0 10px;font-size:.8rem;font-weight:700;color:var(--muted);}
+  .rg-do{margin:0;padding:0;list-style:none;display:grid;gap:9px;}
+  .rg-do li{position:relative;padding-inline-start:18px;font-size:.92rem;line-height:1.55;color:var(--text);}
+  .rg-do li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:7px;height:7px;border-radius:50%;background:#C99A2E;}
+  .rg-now{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 12px;border-radius:12px;font-size:.88rem;font-weight:600;}
+  .rg-now.rg-busy{background:var(--warn-bg);color:var(--warn);} .rg-now.rg-clear{background:var(--ok-bg);color:var(--ok);}
+  .rg-now button{flex:none;border:0;border-radius:999px;padding:6px 14px;background:var(--warn);color:#fff;font:inherit;font-size:.82rem;cursor:pointer;}
+  .rg-kpis{display:grid;gap:8px;}
+  .rg-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:11px 36px 11px 14px;padding-inline:14px 36px;border:1px solid var(--border);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;text-align:start;color:var(--text);transition:border-color .15s ease,background .15s ease;}
+  .rg-k span{font-weight:700;font-size:.92rem;} .rg-k small{color:var(--muted);font-size:.78rem;}
+  .rg-k::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:7px;height:7px;border-inline-end:2px solid var(--muted-2);border-bottom:2px solid var(--muted-2);transform:translateY(-50%) rotate(-45deg) scaleX(var(--fx));}
+  html[dir="rtl"] .rg-k::after{transform:translateY(-50%) rotate(45deg) scaleX(-1);}
+  .rg-k:hover{border-color:var(--green);background:var(--green-pale);} .rg-k:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  @media (prefers-reduced-motion:reduce){ .rg-chev,.rg-k{transition:none;} }
   .card h2{margin:0 0 14px;font-size:.9375rem;font-weight:700;color:var(--text);letter-spacing:-.01em;display:flex;align-items:center;justify-content:flex-start;text-align:start;gap:8px;}
   .card h2::before{content:'';width:4px;height:15px;border-radius:3px;background:var(--green);display:inline-block;flex-shrink:0;}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
@@ -6431,7 +6455,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 16:53 · 166aae9';
+var BUILD_ID = '2026-12-03 16:58 · 02163f4';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -10611,6 +10635,7 @@ function setNotifCount(n){
       pa_none:'Nothing needs your attention right now', pa_go:'Go', pa_later:'Later', pa_close:'Close',
       pa_more:'and {n} more', pa_all:'View all', pa_bell:'Things waiting for you',
       pa_confirm_receipt:'Confirm that you received this cash',
+      rg_title:'Your role: ', rg_do:'What is required of you', rg_kpi:'The figures to watch', rg_open:'{n} tasks are waiting for you now', rg_none:'Nothing is waiting for you now',
       pa_deputy_validate:'A request to validate before it reaches the collector',
       pa_deputy_batch:'An uploaded batch to approve or reject',
       pa_returned_fix:'A request the deputy sent back for correction',
@@ -10628,6 +10653,7 @@ function setNotifCount(n){
       pa_none:'لا يوجد ما يحتاج انتباهك الآن', pa_go:'انتقل', pa_later:'لاحقًا', pa_close:'إغلاق',
       pa_more:'و{n} أخرى', pa_all:'عرض الكل', pa_bell:'ما ينتظرك',
       pa_confirm_receipt:'أكّد استلام هذا المبلغ',
+      rg_title:'دورك: ', rg_do:'المطلوب منك', rg_kpi:'المؤشرات التي تتابعها', rg_open:'لديك الآن {n} مهام بانتظارك', rg_none:'لا شيء بانتظارك الآن',
       pa_deputy_validate:'طلب يحتاج اعتمادك قبل أن يصل إلى المُحصّل',
       pa_deputy_batch:'دفعة مرفوعة بانتظار اعتمادك أو رفضها',
       pa_returned_fix:'طلب أعاده نائب مدير العمليات للتصحيح',
@@ -10645,6 +10671,7 @@ function setNotifCount(n){
       pa_none:'ابھی کسی چیز پر توجہ درکار نہیں', pa_go:'جائیں', pa_later:'بعد میں', pa_close:'بند کریں',
       pa_more:'اور {n} مزید', pa_all:'سب دیکھیں', pa_bell:'آپ کے منتظر کام',
       pa_confirm_receipt:'اس رقم کی وصولی کی تصدیق کریں',
+      rg_title:'آپ کا کردار: ', rg_do:'آپ سے کیا مطلوب ہے', rg_kpi:'جن اعداد پر نظر رکھیں', rg_open:'اس وقت {n} کام آپ کے منتظر ہیں', rg_none:'اس وقت کچھ منتظر نہیں',
       pa_deputy_validate:'ایک درخواست جسے کلکٹر تک پہنچنے سے پہلے آپ کی منظوری چاہیے',
       pa_deputy_batch:'اپ لوڈ کیا گیا بیچ منظوری یا مسترد کرنے کا منتظر ہے',
       pa_returned_fix:'ڈپٹی نے ایک درخواست درستی کے لیے واپس بھیجی',
@@ -11129,6 +11156,7 @@ function refreshPending_(opts){
     state.remaining = res.remaining || null; remPaint_();
     setNotifCount(state.pend.total);
     pendHeroPaint_();
+    try { rgNowPaint_(); } catch (eR) {}
     // once per sign-in: the welcome, with what waits inside it (2026-10-26). It replaces the first
     // pending list, so it shows even when nothing waits (an all-clear line); the bell keeps the plain list.
     if (want) {
@@ -17635,6 +17663,7 @@ function renderCollectorHome_(body){
         : '<p class="ch-none">'+esc(t(toReceive.length ? 'ch_receiveFirst' : 'ch_allClear'))+'</p>') +
     '</section>');
     w.appendChild(hero);
+    try { var rgc = roleGuideCard_(); if (rgc) w.appendChild(rgc); } catch (eR) {}
     // the figure opens what makes it: Collector > City > Area > Branch > day > handover (2026-10-18)
     var chBig = qs('.ch-big', hero); chBig.classList.add('ch-tap'); chBig.setAttribute('role', 'button'); chBig.tabIndex = 0;
     chBig.addEventListener('click', function(){ cardDrawer_({ title: t('ch_withMe'), items: hoItems_(held), placeOf: placeCollector_ }); });
@@ -17864,6 +17893,132 @@ function homeGlance_(entries, ctx){
   });
   return box;
 }
+// ---------- Your role: what is required of you, and the figures to watch (2026-12-03, the owner) ----------
+// One card on Home under the greeting. The duties are the role's standing jobs in the chain; the
+// figures are each a tap to the screen that shows them (only screens the role can open). The live
+// count of open tasks comes from the same list as the bell (state.pend), so the two never disagree.
+// [ar, en, ur]
+var ROLE_GUIDE_ = {
+  admin: { do: [
+      ['راجع سلامة الربط وأكمل أي حلقة ناقصة (مدير، محصّل، جهاز)', 'Check chain health and fill any missing link (manager, collector, device)', 'چین ہیلتھ دیکھیں اور ہر خالی کڑی پوری کریں'],
+      ['أنشئ حسابات المستخدمين وحدّد أدوارهم', 'Create user accounts and set their roles', 'صارفین کے اکاؤنٹ بنائیں اور ان کے کردار طے کریں'],
+      ['تابع الفروع التي لم تُدخل أمس', 'Follow up branches that entered nothing yesterday', 'کل اندراج نہ کرنے والی برانچوں کی پیروی کریں'],
+      ['احسم الخلافات المفتوحة', 'Settle open disputes', 'کھلے تنازعات طے کریں']],
+    kpi: [['dashboard', 'صافي النقد والمودَع والمتبقي', 'Net cash, deposited and remaining', 'خالص نقد، جمع شدہ اور باقی'],
+      ['collections', 'نقد لم يصل البنك بعد', 'Cash not yet in the bank', 'نقد جو ابھی بینک نہیں پہنچا'],
+      ['reconciliation', 'إيداعات غير مطابقة مع البنك', 'Deposits not matched to the bank', 'بینک سے غیر مطابق جمع'],
+      ['admin', 'سلامة الربط', 'Chain health', 'چین ہیلتھ']] },
+  finance: { do: [
+      ['طابق كشف البنك مع الإيداعات', 'Match the bank statement to the deposits', 'بینک اسٹیٹمنٹ کو جمع سے ملائیں'],
+      ['احسم الخلافات وأعطِ الموافقة الثانية للمبالغ الكبيرة', 'Settle disputes and give second approval on large amounts', 'تنازعات طے کریں اور بڑی رقوم کی دوسری منظوری دیں'],
+      ['اعتمد الجرد الفعلي (الخطوة الأخيرة)', 'Approve stock counts (final step)', 'اسٹاک گنتی منظور کریں (آخری مرحلہ)'],
+      ['تابع النقد المحتجز لدى أي شخص لمدة طويلة', 'Follow cash held too long by anyone', 'زیادہ دیر رکھے گئے نقد کی پیروی کریں']],
+    kpi: [['reconciliation', 'نسبة الإيداعات المطابقة', 'Share of deposits matched', 'مطابق جمع کا تناسب'],
+      ['collections', 'نقد لم يصل البنك بعد', 'Cash not yet in the bank', 'نقد جو ابھی بینک نہیں پہنچا'],
+      ['dashboard', 'صافي النقد والمودَع والمتبقي', 'Net cash, deposited and remaining', 'خالص نقد، جمع شدہ اور باقی'],
+      ['profit', 'الربح الإجمالي والصافي', 'Gross and net profit', 'مجموعی اور خالص منافع']] },
+  accountant: { do: [
+      ['راجع المبيعات اليومية والخصومات', 'Review daily sales and deductions', 'روزانہ فروخت اور کٹوتیاں دیکھیں'],
+      ['قارن الإيداعات بكشف البنك', 'Compare deposits with the bank statement', 'جمع کا بینک اسٹیٹمنٹ سے موازنہ کریں'],
+      ['راجع التكاليف والربحية شهرياً', 'Review costs and profit every month', 'ہر ماہ لاگت اور منافع دیکھیں']],
+    kpi: [['report', 'المبيعات حسب الفرع والصنف', 'Sales by branch and product', 'برانچ اور آئٹم کے لحاظ سے فروخت'],
+      ['collections', 'نقد لم يصل البنك بعد', 'Cash not yet in the bank', 'نقد جو ابھی بینک نہیں پہنچا'],
+      ['profit', 'الربح الإجمالي والصافي', 'Gross and net profit', 'مجموعی اور خالص منافع'],
+      ['ifrs', 'قائمة الأرباح والخسائر', 'Profit or loss statement', 'نفع و نقصان کا گوشوارہ']] },
+  operations_manager: { do: [
+      ['راجع طلبات المناطق قبل وصولها للمحصّل', 'Check area requests before they reach the collector', 'علاقائی درخواستیں کلکٹر تک پہنچنے سے پہلے دیکھیں'],
+      ['تابع الفروع التي لم تُدخل أمس', 'Follow up branches that entered nothing yesterday', 'کل اندراج نہ کرنے والی برانچوں کی پیروی کریں'],
+      ['اعتمد الجرد الفعلي (خطوة العمليات)', 'Approve stock counts (operations step)', 'اسٹاک گنتی منظور کریں (آپریشنز مرحلہ)'],
+      ['تابع المشتريات اليومية لكل فرع', 'Follow each branch\'s daily purchases', 'ہر برانچ کی روزانہ خریداری دیکھیں']],
+    kpi: [['deputyReview', 'طلبات بانتظار الاعتماد', 'Requests waiting for approval', 'منظوری کی منتظر درخواستیں'],
+      ['dashboard', 'مبيعات أمس مقارنة باليوم السابق', 'Yesterday\'s sales against the day before', 'کل کی فروخت بمقابلہ پچھلا دن'],
+      ['inventory', 'المخزون الحالي والنواقص', 'Stock on hand and shortages', 'موجودہ اسٹاک اور کمی'],
+      ['collections', 'نقد لم يصل البنك بعد', 'Cash not yet in the bank', 'نقد جو ابھی بینک نہیں پہنچا']] },
+  deputy_operations_manager: { do: [
+      ['اعتمد كل طلب منطقة أو أعده مع السبب', 'Approve every area request, or return it with a reason', 'ہر علاقائی درخواست منظور کریں یا وجہ کے ساتھ واپس کریں'],
+      ['راجع دفعات رفع المناطق واعتمدها', 'Review and approve area upload batches', 'علاقائی اپ لوڈ بیچ دیکھیں اور منظور کریں'],
+      ['اعتمد الجرد الفعلي (خطوة العمليات)', 'Approve stock counts (operations step)', 'اسٹاک گنتی منظور کریں (آپریشنز مرحلہ)']],
+    kpi: [['deputyReview', 'طلبات بانتظار اعتمادك', 'Requests waiting for you', 'آپ کی منتظر درخواستیں'],
+      ['collections', 'نقد لم يصل البنك بعد', 'Cash not yet in the bank', 'نقد جو ابھی بینک نہیں پہنچا'],
+      ['dashboard', 'صافي النقد والمودَع والمتبقي', 'Net cash, deposited and remaining', 'خالص نقد، جمع شدہ اور باقی'],
+      ['reconciliation', 'إيداعات غير مطابقة مع البنك', 'Deposits not matched to the bank', 'بینک سے غیر مطابق جمع']] },
+  cluster_manager: { do: [
+      ['تأكد أن كل فرع في منطقتك أدخل يومه', 'Make sure every branch in your area entered its day', 'یقینی بنائیں کہ آپ کے علاقے کی ہر برانچ نے دن درج کیا'],
+      ['أكّد ما يسلّمه لك مديرو الفروع', 'Confirm what branch managers hand you', 'برانچ مینیجرز کی حوالگی کی تصدیق کریں'],
+      ['أرسل النقد الجاهز لكل فرع إلى محصّله', 'Send each branch\'s ready cash to its collector', 'ہر برانچ کا تیار نقد اس کے کلکٹر کو بھیجیں'],
+      ['اعتمد جرد فروعك وتابع مشترياتها', 'Approve your branches\' stock counts and follow their purchases', 'اپنی برانچوں کی گنتی منظور کریں اور خریداری دیکھیں']],
+    kpi: [['handoffs', 'نقد جاهز للإرسال', 'Cash ready to send', 'بھیجنے کے لیے تیار نقد'],
+      ['entries', 'أيام الفروع المُدخلة', 'Branch days entered', 'درج شدہ برانچ ایام'],
+      ['inventory', 'مخزون فروعك', 'Your branches\' stock', 'آپ کی برانچوں کا اسٹاک'],
+      ['comparison', 'مبيعات فروعك مقارنة بالفترة السابقة', 'Your branches against the last period', 'پچھلی مدت سے موازنہ']] },
+  store_manager: { do: [
+      ['أدخل مبيعات اليوم وخصوماته وموازناته قبل نهاية اليوم', 'Enter today\'s sales, deductions and deposits before the day ends', 'دن ختم ہونے سے پہلے آج کی فروخت، کٹوتیاں اور جمع درج کریں'],
+      ['سجّل مشتريات اليوم', 'Record today\'s purchases', 'آج کی خریداری درج کریں'],
+      ['أكّد استلام نقد السائقين', 'Confirm the cash drivers hand you', 'ڈرائیوروں کے نقد کی وصولی کی تصدیق کریں'],
+      ['سلّم نقد الفرع لمدير المنطقة', 'Hand the branch cash to the area manager', 'برانچ کا نقد ایریا مینیجر کے حوالے کریں']],
+    kpi: [['entries', 'صافي النقد المستحق اليوم', 'Net cash owed today', 'آج واجب الادا خالص نقد'],
+      ['handoffs', 'تسليمات بانتظار التأكيد', 'Handovers waiting for confirmation', 'تصدیق کی منتظر حوالگیاں'],
+      ['inventory', 'مخزون الفرع والنواقص', 'Branch stock and shortages', 'برانچ اسٹاک اور کمی'],
+      ['report', 'مبيعات الفرع حسب الصنف', 'Branch sales by product', 'آئٹم کے لحاظ سے برانچ فروخت']] },
+  collector: { do: [
+      ['أكّد كل مبلغ تستلمه، أو أبلغ عن الفرق', 'Confirm every amount you receive, or report the difference', 'ہر وصول شدہ رقم کی تصدیق کریں یا فرق بتائیں'],
+      ['أودع ما لديك في البنك مع صورة الإيصال', 'Bank what you hold, with a photo of the slip', 'جو آپ کے پاس ہے رسید کی تصویر کے ساتھ بینک میں جمع کریں'],
+      ['سلّم لمحصّل آخر عند الحاجة', 'Hand over to another collector when needed', 'ضرورت ہو تو دوسرے کلکٹر کو حوالے کریں']],
+    kpi: [['handoffs', 'نقد بانتظار استلامك', 'Cash waiting for you to receive', 'آپ کی وصولی کا منتظر نقد'],
+      ['collections', 'نقد لديك لم يُودع بعد', 'Cash with you not yet banked', 'آپ کے پاس غیر جمع شدہ نقد'],
+      ['colReports', 'تقارير التحصيل', 'Collection reports', 'وصولی رپورٹس']] },
+  driver: { do: [
+      ['أدخل مبيعات سيارتك أو جهازك كل يوم', 'Enter your car\'s or device\'s sales every day', 'ہر روز اپنی گاڑی یا ڈیوائس کی فروخت درج کریں'],
+      ['سلّم نقدك لمدير الفرع وانتظر تأكيده', 'Hand your cash to the branch manager and wait for the confirmation', 'اپنا نقد برانچ مینیجر کو دیں اور تصدیق کا انتظار کریں']],
+    kpi: [['entries', 'صافي النقد المستحق عليك', 'Net cash you owe', 'آپ کے ذمے خالص نقد'],
+      ['handoffs', 'تسليماتك وحالتها', 'Your handovers and their status', 'آپ کی حوالگیاں اور حالت']] },
+  branch_worker: { do: [
+      ['أدخل مبيعات جهازك كل يوم', 'Enter your device\'s sales every day', 'ہر روز اپنی ڈیوائس کی فروخت درج کریں'],
+      ['تأكد من صحة الكميات والأسعار قبل الحفظ', 'Check quantities and prices before saving', 'محفوظ کرنے سے پہلے مقدار اور قیمت جانچیں']],
+    kpi: [['entries', 'صافي النقد المستحق', 'Net cash owed', 'واجب الادا خالص نقد'],
+      ['handoffs', 'التسليمات وحالتها', 'Handovers and their status', 'حوالگیاں اور حالت']] }
+};
+function rgTxt_(row, from){ var i = state.lang === 'en' ? 1 : state.lang === 'ur' ? 2 : 0; return row[from + i] || row[from]; }
+function roleGuideCard_(){
+  var g = state.user && ROLE_GUIDE_[state.user.role];
+  if (!g) return null;
+  var can = {}; navItemsForRole_().forEach(function(it){ can[it[0]] = 1; });
+  var kpis = g.kpi.filter(function(k){ return can[k[0]]; });
+  var key = 'bgc_roleGuide_' + state.user.id, open = true;
+  try { open = localStorage.getItem(key) !== '0'; } catch (e) {}
+  var card = el('<section class="card rg-card no-collapse" aria-labelledby="rgTitle">' +
+    '<button type="button" class="rg-head" aria-expanded="' + open + '" aria-controls="rgBody">' +
+      '<span class="rg-t" id="rgTitle">' + esc(t('rg_title')) + '<b>' + esc(roleLabel(state.user.role)) + '</b></span>' +
+      '<span class="rg-chev" aria-hidden="true"></span></button>' +
+    '<div class="rg-body" id="rgBody"' + (open ? '' : ' hidden') + '>' +
+      '<div class="rg-col"><h3>' + esc(t('rg_do')) + '</h3><ol class="rg-do">' +
+        g.do.map(function(d){ return '<li>' + esc(rgTxt_(d, 0)) + '</li>'; }).join('') + '</ol>' +
+        '<div class="rg-now" hidden></div></div>' +
+      (kpis.length ? '<div class="rg-col"><h3>' + esc(t('rg_kpi')) + '</h3><div class="rg-kpis">' +
+        kpis.map(function(k){ return '<button type="button" class="rg-k" data-go="' + esc(k[0]) + '"><span>' + esc(rgTxt_(k, 1)) + '</span>' +
+          '<small>' + esc(t('nav_' + k[0])) + '</small></button>'; }).join('') + '</div></div>' : '') +
+    '</div></section>');
+  var head = qs('.rg-head', card), body = qs('.rg-body', card);
+  head.addEventListener('click', function(){
+    var o = body.hidden; body.hidden = !o; head.setAttribute('aria-expanded', String(o));
+    try { localStorage.setItem(key, o ? '1' : '0'); } catch (e) {}
+  });
+  [].forEach.call(card.querySelectorAll('.rg-k'), function(b){ b.addEventListener('click', function(){ goScreen_(b.getAttribute('data-go')); }); });
+  rgNowPaint_(card);
+  return card;
+}
+// the live line under the duties: how many tasks are open now, one tap to the list
+function rgNowPaint_(card){
+  card = card || qs('.rg-card');
+  var host = card && qs('.rg-now', card);
+  if (!host || !state.pend) return;
+  var n = state.pend.total || 0;
+  host.hidden = false;
+  host.className = 'rg-now' + (n ? ' rg-busy' : ' rg-clear');
+  host.innerHTML = n ? '<span>' + esc(t('rg_open').split('{n}').join(String(n))) + '</span><button type="button">' + esc(t('pa_all')) + '</button>'
+    : '<span>' + esc(t('rg_none')) + '</span>';
+  var b = qs('button', host); if (b) b.addEventListener('click', function(){ pendOpen_(); });
+}
 function renderHome(body){
   // a collector gets one simple screen: receive, hold, bank (2026-10-12)
   if (state.user && state.user.role === 'collector') { renderCollectorHome_(body); return; }
@@ -17929,6 +18084,7 @@ function renderHome(body){
     // what is waiting on this person: the list refreshed by renderShell, drawn at once if known
     pendHeroPaint_();
     heroWisdom_(qs('.hero-wis', hero));
+    try { var rgc = roleGuideCard_(); if (rgc) body.appendChild(rgc); } catch (eR) { try { console.warn('role guide', eR); } catch (e2) {} }
     // yesterday at a glance (2026-11-29): the figures a manager wants first, each one a tap from its detail
     if (entries) { try { var gl = homeGlance_(entries, ctx); if (gl) body.appendChild(gl); } catch (eG) { try { console.warn('glance', eG); } catch (e2) {} } }
     // the smart dashboard: company-wide, yesterday against the day before (was this month so far, 2026-12-02);
