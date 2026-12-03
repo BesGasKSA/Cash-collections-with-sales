@@ -5816,7 +5816,7 @@
   /* the emblem as a polished coin: a gold bevelled rim, the cream mark raised over a
      recessed green field, a glossy dome and a light sweep. The art itself is never
      skewed or blurred: only a tiny lean toward the pointer and a slow bob */
-  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 1.5s cubic-bezier(.2,.8,.25,1) both;}
+  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 2s cubic-bezier(.2,.8,.25,1) both;}
   .si-emblem::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.22) 0%,rgba(224,181,74,.07) 40%,rgba(224,181,74,0) 66%);pointer-events:none;}
   .si-emblem::after{content:'';position:absolute;left:14%;right:14%;bottom:-13%;height:10%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));filter:blur(2px);animation:siEmbGround 6s ease-in-out infinite alternate;}
   .si-emb-tilt{position:absolute;inset:0;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:siEmbBob 6s ease-in-out infinite alternate;}
@@ -5839,15 +5839,22 @@
   .si-emb-l{display:inline-block;opacity:0;animation:siEmbLetter 1s cubic-bezier(.25,.9,.3,1) calc(2.2s + var(--i) * .75s) both;}
   .si-emb-art.si-knock{animation:siEmbKnock .45s ease-out;}
   .si-emb-face{background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
+  /* the cylinder spins in slowly and fades up before the letters land (2026-12-03, the owner): two and a half turns
+     easing to a stop, out of a soft blur, with a gold flash as it settles */
+  .si-emb-face{animation:siEmbSpin 2.6s cubic-bezier(.12,.62,.18,1) .15s both;}
+  @keyframes siEmbSpin{0%{opacity:0;transform:perspective(520px) rotateY(900deg) scale(.55);filter:blur(6px) brightness(1.6);}
+    35%{opacity:.55;filter:blur(2px) brightness(1.35);}70%{opacity:1;filter:blur(0) brightness(1.15);}
+    88%{transform:perspective(520px) rotateY(-8deg) scale(1.03);filter:brightness(1.25) drop-shadow(0 0 6px rgba(240,200,110,.9));}
+    100%{opacity:1;transform:perspective(520px) rotateY(0) scale(1);filter:none;}}
   .si-emb-shine{background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:100% 0;animation:siEmbShine 7s ease-in-out 8.6s infinite;}
   @keyframes siEmblemIn{from{opacity:0;transform:scale(.7);filter:blur(8px);}60%{opacity:1;filter:none;}to{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbLetter{0%{opacity:0;transform:scale(3.2);filter:blur(4px);}50%{opacity:1;transform:scale(.88);filter:none;}68%{transform:scale(1.06);}84%{transform:scale(.98);}100%{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbKnock{25%{transform:scale(.955) translateY(1.5px);}60%{transform:scale(1.01);}}
-  .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l{animation:none;opacity:1;}
+  .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-face{animation:none;opacity:1;}
   @keyframes siEmbBob{from{translate:0 0;}to{translate:0 -3px;}}
   @keyframes siEmbGround{from{transform:scaleX(1);opacity:1;}to{transform:scaleX(.9);opacity:.75;}}
   @keyframes siEmbShine{0%,50%{background-position:100% 0;}80%,100%{background-position:0 0;}}
-  @media (prefers-reduced-motion:reduce){ .si-emblem,.si-emblem::after,.si-emb-tilt,.si-emb-shine,.si-emb-l,.si-emb-art.si-knock{animation:none;opacity:1;} .si-emb-tilt{transition:none;} }
+  @media (prefers-reduced-motion:reduce){ .si-emblem,.si-emblem::after,.si-emb-tilt,.si-emb-shine,.si-emb-l,.si-emb-face,.si-emb-art.si-knock{animation:none;opacity:1;} .si-emb-tilt{transition:none;} }
   .si-hero{position:relative;flex:none;width:min(42vw,19vh,172px);margin:2px 0 4px;animation:siHeroIn .9s cubic-bezier(.2,.9,.25,1) both;}
   .si-par{transform:translate3d(calc(var(--px,0) * 10px),calc(var(--py,0) * 8px),0);transition:transform .5s cubic-bezier(.2,.8,.2,1);}
   .si-hero svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr;}
@@ -6309,7 +6316,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 00:06 · 4d19067';
+var BUILD_ID = '2026-12-03 07:59 · d626186';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
