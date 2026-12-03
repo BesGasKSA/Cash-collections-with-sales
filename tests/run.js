@@ -7542,7 +7542,50 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(vars.join('\n') + '\n' + names.map(function (n) { var s = clientFn_(n); check(!!s, 'dashboard: ' + n + ' exists'); return s; }).join('\n'), sx);
   function J(x) { return JSON.stringify(x); }
   // the previous equal period
-  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-05', to: '2026-09-30', days: 26 }), 'the period before 1 to 26 Oct is 5 to 30 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-01', to: '2026-09-26', days: 26 }), 'a month so far (1 to 26 Oct) compares with 1 to 26 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-11-01', '2026-11-30')", sx)) === J({ from: '2026-10-01', to: '2026-10-31', days: 31 }), 'November compares with the whole of October (the owner, 2026-12-03)');
+  check(J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-31')", sx)) === J({ from: '2026-02-01', to: '2026-02-28', days: 28 }) && J(vm.runInContext("sdPrev_('2026-01-01', '2026-01-31')", sx)) === J({ from: '2025-12-01', to: '2025-12-31', days: 31 }), 'March compares with February, January with December');
+  check(J(vm.runInContext("sdPrev_('2026-01-01', '2026-03-31')", sx)) === J({ from: '2025-10-01', to: '2025-12-31', days: 92 }), 'a quarter compares with the quarter before');
+  check(J(vm.runInContext("sdPrev_('2026-03-31', '2026-03-31')", sx)) === J({ from: '2026-03-30', to: '2026-03-30', days: 1 }) && J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-01')", sx)) === J({ from: '2026-02-01', to: '2026-02-01', days: 1 }), 'a single day compares with the day before, or the 1st of the month before');
+    (function(){ var op = new Function('localToday_', clientFn_('openPeriod_') + '; return openPeriod_;')(function(){ return '2026-12-03'; });
+    check(JSON.stringify(op('2026-12-03')) === JSON.stringify({ from: '2026-12-02', to: '2026-12-02', sun: false }), 'a weekday opens on yesterday');
+    check(JSON.stringify(op('2026-12-06')) === JSON.stringify({ from: '2026-12-03', to: '2026-12-05', sun: true }), 'a Sunday opens on Thursday to Saturday (the owner, 2026-12-03)');
+    check(JSON.stringify(op('2026-11-01')) === JSON.stringify({ from: '2026-10-29', to: '2026-10-31', sun: true }) && op('2026-12-07').from === '2026-12-06' && op().from === '2026-12-02', 'across a month end, Monday, and no date given');
+    check((clientHtml.match(/openPeriod_()/g) || []).length >= 10, 'every screen opens on it');
+    check(clientHtml.indexOf('ENT_LF_ = { v: { lfFrom: oE.from, lfTo: oE.to }, open: ') >= 0 && clientHtml.indexOf('hub.insertBefore(entryFilter.node') >= 0, 'Entries: the filter sits open in the header card and opens on the same period (the owner, 2026-12-03)');
+    (function(){ var cp = new Function(clientFn_('cmpProducts_') + '; return cmpProducts_;')();
+      var per = [{ from: '2026-11-01', to: '2026-11-30' }, { from: '2026-10-01', to: '2026-10-31' }];
+      var r = cp([{ date: '2026-11-03', productId: 'A', qty: 4, cashSales: 100, posSales: 20, creditItems: [{ productId: 'A', qty: 1, unitPrice: 30 }] }, { date: '2026-10-09', productId: 'A', qty: 2, cashSales: 60 }, { date: '2026-11-04', productId: 'B', qty: 1, cashSales: 9, voided: true }, { date: '2026-10-02', productId: 'B', qty: 3, posSales: 45, locationId: 'x' }], per, function(e){ return e.locationId !== 'skip'; });
+      var A = r.filter(function(x){ return x.id === 'A'; })[0], B = r.filter(function(x){ return x.id === 'B'; })[0];
+      check(A && A.per[0].qty === 4 && A.per[0].sales === 120 && A.per[0].credit === 30 && A.per[1].qty === 2 && A.per[1].sales === 60 && B && B.per[0].sales === 0 && B.per[1].sales === 45 && B.per[1].qty === 3, 'Comparison: sales by product, each period on its own, voided days left out (the owner, 2026-12-03)');
+    })();
+    check(clientHtml.indexOf('var sentence = pw[0]') >= 0 && !/homeY/.test(clientHtml), 'Comparison declares its export note, Home names no stale day variable (both threw on 2026-12-03)');
+    (function(){ var hm = new Function(clientFn_('heatMatrix_') + '; return heatMatrix_;')(), odd = new Function(clientFn_('heatOdd_') + '; return heatOdd_;')(), fav = new Function(clientFn_('favToggleList_') + '; return favToggleList_;')();
+      var M = hm({ A: { 0: { sum: 300, n: 3 }, 4: { sum: 600, n: 2 } }, B: { 0: { sum: 50, n: 1 } } }, ['B', 'A'], [0, 4], true);
+      var A = M.rows[0];
+      check(A.key === 'A' && A.cells[0].v === 100 && A.cells[1].v === 300 && A.mean === 200 && A.cells[1].idx === 150 && A.cells[0].idx === 50 && A.peak === 1 && A.low === 0 && Math.round(A.cv) === 50, 'Heat map: per-cell average, index against the row and peak/low (the owner, 2026-12-03)');
+      check(M.rows[1].key === 'B' && M.rows[1].cells[1] === null && M.rows[1].low === null && M.grand === 950 && M.cols[0].total === 350 && M.max === 300 && M.idxMax === 50, 'Heat map: empty cells stay empty, totals add up, rows sorted by total');
+      var W = hm({ A: { w1: { sum: 10, n: 2 }, w2: { sum: 30, n: 3 } } }, ['A'], ['w1', 'w2'], false);
+      check(W.rows[0].cells[0].v === 10 && W.rows[0].cells[1].v === 30 && W.rows[0].total === 40, 'Heat map: week columns are totals, not averages');
+      var d = []; for (var k = 0; k < 8; k++) { var dt = new Date(Date.UTC(2026, 9, 1 + k * 7)); d.push({ date: dt.toISOString().slice(0, 10), v: k === 5 ? 1000 : 100 + k }); }
+      var o = odd(d);
+      check(o.length === 1 && o[0].v === 1000 && o[0].z > 2, 'Heat map: a day far from its own weekday is flagged as unusual');
+      check(JSON.stringify(fav(['home'], 'report')) === '["home","report"]' && JSON.stringify(fav(['home', 'report'], 'home')) === '["report"]' && JSON.stringify(fav(null, 'x')) === '["x"]' && JSON.stringify(fav([1, 'a', ''], '')) === '["a"]', 'Favourites: a star tap adds or removes the screen, junk is dropped (the owner, 2026-12-03)');
+      check(clientHtml.indexOf("key: 'heat'") >= 0 && clientHtml.indexOf("heat: 'rpg_time'") >= 0 && clientHtml.indexOf('sbFavPaint_(sbNav, navItems, badge);') >= 0, 'The heat-map tab and the sidebar favourites are wired in');
+    })();
+    (function(){ var rp = new Function(clientFn_('rpPatterns_') + '; return rpPatterns_;')();
+      // Sun 1 Nov 2026 .. Sat 14 Nov: two weeks; Thursdays strongest, Fridays weakest
+      var daily = [], vals = [100, 110, 120, 130, 300, 50, 90, 100, 110, 120, 130, 320, 60, 95];
+      vals.forEach(function(v, i){ daily.push({ date: '2026-11-' + (i < 9 ? '0' : '') + (i + 1), v: v }); });
+      daily.push({ date: '2026-12-01', v: 400 }, { date: '2026-12-02', v: 10 }, { date: 'bad', v: 5 });
+      var P = rp(daily);
+      check(P.days === 16 && P.peakWd === 4 && P.lowWd === 5 && P.peakCount[4] === 2 && P.lowCount[5] === 2, 'Patterns: Thursday peaks both weeks, Friday is the weakest (the owner, 2026-12-03)');
+      check(P.months.length === 2 && P.months[0].peakDate === '2026-11-12' && P.months[0].top3[1].date === '2026-11-05' && P.months[1].peakDate === '2026-12-01' && P.domPeakCount[12] === 1 && P.domPeakCount[1] === 1, 'Patterns: each month names its peak date and top three');
+      check(P.weeks.length === 3 && P.weeks[0].start === '2026-11-01' && P.weeks[0].peakWd === 4 && P.weekend.n === 4 && P.top[0].date === '2026-12-01' && P.bottom[0].date === '2026-12-02', 'Patterns: weeks run Sunday to Saturday, the weekend is Friday and Saturday, best and weakest days ranked');
+      check(rp([]).days === 0 && rp([]).peakWd === null, 'Patterns: an empty period gives nothing to rank');
+    })();
+    check(/var PEND_HERO_OPEN_ = false;/.test(clientHtml) && clientHtml.indexOf('if (PEND_HERO_OPEN_) items.slice(0, 4)') >= 0, 'Home: the waiting rows start folded (the owner, 2026-12-03)');
+  })();
   check(vm.runInContext("sdPrev_('', '2026-10-01') === null && sdPrev_('2026-10-05', '2026-10-01') === null", sx), 'no dates, no earlier period');
   // thin data: nothing to say
   sx.thin = { kpis: [{ label: 'Net', v: 50, prev: 45, kind: 'money' }], groups: [{ name: 'Olaya', v: 50 }], days: [{ d: '2026-10-01', v: 50 }, { d: '2026-10-02', v: 0 }], oldest: { days: 1, amount: 10, name: 'x' } };
