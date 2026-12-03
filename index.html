@@ -6390,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 10:45 · 2ecf28a';
+var BUILD_ID = '2026-12-03 11:28 · 0408c6e';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -7990,17 +7990,28 @@ function apiNet_(action, payload, opts){
 // (seen 2026-12-03 on PC and mobile, IPv4 and IPv6). A read or a sign-in that has not answered in 30 s is asked
 // again, up to three tries; asking again is safe for these. Saves are never retried here.
 function apiRetry_(action, payload, opts){
-  var tries = 0;
-  function go(){
-    tries++;
-    var o = {}; for (var k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
-    if (!o.timeoutMs || o.timeoutMs > 20000) o.timeoutMs = 20000;   // replies take 1-11 s; a lost one is asked again sooner
-    return apiNetRun_(action, payload, o).then(function(r){
-      if (r && r.ok === false && (r.error === 'timeout' || r.error === 'network') && tries < 4) return go();
-      return r;
-    });
-  }
-  return go();
+  // Hedged (2026-12-03, Google losing about half the replies): no answer in 6 s sends the same read again beside
+  // it, then at 12 s and 20 s; the first answer wins. Four copies at most, each giving up after 25 s.
+  return new Promise(function(resolve){
+    var done = false, sent = 0, failed = 0, timers = [], last = null;
+    function fire(){
+      if (done || sent >= 4) return;
+      sent++;
+      var o = {}; for (var k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
+      o.timeoutMs = 25000;
+      apiNetRun_(action, payload, o).then(function(r){
+        if (done) return;
+        if (r && r.ok === false && (r.error === 'timeout' || r.error === 'network')) {
+          failed++; last = r;
+          if (sent < 4) fire(); else if (failed >= sent) { done = true; resolve(last); }
+          return;
+        }
+        done = true; timers.forEach(clearTimeout); resolve(r);
+      });
+    }
+    fire();
+    [6000, 12000, 20000].forEach(function(ms){ timers.push(setTimeout(fire, ms)); });
+  });
 }
 function apiNetRun_(action, payload, opts){
   // a request that must not wait forever (sign-in): the browser is told to give up after timeoutMs
