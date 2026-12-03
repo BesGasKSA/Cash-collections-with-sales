@@ -294,18 +294,51 @@ function readSheet(name) {
   var t0 = Date.now();
   try { return readSheetInner_(name); } finally { rsNote_(name, t0, exec_().rsSrc); }
 }
+// A sheet's rows as the cache keeps them (2026-12-03, speed): every row repeats its field names, and the entries
+// sheet's 13,000 rows were 17.8 MB of text to unpack on every request. The compact form names each field once
+// ('C1' + {k: names, r: rows as [name index, value, ...]}) and is about half the size. It is exact: each row gets
+// the same fields, in the same order, with the same values, so JSON.stringify of the result equals the old text.
+// A copy cached in the old form still reads (plain JSON), and a row with a field named __proto__ keeps it.
+function rowsEncode_(rows) {
+  var keys = [], at = Object.create(null), out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i], a = [];
+    for (var k in r) {
+      if (!Object.prototype.hasOwnProperty.call(r, k)) continue;
+      if (k === '__proto__') return JSON.stringify(rows);
+      var v = r[k];
+      if (v === undefined || typeof v === 'function') continue;
+      var x = at[k];
+      if (x === undefined) { x = at[k] = keys.length; keys.push(k); }
+      a.push(x, v);
+    }
+    out.push(a);
+  }
+  return 'C1' + JSON.stringify({ k: keys, r: out });
+}
+function rowsDecode_(str) {
+  if (str.charCodeAt(0) !== 67 || str.charCodeAt(1) !== 49) return JSON.parse(str);
+  var o = JSON.parse(str.slice(2)), keys = o.k, src = o.r, rows = new Array(src.length);
+  for (var i = 0; i < src.length; i++) {
+    var a = src[i], r = {};
+    for (var j = 0; j < a.length; j += 2) r[keys[a[j]]] = a[j + 1];
+    rows[i] = r;
+  }
+  return rows;
+}
+
 function readSheetInner_(name) {
   var ex = exec_(); ex.rsSrc = 'm';
   if (ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) version_(name);
   // Memoized as a string and re-parsed per call, so callers still get their
   // own fresh objects exactly as before (several mutate what they read).
-  if (ex.rows[name] !== undefined) return JSON.parse(ex.rows[name]);
+  if (ex.rows[name] !== undefined) return rowsDecode_(ex.rows[name]);
 
   var cacheKey = name + '@' + version_(name);
   var cache = CacheService.getScriptCache();
   var cached = null;
   try { cached = cacheGetBig_(cache, cacheKey); } catch (e) { cached = null; }
-  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return JSON.parse(cached); }
+  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return rowsDecode_(cached); }
   ex.rsSrc = 's';
 
   var sh = sheet_(name);
@@ -323,7 +356,7 @@ function readSheetInner_(name) {
       rows.push(obj);
     }
   }
-  var str = JSON.stringify(rows);
+  var str = rowsEncode_(rows);
   ex.rows[name] = str;
   try { cachePutBig_(cache, cacheKey, str, CACHE_TTL_SEC); } catch (e) { /* cache full or unavailable; the sheet read still stands */ }
   return rows;

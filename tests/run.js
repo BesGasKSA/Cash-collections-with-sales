@@ -8844,6 +8844,30 @@ console.log('\n--- speed: slim live stock, the feed, the area card entries ---')
   check(fd.ok && fd.handoffs.length <= rd.handoffs.length, 'feed: no more rows than the plain recent list');
 })();
 
+// ---- speed: the compact sheet cache (2026-12-03) ----
+console.log('\n--- speed: the compact sheet cache is exact ---');
+(function () {
+  var names = Object.keys(SHEETS).map(function (k) { return SHEETS[k]; });
+  var allSame = true, any = 0;
+  names.forEach(function (n) {
+    var rows = ctx.readSheet(n); if (!rows.length) return; any++;
+    var back = ctx.rowsDecode_(ctx.rowsEncode_(rows));
+    if (JSON.stringify(back) !== JSON.stringify(rows)) allSame = false;
+  });
+  check(any > 3 && allSame, 'every sheet comes back from the compact form exactly as it went in');
+  var odd = [{ id: 'a', n: 0, f: false, s: '', z: null, arr: [], o: { x: [1, { y: 'ع' }] } }, { id: 'b', other: 1 }];
+  check(JSON.stringify(ctx.rowsDecode_(ctx.rowsEncode_(odd))) === JSON.stringify(odd), 'zero, false, empty, null, nested and Arabic values keep their exact form, and rows keep their own fields');
+  var withU = [{ id: 'u', a: undefined, b: 1 }];
+  check(JSON.stringify(ctx.rowsDecode_(ctx.rowsEncode_(withU))) === JSON.stringify(withU), 'a field holding undefined is left out, as JSON leaves it out');
+  var pr = JSON.parse('[{"id":"p","__proto__":{"admin":true}}]');
+  var enc = ctx.rowsEncode_(pr), dec = ctx.rowsDecode_(enc);
+  check(enc.charAt(0) === '[' && JSON.stringify(dec) === JSON.stringify(pr) && dec[0].admin === undefined, 'a field named __proto__ keeps the plain form and never changes a row\'s prototype');
+  check(JSON.stringify(ctx.rowsDecode_('[{"a":1}]')) === '[{"a":1}]', 'a copy cached in the old form still reads');
+  var r1 = ctx.rowsDecode_(ctx.rowsEncode_([{ id: 'm', v: 1 }])); r1[0].v = 2;
+  var str = ctx.rowsEncode_([{ id: 'm', v: 1 }]);
+  check(ctx.rowsDecode_(str)[0].v === 1 && ctx.rowsDecode_(str) !== ctx.rowsDecode_(str), 'each read gets its own fresh rows');
+})();
+
 // ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
 console.log('\n--- speed: the response cache keyed per sheet ---');
 (function () {
