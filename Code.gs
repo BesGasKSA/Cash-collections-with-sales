@@ -1076,6 +1076,32 @@ function withMeta_(result, req, user) {
 // Where a request's time goes (2026-11-06, speed): the server's own milliseconds per stage ride back as _ms.
 var ROUTE_MS_ = null;
 function msMark_(k) { if (ROUTE_MS_) ROUTE_MS_[k] = Date.now() - ROUTE_MS_.t0; }
+// The cities Best Gas serves, for the bubbles on the sign-in page, so a new branch or a new city
+// shows there by itself (the owner, 2026-12-03). Public (the page has no session yet), so it answers
+// only what the page shows anyway: each city's name in ar/en/ur and its number of active branches.
+// Kept for ten minutes in the script cache.
+function actionSignInCities_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('signInCities');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var tr = Object.create(null);
+  readSheet(SHEETS.TRANSLATIONS).forEach(function (r) { if (r && r.src) tr[String(r.src).trim()] = r; });
+  var by = Object.create(null), order = [];
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) {
+    if (!l || l.active === false) return;
+    var c = String(l.city || '').trim();
+    if (!c) return;
+    if (!by[c]) { by[c] = 0; order.push(c); }
+    by[c]++;
+  });
+  var cities = order.map(function (c) {
+    var r = tr[c] || {};
+    return { ar: c, en: String(r.en || c), ur: String(r.ur || c), n: by[c] };
+  }).sort(function (a, b) { return b.n - a.n || (a.ar < b.ar ? -1 : 1); });
+  var res = { ok: true, cities: cities, total: cities.reduce(function (s, c) { return s + c.n; }, 0) };
+  try { cache.put('signInCities', JSON.stringify(res), 600); } catch (e) { /* no cache: fine */ }
+  return res;
+}
+
 function route_(req) {
   resetExecMemo_();
   ROUTE_MS_ = { t0: Date.now() };
@@ -1087,6 +1113,8 @@ function route_(req) {
   // invitation accept page -- the person has no account password yet
   if (action === 'inviteInfo') return actionInviteInfo_(req);
   if (action === 'acceptInvite') return actionAcceptInvite_(req);
+  // the sign-in page's city bubbles: cities and active branch counts only, nothing else (the owner, 2026-12-03)
+  if (action === 'signInCities') return actionSignInCities_();
 
   // every other action requires a session
   var session = requireAuth_(req);
