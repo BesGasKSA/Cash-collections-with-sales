@@ -6390,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 08:38 · 831eb20';
+var BUILD_ID = '2026-12-03 10:06 · fbba1ba';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -7966,7 +7966,25 @@ function api(action, payload, opts){
   }
   return apiNet_(action, payload, opts);
 }
+// At most two reads per device at a time (outage 2026-12-03): screens sent all their questions at once, and at
+// the morning peak every device's 4-6 parallel reads filled Apps Script's 30 runs-at-once limit, so everything
+// queued and the app hung. Reads wait their turn here; saves and sign-in never wait.
+var NETQ_MAX_ = 2, NETQ_RUN_ = 0, NETQ_ = [];
+function netqNext_(){ while (NETQ_RUN_ < NETQ_MAX_ && NETQ_.length) { var j = NETQ_.shift(); NETQ_RUN_++; j(); } }
 function apiNet_(action, payload, opts){
+  opts = opts || {};
+  if (!READ_ACTIONS[action] || action === 'login') return apiNetRun_(action, payload, opts);
+  return new Promise(function(resolve, reject){
+    NETQ_.push(function(){
+      var freed = false, free = function(){ if (freed) return; freed = true; clearTimeout(ft); NETQ_RUN_--; netqNext_(); };
+      var ft = setTimeout(free, 45000);   // a read that hangs gives its turn up after 45 s
+      var p; try { p = apiNetRun_(action, payload, opts); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then(function(r){ free(); resolve(r); }, function(e){ free(); reject(e); });
+    });
+    netqNext_();
+  });
+}
+function apiNetRun_(action, payload, opts){
   // a request that must not wait forever (sign-in): the browser is told to give up after timeoutMs
   var ctl = (opts && opts.timeoutMs && typeof AbortController !== 'undefined') ? new AbortController() : null, abortT = null, timedOut = false;
   if (ctl) abortT = setTimeout(function(){ timedOut = true; try { ctl.abort(); } catch (e) {} }, opts.timeoutMs);
