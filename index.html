@@ -5941,7 +5941,7 @@
   /* they step aside once the person starts signing in (si-hush, siHush_), and come back if the form is left empty */
   .si.si-hush .si-cities{opacity:0;}
   /* only one bubble on screen at a time (owner's request): each pops in, stays, fades out, then the
-     next one (--in = 2s + i * 1.8s); after the last they are gone. A redraw (language switch) or
+     next one (--in = 2s + i * 1.8s); then all eight together for 2s (siCityAll, 16.6s) and gone. A redraw (language switch) or
      reduced motion shows none. Uses opacity + scale so the drift animation keeps transform */
   .si.si-still .si-cities{display:none;}
   @media (prefers-reduced-motion:reduce){ .si-cities{display:none;} }
@@ -5952,7 +5952,7 @@
     background:radial-gradient(circle at 50% 50%,rgba(242,238,228,0) 60%,rgba(242,238,228,.03) 80%,rgba(224,181,74,.05) 92%,rgba(242,238,228,.08) 100%),
       radial-gradient(circle at 30% 24%,rgba(255,255,255,.06),rgba(255,255,255,0) 44%);
     box-shadow:inset 0 0 0 1px rgba(242,238,228,.07);
-    animation:siCityOne 1.8s ease var(--in) both,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
+    animation:siCityOne 1.8s ease var(--in) both,siCityAll 2.6s ease 16.6s forwards,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
   .si-city::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.3;
     background:conic-gradient(from 0deg,rgba(224,181,74,.55),rgba(140,200,170,.30),rgba(242,238,228,.45),rgba(224,181,74,.15),rgba(224,181,74,.55));
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));
@@ -5963,6 +5963,7 @@
   .si-city b{position:relative;max-width:100%;font-weight:700;font-size:var(--fs);line-height:1.15;color:rgba(242,238,228,.8);font-weight:600;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(10,20,14,.4);}
   .si-city b:lang(en){letter-spacing:.01em;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
+  @keyframes siCityAll{0%{opacity:0;scale:.5;}12%{opacity:1;scale:1.05;}20%{scale:1;}85%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityDrift{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(var(--dx),var(--dy),0);}}
   @keyframes siCitySheen{to{transform:rotate(360deg);}}
@@ -8295,12 +8296,13 @@ function siHush_(){
 // seconds starting SI_EMB_START_ after the page draws; each impact is SI_EMB_HIT_ into its animation.
 var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.5;
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
-// One single drum hit per letter, exactly as it lands, synthesised with Web Audio
-// (no sound files): skin slap + body + a little room echo, voiced for phone
-// speakers and pitched a step higher for each letter. Owner's request: every
-// letter one sound, nothing else. Browsers only let a page make
-// sound after the user has touched it, so on a cold load this is often silent;
-// tapping the emblem replays the whole reveal with sound.
+// The letter sound, synthesised with Web Audio
+// (no sound files): one dry, direct hit per letter (2026-12-03, the owner:
+// "another sound, just hit direct"): a short punch (sine falling 170 to 50 Hz)
+// with a click on its front edge. No echo, no tail, no rising pitch: the same
+// knock on every letter, the last one a little firmer. Browsers only let a page
+// make sound after the user has touched it, so on a cold load this is often
+// silent; tapping the emblem replays the whole reveal with sound.
 var siAudio_ = null;
 function siEmbBooms_(fromTap){
   try {
@@ -8310,30 +8312,21 @@ function siEmbBooms_(fromTap){
     var ac = siAudio_;
     if (ac.state !== 'running') { ac.resume().catch(function(){}); if (!fromTap && ac.state !== 'running') return; }
     var sr = ac.sampleRate, now = ac.currentTime;
-    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.25;
-    var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
-    var ir = ac.createBuffer(2, Math.round(sr * 1.4), sr);
-    for (var ch = 0; ch < 2; ch++) { var irD = ir.getChannelData(ch); for (var k = 0; k < irD.length; k++) irD[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / irD.length, 3.5); }
-    var verb = ac.createConvolver(); verb.buffer = ir;
-    var wet = ac.createGain(); wet.gain.value = 0.28; verb.connect(wet); wet.connect(master);
-    var noise = ac.createBuffer(1, Math.round(sr * 2), sr), nd = noise.getChannelData(0);
-    for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
-    function out(node){ node.connect(master); node.connect(verb); }
-    function noiseHit(type, freq, q, t, peak, attack, dur){
-      var n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      n.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + dur);
-      n.connect(f); f.connect(g); out(g); n.start(t); n.stop(t + attack + dur + 0.05);
-      return f;
-    }
+    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.001; comp.release.value = 0.08;
+    var master = ac.createGain(); master.gain.value = 0.95; master.connect(comp); comp.connect(ac.destination);
+    var click = ac.createBuffer(1, Math.round(sr * 0.012), sr), cd = click.getChannelData(0);
+    for (var j = 0; j < cd.length; j++) cd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / cd.length, 2);
     SI_EMB_LETTERS_.forEach(function(c, i){
-      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1, up = Math.pow(2, i / 12);
-      // hit: skin slap + drum body
-      noiseHit('lowpass', 2200, 0.7, t, last ? 0.9 : 0.7, 0.002, 0.12);
+      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1;
+      // the punch
       var o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(220 * up, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.35);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(last ? 1 : 0.85, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 0.9 : 0.45));
-      o.connect(g); out(g); o.start(t); o.stop(t + 1);
+      o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(last ? 1 : 0.9, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
+      // the click on its front edge
+      var n = ac.createBufferSource(), f = ac.createBiquadFilter(), cg = ac.createGain();
+      n.buffer = click; f.type = 'highpass'; f.frequency.value = 2500; cg.gain.value = last ? 0.6 : 0.5;
+      n.connect(f); f.connect(cg); cg.connect(master); n.start(t);
     });
   } catch (e) {}
 }
@@ -13437,6 +13430,7 @@ function reportTabs_(entries, res, note, filters, payload){
         [{ h: t('admin_location'), v: function(r){ return r.name; } }, { h: t('admin_cluster'), v: function(r){ var l = byId(meta.locations, r.key); return l ? clusterName(l.clusterId) : ''; } }].concat(moneyCols, [countCol]),
         branches, total, function(r){ drill(r.name, r.entries); }); } },
     { key: 'branchDays', label: t('bh_tab'), card: function(){ return branchBoard_(entries, {
+        period: payload || {},
         onGroup: function(b){ drill(b.name, b.entries); },
         onGroupCell: function(b, d){ drill(b.name + ' · ' + d, b.entries.filter(function(e){ return String(e.date).slice(0, 10) === d; })); },
         onRow: function(b){ drill(b.name, b.entries); },
@@ -13824,6 +13818,20 @@ function panel_(title, opts){
 // opts: {onRow(b), onCell(b, date)}. The card carries _aoa (the league) and
 // _more (the day matrix) for the report's Excel.
 var BH_RAMP_ = ['#e6ede3', '#c3d6be', '#97b891', '#6b9466', '#46694a'];
+// The branches a board should list: active, in the viewer's own scope, inside the
+// city / area / branch filter, created on or before the period's last day.
+function bhExpected_(pf, endDay){
+  var meta = state.meta || {}, mine = state.user ? branchIdsForEntry_() : [];
+  return (meta.locations || []).filter(function(l){
+    if (l.active === false) return false;
+    if (mine && mine.indexOf(l.id) < 0) return false;
+    if (pf.locationId && l.id !== pf.locationId) return false;
+    if (pf.clusterId && l.clusterId !== pf.clusterId) return false;
+    if (pf.city && l.city !== pf.city) return false;
+    if (l.createdAt && endDay && String(l.createdAt).slice(0, 10) > endDay) return false;
+    return true;
+  });
+}
 function branchBoard_(entries, opts){
   // The daily sales board at any level (2026-10-01): city, area, branch, or the
   // store or car itself (a POS machine's day counts on the store or car it sits
@@ -13886,17 +13894,32 @@ function branchBoard_(entries, opts){
       b.sales += a.gross; b.net += a.net; b.count++; b.entries.push(e);
       b.days[d] = (b.days[d] || 0) + a.gross; anyDay[d] = 1;
     });
+    // Every active branch in the viewer's scope and filters has a row, with or without
+    // entries (2026-12-03, the owner: a branch with nothing entered was left out, so the
+    // board said "every branch entered every day"). Days follow the chosen period.
+    var pf = opts.period || {}, today = localToday_();
+    var pTo = pf.dateTo && pf.dateTo < today ? pf.dateTo : (pf.dateTo ? today : '');
+    var expect = bhExpected_(pf, pTo || today);
+    if (lvl !== 'unit') expect.forEach(function(l){
+      var k = keyOf({ locationId: l.id });
+      if (!by[k]) by[k] = { id: k, loc: l.id, sales: 0, net: 0, count: 0, days: {}, entries: [] };
+    });
     var keys = Object.keys(anyDay).sort();
+    if (pf.dateFrom) keys.unshift(pf.dateFrom);
+    if (pTo) keys.push(pTo);
+    keys.sort();
     list = []; cols = [];
-    if (!keys.length) { body.appendChild(el('<div class="muted rp-empty">'+esc(t('eq_nothingHere'))+'</div>')); return; }
+    if (!keys.length || !Object.keys(by).length) { body.appendChild(el('<div class="muted rp-empty">'+esc(t('eq_nothingHere'))+'</div>')); return; }
     var end = dpParse_(keys[keys.length - 1]), start = dpParse_(keys[0]);
     var first = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 30); if (start > first) first = start;
     for (var d = first; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) cols.push(dpIso_(d));
     list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.sales - a.sales; });
     var max = 0, missing = 0;
+    var born = {}; expect.forEach(function(l){ if (l.createdAt) born[l.id] = String(l.createdAt).slice(0, 10); });
     list.forEach(function(b){
       b.reported = cols.filter(function(c){ return b.days[c] != null; }).length;
-      missing += cols.length - b.reported;
+      var due = lvl === 'branch' && born[b.loc] ? cols.filter(function(c){ return c >= born[b.loc]; }).length : cols.length;
+      missing += Math.max(0, due - b.reported);
       cols.forEach(function(c){ if ((b.days[c] || 0) > max) max = b.days[c]; });
       b.name = nameOf(b); b.area = subOf(b);
     });
@@ -16301,6 +16324,7 @@ function renderDashboard(body, animate){
     // ---- branches: the league and the days each one reported ----
     body.appendChild(secTitle_(t('bh_section')));
     body.appendChild(branchBoard_(entries, {
+      period: dashPayload_(),
       onRow: function(b){ open('location', { locationId: b.id })(); },
       onCell: function(b, d){ open('locDay', { locationId: b.id, date: d })(); }
     }));
