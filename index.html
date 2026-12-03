@@ -5839,12 +5839,16 @@
   .si-emb-l{display:inline-block;opacity:0;animation:siEmbLetter 1s cubic-bezier(.25,.9,.3,1) calc(2.2s + var(--i) * .75s) both;}
   .si-emb-art.si-knock{animation:siEmbKnock .45s ease-out;}
   .si-emb-face{background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
-  /* the cylinder spins in slowly and fades up before the letters land (2026-12-03, the owner): two and a half turns
-     easing to a stop, out of a soft blur, with a gold flash as it settles */
-  .si-emb-face{animation:siEmbSpin 2.6s cubic-bezier(.12,.62,.18,1) .15s both;}
-  @keyframes siEmbSpin{0%{opacity:0;transform:perspective(520px) rotateY(900deg) scale(.55);filter:blur(6px) brightness(1.6);}
-    35%{opacity:.55;filter:blur(2px) brightness(1.35);}70%{opacity:1;filter:blur(0) brightness(1.15);}
-    88%{transform:perspective(520px) rotateY(-8deg) scale(1.03);filter:brightness(1.25) drop-shadow(0 0 6px rgba(240,200,110,.9));}
+  /* the cylinder comes in from outside the coin, spinning, and drops into its place (2026-12-03, the owner): it starts
+     big and far up to the side, turns two and a half times on the way in, overshoots a little into the coin and settles
+     with a gold flash. The coin body lets it show outside its circle while it flies (overflow visible). */
+  .si-emb-body{overflow:visible;}
+  .si-emb-face{animation:siEmbSpin 3s cubic-bezier(.22,.61,.24,1) .1s both;}
+  @keyframes siEmbSpin{0%{opacity:0;transform:perspective(520px) translate(170%,-150%) rotateZ(-35deg) rotateY(900deg) scale(2.3);filter:blur(6px) brightness(1.6);}
+    20%{opacity:.7;filter:blur(3px) brightness(1.4);}
+    62%{opacity:1;transform:perspective(520px) translate(14%,-12%) rotateZ(-6deg) rotateY(160deg) scale(1.18);filter:blur(0) brightness(1.15);}
+    82%{transform:perspective(520px) translate(0,0) rotateZ(0) rotateY(-10deg) scale(.95);filter:brightness(1.3) drop-shadow(0 0 7px rgba(240,200,110,.95));}
+    92%{transform:perspective(520px) rotateY(4deg) scale(1.02);}
     100%{opacity:1;transform:perspective(520px) rotateY(0) scale(1);filter:none;}}
   .si-emb-shine{background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:100% 0;animation:siEmbShine 7s ease-in-out 8.6s infinite;}
   @keyframes siEmblemIn{from{opacity:0;transform:scale(.7);filter:blur(8px);}60%{opacity:1;filter:none;}to{opacity:1;transform:none;filter:none;}}
@@ -8304,10 +8308,9 @@ function siHush_(){
 var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.5;
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
 // The letter sound, synthesised with Web Audio (no sound files): a gold coin
-// stamp (2026-12-03, the owner picked it from seven): a minting press striking
-// metal, one per letter as it lands: a low thud, a bright metallic ring
-// (inharmonic partials 2093 / 3389 / 5120 Hz) and a short strike noise. The last
-// letter rings a little louder. Browsers only let a page make sound after the
+// stamp (2026-12-03, the owner picked it from seven, then asked for one single
+// sound per letter): one clean metal tone (2093 Hz, falling a touch) per letter
+// as it lands, nothing layered under it. The last letter is a little louder. Browsers only let a page make sound after the
 // user has touched it, so on a cold load this is often silent; tapping the
 // emblem replays the whole reveal with sound.
 var siAudio_ = null;
@@ -8321,8 +8324,6 @@ function siEmbBooms_(fromTap){
     var sr = ac.sampleRate, now = ac.currentTime;
     var comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.001; comp.release.value = 0.1;
     var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
-    var hit = ac.createBuffer(1, Math.round(sr * 0.04), sr), hd = hit.getChannelData(0);
-    for (var j = 0; j < hd.length; j++) hd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / hd.length, 2);
     function tone(f0, f1, t, peak, dur, fall){
       var o = ac.createOscillator(), g = ac.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + fall);
@@ -8330,14 +8331,9 @@ function siEmbBooms_(fromTap){
       o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
     }
     SI_EMB_LETTERS_.forEach(function(c, i){
-      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1, k = last ? 1.3 : 1;
-      tone(120, 60, t, 0.8, 0.12, 0.06);           // the thud of the press
-      tone(2093, 0, t, 0.22 * k, 0.35);            // the metal rings
-      tone(3389, 0, t, 0.12 * k, 0.27);
-      tone(5120, 0, t, 0.06 * k, 0.19);
-      var n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();   // the strike
-      n.buffer = hit; f.type = 'bandpass'; f.frequency.value = 4000; f.Q.value = 1.2; g.gain.value = 0.35;
-      n.connect(f); f.connect(g); g.connect(master); n.start(t);
+      // one single sound per letter (the owner): one coin tone, one strike, no layers
+      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1;
+      tone(2093, 1980, t, last ? 0.5 : 0.42, 0.32, 0.32);
     });
   } catch (e) {}
 }
