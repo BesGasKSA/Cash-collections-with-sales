@@ -5867,7 +5867,7 @@
   /* the emblem as a polished coin: a gold bevelled rim, the cream mark raised over a
      recessed green field, a glossy dome and a light sweep. The art itself is never
      skewed or blurred: only a tiny lean toward the pointer and a slow bob */
-  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 2s cubic-bezier(.2,.8,.25,1) both;}
+  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn .6s cubic-bezier(.2,.8,.25,1) both;}
   .si-emblem::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.22) 0%,rgba(224,181,74,.07) 40%,rgba(224,181,74,0) 66%);pointer-events:none;}
   .si-emblem::after{content:'';position:absolute;left:14%;right:14%;bottom:-13%;height:10%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));filter:blur(2px);animation:siEmbGround 6s ease-in-out infinite alternate;}
   .si-emb-tilt{position:absolute;inset:0;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:siEmbBob 6s ease-in-out infinite alternate;}
@@ -5897,18 +5897,19 @@
   /* only the cylinder flies: the frame (the cream disc, solid) stays with the coin; the cylinder is its green
      silhouette plus its cream flame and valve, three masks traced by tools/make-emblem.py */
   .si-emb-face{-webkit-mask-image:var(--embf);mask-image:var(--embf);}
-  .si-emb-cyl{position:absolute;inset:0;animation:siEmbSpin 1.8s linear .1s both;}
+  .si-emb-cyl{position:absolute;inset:0;will-change:transform,opacity;animation:siEmbSpin 1.8s linear .1s both,siEmbCylIn .35s ease-out .1s both;}
   .si-emb-cg,.si-emb-cd{position:absolute;inset:0;-webkit-mask:var(--embc) center/100% 100% no-repeat;mask:var(--embc) center/100% 100% no-repeat;}
   .si-emb-cg{background:radial-gradient(circle at 38% 30%,#3c5f43 0%,#22392a 62%,#14241a 100%);}
   .si-emb-cd{-webkit-mask-image:var(--embd);mask-image:var(--embd);background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
-  /* no hanging at the end (2026-12-03, the owner): it sweeps in, speeds up into its slot, lands hard at 86% (1.65s),
-     squashes, bounces once and is still by 1.9s. The landing sets off the coin thud, the shockwave and the sparks. */
+  /* one unbroken flight (2026-12-03, the owner: "lack and abnormal move before insert"): it keeps speeding up all the
+     way into the slot (no stop half-way), spins flat so it never turns edge-on or mirrored, lands at 86% (1.65s),
+     squashes, bounces once and is still by 1.9s. Same transform list in every step; no animated filters (they dropped frames). */
   @keyframes siEmbSpin{
-    0%{opacity:0;transform:perspective(520px) translate(170%,-150%) rotateZ(-35deg) rotateY(720deg) scale(2.3);filter:blur(5px) brightness(1.5);animation-timing-function:cubic-bezier(.2,.5,.45,1);}
-    68%{opacity:1;transform:perspective(520px) translate(9%,-10%) rotateZ(-4deg) rotateY(80deg) scale(1.14);filter:blur(0) brightness(1.1);animation-timing-function:cubic-bezier(.6,0,1,.7);}
-    86%{transform:perspective(520px) translate(0,1.5%) rotateZ(0) rotateY(0) scale(.9,.94);filter:brightness(1.45) drop-shadow(0 0 8px rgba(240,200,110,.95));animation-timing-function:cubic-bezier(.2,.8,.3,1);}
-    94%{transform:perspective(520px) translate(0,-1%) scale(1.04);filter:brightness(1.15);}
-    100%{opacity:1;transform:none;filter:none;}}
+    0%{transform:perspective(600px) translate(150%,-140%) rotateZ(-540deg) rotateY(35deg) scale(2.1,2.1);animation-timing-function:cubic-bezier(.42,.12,.8,.62);}
+    86%{transform:perspective(600px) translate(0,2%) rotateZ(0deg) rotateY(0deg) scale(1.08,.9);animation-timing-function:cubic-bezier(.2,.8,.3,1);}
+    93%{transform:perspective(600px) translate(0,-1.2%) rotateZ(0deg) rotateY(0deg) scale(.97,1.04);animation-timing-function:ease-out;}
+    100%{transform:perspective(600px) translate(0,0) rotateZ(0deg) rotateY(0deg) scale(1,1);}}
+  @keyframes siEmbCylIn{from{opacity:0;}to{opacity:1;}}
   .si-emb-body{animation:siEmbThud .45s cubic-bezier(.2,.8,.3,1) 1.65s both;}
   @keyframes siEmbThud{0%{transform:scale(1);}25%{transform:scale(.94) translateY(2px);}60%{transform:scale(1.02);}100%{transform:none;}}
   .si-emb-tilt::before{animation:siEmbRim .7s ease-out 1.65s both;}
@@ -5919,7 +5920,7 @@
   .si-emb-sp{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;pointer-events:none;background:#fff3c4;box-shadow:0 0 6px 2px rgba(240,200,110,.85);opacity:0;transform:rotate(var(--a)) translateY(0);animation:siEmbSpark .7s cubic-bezier(.1,.7,.3,1) 1.65s forwards;}
   @keyframes siEmbSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--e) * -.28)) scale(1);}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--e) * -.78)) scale(.3);}}
   .si-emb-shine{background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:100% 0;animation:siEmbShine 7s ease-in-out 8.6s infinite;}
-  @keyframes siEmblemIn{from{opacity:0;transform:scale(.7);filter:blur(8px);}60%{opacity:1;filter:none;}to{opacity:1;transform:none;filter:none;}}
+  @keyframes siEmblemIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:none;}}
   @keyframes siEmbLetter{0%{opacity:0;transform:scale(3.2);filter:blur(4px);}50%{opacity:1;transform:scale(.88);filter:none;}68%{transform:scale(1.06);}84%{transform:scale(.98);}100%{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbKnock{25%{transform:scale(.955) translateY(1.5px);}60%{transform:scale(1.01);}}
   .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-cyl,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-body,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-tilt::before{animation:none;opacity:1;}
@@ -6389,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 08:20 · 812fc2d';
+var BUILD_ID = '2026-12-03 08:28 · c63aeb3';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8379,7 +8380,7 @@ function siHush_(){
 // BEST GAS, set as type over the emblem's band (EMBLEM_BASE_SRC has the traced
 // letters and the closing dot removed). They land slowly, one every SI_EMB_STEP_
 // seconds starting SI_EMB_START_ after the page draws; each impact is SI_EMB_HIT_ into its animation.
-var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.25;
+var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.25, SI_EMB_LAND_ = 1.65;   // LAND: the cylinder hits the coin (siEmbSpin .1s + 86% of 1.8s)
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
 // The letter sound, synthesised with Web Audio (no sound files): a gold coin
 // stamp (2026-12-03, the owner picked it from seven, then asked for one single
@@ -8388,7 +8389,9 @@ var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
 // user has touched it, so on a cold load this is often silent; tapping the
 // emblem replays the whole reveal with sound.
 var siAudio_ = null;
+var siEmbGen_ = 0;   // only the latest reveal plays: a page-load reveal still waiting for audio must not play on top of a tap's
 function siEmbBooms_(fromTap){
+  var gen = ++siEmbGen_;
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -8402,12 +8405,30 @@ function siEmbBooms_(fromTap){
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.002 + dur);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
     }
+    // the big hit when the cylinder lands in the coin (2026-12-03, the owner): a deep drop of a boom, a sharp crack
+    // and a short metal clang, all at the same instant as the thud, the shockwave and the sparks
+    function bigHit(t){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.45);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.95);
+      var len = Math.round(ac.sampleRate * 0.12), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (var k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+      var n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain();
+      n.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8; ng.gain.value = 0.7;
+      n.connect(bp); bp.connect(ng); ng.connect(master); n.start(t);
+      [[523, 0.16, 0.7], [1307, 0.09, 0.5], [2411, 0.05, 0.35]].forEach(function(p){ tone(p[0], 0, t, p[1], p[2], 0); });
+    }
     // In time with the letters (2026-12-03, the owner: "the sound does not match the letter move"). Each hit is
     // placed from the letter's own running animation, read once the audio clock is really running, less the
     // speaker latency; before, it was counted from a clock read while audio was still starting, which put
     // every hit late.
     function go(){
+      if (gen !== siEmbGen_) return;
       var lat = (ac.outputLatency || 0) + (ac.baseLatency || 0), now = ac.currentTime;
+      var cyl = qs('.si-emb-cyl'), sp = cyl && cyl.getAnimations ? cyl.getAnimations().filter(function(a){ return a.animationName === 'siEmbSpin'; })[0] : null;
+      var hitWait = SI_EMB_LAND_ * 1000 - (sp && sp.currentTime != null ? sp.currentTime : 0);
+      if (hitWait > -40) bigHit(now + Math.max(0, hitWait / 1000 - lat));
       [].forEach.call(document.querySelectorAll('.si-emb-l'), function(l, i){
         var an = (l.getAnimations ? l.getAnimations() : []).filter(function(a){ return a.animationName === 'siEmbLetter'; })[0];
         var due = (SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_) * 1000;
