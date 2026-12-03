@@ -5816,7 +5816,7 @@
   /* the emblem as a polished coin: a gold bevelled rim, the cream mark raised over a
      recessed green field, a glossy dome and a light sweep. The art itself is never
      skewed or blurred: only a tiny lean toward the pointer and a slow bob */
-  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 1.5s cubic-bezier(.2,.8,.25,1) both;}
+  .si-emblem{--e:min(136px,36vw);--embb:none;flex:none;position:relative;width:var(--e);height:var(--e);margin:6px 0 12px;perspective:900px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:siEmblemIn 2s cubic-bezier(.2,.8,.25,1) both;}
   .si-emblem::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(224,181,74,.22) 0%,rgba(224,181,74,.07) 40%,rgba(224,181,74,0) 66%);pointer-events:none;}
   .si-emblem::after{content:'';position:absolute;left:14%;right:14%;bottom:-13%;height:10%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));filter:blur(2px);animation:siEmbGround 6s ease-in-out infinite alternate;}
   .si-emb-tilt{position:absolute;inset:0;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:siEmbBob 6s ease-in-out infinite alternate;}
@@ -5839,15 +5839,44 @@
   .si-emb-l{display:inline-block;opacity:0;animation:siEmbLetter 1s cubic-bezier(.25,.9,.3,1) calc(2.2s + var(--i) * .75s) both;}
   .si-emb-art.si-knock{animation:siEmbKnock .45s ease-out;}
   .si-emb-face{background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
+  /* the cylinder comes in from outside the coin, spinning, and drops into its place (2026-12-03, the owner): it starts
+     big and far up to the side, turns two and a half times on the way in, overshoots a little into the coin and settles
+     with a gold flash. The coin body lets it show outside its circle while it flies (overflow visible). */
+  .si-emb-body{overflow:visible;}
+  /* only the cylinder flies: the frame (the cream disc, solid) stays with the coin; the cylinder is its green
+     silhouette plus its cream flame and valve, three masks traced by tools/make-emblem.py */
+  .si-emb-face{-webkit-mask-image:var(--embf);mask-image:var(--embf);}
+  .si-emb-cyl{position:absolute;inset:0;animation:siEmbSpin 1.8s linear .1s both;}
+  .si-emb-cg,.si-emb-cd{position:absolute;inset:0;-webkit-mask:var(--embc) center/100% 100% no-repeat;mask:var(--embc) center/100% 100% no-repeat;}
+  .si-emb-cg{background:radial-gradient(circle at 38% 30%,#3c5f43 0%,#22392a 62%,#14241a 100%);}
+  .si-emb-cd{-webkit-mask-image:var(--embd);mask-image:var(--embd);background:linear-gradient(165deg,#fffef9 0%,#f5f0e3 45%,#e7dfca 100%);}
+  /* no hanging at the end (2026-12-03, the owner): it sweeps in, speeds up into its slot, lands hard at 86% (1.65s),
+     squashes, bounces once and is still by 1.9s. The landing sets off the coin thud, the shockwave and the sparks. */
+  @keyframes siEmbSpin{
+    0%{opacity:0;transform:perspective(520px) translate(170%,-150%) rotateZ(-35deg) rotateY(720deg) scale(2.3);filter:blur(5px) brightness(1.5);animation-timing-function:cubic-bezier(.2,.5,.45,1);}
+    68%{opacity:1;transform:perspective(520px) translate(9%,-10%) rotateZ(-4deg) rotateY(80deg) scale(1.14);filter:blur(0) brightness(1.1);animation-timing-function:cubic-bezier(.6,0,1,.7);}
+    86%{transform:perspective(520px) translate(0,1.5%) rotateZ(0) rotateY(0) scale(.9,.94);filter:brightness(1.45) drop-shadow(0 0 8px rgba(240,200,110,.95));animation-timing-function:cubic-bezier(.2,.8,.3,1);}
+    94%{transform:perspective(520px) translate(0,-1%) scale(1.04);filter:brightness(1.15);}
+    100%{opacity:1;transform:none;filter:none;}}
+  .si-emb-body{animation:siEmbThud .45s cubic-bezier(.2,.8,.3,1) 1.65s both;}
+  @keyframes siEmbThud{0%{transform:scale(1);}25%{transform:scale(.94) translateY(2px);}60%{transform:scale(1.02);}100%{transform:none;}}
+  .si-emb-tilt::before{animation:siEmbRim .7s ease-out 1.65s both;}
+  @keyframes siEmbRim{0%{filter:brightness(1);}15%{filter:brightness(1.7) saturate(1.2);}100%{filter:brightness(1);}}
+  .si-emb-wave{position:absolute;inset:0;border-radius:50%;pointer-events:none;border:2px solid rgba(246,221,146,.95);box-shadow:0 0 12px rgba(240,200,110,.7),inset 0 0 10px rgba(240,200,110,.5);opacity:0;animation:siEmbWave .8s cubic-bezier(.15,.7,.3,1) 1.65s forwards;}
+  .si-emb-wave.w2{animation-delay:1.78s;border-width:1px;}
+  @keyframes siEmbWave{0%{opacity:.95;transform:scale(.55);}100%{opacity:0;transform:scale(1.75);}}
+  .si-emb-sp{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;pointer-events:none;background:#fff3c4;box-shadow:0 0 6px 2px rgba(240,200,110,.85);opacity:0;transform:rotate(var(--a)) translateY(0);animation:siEmbSpark .7s cubic-bezier(.1,.7,.3,1) 1.65s forwards;}
+  @keyframes siEmbSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--e) * -.28)) scale(1);}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--e) * -.78)) scale(.3);}}
   .si-emb-shine{background:linear-gradient(115deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-position:100% 0;animation:siEmbShine 7s ease-in-out 8.6s infinite;}
   @keyframes siEmblemIn{from{opacity:0;transform:scale(.7);filter:blur(8px);}60%{opacity:1;filter:none;}to{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbLetter{0%{opacity:0;transform:scale(3.2);filter:blur(4px);}50%{opacity:1;transform:scale(.88);filter:none;}68%{transform:scale(1.06);}84%{transform:scale(.98);}100%{opacity:1;transform:none;filter:none;}}
   @keyframes siEmbKnock{25%{transform:scale(.955) translateY(1.5px);}60%{transform:scale(1.01);}}
-  .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l{animation:none;opacity:1;}
+  .si.si-still .si-emblem:not(.si-emb-play),.si.si-still .si-emblem:not(.si-emb-play) .si-emb-l,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-cyl,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-body,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-tilt::before{animation:none;opacity:1;}
+  .si.si-still .si-emblem:not(.si-emb-play) .si-emb-wave,.si.si-still .si-emblem:not(.si-emb-play) .si-emb-sp{display:none;}
   @keyframes siEmbBob{from{translate:0 0;}to{translate:0 -3px;}}
   @keyframes siEmbGround{from{transform:scaleX(1);opacity:1;}to{transform:scaleX(.9);opacity:.75;}}
   @keyframes siEmbShine{0%,50%{background-position:100% 0;}80%,100%{background-position:0 0;}}
-  @media (prefers-reduced-motion:reduce){ .si-emblem,.si-emblem::after,.si-emb-tilt,.si-emb-shine,.si-emb-l,.si-emb-art.si-knock{animation:none;opacity:1;} .si-emb-tilt{transition:none;} }
+  @media (prefers-reduced-motion:reduce){ .si-emblem,.si-emblem::after,.si-emb-tilt,.si-emb-shine,.si-emb-l,.si-emb-cyl,.si-emb-body,.si-emb-tilt::before,.si-emb-art.si-knock{animation:none;opacity:1;} .si-emb-wave,.si-emb-sp{display:none;} .si-emb-tilt{transition:none;} }
   .si-hero{position:relative;flex:none;width:min(42vw,19vh,172px);margin:2px 0 4px;animation:siHeroIn .9s cubic-bezier(.2,.9,.25,1) both;}
   .si-par{transform:translate3d(calc(var(--px,0) * 10px),calc(var(--py,0) * 8px),0);transition:transform .5s cubic-bezier(.2,.8,.2,1);}
   .si-hero svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr;}
@@ -5941,7 +5970,7 @@
   /* they step aside once the person starts signing in (si-hush, siHush_), and come back if the form is left empty */
   .si.si-hush .si-cities{opacity:0;}
   /* only one bubble on screen at a time (owner's request): each pops in, stays, fades out, then the
-     next one (--in = 2s + i * 1.8s); after the last they are gone. A redraw (language switch) or
+     next one (--in = 2s + i * 1.8s); then all eight together for 2s (siCityAll, 16.6s) and gone. A redraw (language switch) or
      reduced motion shows none. Uses opacity + scale so the drift animation keeps transform */
   .si.si-still .si-cities{display:none;}
   @media (prefers-reduced-motion:reduce){ .si-cities{display:none;} }
@@ -5952,7 +5981,7 @@
     background:radial-gradient(circle at 50% 50%,rgba(242,238,228,0) 60%,rgba(242,238,228,.03) 80%,rgba(224,181,74,.05) 92%,rgba(242,238,228,.08) 100%),
       radial-gradient(circle at 30% 24%,rgba(255,255,255,.06),rgba(255,255,255,0) 44%);
     box-shadow:inset 0 0 0 1px rgba(242,238,228,.07);
-    animation:siCityOne 1.8s ease var(--in) both,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
+    animation:siCityOne 1.8s ease var(--in) both,siCityAll 2.6s ease 16.6s forwards,siCityDrift var(--t) ease-in-out var(--dl) infinite;will-change:transform;}
   .si-city::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.3;
     background:conic-gradient(from 0deg,rgba(224,181,74,.55),rgba(140,200,170,.30),rgba(242,238,228,.45),rgba(224,181,74,.15),rgba(224,181,74,.55));
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.2px),#000 calc(100% - .8px));
@@ -5963,6 +5992,7 @@
   .si-city b{position:relative;max-width:100%;font-weight:700;font-size:var(--fs);line-height:1.15;color:rgba(242,238,228,.8);font-weight:600;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(10,20,14,.4);}
   .si-city b:lang(en){letter-spacing:.01em;}
   html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
+  @keyframes siCityAll{0%{opacity:0;scale:.5;}12%{opacity:1;scale:1.05;}20%{scale:1;}85%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityDrift{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(var(--dx),var(--dy),0);}}
   @keyframes siCitySheen{to{transform:rotate(360deg);}}
@@ -6308,11 +6338,13 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 08:02 · a904ad1';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
 var EMBLEM_BASE_SRC = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNzIwIj48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjM2MCIgY3k9IjM2MCIgcj0iMzU5LjUiLz48L2NsaXBQYXRoPjxwYXRoIGNsaXAtcGF0aD0idXJsKCNjKSIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMTQuNCA0NjAuOCAxNC43IDQ2My4zIDE1LjUgNDY2LjUgMjIuMiA0ODYuNSAyNC43IDQ5My4wIDI5LjQgNTAzLjIgMzQuNCA1MTUuNSA0Ni44IDUzOC44IDYxLjAgNTYxLjUgNzkuNiA1ODcuMCA4Mi45IDU5MC45IDk3LjUgNjA2LjMgMTEwLjIgNjE5LjAgMTI4LjEgNjM2LjAgMTM1LjIgNjQxLjEgMTQzLjAgNjQ3LjYgMTY0LjUgNjYyLjYgMTc4LjUgNjcxLjEgMTg4LjggNjc2LjkgMjA5LjggNjg3LjQgMjIwLjAgNjkxLjggMjQyLjggNzAwLjcgMjQ5LjIgNzAyLjUgMjYzLjIgNzA3LjEgMjY4LjggNzA4LjQgMjc0LjIgNzEwLjEgMjgxLjggNzExLjIgMjg5LjIgNzEzLjQgMjk2LjggNzE0LjIgMzA0LjUgNzE2LjQgMzE4LjUgNzE2LjkgMzIxLjEgNzE3LjUgMzI2LjIgNzE5LjQgMzMyLjggNzE5LjggMzkxLjkgNzE5LjYgMzk0LjQgNzE5LjIgNDAwLjMgNzE3LjEgNDE1LjIgNzE2LjQgNDIzLjAgNzE0LjIgNDMwLjUgNzEzLjQgNDM4LjAgNzExLjIgNDQ2LjAgNzEwLjAgNDUxLjAgNzA4LjQgNDU2LjUgNzA3LjEgNDcwLjUgNzAyLjUgNDc3LjUgNzAwLjUgNDk5LjUgNjkxLjkgNTA4LjIgNjg4LjIgNTMwLjggNjc3LjAgNTQ1LjIgNjY4LjkgNTU2LjUgNjYxLjggNTY1LjggNjU1LjYgNTc3LjIgNjQ3LjIgNTg0LjUgNjQxLjEgNTkyLjQgNjM1LjQgNjEwLjUgNjE4LjAgNjIyLjkgNjA1LjUgNjM4LjAgNTg5LjcgNjQ4LjYgNTc2LjAgNjU2LjMgNTY1LjIgNjY3LjYgNTQ3LjggNjcyLjUgNTM5LjUgNjgxLjIgNTIzLjggNjg1LjEgNTE2LjAgNjkwLjQgNTAzLjIgNjk1LjAgNDkzLjAgNjk3LjUgNDg2LjUgNzA0LjIgNDY2LjUgNzA1LjAgNDYzLjMgNzA1LjMgNDYwLjggNzA0LjggNDU4LjUgNzAzLjQgNDU3LjAgNzAwLjkgNDU2LjIgNjk3LjIgNDU2LjAgNDEyLjAgNDU2LjAgNDA3LjggNDU2LjEgNDA1LjIgNDU2LjcgNDAzLjIgNDU3LjkgNDAxLjQgNDYwLjEgNDAwLjAgNDYzLjMgMzk5LjIgNDY2LjUgMzk5LjMgNDY5LjIgNDAwLjEgNDcxLjMgNDAxLjUgNDcyLjcgNDAzLjYgNDczLjQgNDA4LjggNDczLjcgNTEyLjAgNDczLjggNTE1LjEgNDc0LjMgNTE3LjAgNDc1LjQgNTE4LjAgNDc3LjIgNTE4LjAgNDc5LjUgNTE1LjAgNDg3LjUgNTA4LjQgNTAwLjAgNTA0LjggNTA4LjUgNTAxLjUgNTE5LjIgNTAwLjggNTI3LjAgNTAwLjMgNTI5LjggNDk4LjcgNTM1LjAgNDk3LjIgNTQxLjIgNDkzLjggNTUxLjAgNDkxLjYgNTU1LjUgNDg5LjIgNTU5LjAgNDg1LjQgNTYzLjIgNDgxLjUgNTY2LjcgNDc5LjIgNTY4LjIgNDc2LjggNTY5LjQgNDUxLjggNTc4LjAgNDQ0LjIgNTc5LjYgNDM4LjAgNTgxLjUgNDMyLjIgNTgyLjYgNDI2LjAgNTg0LjUgNDE2LjUgNTg1LjQgNDA3LjUgNTg3LjggMzkyLjAgNTg4LjIgMzg5LjIgNTg4LjYgMzgyLjIgNTkwLjcgMzc0LjUgNTkxLjAgMzM3LjggNTkwLjggMzM1LjIgNTkwLjQgMzMwLjIgNTg4LjggMzI3LjUgNTg4LjIgMzE0LjggNTg4LjAgMzExLjUgNTg3LjYgMzAzLjggNTg1LjUgMjk1LjIgNTg0LjcgMjg4LjAgNTgyLjUgMjgxLjUgNTgxLjQgMjc2LjAgNTc5LjcgMjY5LjggNTc4LjQgMjY0LjIgNTc2LjYgMjU3LjggNTc1LjAgMjQyLjAgNTY4LjYgMjM4LjAgNTY2LjEgMjMzLjcgNTYyLjIgMjMwLjEgNTU4LjIgMjI3LjUgNTU0LjIgMjIzLjcgNTQ2LjggMjIyLjIgNTQyLjggMjE5LjEgNTMxLjUgMjE4LjIgNTIwLjggMjE1LjAgNTA5LjUgMjEyLjUgNTAzLjUgMjA1LjAgNDg4LjIgMjAyLjkgNDgzLjAgMjAxLjYgNDc4LjYgMjAxLjggNDc3LjAgMjAyLjMgNDc1LjkgMjAzLjIgNDc1LjAgMjA0LjcgNDc0LjMgMjA4LjUgNDczLjggMzA1LjcgNDczLjcgMzA5LjQgNDczLjUgMzExLjMgNDcyLjkgMzEyLjEgNDcxLjggMzExLjkgNDcwLjEgMzA4LjIgNDYzLjggMzA2LjIgNDYxLjEgMzA0LjMgNDU5LjEgMzAyLjQgNDU3LjcgMzAwLjUgNDU2LjggMjk3LjUgNDU2LjEgMjkzLjAgNDU2LjAgMjIuMyA0NTYuMCAxOC42IDQ1Ni4zIDE2LjIgNDU3LjEgMTQuOCA0NTguN1pNMjQ1LjggNTkyLjggMjQ2LjEgNTg5LjcgMjQ2LjggNTg4LjAgMjQ4LjIgNTg3LjIgMjUwLjEgNTg3LjIgMjUzLjggNTg4LjIgMjY1LjUgNTkyLjkgMjc0LjUgNTk1LjkgMjkxLjUgNjAwLjMgMjk3LjIgNjAyLjIgMzA1LjUgNjAzLjEgMzE0LjAgNjA1LjUgMzI1LjggNjA2LjEgMzMzLjAgNjA4LjIgMzM3LjUgNjA4LjcgMzgzLjIgNjA4LjcgMzg2LjggNjA4LjIgMzkyLjAgNjA2LjUgMzk0LjUgNjA2LjAgNDA2LjIgNjA1LjQgNDE0LjIgNjAzLjEgNDIyLjUgNjAyLjIgNDI4LjIgNjAwLjMgNDQ0LjUgNTk2LjIgNDU0LjAgNTkzLjAgNDY2LjIgNTg4LjIgNDcwLjMgNTg3LjEgNDcyLjQgNTg3LjUgNDczLjUgNTg5LjMgNDczLjkgNTkyLjAgNDc0LjAgNTk4LjUgNDczLjcgNjAxLjggNDczLjEgNjA0LjUgNDcwLjYgNjEwLjggNDY4LjggNjE0LjIgNDY0LjUgNjIwLjAgNDU2LjggNjI3LjUgNDUxLjcgNjMxLjYgNDQ0LjggNjM1LjUgNDM4LjIgNjM4LjYgNDI1LjAgNjQzLjcgNDIxLjggNjQ0LjYgNDE1LjUgNjQ1LjYgNDA4LjggNjQ3LjYgMzk4LjggNjQ4LjMgMzkxLjUgNjUwLjQgMzg4LjUgNjUwLjkgMzMzLjIgNjUxLjAgMzI4LjggNjUwLjUgMzIxLjAgNjQ4LjMgMzExLjIgNjQ3LjYgMzA0LjAgNjQ1LjUgMjk2LjIgNjQ0LjIgMjgwLjAgNjM4LjAgMjczLjAgNjM0LjUgMjY4LjAgNjMxLjYgMjYzLjkgNjI4LjQgMjU3LjEgNjIxLjkgMjUzLjQgNjE3LjcgMjUwLjggNjE0LjAgMjQ5LjEgNjEwLjIgMjQ2LjMgNjAyLjggMjQ1LjggNTk5LjJaTTM2Ni42IDMxMy4yIDM2NS43IDMxMy40IDM2NS4xIDMxMy45IDM2NC44IDMxNC43IDM2NC44IDMxNS45IDM2NS42IDMxOS4wIDM2OC4zIDMyNi4yIDM2OS41IDMzMi44IDM3MS40IDMzOC44IDM3MS40IDM0MS44IDM3MC40IDM0NS4wIDM2Ni41IDM1Mi4yIDM2Mi4yIDM1OC4yIDM1OS45IDM2MC40IDM1NC4wIDM2NC43IDM0Ny4yIDM3MC44IDMzNy44IDM3OC41IDMyOS44IDM4Ny41IDMyNi4zIDM5Mi4wIDMyNC4xIDM5NS44IDMyMi4xIDQwMC4wIDMxOC43IDQxMi4wIDMxOC4xIDQxNi4wIDMxOC4xIDQyMi44IDMxOC42IDQyNi4yIDMyMC42IDQzMi41IDMyMS42IDQzOS41IDMyNC4zIDQ0Ny4wIDMyOC41IDQ1NS41IDMzMi4zIDQ2MS41IDMzNC45IDQ2NS4wIDMzOC41IDQ2OC44IDM0Mi4wIDQ3Mi4wIDM1NC44IDQ4MS40IDM3MS4yIDQ5MS40IDM3NS4wIDQ5My4xIDM3Ny41IDQ5My42IDM3OC42IDQ5My4zIDM3OS42IDQ5Mi40IDM4MC4xIDQ5MS4yIDM4MC4yIDQ4OS43IDM3OS41IDQ4Ni43IDM3NS45IDQ3Ny4yIDM3NS4wIDQ3My44IDM3NC45IDQ2NC44IDM3NS4zIDQ2Mi4wIDM3Ni4xIDQ1OS41IDM3OS4wIDQ1NC4wIDM4Mi44IDQ0OS40IDM4Ny4zIDQ0NS4yIDM5NS4wIDQzOS42IDM5OS4xIDQzNi4wIDQxNS43IDQxOS40IDQxOC40IDQxNi4yIDQyMC41IDQxMy4yIDQyNC40IDQwNC41IDQyNS41IDQwMC4yIDQyNS43IDM5NS41IDQyNS43IDM3NS4wIDQyNS4wIDM3MS4wIDQyMC45IDM1OS4yIDQxNi4wIDM0OS44IDQxNC4xIDM0Ny4xIDQxMS41IDM0NC4yIDM5OS40IDMzMi4zIDM4Ni41IDMyMi43IDM4Mi4yIDMyMC4yIDM3MS4zIDMxNC43IDM2OC42IDMxMy42Wk00MDEuOCAxMjAuNSAzOTcuNCAxMjIuMyAzOTUuNyAxMjMuNSAzOTQuNSAxMjQuNyAzOTMuMyAxMjcuNiAzOTIuOCAxMzYuMCAzOTIuMyAxMzguMCAzOTEuNiAxMzkuNyAzOTAuMyAxNDEuNiAzODguNCAxNDMuNiAzODAuOCAxNDkuNiAzNzkuNiAxNTEuMSAzNzkuMSAxNTIuMyAzNzkuMSAxNTMuNiAzNzkuOSAxNTQuNyAzODEuNCAxNTUuNCAzODYuMCAxNTYuMSAzODguMCAxNTYuOCAzODkuOCAxNTguMyAzOTAuNSAxNjAuMSAzOTAuMiAxNjEuNyAzODkuMiAxNjMuNiAzODcuNCAxNjUuNiAzODMuMSAxNjkuMiAzODIuMSAxNzAuNiAzODEuNSAxNzIuMSAzODEuMSAxNzQuMyAzODEuMCAxODYuNyAzODEuNCAxOTAuMSAzODEuOSAxOTEuNyAzODIuNyAxOTIuOCAzODMuNyAxOTMuNiAzODUuMSAxOTQuMyAzOTAuNSAxOTUuNCAzOTUuOCAxOTcuMSA0MDEuOCAxOTguMyA0MDguMCAyMDAuMyA0MTQuMCAyMDEuMSA0MTkuMCAyMDIuMSA0MjEuMSAyMDIuMCA0MjIuOSAyMDEuMSA0MjQuMiAxOTkuNyA0MjUuMiAxOTcuNyA0MjUuNiAxOTUuMiA0MjUuOSAxNjkuNSA0MjYuNCAxNjYuMiA0MjguMyAxNTkuOCA0MjguNyAxNTYuMCA0MjguNyAxMjguOCA0MjguNCAxMjQuNCA0MjcuOCAxMjIuNyA0MjYuOCAxMjEuNSA0MjUuNSAxMjAuNyA0MjMuNyAxMjAuMiA0MDcuMCAxMjAuMFpNMjk1LjIgMTIxLjMgMjkzLjAgMTIzLjEgMjkxLjcgMTI1LjYgMjkxLjEgMTI4LjUgMjkxLjAgMTMzLjggMjkxLjIgMTQ5LjAgMjkxLjcgMTUxLjggMjkzLjQgMTU3LjUgMjkzLjkgMTYwLjggMjk0LjAgMTkzLjUgMjk0LjMgMTk2LjQgMjk1LjEgMTk4LjcgMjk2LjUgMjAwLjUgMjk4LjEgMjAxLjYgMzAwLjAgMjAyLjEgMzAyLjAgMjAyLjEgMzEyLjIgMjAwLjIgMzE3LjggMTk4LjQgMzI0LjIgMTk3LjIgMzI5LjUgMTk1LjUgMzM0LjQgMTk0LjQgMzM2LjEgMTkzLjggMzM3LjggMTkyLjEgMzM4LjYgMTg5LjIgMzM4LjcgMTc3LjAgMzM4LjQgMTcyLjYgMzM3LjkgMTcwLjggMzM3LjAgMTY5LjQgMzMyLjIgMTY1LjMgMzMwLjQgMTYzLjQgMzI5LjQgMTYxLjUgMzI5LjMgMTU5LjkgMzMwLjEgMTU4LjEgMzMxLjkgMTU2LjcgMzM0LjAgMTU2LjAgMzM4LjMgMTU1LjQgMzM5LjkgMTU0LjggMzQwLjcgMTUzLjggMzQwLjkgMTUyLjUgMzQwLjMgMTUxLjAgMzM5LjAgMTQ5LjMgMzMwLjkgMTQyLjkgMzI4LjEgMTM5LjUgMzI3LjAgMTM2LjIgMzI2LjYgMTI4LjMgMzI1LjYgMTI1LjAgMzI0LjMgMTIzLjMgMzIyLjQgMTIxLjkgMzIwLjAgMTIwLjggMzE3LjIgMTIwLjIgMzAwLjMgMTIwLjEgMjk3LjMgMTIwLjVaTTI5OS41IDk3LjMgMzAwLjAgOTkuMSAzMDEuNyAxMDAuOCAzMDUuMCAxMDIuNiAzMDguOCAxMDQuMSAzMTIuNSAxMDQuNyAzMjIuNSAxMDUuMCAzMzEuMiAxMDcuNCAzMzcuOCAxMDcuNyAzODIuNSAxMDcuNyAzODcuNSAxMDcuNSAzOTcuMCAxMDUuMCA0MDcuNSAxMDQuNiA0MTEuNSAxMDMuOSA0MTUuMiAxMDIuNCA0MTguMCAxMDAuOCA0MTkuNiA5OS4zIDQyMC4zIDk3LjUgNDE5LjcgOTUuNyA0MTguMCA5NC4xIDQwOC41IDkwLjYgNDA0LjggOTAuMSAzOTQuNSA4OS44IDM5Mi4wIDg5LjMgMzg1LjUgODcuNCAzNzkuMCA4Ny4wIDMzOS44IDg3LjAgMzM1LjAgODcuMiAzMjUuOCA4OS43IDMxNC44IDkwLjEgMzEwLjggOTAuOCAzMDEuOSA5NC4wIDMwMC4xIDk1LjVaTTAuMCAzMjguMCAwLjAgMzQxLjUgMC4zIDM0NC45IDAuOCAzNDYuMiAxLjggMzQ3LjAgNC44IDM0Ny43IDMzMy41IDM0Ny43IDMzOS41IDM0Ny42IDM0Mi4yIDM0Ni44IDM0NC4yIDM0NS4xIDM0Ni4wIDM0Mi4wIDM0Ni43IDMzOS4wIDM0Ni4xIDMzNi4wIDM0NC4yIDMzMi43IDM0Mi4yIDMzMS4wIDMzOS41IDMzMC4yIDMzNC41IDMzMC4wIDIwNC4wIDMzMC4wIDE5OS41IDMyOS43IDE5Ni40IDMyOC41IDE5NC4xIDMyNi4zIDE5My40IDMyNC45IDE5My4yIDMyMy41IDE5NC42IDMxNS4yIDE5NS4wIDI5OS4wIDE5Ny4zIDI5MC41IDE5OC4wIDI4My41IDE5OC41IDI4MC44IDIwMS43IDI3MS4yIDIwNC40IDI2Ni4wIDIwNi43IDI2Mi44IDIwOS4xIDI2MC41IDIxMS41IDI1OS4zIDIxMy44IDI1OS4xIDIxNi4yIDI1OS45IDIyNS4yIDI2NC42IDI0MC41IDI3MS41IDI0OC41IDI3NC42IDI2Ny44IDI4MS4wIDI3My4yIDI4Mi40IDI3OS4wIDI4NC4yIDI4NS41IDI4NS40IDI5MS44IDI4Ny4zIDI5OS41IDI4OC4xIDMwNS44IDI5MC4xIDMwOC41IDI5MC42IDMyNS44IDI5MS4wIDMzMy4wIDI5My4xIDMzNi4yIDI5My42IDM4MS41IDI5My43IDM4Ni4wIDI5My4zIDM5Mi4wIDI5MS40IDM5NC44IDI5MC45IDQwOS4wIDI5MC43IDQxMi41IDI5MC40IDQyMC4yIDI4OC4xIDQyOC4yIDI4Ny4yIDQzNC41IDI4NS4zIDQ0MC41IDI4NC4zIDQ0Ni44IDI4Mi4zIDQ1My4wIDI4MS4xIDQ3Ny4yIDI3Mi4zIDQ5NC4yIDI2NC43IDUwMy44IDI1OS44IDUwNS41IDI1OS4yIDUwNy4wIDI1OS4xIDUwOS4wIDI1OS41IDUxMC45IDI2MC43IDUxMy4xIDI2Mi44IDUxNC45IDI2NS4zIDUxNy45IDI3MS4wIDUyMS4zIDI4MS4wIDUyMS44IDI4My41IDUyMi40IDI5MC4yIDUyNC40IDI5Ni41IDUyNC45IDI5OS4yIDUyNS4xIDMxNS4wIDUyNi43IDMyMy4wIDUyNi40IDMyNC45IDUyNS42IDMyNi41IDUyNC4xIDMyOC4wIDUyMi4yIDMyOS4xIDUyMC4yIDMyOS43IDUxNy41IDMyOS45IDQzNS41IDMzMC4wIDQzMS45IDMzMC4yIDQzMC4wIDMzMC45IDQyOS40IDMzMS42IDQyOS4yIDMzMi41IDQyOS42IDMzMy43IDQzMC40IDMzNS4xIDQzNi4zIDM0MS42IDQ0MC4yIDM0NS4yIDQ0Mi4xIDM0Ni41IDQ0NC4wIDM0Ny4yIDQ0OS41IDM0Ny43IDcxMy4yIDM0Ny43IDcxNi43IDM0Ny41IDcxOC42IDM0Ni42IDcxOS41IDM0NC43IDcxOS43IDM0MS41IDcxOS41IDMyNS40IDcxNy4xIDMxNy43IDcxNi41IDMwNC4yIDcxNC4yIDI5Ni4yIDcxMy40IDI4Ny41IDcxMS4yIDI4MC4wIDcxMC4yIDI3My4yIDcwNS41IDI1OC4yIDcwNC4xIDI1MS44IDcwMC45IDI0MS44IDY4OC45IDIxMS41IDY3NC41IDE4Mi41IDY1OC4wIDE1Ni41IDY1MC4yIDE0NS41IDY0NC4xIDEzOC4yIDYzOC44IDEzMC44IDYyNi43IDExNy44IDYyMS42IDExMS4wIDYxOC43IDEwNy44IDYwOS44IDk4LjkgNTk4LjggOTAuMiA1ODYuNCA3OC40IDU3MC4wIDY3LjAgNTYyLjUgNjEuMSA1NTMuNSA1NS4wIDU0NS4wIDUwLjMgNTM0LjUgNDMuOSA1MDUuMiAyOS4yIDUwMC44IDI3LjIgNDg3LjAgMjIuMCA0NTkuMiAxMi42IDQ1Mi44IDExLjQgNDQ3LjIgOS42IDQ0MC44IDguNCA0MzQuNSA2LjUgNDI2LjAgNS41IDQxOS4yIDMuNCA0MTYuNSAzLjEgNDA3LjMgMi44IDQwNS4wIDIuMiA0MDAuMiAwLjQgMzk2LjAgMC4wIDMyMS4zIDAuMSAzMTguOCAwLjYgMzE1LjAgMi4yIDMxMi45IDIuNyAzMDEuNSAzLjIgMjkzLjIgNS42IDI4NS41IDYuNCAyNzguOCA4LjUgMjcyLjUgOS42IDI2Ny4wIDExLjQgMjYwLjAgMTIuOCAyMzMuMiAyMS44IDIxOC41IDI3LjQgMTg5LjUgNDEuNiAxODIuNSA0NS40IDE3NS4wIDUwLjIgMTY1LjIgNTUuNyAxNTYuMyA2MS44IDE0OS41IDY3LjIgMTMzLjQgNzguNCAxMTkuNSA5MS42IDExMC41IDk4LjYgMTA2LjAgMTAyLjggMTAxLjYgMTA3LjUgOTUuNiAxMTUuMiA4MS40IDEzMC40IDc1LjggMTM4LjAgNjguMyAxNDcuMyA1Ni4xIDE2NS41IDQ0LjYgMTgzLjggMzAuNyAyMTEuOCAxOS4xIDI0MS4wIDE1LjggMjUxLjIgMTQuMyAyNTguMCA5LjYgMjczLjAgOC42IDI4MS4wIDYuNSAyODguMCA1LjYgMjk2LjIgMy43IDMwMi4yIDMuMiAzMDQuOCAyLjcgMzE3LjIgMi4yIDMxOS40IDAuNSAzMjQuMFpNMjQ3LjkgOTAuNyAyNTAuMSA4OC4yIDI1NC4zIDg1LjcgMjU3LjUgODQuMyAyNjYuNSA4MS4zIDI3Mi44IDgwLjIgMjc5LjUgNzguMSAyODcuMiA3Ny4yIDI5NC44IDc1LjEgMzExLjAgNzQuNiAzMTMuOCA3NC4xIDMyMC4wIDcyLjIgMzI0LjUgNzEuOCA0MDAuMCA3MS45IDQwMi41IDcyLjQgNDA5LjggNzQuNSA0MjYuOCA3NC45IDQyOS41IDc1LjUgNDM1LjUgNzcuNCA0NDMuMCA3OC4yIDQ0OS41IDgwLjIgNDU3LjAgODEuNyA0NjQuMiA4NC41IDQ2Ny41IDg2LjIgNDcwLjcgODguOCA0NzIuNyA5MS41IDQ3My40IDk0LjIgNDczLjMgOTUuNiA0NzIuNyA5Ny4wIDQ3MS4zIDk4LjggNDY5LjIgMTAwLjMgNDY3LjAgMTAxLjIgNDYxLjUgMTAyLjkgNDU4LjEgMTA0LjkgNDU2LjEgMTA2LjcgNDU0LjcgMTA4LjYgNDUzLjggMTEwLjUgNDUzLjIgMTEyLjggNDUzLjAgMTE3LjggNDUzLjAgMTg0LjUgNDUzLjMgMTkxLjAgNDU1LjYgMTk4LjggNDU2LjUgMjA2LjUgNDU3LjkgMjA5LjUgNDU5LjEgMjEwLjkgNDYwLjggMjEyLjIgNDY5LjUgMjE3LjAgNDc5LjUgMjIzLjUgNDgyLjYgMjI2LjEgNDg3LjcgMjMxLjEgNDkyLjEgMjM1LjggNDk0LjEgMjM5LjAgNDk0LjUgMjQwLjUgNDk0LjUgMjQyLjAgNDk0LjIgMjQzLjUgNDkzLjMgMjQ1LjIgNDkxLjcgMjQ3LjMgNDg5LjQgMjQ5LjQgNDgzLjUgMjUzLjEgNDY0LjggMjYyLjUgNDUzLjggMjY2LjQgNDQ0LjggMjY5LjMgNDM5LjIgMjcwLjYgNDMyLjggMjcyLjYgNDI1LjAgMjczLjUgNDE2LjUgMjc1LjggNDAzLjUgMjc2LjMgMzk2LjAgMjc4LjUgMzkxLjIgMjc5LjAgMzQ3LjUgMjc4LjkgMzQ0LjUgMjc4LjQgMzM5LjIgMjc2LjggMzM2LjggMjc2LjIgMzE5LjAgMjc1LjggMzE2LjAgMjc1LjMgMzA5LjAgMjczLjMgMjk5LjUgMjcyLjYgMjkyLjAgMjcwLjUgMjg0LjggMjY5LjQgMjc5LjIgMjY3LjYgMjczLjIgMjY2LjUgMjY3LjUgMjY0LjYgMjYxLjAgMjYzLjAgMjQ2LjggMjU4LjEgMjMxLjUgMjUyLjAgMjI4LjYgMjUwLjUgMjI2LjggMjQ5LjIgMjI1LjUgMjQ3LjYgMjI0LjggMjQ2LjEgMjI0LjYgMjQ0LjIgMjI1LjEgMjQxLjcgMjI2LjAgMjM5LjMgMjI3LjQgMjM2LjggMjI5LjMgMjM0LjMgMjMzLjggMjI5LjkgMjQ1LjggMjIxLjMgMjUyLjAgMjE3LjQgMjYwLjIgMjEzLjAgMjYyLjggMjExLjMgMjY0LjMgMjA5LjkgMjY1LjQgMjA4LjQgMjY2LjEgMjA2LjcgMjY2LjYgMjA0LjcgMjY2LjcgMTE2LjAgMjY2LjUgMTA5LjggMjY1LjUgMTA2LjggMjYzLjMgMTA0LjQgMjYwLjUgMTAzLjAgMjUzLjUgMTAwLjcgMjUxLjMgOTkuNCAyNDkuMyA5Ny43IDI0Ny45IDk1LjkgMjQ3LjIgOTQuMiAyNDcuMSA5Mi41WiIvPjwvc3ZnPg==';
+var EMBLEM_CYLD_SRC = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNzIwIj48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjM2MCIgY3k9IjM2MCIgcj0iMzU5LjUiLz48L2NsaXBQYXRoPjxwYXRoIGNsaXAtcGF0aD0idXJsKCNjKSIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzY2LjYgMzEzLjIgMzY1LjcgMzEzLjQgMzY1LjEgMzEzLjkgMzY0LjggMzE0LjcgMzY0LjggMzE1LjkgMzY1LjYgMzE5LjAgMzY4LjMgMzI2LjIgMzY5LjUgMzMyLjggMzcxLjQgMzM4LjggMzcxLjQgMzQxLjggMzcwLjQgMzQ1LjAgMzY2LjUgMzUyLjIgMzYyLjIgMzU4LjIgMzU5LjkgMzYwLjQgMzU0LjAgMzY0LjcgMzQ3LjIgMzcwLjggMzM3LjggMzc4LjUgMzI5LjggMzg3LjUgMzI2LjMgMzkyLjAgMzI0LjEgMzk1LjggMzIyLjEgNDAwLjAgMzE4LjcgNDEyLjAgMzE4LjEgNDE2LjAgMzE4LjEgNDIyLjggMzE4LjYgNDI2LjIgMzIwLjYgNDMyLjUgMzIxLjYgNDM5LjUgMzI0LjMgNDQ3LjAgMzI4LjUgNDU1LjUgMzMyLjMgNDYxLjUgMzM0LjkgNDY1LjAgMzM4LjUgNDY4LjggMzQyLjAgNDcyLjAgMzU0LjggNDgxLjQgMzcxLjIgNDkxLjQgMzc1LjAgNDkzLjEgMzc3LjUgNDkzLjYgMzc4LjYgNDkzLjMgMzc5LjYgNDkyLjQgMzgwLjEgNDkxLjIgMzgwLjIgNDg5LjcgMzc5LjUgNDg2LjcgMzc1LjkgNDc3LjIgMzc1LjAgNDczLjggMzc0LjkgNDY0LjggMzc1LjMgNDYyLjAgMzc2LjEgNDU5LjUgMzc5LjAgNDU0LjAgMzgyLjggNDQ5LjQgMzg3LjMgNDQ1LjIgMzk1LjAgNDM5LjYgMzk5LjEgNDM2LjAgNDE1LjcgNDE5LjQgNDE4LjQgNDE2LjIgNDIwLjUgNDEzLjIgNDI0LjQgNDA0LjUgNDI1LjUgNDAwLjIgNDI1LjcgMzk1LjUgNDI1LjcgMzc1LjAgNDI1LjAgMzcxLjAgNDIwLjkgMzU5LjIgNDE2LjAgMzQ5LjggNDE0LjEgMzQ3LjEgNDExLjUgMzQ0LjIgMzk5LjQgMzMyLjMgMzg2LjUgMzIyLjcgMzgyLjIgMzIwLjIgMzcxLjMgMzE0LjcgMzY4LjYgMzEzLjZaTTQwMS44IDEyMC41IDM5Ny40IDEyMi4zIDM5NS43IDEyMy41IDM5NC41IDEyNC43IDM5My4zIDEyNy42IDM5Mi44IDEzNi4wIDM5Mi4zIDEzOC4wIDM5MS42IDEzOS43IDM5MC4zIDE0MS42IDM4OC40IDE0My42IDM4MC44IDE0OS42IDM3OS42IDE1MS4xIDM3OS4xIDE1Mi4zIDM3OS4xIDE1My42IDM3OS45IDE1NC43IDM4MS40IDE1NS40IDM4Ni4wIDE1Ni4xIDM4OC4wIDE1Ni44IDM4OS44IDE1OC4zIDM5MC41IDE2MC4xIDM5MC4yIDE2MS43IDM4OS4yIDE2My42IDM4Ny40IDE2NS42IDM4My4xIDE2OS4yIDM4Mi4xIDE3MC42IDM4MS41IDE3Mi4xIDM4MS4xIDE3NC4zIDM4MS4wIDE4Ni43IDM4MS40IDE5MC4xIDM4MS45IDE5MS43IDM4Mi43IDE5Mi44IDM4My43IDE5My42IDM4NS4xIDE5NC4zIDM5MC41IDE5NS40IDM5NS44IDE5Ny4xIDQwMS44IDE5OC4zIDQwOC4wIDIwMC4zIDQxNC4wIDIwMS4xIDQxOS4wIDIwMi4xIDQyMS4xIDIwMi4wIDQyMi45IDIwMS4xIDQyNC4yIDE5OS43IDQyNS4yIDE5Ny43IDQyNS42IDE5NS4yIDQyNS45IDE2OS41IDQyNi40IDE2Ni4yIDQyOC4zIDE1OS44IDQyOC43IDE1Ni4wIDQyOC43IDEyOC44IDQyOC40IDEyNC40IDQyNy44IDEyMi43IDQyNi44IDEyMS41IDQyNS41IDEyMC43IDQyMy43IDEyMC4yIDQwNy4wIDEyMC4wWk0yOTUuMiAxMjEuMyAyOTMuMCAxMjMuMSAyOTEuNyAxMjUuNiAyOTEuMSAxMjguNSAyOTEuMCAxMzMuOCAyOTEuMiAxNDkuMCAyOTEuNyAxNTEuOCAyOTMuNCAxNTcuNSAyOTMuOSAxNjAuOCAyOTQuMCAxOTMuNSAyOTQuMyAxOTYuNCAyOTUuMSAxOTguNyAyOTYuNSAyMDAuNSAyOTguMSAyMDEuNiAzMDAuMCAyMDIuMSAzMDIuMCAyMDIuMSAzMTIuMiAyMDAuMiAzMTcuOCAxOTguNCAzMjQuMiAxOTcuMiAzMjkuNSAxOTUuNSAzMzQuNCAxOTQuNCAzMzYuMSAxOTMuOCAzMzcuOCAxOTIuMSAzMzguNiAxODkuMiAzMzguNyAxNzcuMCAzMzguNCAxNzIuNiAzMzcuOSAxNzAuOCAzMzcuMCAxNjkuNCAzMzIuMiAxNjUuMyAzMzAuNCAxNjMuNCAzMjkuNCAxNjEuNSAzMjkuMyAxNTkuOSAzMzAuMSAxNTguMSAzMzEuOSAxNTYuNyAzMzQuMCAxNTYuMCAzMzguMyAxNTUuNCAzMzkuOSAxNTQuOCAzNDAuNyAxNTMuOCAzNDAuOSAxNTIuNSAzNDAuMyAxNTEuMCAzMzkuMCAxNDkuMyAzMzAuOSAxNDIuOSAzMjguMSAxMzkuNSAzMjcuMCAxMzYuMiAzMjYuNiAxMjguMyAzMjUuNiAxMjUuMCAzMjQuMyAxMjMuMyAzMjIuNCAxMjEuOSAzMjAuMCAxMjAuOCAzMTcuMiAxMjAuMiAzMDAuMyAxMjAuMSAyOTcuMyAxMjAuNVpNMjk5LjUgOTcuMyAzMDAuMCA5OS4xIDMwMS43IDEwMC44IDMwNS4wIDEwMi42IDMwOC44IDEwNC4xIDMxMi41IDEwNC43IDMyMi41IDEwNS4wIDMzMS4yIDEwNy40IDMzNy44IDEwNy43IDM4Mi41IDEwNy43IDM4Ny41IDEwNy41IDM5Ny4wIDEwNS4wIDQwNy41IDEwNC42IDQxMS41IDEwMy45IDQxNS4yIDEwMi40IDQxOC4wIDEwMC44IDQxOS42IDk5LjMgNDIwLjMgOTcuNSA0MTkuNyA5NS43IDQxOC4wIDk0LjEgNDA4LjUgOTAuNiA0MDQuOCA5MC4xIDM5NC41IDg5LjggMzkyLjAgODkuMyAzODUuNSA4Ny40IDM3OS4wIDg3LjAgMzM5LjggODcuMCAzMzUuMCA4Ny4yIDMyNS44IDg5LjcgMzE0LjggOTAuMSAzMTAuOCA5MC44IDMwMS45IDk0LjAgMzAwLjEgOTUuNVoiLz48L3N2Zz4=';
+var EMBLEM_CYL_SRC = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNzIwIj48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjM2MCIgY3k9IjM2MCIgcj0iMzU5LjUiLz48L2NsaXBQYXRoPjxwYXRoIGNsaXAtcGF0aD0idXJsKCNjKSIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMjQ2LjAgNTkyLjggMjQ2LjEgNTk5LjIgMjQ2LjUgNjAyLjggMjQ5LjMgNjEwLjIgMjUxLjEgNjE0LjAgMjUzLjUgNjE3LjUgMjU3LjEgNjIxLjYgMjYzLjkgNjI4LjIgMjY4LjAgNjMxLjQgMjczLjAgNjM0LjMgMjgwLjAgNjM3LjcgMjk2LjIgNjQzLjkgMzA0LjAgNjQ1LjMgMzExLjIgNjQ3LjQgMzIxLjAgNjQ4LjEgMzI4LjggNjUwLjMgMzMzLjIgNjUwLjcgMzg4LjUgNjUwLjYgMzkxLjUgNjUwLjEgMzk4LjggNjQ4LjEgNDA4LjggNjQ3LjMgNDE1LjUgNjQ1LjMgNDIxLjggNjQ0LjQgNDI1LjAgNjQzLjQgNDM4LjIgNjM4LjQgNDQ0LjggNjM1LjMgNDUxLjcgNjMxLjQgNDU2LjggNjI3LjMgNDY0LjQgNjE5LjcgNDY2LjkgNjE2LjcgNDY4LjcgNjE0LjAgNDcwLjQgNjEwLjUgNDcyLjggNjA0LjUgNDczLjUgNjAxLjggNDczLjcgNTk4LjUgNDczLjcgNTkyLjAgNDczLjMgNTg5LjMgNDcyLjggNTg4LjMgNDcyLjEgNTg3LjcgNDcwLjMgNTg3LjQgNDY2LjIgNTg4LjQgNDU0LjAgNTkzLjIgNDQ0LjUgNTk2LjQgNDI4LjIgNjAwLjYgNDIyLjUgNjAyLjQgNDE0LjIgNjAzLjQgNDA2LjIgNjA1LjcgMzk0LjUgNjA2LjIgMzkyLjAgNjA2LjggMzg2LjggNjA4LjUgMzgzLjIgNjA4LjkgMzM3LjUgNjA5LjAgMzMzLjAgNjA4LjUgMzI1LjggNjA2LjMgMzE0LjAgNjA1LjggMzA1LjUgNjAzLjQgMjk3LjIgNjAyLjQgMjkxLjUgNjAwLjYgMjc0LjUgNTk2LjIgMjY1LjUgNTkzLjEgMjUzLjggNTg4LjUgMjUwLjEgNTg3LjQgMjQ4LjMgNTg3LjQgMjQ3LjAgNTg4LjMgMjQ2LjMgNTg5LjlaTTIwOC4yIDI2MS41IDIwNi4zIDI2My42IDIwNC42IDI2Ni4wIDIwMS41IDI3Mi41IDE5OC42IDI4MS41IDE5Ny42IDI5MC41IDE5NS4zIDI5OC4yIDE5NS4wIDMwMS44IDE5NC45IDMxNS4yIDE5My40IDMyMy41IDE5My43IDMyNC45IDE5NC4zIDMyNi4yIDE5NS40IDMyNy40IDE5Ni45IDMyOC41IDE5OS44IDMyOS40IDIwNC4yIDMyOS43IDMzOC4yIDMyOS44IDM0MS42IDMzMC40IDM0My44IDMzMS45IDM0NS44IDMzNC44IDM0Ni45IDMzOC4zIDM0Ni45IDM0MC4wIDM0Ni4zIDM0Mi4wIDM0Mi4wIDM0OS45IDM0MC4yIDM1NC4wIDMyNS4yIDM5Mi44IDMyMS43IDQwMS4wIDMxOC44IDQwOS4yIDMwMi40IDQ1MS45IDMwMi4xIDQ1NC4yIDMwMi41IDQ1Ni4wIDMwNy43IDQ2Mi44IDMxMS41IDQ2OC43IDMxMi40IDQ3MS4yIDMxMi4zIDQ3Mi4xIDMxMS44IDQ3Mi44IDMwOS44IDQ3My43IDMwNi4wIDQ3NC4wIDIwOC4zIDQ3NC4wIDIwNC4zIDQ3NC43IDIwMy4wIDQ3NS41IDIwMi4zIDQ3Ni41IDIwMS45IDQ3Ny45IDIwMi4wIDQ3OS41IDIwNC4wIDQ4NS4yIDIxMy4xIDUwNC4yIDIxNS4zIDUwOS44IDIxOC42IDUyMS4yIDIxOS41IDUzMi4wIDIyMi45IDU0NC4yIDIyOC4wIDU1NC43IDIyOS44IDU1Ny41IDIzMS45IDU2MC4xIDIzNy41IDU2NS40IDI0Mi41IDU2OC42IDI1Ny4wIDU3NC41IDI2NC4yIDU3Ni40IDI2OS41IDU3OC4xIDI3NS41IDU3OS4zIDI4Mi4wIDU4MS4zIDI4OC4yIDU4Mi4zIDI5NC41IDU4NC4zIDMwMy41IDU4NS4yIDMxMS41IDU4Ny40IDMxNC44IDU4Ny43IDMyNy41IDU4OC4wIDMzMC4wIDU4OC40IDMzNi4wIDU5MC4zIDM0MC44IDU5MC43IDM4MC41IDU5MC42IDM4My44IDU5MC4xIDM4OC44IDU4OC41IDM5MS4yIDU4OC4wIDQwNy4wIDU4Ny42IDQwOS44IDU4Ny4xIDQxNi41IDU4NS4xIDQyNS4yIDU4NC40IDQzMi4yIDU4Mi4zIDQzOC41IDU4MS4xIDQ0NC4yIDU3OS4zIDQ1MS4wIDU3OC4wIDQ2OC44IDU3Mi4wIDQ3OC4yIDU2OC41IDQ4MC43IDU2Ny4wIDQ4My43IDU2NC41IDQ4Ny4zIDU2MS4wIDQ4OS45IDU1Ny43IDQ5Mi4wIDU1NC4yIDQ5My45IDU1MC4wIDQ5Ny4wIDU0MS4wIDQ5OC40IDUzNS4yIDUwMC4xIDUyOS41IDUwMC42IDUyNi44IDUwMS4wIDUyMC44IDUwMS42IDUxNy44IDUwNC43IDUwOC4yIDUwNy4yIDUwMi4wIDUxNC4xIDQ4OS4wIDUxNi45IDQ4Mi4zIDUxNy45IDQ3OC40IDUxNy43IDQ3Ni44IDUxNy4wIDQ3NS44IDUxNi4xIDQ3NS4wIDUxNC42IDQ3NC40IDUxMC41IDQ3NC4wIDQwNS4wIDQ3My45IDQwMi4yIDQ3My4zIDQwMC4yIDQ3MS45IDM5OS4xIDQ2OS40IDM5OS4wIDQ2Ni4yIDM5OS41IDQ2NC4wIDQwMC40IDQ2MS41IDQwNC4zIDQ1NC41IDQwNS44IDQ1MS4yIDQxNy4xIDQyMC4yIDQyMS42IDQxMS4yIDQyNC42IDQwNC4wIDQyNS4zIDQwMS41IDQyNi4yIDM5NS44IDQyNy4xIDM5Mi4yIDQ0MS41IDM1MS42IDQ0MS43IDM0OS4zIDQ0MS4xIDM0Ny40IDQzOS42IDM0NS41IDQzMC4yIDMzNS4xIDQyOS4wIDMzMi42IDQyOS4xIDMzMS43IDQyOS41IDMzMS4wIDQzMS40IDMzMC4xIDQzNS4zIDMyOS44IDUxNy44IDMyOS43IDUyMC41IDMyOS40IDUyMi43IDMyOC42IDUyNC40IDMyNy40IDUyNS43IDMyNS44IDUyNi4zIDMyNC40IDUyNi41IDMyMy4wIDUyNC45IDMxNS4wIDUyNC42IDI5OS4yIDUyNC4xIDI5Ni41IDUyMi4yIDI5MC4yIDUyMS4zIDI4Mi4wIDUxNy4yIDI3MC4wIDUxNS4wIDI2NS44IDUxMi42IDI2Mi42IDUxMC45IDI2MS4wIDUwOS4wIDI1OS44IDUwNy4yIDI1OS4zIDUwNS4yIDI1OS41IDUwMy4wIDI2MC40IDQ5NC4wIDI2NS4xIDQ3OC4wIDI3Mi4zIDQ1NC4wIDI4MS4wIDQ0Ni44IDI4Mi42IDQ0MC44IDI4NC41IDQzNC41IDI4NS42IDQyOC41IDI4Ny40IDQyMC4yIDI4OC40IDQxMi41IDI5MC42IDQwOS4wIDI5MS4wIDM5NC44IDI5MS4yIDM5Mi4wIDI5MS43IDM4Ni4yIDI5My41IDM4Mi44IDI5My45IDM0MC4yIDI5NC4wIDMzNC4wIDI5My42IDMyNy44IDI5MS43IDMyNS4wIDI5MS4yIDMxMC44IDI5MS4wIDMwNy41IDI5MC43IDI5OS44IDI4OC40IDI5Mi4wIDI4Ny42IDI4NS4wIDI4NS41IDI3OS4wIDI4NC41IDI3My4yIDI4Mi42IDI2Ni44IDI4MS4wIDI0OS41IDI3NS4yIDI0My41IDI3My4wIDIyNS44IDI2NS4xIDIxNS4wIDI1OS43IDIxMy4zIDI1OS4zIDIxMS41IDI1OS41IDIwOS44IDI2MC4zWk0yNDguMSA5MC43IDI0Ny40IDkyLjUgMjQ3LjQgOTQuMiAyNDguMSA5NS45IDI0OS41IDk3LjYgMjUxLjMgOTkuMiAyNTMuNSAxMDAuNSAyNjAuNSAxMDIuNyAyNjMuMyAxMDQuMiAyNjUuNiAxMDYuNiAyNjYuOCAxMDkuOCAyNjcuMCAxMTYuMCAyNjYuOCAyMDQuNyAyNjYuNCAyMDYuNyAyNjUuNyAyMDguNCAyNjQuNSAyMTAuMCAyNjIuOSAyMTEuNSAyNjAuMiAyMTMuMiAyNTIuMCAyMTcuNiAyNDUuOCAyMjEuNiAyMzQuMCAyMzAuMCAyMjkuNSAyMzQuMyAyMjcuNyAyMzYuOCAyMjYuMyAyMzkuMyAyMjUuMyAyNDEuNyAyMjQuOSAyNDQuMCAyMjUuMCAyNDUuOCAyMjUuNiAyNDcuNCAyMjYuOSAyNDguOSAyMjguNiAyNTAuMyAyMzEuNSAyNTEuNyAyNDYuOCAyNTcuOSAyNjEuMCAyNjIuOCAyNjcuNSAyNjQuNCAyNzMuMiAyNjYuMiAyNzkuMiAyNjcuNCAyODQuOCAyNjkuMiAyOTIuMCAyNzAuMyAyOTkuNSAyNzIuNCAzMDkuMCAyNzMuMSAzMTYuMCAyNzUuMSAzMTkuMCAyNzUuNiAzMzYuOCAyNzYuMCAzMzkuMiAyNzYuNSAzNDQuNSAyNzguMiAzNDcuNSAyNzguNiAzOTEuMiAyNzguNyAzOTYuMCAyNzguMiA0MDMuNSAyNzYuMSA0MTYuNSAyNzUuNSA0MjUuMCAyNzMuMiA0MzIuOCAyNzIuMyA0MzkuMiAyNzAuNCA0NDQuOCAyNjkuMSA0NTMuOCAyNjYuMSA0NjQuOCAyNjIuMiA0ODMuMiAyNTMuMCA0ODkuMiAyNDkuMyA0OTEuNCAyNDcuMyA0OTMuMSAyNDUuMiA0OTMuOSAyNDMuNSA0OTQuMyAyNDIuMCA0OTQuMiAyNDAuNSA0OTMuOCAyMzkuMCA0OTEuOSAyMzUuOCA0ODcuNSAyMzEuMSA0ODIuNiAyMjYuMyA0NzkuNSAyMjMuNyA0NjkuNSAyMTcuMiA0NjAuOCAyMTIuNCA0NTkuMSAyMTEuMSA0NTcuNiAyMDkuNSA0NTYuMiAyMDYuNSA0NTUuMyAxOTguOCA0NTMuMSAxOTEuMCA0NTIuOCAxODQuNSA0NTIuOCAxMTcuOCA0NTMuMCAxMTIuOCA0NTMuNSAxMTAuNSA0NTQuNSAxMDguNiA0NTUuOSAxMDYuNyA0NTcuOSAxMDQuOCA0NjEuMyAxMDIuNyA0NjcuMCAxMDEuMCA0NjkuMiAxMDAuMCA0NzEuMSA5OC43IDQ3Mi41IDk3LjAgNDczLjAgOTUuNiA0NzMuMiA5NC4yIDQ3Mi41IDkxLjUgNDcwLjUgODguOCA0NjcuNSA4Ni40IDQ2NC4yIDg0LjcgNDU3LjAgODIuMCA0NDkuNSA4MC40IDQ0My4wIDc4LjQgNDM1LjUgNzcuNiA0MjkuNSA3NS43IDQyNi44IDc1LjIgNDA5LjggNzQuNyA0MDIuNSA3Mi42IDQwMC4wIDcyLjIgMzI0LjggNzIuMCAzMjAuMCA3Mi40IDMxMy44IDc0LjMgMzExLjAgNzQuOCAyOTUuMCA3NS4zIDI4Ny4wIDc3LjYgMjc4LjggNzguNiAyNzIuOCA4MC41IDI2NS44IDgxLjggMjU2LjggODQuOCAyNTEuMSA4Ny44IDI0OS4zIDg5LjJaIi8+PC9zdmc+';
+var EMBLEM_FRAME_SRC = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNzIwIj48Y2xpcFBhdGggaWQ9ImMiPjxjaXJjbGUgY3g9IjM2MCIgY3k9IjM2MCIgcj0iMzU5LjUiLz48L2NsaXBQYXRoPjxwYXRoIGNsaXAtcGF0aD0idXJsKCNjKSIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMCAwSDcyMFYzNDguMEgwWk0wIDQ1Ni4wSDcyMFY3MjBIMFoiLz48L3N2Zz4=';
 var ICON_SRC = LOGO_SRC; // same asset — see the comment above LOGO_B64
 // The sign-in mark (2026-09-30): the logo's round emblem as a coin with a
 // real rim (stacked layers in 3D), a light that sweeps its face, a shadow
@@ -8295,14 +8327,14 @@ function siHush_(){
 // BEST GAS, set as type over the emblem's band (EMBLEM_BASE_SRC has the traced
 // letters and the closing dot removed). They land slowly, one every SI_EMB_STEP_
 // seconds starting SI_EMB_START_ after the page draws; each impact is SI_EMB_HIT_ into its animation.
-var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.5;
+var SI_EMB_START_ = 2.2, SI_EMB_STEP_ = 0.75, SI_EMB_HIT_ = 0.25;
 var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
-// One single drum hit per letter, exactly as it lands, synthesised with Web Audio
-// (no sound files): skin slap + body + a little room echo, voiced for phone
-// speakers and pitched a step higher for each letter. Owner's request: every
-// letter one sound, nothing else. Browsers only let a page make
-// sound after the user has touched it, so on a cold load this is often silent;
-// tapping the emblem replays the whole reveal with sound.
+// The letter sound, synthesised with Web Audio (no sound files): a gold coin
+// stamp (2026-12-03, the owner picked it from seven, then asked for one single
+// sound per letter): one clean metal tone (2093 Hz, falling a touch) per letter
+// as it lands, nothing layered under it. The last letter is a little louder. Browsers only let a page make sound after the
+// user has touched it, so on a cold load this is often silent; tapping the
+// emblem replays the whole reveal with sound.
 var siAudio_ = null;
 function siEmbBooms_(fromTap){
   try {
@@ -8310,33 +8342,31 @@ function siEmbBooms_(fromTap){
     if (!AC) return;
     if (!siAudio_) siAudio_ = new AC();
     var ac = siAudio_;
-    if (ac.state !== 'running') { ac.resume().catch(function(){}); if (!fromTap && ac.state !== 'running') return; }
-    var sr = ac.sampleRate, now = ac.currentTime;
-    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.25;
+    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.001; comp.release.value = 0.1;
     var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
-    var ir = ac.createBuffer(2, Math.round(sr * 1.4), sr);
-    for (var ch = 0; ch < 2; ch++) { var irD = ir.getChannelData(ch); for (var k = 0; k < irD.length; k++) irD[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / irD.length, 3.5); }
-    var verb = ac.createConvolver(); verb.buffer = ir;
-    var wet = ac.createGain(); wet.gain.value = 0.28; verb.connect(wet); wet.connect(master);
-    var noise = ac.createBuffer(1, Math.round(sr * 2), sr), nd = noise.getChannelData(0);
-    for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
-    function out(node){ node.connect(master); node.connect(verb); }
-    function noiseHit(type, freq, q, t, peak, attack, dur){
-      var n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      n.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + dur);
-      n.connect(f); f.connect(g); out(g); n.start(t); n.stop(t + attack + dur + 0.05);
-      return f;
-    }
-    SI_EMB_LETTERS_.forEach(function(c, i){
-      var t = now + SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_, last = i === SI_EMB_LETTERS_.length - 1, up = Math.pow(2, i / 12);
-      // hit: skin slap + drum body
-      noiseHit('lowpass', 2200, 0.7, t, last ? 0.9 : 0.7, 0.002, 0.12);
+    function tone(f0, f1, t, peak, dur, fall){
       var o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(220 * up, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.35);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(last ? 1 : 0.85, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 0.9 : 0.45));
-      o.connect(g); out(g); o.start(t); o.stop(t + 1);
-    });
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + fall);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.002 + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    // In time with the letters (2026-12-03, the owner: "the sound does not match the letter move"). Each hit is
+    // placed from the letter's own running animation, read once the audio clock is really running, less the
+    // speaker latency; before, it was counted from a clock read while audio was still starting, which put
+    // every hit late.
+    function go(){
+      var lat = (ac.outputLatency || 0) + (ac.baseLatency || 0), now = ac.currentTime;
+      [].forEach.call(document.querySelectorAll('.si-emb-l'), function(l, i){
+        var an = (l.getAnimations ? l.getAnimations() : []).filter(function(a){ return a.animationName === 'siEmbLetter'; })[0];
+        var due = (SI_EMB_START_ + i * SI_EMB_STEP_ + SI_EMB_HIT_) * 1000;
+        var wait = an && an.currentTime != null ? due - an.currentTime : due;
+        if (wait < -40) return;   // that letter has already landed
+        // one single sound per letter (the owner): one coin tone, nothing layered
+        tone(2093, 1980, now + Math.max(0, wait / 1000 - lat), i === SI_EMB_LETTERS_.length - 1 ? 0.5 : 0.42, 0.32, 0.32);
+      });
+    }
+    if (ac.state === 'running') go();
+    else ac.resume().then(function(){ if (ac.state === 'running') go(); }).catch(function(){});
   } catch (e) {}
 }
 // the coin gives a small knock as each letter lands
@@ -8364,10 +8394,11 @@ function siEmbWire_(){
 }
 function siEmblem_(){
   function letters(from, to){ return SI_EMB_LETTERS_.slice(from, to).map(function(c, k){ return '<span class="si-emb-l" style="--i:' + (from + k) + '">' + c + '</span>'; }).join(''); }
-  return '<div class="si-emblem" role="img" aria-label="Best Gas Carrier Co." style="--embb:url(' + EMBLEM_BASE_SRC + ')">' +
-    '<div class="si-emb-tilt"><div class="si-emb-body"><div class="si-emb-art"><i class="si-emb-face"></i>' +
+  return '<div class="si-emblem" role="img" aria-label="Best Gas Carrier Co." style="--embb:url(' + EMBLEM_BASE_SRC + ');--embf:url(' + EMBLEM_FRAME_SRC + ');--embc:url(' + EMBLEM_CYL_SRC + ');--embd:url(' + EMBLEM_CYLD_SRC + ')">' +
+    '<div class="si-emb-tilt"><div class="si-emb-body"><div class="si-emb-art"><i class="si-emb-face"></i><span class="si-emb-cyl"><i class="si-emb-cg"></i><i class="si-emb-cd"></i></span>' +
     '<span class="si-emb-word w1" aria-hidden="true">' + letters(0, 4) + '</span><span class="si-emb-word w2" aria-hidden="true">' + letters(4, 7) + '</span>' +
-    '<i class="si-emb-shine"></i></div></div></div></div>';
+    '<i class="si-emb-shine"></i></div></div></div>' +
+    '<i class="si-emb-wave"></i><i class="si-emb-wave w2"></i>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function(k){ return '<i class="si-emb-sp" style="--a:' + (k * 36 + 8) + 'deg"></i>'; }).join('') + '</div>';
 }
 function siHero_(){
   return '<div class="si-hero" aria-hidden="true"><div class="si-par"><svg class="si-cyl" viewBox="0 0 280 330">' +
@@ -13439,6 +13470,7 @@ function reportTabs_(entries, res, note, filters, payload){
         [{ h: t('admin_location'), v: function(r){ return r.name; } }, { h: t('admin_cluster'), v: function(r){ var l = byId(meta.locations, r.key); return l ? clusterName(l.clusterId) : ''; } }].concat(moneyCols, [countCol]),
         branches, total, function(r){ drill(r.name, r.entries); }); } },
     { key: 'branchDays', label: t('bh_tab'), card: function(){ return branchBoard_(entries, {
+        period: payload || {},
         onGroup: function(b){ drill(b.name, b.entries); },
         onGroupCell: function(b, d){ drill(b.name + ' · ' + d, b.entries.filter(function(e){ return String(e.date).slice(0, 10) === d; })); },
         onRow: function(b){ drill(b.name, b.entries); },
@@ -13826,6 +13858,20 @@ function panel_(title, opts){
 // opts: {onRow(b), onCell(b, date)}. The card carries _aoa (the league) and
 // _more (the day matrix) for the report's Excel.
 var BH_RAMP_ = ['#e6ede3', '#c3d6be', '#97b891', '#6b9466', '#46694a'];
+// The branches a board should list: active, in the viewer's own scope, inside the
+// city / area / branch filter, created on or before the period's last day.
+function bhExpected_(pf, endDay){
+  var meta = state.meta || {}, mine = state.user ? branchIdsForEntry_() : [];
+  return (meta.locations || []).filter(function(l){
+    if (l.active === false) return false;
+    if (mine && mine.indexOf(l.id) < 0) return false;
+    if (pf.locationId && l.id !== pf.locationId) return false;
+    if (pf.clusterId && l.clusterId !== pf.clusterId) return false;
+    if (pf.city && l.city !== pf.city) return false;
+    if (l.createdAt && endDay && String(l.createdAt).slice(0, 10) > endDay) return false;
+    return true;
+  });
+}
 function branchBoard_(entries, opts){
   // The daily sales board at any level (2026-10-01): city, area, branch, or the
   // store or car itself (a POS machine's day counts on the store or car it sits
@@ -13888,17 +13934,32 @@ function branchBoard_(entries, opts){
       b.sales += a.gross; b.net += a.net; b.count++; b.entries.push(e);
       b.days[d] = (b.days[d] || 0) + a.gross; anyDay[d] = 1;
     });
+    // Every active branch in the viewer's scope and filters has a row, with or without
+    // entries (2026-12-03, the owner: a branch with nothing entered was left out, so the
+    // board said "every branch entered every day"). Days follow the chosen period.
+    var pf = opts.period || {}, today = localToday_();
+    var pTo = pf.dateTo && pf.dateTo < today ? pf.dateTo : (pf.dateTo ? today : '');
+    var expect = bhExpected_(pf, pTo || today);
+    if (lvl !== 'unit') expect.forEach(function(l){
+      var k = keyOf({ locationId: l.id });
+      if (!by[k]) by[k] = { id: k, loc: l.id, sales: 0, net: 0, count: 0, days: {}, entries: [] };
+    });
     var keys = Object.keys(anyDay).sort();
+    if (pf.dateFrom) keys.unshift(pf.dateFrom);
+    if (pTo) keys.push(pTo);
+    keys.sort();
     list = []; cols = [];
-    if (!keys.length) { body.appendChild(el('<div class="muted rp-empty">'+esc(t('eq_nothingHere'))+'</div>')); return; }
+    if (!keys.length || !Object.keys(by).length) { body.appendChild(el('<div class="muted rp-empty">'+esc(t('eq_nothingHere'))+'</div>')); return; }
     var end = dpParse_(keys[keys.length - 1]), start = dpParse_(keys[0]);
     var first = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 30); if (start > first) first = start;
     for (var d = first; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) cols.push(dpIso_(d));
     list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.sales - a.sales; });
     var max = 0, missing = 0;
+    var born = {}; expect.forEach(function(l){ if (l.createdAt) born[l.id] = String(l.createdAt).slice(0, 10); });
     list.forEach(function(b){
       b.reported = cols.filter(function(c){ return b.days[c] != null; }).length;
-      missing += cols.length - b.reported;
+      var due = lvl === 'branch' && born[b.loc] ? cols.filter(function(c){ return c >= born[b.loc]; }).length : cols.length;
+      missing += Math.max(0, due - b.reported);
       cols.forEach(function(c){ if ((b.days[c] || 0) > max) max = b.days[c]; });
       b.name = nameOf(b); b.area = subOf(b);
     });
@@ -16303,6 +16364,7 @@ function renderDashboard(body, animate){
     // ---- branches: the league and the days each one reported ----
     body.appendChild(secTitle_(t('bh_section')));
     body.appendChild(branchBoard_(entries, {
+      period: dashPayload_(),
       onRow: function(b){ open('location', { locationId: b.id })(); },
       onCell: function(b, d){ open('locDay', { locationId: b.id, date: d })(); }
     }));
