@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Server answers (reads the Sheet)
         env:
-          EXEC_URL: https://script.google.com/macros/s/AKfycbxgS7bhn4Nn0szYnKVRb6rjGEKumqCJkQ8jY2uNjDrf2wP2YQYgTvltLrwsbKviD7I/exec
+          EXEC_URL: https://207-127-101-146.sslip.io
         run: |
           for i in 1 2 3; do
             start=$(date +%s.%N)

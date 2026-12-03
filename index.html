@@ -6390,7 +6390,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 11:28 · 0408c6e';
+var BUILD_ID = '2026-12-03 15:48 · f169eb6';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -7578,11 +7578,13 @@ function dirFor(lang){ return lang==='en' ? 'ltr' : 'rtl'; }
 // no per-browser/per-profile localStorage setup step. localStorage can still
 // override it (used when pointing a copy at a different deployment, e.g.
 // local testing against mock-backend-server.js).
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxgS7bhn4Nn0szYnKVRb6rjGEKumqCJkQ8jY2uNjDrf2wP2YQYgTvltLrwsbKviD7I/exec';
+// 2026-12-03: moved to the Jeddah server (Supabase). A device that saved the old Google address uses the new one.
+var OLD_API_URL_ = 'https://script.google.com/macros/s/AKfycbxgS7bhn4Nn0szYnKVRb6rjGEKumqCJkQ8jY2uNjDrf2wP2YQYgTvltLrwsbKviD7I/exec';
+var DEFAULT_API_URL = 'https://207-127-101-146.sslip.io';
 var state = {
   // English unless this device or the account chose another language
   lang: localStorage.getItem('bgc_lang') || 'en',
-  apiUrl: localStorage.getItem('bgc_apiUrl') || DEFAULT_API_URL,
+  apiUrl: (localStorage.getItem('bgc_apiUrl') && localStorage.getItem('bgc_apiUrl') !== OLD_API_URL_) ? localStorage.getItem('bgc_apiUrl') : DEFAULT_API_URL,
   token: localStorage.getItem('bgc_token') || '',
   user: null,
   screen: 'home',
