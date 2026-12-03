@@ -919,6 +919,8 @@
   .doc-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;}
   .doc-link:hover{background:#dbe6dc;}
   .shell main,#app.shell main{max-width:1480px;width:100%;margin:0 auto;padding:26px 32px 56px;}
+  /* wide screens (or a zoomed-out browser) use the whole width instead of two empty bands (the owner, 2026-12-03) */
+  @media (min-width:1700px){ .shell main,#app.shell main{max-width:min(2400px,100%);padding-inline:40px;} }
   .bt,.tb-menu{display:none;}
 
   /* tablet: icon rail */
@@ -6024,7 +6026,7 @@
   /* only one bubble on screen at a time (owner's request): each pops in, stays, fades out, then the
      next one (--in = 2s + i * 1.8s); then all eight together for 2s (siCityAll, 16.6s) and gone. A redraw (language switch) or
      reduced motion shows none. Uses opacity + scale so the drift animation keeps transform */
-  .si.si-still .si-cities{display:none;}
+  .si.si-cityoff .si-cities{display:none;}   /* a redraw (language switch) shows none */
   @media (prefers-reduced-motion:reduce){ .si-cities{display:none;} }
   /* one size for all (fits the longest name on two lines); soap-bubble glass: almost clear inside, a brighter rim,
      a slowly turning gold-green sheen on the rim, a highlight, a gold pin over the name */
@@ -6048,7 +6050,7 @@
   @keyframes siCityOne{0%{opacity:0;scale:.3;}14%{opacity:1;scale:1.08;}22%{scale:1;}78%{opacity:1;scale:1;}100%{opacity:0;scale:.6;}}
   @keyframes siCityDrift{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(var(--dx),var(--dy),0);}}
   @keyframes siCitySheen{to{transform:rotate(360deg);}}
-  .si.si-still .si-city{animation:siCityDrift var(--t) ease-in-out var(--dl) infinite;}
+  .si.si-cityoff .si-city{animation:siCityDrift var(--t) ease-in-out var(--dl) infinite;}
   @media (min-width:900px){ .si-cities{--sz:92px;--fs:14px;} .si-city{inset-inline-start:var(--xw);top:var(--yw);gap:5px;} .si-city i{width:6px;height:6px;} }
   @media (prefers-color-scheme:dark){ .si-city b{color:rgba(242,238,228,.86);} }
   @media (prefers-reduced-motion:reduce){ .si-city,.si.si-still .si-city,.si-city::before{animation:none !important;} }
@@ -6390,7 +6392,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-03 15:48 · f169eb6';
+var BUILD_ID = '2026-12-03 16:14 · ad9a1df';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8567,9 +8569,9 @@ function renderLogin(still){
   var keepId = '', keepPw = ''; try { var old = qs('#loginEmail'), oldPw = qs('#loginPw'); if (still === true && old) { keepId = old.value; if (oldPw) keepPw = oldPw.value; } } catch (e) {}
   var root = qs('#app'); root.innerHTML='';
   var steps = [['cash', 'in_s1'], ['handoffs', 'in_s2'], ['bank', 'in_s3']];
-  var box = el('<div class="brand-page si si-still" lang="' + esc(state.lang) + '">' +
+  var box = el('<div class="brand-page si si-still' + (still === true ? ' si-cityoff' : '') + '" lang="' + esc(state.lang) + '">' +
     '<div class="si-stage">' +
-      siEmblem_() + siHero_() +   // the flying cylinder, sounds, city bubbles and 3D words are off (2026-12-03, the owner: speed)
+      siCities_() + siEmblem_() + siHero_() +   // the flying cylinder, sounds and 3D words are off (2026-12-03, the owner: speed); the city bubbles came back the same day (the owner)
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
       '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
