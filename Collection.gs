@@ -325,6 +325,17 @@ function creditOverLines_(rows) {
 // A discount on a product line (2026-10-07): the sale stays at its full price and
 // the discount comes off the cash, like credit; on a card line the card amount is
 // paid by card (discountOnCard), so the cash is untouched. Sales are always at full price. A reason from the list.
+// why a receipt differs from what was declared (2026-12-06); 'other' needs a note
+var DIFF_REASONS_ = ['count_error', 'missing_cash', 'fake_note', 'extra_cash', 'other'];
+// a handover as its receiver sees it while blind counting is on: no amount, no statement
+function blindCopy_(h) {
+  var o = {}; safeOwnKeys_(h).forEach(function (k) { o[k] = h[k]; });
+  o.amount = null; o.breakdown = null; o.originalAmount = null; o.blind = true;
+  if (Array.isArray(o.perLocation)) o.perLocation = o.perLocation.map(function (p) { return { locationId: p.locationId }; });
+  if (Array.isArray(o.perCluster)) o.perCluster = o.perCluster.map(function (p) { return { clusterId: p.clusterId }; });
+  return o;
+}
+function blindFor_(h, user) { return blindReceipt_() && h && h.status === 'pending' && h.kind !== 'deposit' && h.toUserId === user.id ? blindCopy_(h) : h; }
 var DISCOUNT_REASONS_ = ['loyal_customer', 'promotion', 'damaged_cylinder', 'price_match', 'manager_approved', 'other'];
 function discountLimit_() { var v = Number(config_().discountLimit || 0); return isFinite(v) && v > 0 ? v : 0; }
 function checkNonSalesFields_(r, siblingCash) {
@@ -2184,6 +2195,7 @@ function notifyAreaBatchRejected_(batch) {
 function actionConfirmHandoffMany_(req, user) {
   var ids = Array.isArray(req.ids) ? req.ids.map(String) : [];
   if (!ids.length || ids.length > 50) return { ok: false, error: 'invalid_input' };
+  if (blindReceipt_()) return { ok: false, error: 'blind_one_by_one' };
   var seen = Object.create(null);
   for (var i = 0; i < ids.length; i++) {
     if (seen[ids[i]]) return { ok: false, error: 'invalid_input' }; seen[ids[i]] = 1;
@@ -2212,13 +2224,32 @@ function actionConfirmHandoff_(req, user) {
   if (h.toUserId !== user.id) return { ok: false, error: 'receiver_only' };
   if (!inActiveArea_(user, h)) return { ok: false, error: 'other_area' };
 
+  if (h.diffRequest && !RECEIPT_APPROVING_) return { ok: false, error: 'diff_waiting' };
   var declared = Number(h.amount);
-  var received = req.receivedAmount === undefined || req.receivedAmount === null || req.receivedAmount === ''
-    ? declared : Number(req.receivedAmount);
+  var noCount = req.receivedAmount === undefined || req.receivedAmount === null || req.receivedAmount === '';
+  // blind counting: the receiver must say what he counted; he never saw the declared figure
+  if (noCount && blindReceipt_()) return { ok: false, error: 'count_required' };
+  var received = noCount ? declared : Number(req.receivedAmount);
   if (!isFinite(received) || received < 0) return { ok: false, error: 'invalid_amount' };
   // nothing received is not a receipt: report a problem instead (2026-10-15)
   if (declared > 0 && received <= 0.004) return { ok: false, error: 'received_zero' };
   var shortfall = Math.round((declared - received) * 100) / 100;
+  // any difference needs its reason (Odoo and Loginext ask the same); above the limit it waits for admin or finance
+  var diffReason = String(req.diffReason || ''), diffNote = String(req.diffNote || '').trim().slice(0, 300);
+  if (Math.abs(shortfall) > 0.01) {
+    if (DIFF_REASONS_.indexOf(diffReason) < 0) return { ok: false, error: 'diff_reason_required', declared: blindReceipt_() ? undefined : declared };
+    if (diffReason === 'other' && !diffNote) return { ok: false, error: 'diff_note_required' };
+    var dLimit = receiptDiffLimit_();
+    if (dLimit > 0 && Math.abs(shortfall) > dLimit + 0.005 && !RECEIPT_APPROVING_) {
+      h.diffRequest = { received: received, shortfall: shortfall, reason: diffReason, note: diffNote, by: user.id, at: new Date().toISOString(), limit: dLimit };
+      writeRow(SHEETS.HANDOFFS, h);
+      logAudit_('receipt_diff_requested', user.id, h.id + ' ' + received + ' (' + shortfall + ') ' + diffReason);
+      var toldD = {}; toldD[h.fromUserId] = 1; toldD[h.toUserId] = 1;
+      try { readSheet(SHEETS.USERS).forEach(function (a) { if (a.active !== false && (a.role === 'admin' || a.role === 'finance') && !toldD[a.id]) { toldD[a.id] = 1; var hm = {}; safeOwnKeys_(h).forEach(function (k) { hm[k] = h[k]; }); hm.originalAmount = declared; hm.amount = received; hm.shortfall = shortfall; nmHandoffMail_(a, shortfall > 0 ? 'shortfall' : 'overage', hm, { open: 'diff_approve' }); } }); } catch (eM) { console.error('diff mail ' + eM); }
+      return { ok: true, waitingApproval: true, handoff: blindFor_(h, user) };
+    }
+    h.diffReason = diffReason; if (diffNote) h.diffNote = diffNote;
+  }
 
   h.receivedAmount = received;
   h.status = 'confirmed';
@@ -2244,6 +2275,7 @@ function actionConfirmHandoff_(req, user) {
     h.secondApprovalThresholdAtTime = threshold;
   }
 
+  if (h.diffRequest) { h.diffApprovedBy = RECEIPT_APPROVING_; h.diffApprovedAt = new Date().toISOString(); delete h.diffRequest; }
   writeRow(SHEETS.HANDOFFS, h);
   logAudit_(hasVariance ? 'confirm_partial' : 'confirm_handoff', user.id, h.id);
   nmHandoffMail_(getById_(SHEETS.USERS, h.fromUserId), !hasVariance ? 'confirmed' : shortfall > 0 ? 'confirmed_short' : 'confirmed_over', h);
@@ -2331,7 +2363,7 @@ function waNotifyCollector_(h) {
     if (!col) return null;
     var loc = h.locationId ? getById_(SHEETS.LOCATIONS, h.locationId) : null;
     var branch = loc ? (loc.city ? loc.city + ' - ' : '') + loc.name : '';
-    var amount = nmMoney_(h.amount), link = nmLink_('confirm_receipt', h.id), no = h.txNo || '';
+    var amount = blindReceipt_() ? '—' : nmMoney_(h.amount), link = nmLink_('confirm_receipt', h.id), no = h.txNo || '';
     // Arabic right to left: every line starts with a right-to-left mark and every
     // Latin value (number, amount, link) is isolated, so WhatsApp never flips the line
     var R = '\u200F', L = function (v) { return '\u2066' + v + '\u2069'; };
@@ -2523,6 +2555,38 @@ function actionAdminCorrectReceipt_(req, user) {
   writeRow(SHEETS.HANDOFFS, h);
   logAudit_('receipt_corrected', user.id, h.id + ' ' + now + ' -> ' + to + (dep ? (stays ? ' (stays in ' : ' (left ') + (dep.txNo || dep.id) + ')' : '') + ': ' + reason);
   return { ok: true, handoff: h, depositId: dep && !stays ? dep.id : null };
+}
+// Admin or finance decides a receipt whose difference is over the limit (2026-12-06). Approve lands it exactly
+// as the receiver typed it (confirmedBy stays the receiver, the approver is kept); reject sends it back to be
+// counted again. Nobody decides a handover they are a party to.
+var RECEIPT_APPROVING_ = null;
+function actionApproveReceiptDiff_(req, user) {
+  requireAdminOrFinance_(user);
+  var h = getById_(SHEETS.HANDOFFS, req.id);
+  if (!h) return { ok: false, error: 'not_found' };
+  if (h.status !== 'pending' || !h.diffRequest) return { ok: false, error: 'not_waiting' };
+  if (h.fromUserId === user.id || h.toUserId === user.id || h.createdBy === user.id) return { ok: false, error: 'conflict_of_interest' };
+  var dr = h.diffRequest;
+  if (req.approve !== true) {
+    var why = String(req.note || '').trim().slice(0, 300);
+    if (!why) return { ok: false, error: 'reason_required' };
+    var hist = Array.isArray(h.diffRejected) ? h.diffRejected.slice() : [];
+    hist.push({ received: dr.received, reason: dr.reason, note: dr.note, by: dr.by, at: dr.at, rejectedBy: user.id, rejectedAt: new Date().toISOString(), why: why });
+    h.diffRejected = hist; delete h.diffRequest;
+    writeRow(SHEETS.HANDOFFS, h);
+    logAudit_('receipt_diff_rejected', user.id, h.id + ' ' + why);
+    try { nmHandoffMail_(getById_(SHEETS.USERS, h.toUserId), 'confirm_receipt', h, { open: 'confirm_receipt' }); } catch (eM) {}
+    return { ok: true, rejected: true, handoff: h };
+  }
+  var receiver = getById_(SHEETS.USERS, h.toUserId);
+  if (!receiver) return { ok: false, error: 'not_found' };
+  RECEIPT_APPROVING_ = user.id;
+  try {
+    var r = actionConfirmHandoff_({ id: h.id, receivedAmount: dr.received, diffReason: dr.reason, diffNote: dr.note, activeAreaId: h.clusterId || undefined }, receiver);
+  } finally { RECEIPT_APPROVING_ = null; }
+  if (!r.ok) return r;
+  logAudit_('receipt_diff_approved', user.id, h.id);
+  return { ok: true, approved: true, handoff: r.handoff };
 }
 function actionAcknowledgeSecondApproval_(req, user) {
   requireAdminOrFinance_(user);
@@ -2914,6 +2978,7 @@ function actionListHandoffs_(req, user) {
     if (Array.isArray(h.perCluster)) h.perCluster = h.perCluster.map(function (p) { return { clusterId: p.clusterId, amount: p.amount }; });
     if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { return { locationId: p.locationId, amount: p.amount }; });
   });
+  rows = rows.map(function (h) { return blindFor_(h, user); });
   return partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
 }
 
@@ -3114,8 +3179,11 @@ function actionCollectionsData_(req, user) {
     var hops = f.hops, holder = f.holder, stage = f.stage, stageAt = f.stageAt, dep = f.dep, now = f.now, hopShort = f.hopShort;
     if (!see(h, hops, holder)) return;
     var depSeen = dep && (wide || dep.fromUserId === user.id);
+    // blind counting: a request still waiting for this collector carries no amount for him (2026-12-06)
+    var blindMe = blindReceipt_() && h.status === 'pending' && h.toUserId === user.id;
+    if (blindMe) { now = 0; }
     out.push(hoDecorate_(dctx, h, {
-      id: h.id, txNo: h.txNo || '', amount: now, sentAmount: Number(h.amount || 0), originalAmount: h.originalAmount != null ? Number(h.originalAmount) : null,
+      id: h.id, txNo: h.txNo || '', blind: blindMe || undefined, amount: now, sentAmount: blindMe ? 0 : Number(h.amount || 0), originalAmount: h.originalAmount != null ? Number(h.originalAmount) : null,
       shortfall: Math.round((Number(h.shortfall || 0) + hopShort) * 100) / 100, clusterId: clusterIdForHandoff_(h), locationId: h.locationId || null,
       fromUserId: h.fromUserId, toUserId: h.toUserId, status: h.status, createdAt: h.createdAt,
       confirmedAt: h.confirmedAt || null, holder: holder, stage: stage, stageAt: stageAt, hops: hops,
@@ -3569,7 +3637,7 @@ function actionDashboard_(req, user) {
 // a person is told only about what they may act on. Nothing is written.
 // kind order below is the order the client lists them in.
 var PENDING_KINDS_ = ['confirm_receipt', 'deputy_validate', 'deputy_batch', 'returned_fix', 'batch_rejected',
-  'send_ready', 'car_handover', 'dispute_open', 'second_approval', 'deposit_due', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high'];
+  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high'];
 function actionMyPendingActions_(req, user) {
   var items = [];
   function add(kind, o) { o.kind = kind; items.push(o); }
@@ -3582,7 +3650,7 @@ function actionMyPendingActions_(req, user) {
 
   handoffs.forEach(function (h) {
     if (h.status === 'pending' && h.toUserId === user.id) {
-      add('confirm_receipt', { count: 1, amount: Number(h.amount || 0), refId: h.id, locationId: h.locationId || null, since: h.createdAt });
+      if (!h.diffRequest) add('confirm_receipt', { count: 1, amount: blindReceipt_() ? null : Number(h.amount || 0), refId: h.id, locationId: h.locationId || null, since: h.createdAt });
     }
     if (isDeputy && h.kind === 'cluster_to_collector' && h.status === 'pending_deputy' && !deputyHandoffGuard_(h, user)) {
       add('deputy_validate', { count: 1, amount: Number(h.amount || 0), refId: h.id, locationId: h.locationId || null, since: h.createdAt });
@@ -3594,6 +3662,9 @@ function actionMyPendingActions_(req, user) {
     }
     if (isMoney && h.status === 'disputed' && h.fromUserId !== user.id && h.toUserId !== user.id && h.disputedBy !== user.id) {
       add('dispute_open', { count: 1, amount: Number(h.amount || 0), refId: h.id, locationId: h.locationId || null, since: h.disputedAt || h.createdAt });
+    }
+    if (isMoney && h.status === 'pending' && h.diffRequest && h.fromUserId !== user.id && h.toUserId !== user.id && h.createdBy !== user.id) {
+      add('diff_approve', { count: 1, amount: Number(h.diffRequest.received || 0), refId: h.id, locationId: h.locationId || null, since: h.diffRequest.at });
     }
     if (isMoney && h.requiresSecondApproval && !h.secondApprovedBy && h.confirmedBy !== user.id && h.resolvedBy !== user.id) {
       add('second_approval', { count: 1, amount: Number(h.amount || 0), refId: h.id, locationId: h.locationId || null, since: h.confirmedAt || h.createdAt });
@@ -3819,7 +3890,7 @@ function jrMatchSteps_(c, dep) {
 // the steps of one handover on its own
 function jrHandoffSteps_(c, h, o) {
   o = o || {};
-  var vis = jrVisibleHandoff_(c, h), steps = [];
+  var vis = jrVisibleHandoff_(c, h) && !(blindReceipt_() && h.status === 'pending' && h.toUserId === c.user.id), steps = []; // blind counting (2026-12-06)
   var declared = h.originalAmount != null ? h.originalAmount : h.amount;
   if (h.kind === 'deposit') {
     steps.push(jrStep_(c, h.direct ? 'direct_deposit' : 'deposited', 'done', { at: h.confirmedAt || h.createdAt, by: h.fromUserId,

@@ -707,6 +707,12 @@ function heldThresholdHours_() {
 // admin/finance sign-off (see actionConfirmHandoff_ / escalateLargeAmount_
 // in Collection.gs). 0 = disabled — a live system shouldn't suddenly start
 // flagging existing large handoffs just because this code shipped.
+// Receipt controls (2026-12-06). receiptDiffLimit: SAR; a receipt that differs from the declared amount by more
+// than this waits for admin or finance before it lands (0 = no approval needed, a reason is still asked).
+// blindReceipt: the receiver does not see the declared amount of a handover waiting for him; he types what he
+// counted and only then sees whether it matched. Both off by default, so nothing changes until Settings say so.
+function receiptDiffLimit_() { var c = config_(); return typeof c.receiptDiffLimit === 'number' && c.receiptDiffLimit > 0 ? c.receiptDiffLimit : 0; }
+function blindReceipt_() { return config_().blindReceipt === true; }
 function secondApprovalThreshold_() {
   var c = config_();
   return typeof c.secondApprovalThreshold === 'number' ? c.secondApprovalThreshold : 0;
@@ -1259,6 +1265,7 @@ function route_(req) {
     missingEntryBranches: function () { return actionMissingEntryBranches_(req, user); },
     runMissingEntriesCheck: function () { return actionRunMissingEntriesCheck_(req, user); },
     adminInstallStaleTrigger: function () { return actionAdminInstallStaleTrigger_(req, user); },
+    approveReceiptDiff: function () { return withCashLock_(function () { return actionApproveReceiptDiff_(req, user); }); },
     acknowledgeSecondApproval: function () { return withCashLock_(function () { return actionAcknowledgeSecondApproval_(req, user); }); },
     adminCorrectReceipt: function () { return withCashLock_(function () { return actionAdminCorrectReceipt_(req, user); }); },
 
