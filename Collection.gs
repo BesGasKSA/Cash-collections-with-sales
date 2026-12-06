@@ -3687,29 +3687,29 @@ function actionMyPendingActions_(req, user) {
   }
 
   // the company's cash not yet deposited, now and from every day, for the bar on every screen
-  // (2026-12-02, the owner: "always highlight the remaining cash not deposited"). The same four parts
-  // as the "where is the cash" panel: entries not handed over yet (per person, what they owe), area
-  // batches with the deputy, handovers on the way, and handovers confirmed but not deposited.
+  // (2026-12-02, the owner: "always highlight the remaining cash not deposited"). Since 2026-12-06 it is the
+  // Dashboard's own count (entryCohort_, every live entry followed to the bank), so the header and the
+  // Dashboard's "remaining" for all days are the same figure to the cent; before, the header summed the
+  // handovers by holder and dropped people whose open days netted below zero, and the two differed.
+  // amount = net - deposited - settled = the stages + short (received less than declared at a handover).
   var remaining = null;
   if (isMoney || isCompanyWide_(user.role)) {
     try {
-      var allE = readSheetRO_(SHEETS.ENTRIES), hIds = {}, vh = vatHistory_();
-      handoffs.forEach(function (h) { hIds[h.id] = 1; });
-      var sumBy = function (list) {
-        var by = {}; list.forEach(function (e) { var k = e.enteredBy || '_'; (by[k] = by[k] || []).push(e); });
-        return Object.keys(by).reduce(function (s, k) { var v = Number(computeNet_(by[k], vh).netCashOwed || 0); return s + (v > 0.004 ? v : 0); }, 0);
-      };
-      var notHanded = sumBy(allE.filter(function (e) { return !e.consumedBy && !e.voided; }));
-      var inBatch = sumBy(allE.filter(function (e) { return !e.voided && e.consumedBy && e.batchId && !hIds[e.consumedBy]; }));
-      var transit = 0, held = 0, oldest = '';
-      handoffs.forEach(function (h) {
-        if (h.kind === 'deposit') return;
-        var v = Number(h.amount || 0);
-        if (['pending', 'pending_deputy', 'disputed'].indexOf(h.status) >= 0) transit += v;
-        else if (h.status === 'confirmed' && !h.consumedBy) { held += v; var d = h.confirmedAt || h.createdAt || ''; if (d && (!oldest || d < oldest)) oldest = d; }
-      });
-      var r2 = function (v) { return Math.round(v * 100) / 100; };
-      remaining = { amount: r2(notHanded + inBatch + transit + held), notHanded: r2(notHanded), inBatch: r2(inBatch), transit: r2(transit), held: r2(held), oldestHeld: oldest || null };
+      var rc = CacheService.getScriptCache(), rk = 'remCoh|' + dataVersion_(), rHit = rc.get(rk);
+      if (rHit) remaining = JSON.parse(rHit);
+      else {
+        var coh = entryCohort_(readSheetRO_(SHEETS.ENTRIES)).totals, sg = coh.stages || {};
+        var oldest = '';
+        handoffs.forEach(function (h) {
+          if (h.kind === 'deposit' || h.status !== 'confirmed' || h.consumedBy) return;
+          var d = h.confirmedAt || h.createdAt || ''; if (d && (!oldest || d < oldest)) oldest = d;
+        });
+        var r2 = function (v) { return Math.round(Number(v || 0) * 100) / 100; };
+        remaining = { amount: r2(coh.remaining), notHanded: r2(sg.notHanded), inBatch: 0, transit: r2(Number(sg.carBranch || 0) + Number(sg.branchArea || 0) + Number(sg.onway || 0) + Number(sg.deputy || 0)),
+          held: r2(sg.held), oldestHeld: oldest || null,
+          stages: { entered: r2(sg.notHanded), branch: r2(sg.carBranch), area: r2(sg.branchArea), deputy: r2(sg.deputy), collectorWay: r2(sg.onway), collector: r2(sg.held), short: r2(coh.short) } };
+        try { rc.put(rk, JSON.stringify(remaining), 600); } catch (eC) { /* too big or no cache: fine */ }
+      }
     } catch (x) { console.error('remaining: ' + x); }
   }
 
