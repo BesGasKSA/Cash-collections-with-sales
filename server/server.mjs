@@ -188,6 +188,23 @@ const server = http.createServer(async (req, res) => {
       await job();
       return send(req, res, 200, '{"ok":true}');
     }
+    // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
+    // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
+    if (url.pathname === '/whatsapp') {
+      if (req.method === 'GET') {
+        const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, 'waVerify', 'write');
+        return send(req, res, 200, contentOf(r), { 'Content-Type': 'text/plain; charset=utf-8' });
+      }
+      if (req.method === 'POST') {
+        const text = await readBody(req);
+        const sig = String(req.headers['x-hub-signature-256'] || '');
+        // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
+        try { await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write'); }
+        catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
+        if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');
+        return send(req, res, 200, '{"ok":true}');
+      }
+    }
     if (req.method === 'POST' && (url.pathname === '/' || url.pathname === '/exec')) {
       const text = await readBody(req);
       let action = null; try { const p = JSON.parse(text); action = p && typeof p.action === 'string' ? p.action : null; } catch (e) { /* doPost answers bad_request */ }

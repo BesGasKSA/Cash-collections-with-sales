@@ -164,6 +164,11 @@ try {
   check(users.ok && users.count === 4 && users.rows[0].length === 3 && /^[0-9a-f]{64}$/.test(users.sha256), 'backup of users: 4 rows, [id, data, updatedAt], checksum (' + users.count + ')');
   const tl = await (await fetch(BASE + '/backup', { method: 'POST', body: JSON.stringify({ secret: 'bridge-test', table: 'locations' }) })).json();
   check(tl.ok && tl.count === 1 && JSON.parse(tl.rows[0][1]).name === 'Malaz', 'backup row data is the record as stored');
+  // WhatsApp webhook (WhatsApp.gs): Meta's check with a wrong token, and an unsigned message, both refused
+  const wv = await fetch(BASE + '/whatsapp?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=42');
+  check(wv.status === 200 && (await wv.text()) === 'forbidden', 'whatsapp: the webhook check refuses a wrong verify token');
+  const wp = await fetch(BASE + '/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': 'sha256=' + '0'.repeat(64) }, body: JSON.stringify({ object: 'whatsapp_business_account', entry: [] }) });
+  check(wp.status === 200 && (await wp.json()).ok === true, 'whatsapp: an unsigned message gets 200 and nothing else');
 } catch (e) {
   fail++; console.log('FAIL: threw ' + (e && e.stack || e));
 } finally {
