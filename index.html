@@ -4499,6 +4499,8 @@
   .crc-eq{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);} .crc-eq>div{display:flex;justify-content:space-between;gap:12px;} .crc-eq-r{border-top:1px solid var(--border);padding-top:6px;font-weight:800;}
   .crc-h{margin:6px 0 0;font-size:.95rem;}
   .home-chips{margin:0 0 10px;}
+  .pdt td{vertical-align:middle;} .pdt .pdt-q{font-weight:800;font-size:1rem;color:var(--ink,#1F2A22);} .pdt-ch{display:block;color:var(--muted);font-size:.75rem;}
+  .pdt-pc{display:block;font-weight:700;} .pdt-bar{display:block;height:4px;border-radius:3px;background:var(--border);margin-top:3px;min-width:48px;} .pdt-bar i{display:block;height:100%;border-radius:3px;background:var(--green);}
   .ag-t td.ag-c{cursor:pointer;} .ag-t td.ag-c:hover{background:var(--green-pale);} .ag-t td.ag-old{color:var(--danger);font-weight:700;} .ag-avg{margin:8px 0 0;font-size:.85rem;}
   .rmc-short .rmc-node{border-color:var(--danger);} .rmc-short .rmc-a{color:var(--danger);}
   .remx-hero{position:relative;overflow:hidden;border-radius:18px;padding:18px 20px 16px;color:#F2EEE4;
@@ -6486,7 +6488,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-06 10:32 · d95779f';
+var BUILD_ID = '2026-12-06 10:38 · 132087b';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -17056,19 +17058,24 @@ function eqForScreen_(entries, handoffs, report, open){
 // the cent under any filter; the old list summed handover amounts and needed a "differs" note.
 // "By product" with quantity, share and a total line (2026-12-06, the owner: "total at the end, also QTY and %").
 function prodPanel_(list, open, withChannels, entries){
+  // a table, so quantity reads as clearly as the amount (2026-12-06, the owner: "the Qty data not clear")
   var p = panel_(t('report_byProduct')), rows = list || [];
   // units sold, from the period's own lines (the server's row carries a count of lines, not units)
   var U = Object.create(null); (entries || []).forEach(function(e){ if (!e || e.voided) return; var k = e.productId || null; U[k] = (U[k] || 0) + Number(e.qty || 0); });
   if (entries) rows = rows.map(function(r){ var o = Object.assign({}, r); o.qty = U[r.productId || null] || 0; return o; });
   var amt = function(r){ return Number(r.total != null ? r.total : r.subtotal || 0); };
+  rows = rows.filter(function(r){ return Math.abs(amt(r)) > 0.004 || Number(r.qty || 0); });
   var sum = rows.reduce(function(a, r){ return a + amt(r); }, 0), qty = rows.reduce(function(a, r){ return a + Number(r.qty || 0); }, 0);
-  var pct = function(v){ return sum ? (Math.round(v / sum * 1000) / 10).toFixed(1) + '%' : '0%'; };
-  p.appendChild(barRows_(rows.map(function(r){
-    var bits = [t('rp_qty') + ' ' + Number(r.qty || 0).toLocaleString('en-US'), pct(amt(r))];
-    if (withChannels) { var ch = [[t('report_cashChannel'), r.cashAmount], [t('report_posChannel'), r.posAmount], [t('report_creditChannel'), r.creditAmount]].filter(function(c){ return Number(c[1]); }); if (ch.length > 1) bits.push(ch.map(function(c){ return c[0] + ' ' + money(c[1]); }).join(' · ')); }
-    return { label: r.name || t('report_unspecified'), sub: bits.join(' · '), amount: amt(r), icon: 'box', onClick: open('product', { productId: r.productId, name: r.name }) };
-  })));
-  if (rows.length) p.appendChild(el('<div class="wc-total"><span>' + esc(t('rp_total')) + ' · ' + esc(t('rp_qty')) + ' <span class="num">' + esc(qty.toLocaleString('en-US')) + '</span> · 100%</span><b class="num">' + esc(money(sum)) + '</b></div>'));
+  var pc = function(v){ return sum ? Math.round(v / sum * 1000) / 10 : 0; };
+  var n = function(v){ return Number(v || 0).toLocaleString('en-US'); };
+  var h = '<div class="tbl-scroll"><table class="rp-table pdt" data-nosort><thead><tr><th>' + esc(t('report_product')) + '</th><th class="n">' + esc(t('rp_qty')) + '</th><th class="n">' + esc(t('col_x_amount')) + '</th><th class="n">%</th></tr></thead><tbody>' +
+    rows.map(function(r, i){ var v = pc(amt(r));
+      var ch = ''; if (withChannels) { var cs = [[t('report_cashChannel'), r.cashAmount], [t('report_posChannel'), r.posAmount], [t('report_creditChannel'), r.creditAmount]].filter(function(c){ return Number(c[1]); }); if (cs.length > 1) ch = '<small class="pdt-ch">' + esc(cs.map(function(c){ return c[0] + ' ' + money(c[1]); }).join(' · ')) + '</small>'; }
+      return '<tr class="pf-row" tabindex="0" data-i="' + i + '"><td><b>' + esc(r.name || t('report_unspecified')) + '</b>' + ch + '</td><td class="n num pdt-q">' + esc(n(r.qty)) + '</td><td class="n num">' + esc(money(amt(r))) + '</td><td class="n num"><span class="pdt-pc">' + v.toFixed(1) + '%</span><span class="pdt-bar"><i style="width:' + Math.min(100, Math.max(0, v)) + '%"></i></span></td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td>' + esc(t('rp_total')) + '</td><td class="n num">' + esc(n(qty)) + '</td><td class="n num">' + esc(money(sum)) + '</td><td class="n num">100%</td></tr></tfoot></table></div>';
+  var box = el('<div>' + (rows.length ? h : '<div class="muted" style="padding:6px 2px;">' + esc(t('dash_noData')) + '</div>') + '</div>');
+  box.addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-i]'); if (!tr) return; var r = rows[+tr.getAttribute('data-i')]; open('product', { productId: r.productId, name: r.name })(); });
+  p.appendChild(box);
   return p;
 }
 function whereIsCashCohort_(entries, byEntry, handoffs){
