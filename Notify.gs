@@ -225,6 +225,8 @@ function nmRiskMail_(u, item, reporter) { try { nmRiskMailIn_(u, item, reporter)
 // statement and transactions: those are what the app itself does not show them.
 var NM_FULL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
 function nmHandoffMailIn_(u, ev, h, x) {
+  // blind counting: the notice of a handover to receive does not name its amount (2026-12-06)
+  if ((ev === 'confirm_receipt' || ev === 'collector_receive') && blindReceipt_() && h && h.status === 'pending') h = blindCopy_(h);
   if (!h || !nmReach_(u)) return;
   x = x || {};
   var lang = userLang_(u), c = NM_[lang] || NM_.en, E = c.ev[ev]; if (!E) return;

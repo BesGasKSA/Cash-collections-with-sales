@@ -706,6 +706,13 @@
   @media (min-width:701px){ .dl-bar{bottom:20px;} }
   .rp-all-bar{display:flex;gap:8px;flex-wrap:wrap;}
   .rp-cap{font-size:.75rem;margin:-2px 0 8px;}
+  .df-box,.df-req{display:grid;gap:8px;margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid #F0D9A0;background:#FFF8E6;}
+  .df-t{font-size:.95rem;} .df-h{margin:0;font-size:.85rem;color:var(--text);} .df-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
+  .df-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);cursor:pointer;font-size:.85rem;}
+  .df-opt:has(input:checked){border-color:var(--green);background:var(--green-pale);font-weight:700;}
+  .df-note{width:100%;box-sizing:border-box;} .df-err{color:var(--danger);font-size:.8rem;min-height:1em;} .df-acts{display:flex;gap:8px;flex-wrap:wrap;}
+  .df-req span{font-size:.85rem;} .df-req small,.df-wait{color:var(--muted);font-size:.75rem;}
+  .bl-amt{font-size:.8rem;font-weight:700;color:#8A5A00;background:#FFF4DC;border-radius:999px;padding:3px 10px;}
   .wic-chips{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px;}
   .wic-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:#EEF3EE;color:#2E4A33;border:1px solid #D5E2D5;}
   .wic-chip b{font-weight:800;font-size:.85rem;} .wic-chip.age{background:#F3F1EA;color:#4A4A3F;border-color:#E2DDCD;}
@@ -6506,7 +6513,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-06 14:49 · cf4b909';
+var BUILD_ID = '2026-12-06 15:02 · 0e156bc';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -6633,7 +6640,7 @@ var L = {
     recon_link:'ربط', recon_unlink:'إلغاء المطابقة', recon_matched:'مطابق', recon_reference:'المرجع', recon_date:'التاريخ',
     recon_col_date:'التاريخ', recon_col_amount:'المبلغ', recon_col_reference:'المرجع',
     greeting_morning:'صباح الخير', greeting_afternoon:'مساء الخير', greeting_evening:'مساء الخير', greeting_night:'مرحباً بك',
-    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_allTag:'كل الأيام', rem_tip:'كل نقد المبيعات من أول يوم حتى الآن الذي لم يصل البنك بعد. لا يتأثر بالفترة المختارة في الشاشة. اضغط لترى أين هو خطوة بخطوة.', rem_periodVsAll:'لمبيعات هذه الفترة فقط · كل الأيام حتى الآن: {a}', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_all:'كل الأيام · حتى الآن', rem_where:'أين هو الآن', rem_none:'لا شيء', rem_intro:'نقد من المبيعات لم يصل البنك بعد. هذا من يحمله الآن، خطوة بخطوة:', rem_s1:'في الفروع', rem_s1d:'مبيعات أُدخلت ولم تُسلَّم بعد', rem_s2:'مع مديري الفروع', rem_s2d:'نقد السيارات: استلموه أو في الطريق إليهم', rem_s3:'مع مديري المناطق', rem_s3d:'نقد الفروع: استلموه أو في الطريق إليهم', rem_s7:'فرق عند الاستلام', rem_s7d:'استُلم أقل مما أُعلن، فلن يصل البنك', rem_s7o:'استُلم أكثر مما أُعلن', rem_s4:'بانتظار اعتماد نائب مدير العمليات', rem_s4d:'طلبات المناطق قبل وصولها للمحصّل', rem_s5:'مع المحصّلين', rem_s6:'البنك', rem_s6d:'ما يُودَع يخرج من هذا الرقم', rem_got:'استلموا {a}', rem_way:'اعتمدها النائب وتنتظر استلامهم {a} (ما زالت مع مدير المنطقة)', rem_sum:'المجموع', rem_drillSub:'كل معاملة بمبلغها في هذه الخطوة، حسب من يحملها ثم المكان واليوم', rem_lead2:'يشمل كل الأيام حتى الآن. لوحة التحكم تعرض الفترة التي تختارها فقط، لذلك قد يختلف رقمها.', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
+    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_allTag:'كل الأيام', df_title:'سبب الفرق', df_head:'المُعلَن {a} · المستلَم {b} · الفرق {d}. اختر السبب:', df_headBlind:'ما عددته لا يطابق المبلغ المُرسَل. أعد العد، أو اختر السبب:', df_r_count_error:'خطأ في العدّ عند المُرسِل', df_r_missing_cash:'نقد ناقص', df_r_fake_note:'ورقة مزيفة أو تالفة', df_r_extra_cash:'نقد زائد', df_r_other:'سبب آخر (اكتبه)', df_notePh:'ملاحظة (مطلوبة مع «سبب آخر»)', df_send:'إرسال مع السبب', df_recount:'سأعيد العدّ', df_waiting:'الفرق أكبر من الحد المسموح: أُرسل للمالية للموافقة، وسيُستلَم بعد موافقتها', df_reqTitle:'فرق استلام بانتظار الموافقة', df_reqLine:'المُعلَن {a} · المستلَم {b} · الفرق {d}', df_approve:'موافقة على المبلغ المستلَم', df_reject:'رفض وإعادة العد', df_approveQ:'الموافقة على استلام {b} ريال؟ يُسجَّل الفرق باسم المستلِم مع السبب.', df_rejectWhy:'سبب الرفض (يصل للمستلِم ليعيد العد)', df_approved:'تمت الموافقة واستُلم المبلغ', bl_count:'يُعدّ عند الاستلام', bl_typeCount:'اكتب المبلغ الذي عددته', bl_confirm:'تأكيد أنك عددت {a} ريال؟', err_diffReasonRequired:'اختر سبب الفرق', err_diffNoteRequired:'اكتب ملاحظة تشرح السبب', err_countRequired:'اكتب المبلغ الذي عددته', err_blindOneByOne:'العدّ الأعمى مفعّل: استلم كل طلب وحده بعد عدّه', err_notWaiting:'لم يعد هذا الطلب بانتظار قرار', pa_diff_approve:'فرق استلام أكبر من الحد يحتاج موافقتك', admin_receiptDiffLimit:'حد فرق الاستلام (ر.س)', admin_receiptDiffLimitHint:'أي فرق يحتاج سببًا دائمًا. فوق هذا الحد ينتظر موافقة المدير أو المالية. 0 = بلا موافقة.', admin_blindReceipt:'العدّ الأعمى عند الاستلام', admin_blindReceiptHint:'لا يرى المستلِم المبلغ المُرسَل قبل أن يكتب ما عدّه، فيكون عدّه مستقلًا.', rem_tip:'كل نقد المبيعات من أول يوم حتى الآن الذي لم يصل البنك بعد. لا يتأثر بالفترة المختارة في الشاشة. اضغط لترى أين هو خطوة بخطوة.', rem_periodVsAll:'لمبيعات هذه الفترة فقط · كل الأيام حتى الآن: {a}', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_all:'كل الأيام · حتى الآن', rem_where:'أين هو الآن', rem_none:'لا شيء', rem_intro:'نقد من المبيعات لم يصل البنك بعد. هذا من يحمله الآن، خطوة بخطوة:', rem_s1:'في الفروع', rem_s1d:'مبيعات أُدخلت ولم تُسلَّم بعد', rem_s2:'مع مديري الفروع', rem_s2d:'نقد السيارات: استلموه أو في الطريق إليهم', rem_s3:'مع مديري المناطق', rem_s3d:'نقد الفروع: استلموه أو في الطريق إليهم', rem_s7:'فرق عند الاستلام', rem_s7d:'استُلم أقل مما أُعلن، فلن يصل البنك', rem_s7o:'استُلم أكثر مما أُعلن', rem_s4:'بانتظار اعتماد نائب مدير العمليات', rem_s4d:'طلبات المناطق قبل وصولها للمحصّل', rem_s5:'مع المحصّلين', rem_s6:'البنك', rem_s6d:'ما يُودَع يخرج من هذا الرقم', rem_got:'استلموا {a}', rem_way:'اعتمدها النائب وتنتظر استلامهم {a} (ما زالت مع مدير المنطقة)', rem_sum:'المجموع', rem_drillSub:'كل معاملة بمبلغها في هذه الخطوة، حسب من يحملها ثم المكان واليوم', rem_lead2:'يشمل كل الأيام حتى الآن. لوحة التحكم تعرض الفترة التي تختارها فقط، لذلك قد يختلف رقمها.', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
     home_companyOutstanding:'إجمالي النقدية غير المودعة', home_heldNow:'نقد مستلَم لم يُمرَّر بعد: مع من؟', home_openDisputes:'اعتراضات مفتوحة (الإدارة)',
     home_actionPending:'{n} تسليم بانتظار تأكيدك', home_actionDisputes:'{n} اعتراض يحتاج إلى حل',
     home_actionNone:'لا يوجد إجراء مطلوب الآن — كل شيء محدّث', home_actionCta:'عرض التسليمات ←',
@@ -6824,7 +6831,7 @@ var L = {
     recon_link:'Link', recon_unlink:'Undo match', recon_matched:'Matched', recon_reference:'Reference', recon_date:'Date',
     recon_col_date:'Date', recon_col_amount:'Amount', recon_col_reference:'Reference',
     greeting_morning:'Good morning', greeting_afternoon:'Good afternoon', greeting_evening:'Good evening', greeting_night:'Welcome',
-    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_allTag:'all days', rem_tip:'All sales cash, from the first day up to now, that has not reached the bank. It does not follow the period chosen on the screen. Tap to see where it is, step by step.', rem_periodVsAll:'For this period’s sales only · all days up to now: {a}', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_all:'All days · as of now', rem_where:'Where it is now', rem_none:'Nothing waiting', rem_intro:'Sales cash that has not reached the bank yet. This is who holds it now, step by step:', rem_s1:'At the branches', rem_s1d:'Sales entered, not handed over yet', rem_s2:'With branch managers', rem_s2d:'Car cash they received or that is on its way to them', rem_s3:'With area managers', rem_s3d:'Branch cash they received or that is on its way to them', rem_s7:'Difference at handover', rem_s7d:'Received less than declared, so it will not reach the bank', rem_s7o:'Received more than declared', rem_s4:'Waiting for the deputy\u2019s approval', rem_s4d:'Area requests before they reach the collector', rem_s5:'With collectors', rem_s6:'Bank', rem_s6d:'Once deposited, it leaves this figure', rem_got:'received {a}', rem_way:'approved, waiting for them to receive {a} (still with the area manager)', rem_sum:'Total', rem_drillSub:'Every transaction with its amount at this step, by who holds it, then place and day', rem_lead2:'Counts every day up to now. The Dashboard counts only the period you choose, so its figure can differ.', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
+    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_allTag:'all days', df_title:'Reason for the difference', df_head:'Declared {a} · received {b} · difference {d}. Choose the reason:', df_headBlind:'Your count does not match the amount sent. Count again, or choose the reason:', df_r_count_error:'Sender counted wrong', df_r_missing_cash:'Cash missing', df_r_fake_note:'Fake or damaged note', df_r_extra_cash:'Extra cash', df_r_other:'Other (write it)', df_notePh:'Note (required with “Other”)', df_send:'Send with the reason', df_recount:'I will count again', df_waiting:'The difference is over the limit: sent to finance for approval, received once they approve', df_reqTitle:'Receipt difference waiting for approval', df_reqLine:'Declared {a} · received {b} · difference {d}', df_approve:'Approve the amount received', df_reject:'Reject, count again', df_approveQ:'Approve receiving {b} SAR? The difference is recorded on the receiver with the reason.', df_rejectWhy:'Why reject (the receiver is told and counts again)', df_approved:'Approved, the amount is received', bl_count:'counted on receipt', bl_typeCount:'Type the amount you counted', bl_confirm:'Confirm you counted {a} SAR?', err_diffReasonRequired:'Choose the reason for the difference', err_diffNoteRequired:'Write a note explaining the reason', err_countRequired:'Type the amount you counted', err_blindOneByOne:'Blind counting is on: receive each request on its own after counting it', err_notWaiting:'This request is no longer waiting for a decision', pa_diff_approve:'A receipt difference over the limit needs your approval', admin_receiptDiffLimit:'Receipt difference limit (SAR)', admin_receiptDiffLimitHint:'Any difference always needs a reason. Above this limit it waits for admin or finance. 0 = no approval.', admin_blindReceipt:'Blind counting on receipt', admin_blindReceiptHint:'The receiver does not see the amount sent until he types what he counted, so his count is independent.', rem_tip:'All sales cash, from the first day up to now, that has not reached the bank. It does not follow the period chosen on the screen. Tap to see where it is, step by step.', rem_periodVsAll:'For this period’s sales only · all days up to now: {a}', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_all:'All days · as of now', rem_where:'Where it is now', rem_none:'Nothing waiting', rem_intro:'Sales cash that has not reached the bank yet. This is who holds it now, step by step:', rem_s1:'At the branches', rem_s1d:'Sales entered, not handed over yet', rem_s2:'With branch managers', rem_s2d:'Car cash they received or that is on its way to them', rem_s3:'With area managers', rem_s3d:'Branch cash they received or that is on its way to them', rem_s7:'Difference at handover', rem_s7d:'Received less than declared, so it will not reach the bank', rem_s7o:'Received more than declared', rem_s4:'Waiting for the deputy\u2019s approval', rem_s4d:'Area requests before they reach the collector', rem_s5:'With collectors', rem_s6:'Bank', rem_s6d:'Once deposited, it leaves this figure', rem_got:'received {a}', rem_way:'approved, waiting for them to receive {a} (still with the area manager)', rem_sum:'Total', rem_drillSub:'Every transaction with its amount at this step, by who holds it, then place and day', rem_lead2:'Counts every day up to now. The Dashboard counts only the period you choose, so its figure can differ.', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
     home_companyOutstanding:'Total cash not yet deposited', home_heldNow:'Received, not passed on yet: who holds it', home_openDisputes:'Open disputes (company-wide)',
     home_actionPending:'{n} handoff(s) awaiting your confirmation', home_actionDisputes:'{n} dispute(s) need resolving',
     home_actionNone:'Nothing needs your attention right now — you\'re all caught up', home_actionCta:'View handoffs →',
@@ -7011,7 +7018,7 @@ var L = {
     recon_link:'جوڑیں', recon_unlink:'مطابقت ختم کریں', recon_matched:'مطابقت شدہ', recon_reference:'ریفرنس', recon_date:'تاریخ',
     recon_col_date:'تاریخ', recon_col_amount:'رقم', recon_col_reference:'ریفرنس',
     greeting_morning:'صبح بخیر', greeting_afternoon:'دوپہر بخیر', greeting_evening:'شام بخیر', greeting_night:'خوش آمدید',
-    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_allTag:'تمام دن', rem_tip:'پہلے دن سے اب تک فروخت کی تمام نقدی جو ابھی بینک نہیں پہنچی۔ یہ اسکرین پر منتخب مدت سے نہیں بدلتی۔ مرحلہ بہ مرحلہ دیکھنے کے لیے دبائیں۔', rem_periodVsAll:'صرف اس مدت کی فروخت · آج تک کے تمام دن: {a}', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_all:'تمام دن · ابھی تک', rem_where:'ابھی کہاں ہے', rem_intro:'فروخت کا نقد جو ابھی بینک نہیں پہنچا۔ اب یہ کس کے پاس ہے، مرحلہ بہ مرحلہ:', rem_s1:'برانچوں میں', rem_s1d:'درج شدہ فروخت، ابھی حوالے نہیں کی گئی', rem_s2:'برانچ مینیجرز کے پاس', rem_s2d:'گاڑیوں کا نقد: وصول شدہ یا راستے میں', rem_s3:'ایریا مینیجرز کے پاس', rem_s3d:'برانچوں کا نقد: وصول شدہ یا راستے میں', rem_s7:'وصولی پر فرق', rem_s7d:'اعلان سے کم وصول ہوا، یہ بینک نہیں پہنچے گا', rem_s7o:'اعلان سے زیادہ وصول ہوا', rem_s4:'ڈپٹی کی منظوری کا انتظار', rem_s4d:'کلکٹر تک پہنچنے سے پہلے علاقائی درخواستیں', rem_s5:'کلکٹرز کے پاس', rem_s6:'بینک', rem_s6d:'جمع ہوتے ہی یہ اس رقم سے نکل جاتا ہے', rem_got:'وصول کیا {a}', rem_way:'منظور شدہ، ان کی وصولی کا انتظار {a} (ابھی ایریا مینیجر کے پاس)', rem_sum:'کل', rem_drillSub:'اس مرحلے پر ہر لین دین اپنی رقم کے ساتھ، پہلے کس کے پاس، پھر جگہ اور دن', rem_lead2:'آج تک کے تمام دن شامل ہیں۔ ڈیش بورڈ صرف منتخب مدت گنتا ہے، اس لیے اس کی رقم مختلف ہو سکتی ہے۔', rem_none:'کچھ نہیں', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
+    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_allTag:'تمام دن', df_title:'فرق کی وجہ', df_head:'اعلان کردہ {a} · وصول {b} · فرق {d}۔ وجہ منتخب کریں:', df_headBlind:'آپ کی گنتی بھیجی گئی رقم سے میل نہیں کھاتی۔ دوبارہ گنیں، یا وجہ منتخب کریں:', df_r_count_error:'بھیجنے والے کی گنتی کی غلطی', df_r_missing_cash:'نقدی کم ہے', df_r_fake_note:'جعلی یا خراب نوٹ', df_r_extra_cash:'زائد نقدی', df_r_other:'دیگر (لکھیں)', df_notePh:'نوٹ («دیگر» کے ساتھ لازمی)', df_send:'وجہ کے ساتھ بھیجیں', df_recount:'میں دوبارہ گنوں گا', df_waiting:'فرق حد سے زیادہ ہے: منظوری کے لیے فنانس کو بھیجا گیا، منظوری کے بعد وصول ہوگا', df_reqTitle:'وصولی کا فرق منظوری کا منتظر', df_reqLine:'اعلان کردہ {a} · وصول {b} · فرق {d}', df_approve:'وصول شدہ رقم منظور کریں', df_reject:'مسترد، دوبارہ گنیں', df_approveQ:'{b} ریال کی وصولی منظور کریں؟ فرق وصول کنندہ کے نام وجہ کے ساتھ درج ہوگا۔', df_rejectWhy:'مسترد کرنے کی وجہ (وصول کنندہ کو بتایا جائے گا)', df_approved:'منظور، رقم وصول ہو گئی', bl_count:'وصولی پر گنی جائے گی', bl_typeCount:'جو رقم آپ نے گنی وہ لکھیں', bl_confirm:'تصدیق کریں کہ آپ نے {a} ریال گنے؟', err_diffReasonRequired:'فرق کی وجہ منتخب کریں', err_diffNoteRequired:'وجہ بتانے والا نوٹ لکھیں', err_countRequired:'جو رقم آپ نے گنی وہ لکھیں', err_blindOneByOne:'بلائنڈ گنتی آن ہے: ہر درخواست گن کر الگ وصول کریں', err_notWaiting:'یہ درخواست اب فیصلے کی منتظر نہیں', pa_diff_approve:'حد سے زیادہ وصولی کے فرق کو آپ کی منظوری چاہیے', admin_receiptDiffLimit:'وصولی کے فرق کی حد (ریال)', admin_receiptDiffLimitHint:'ہر فرق کے لیے وجہ ہمیشہ لازمی ہے۔ اس حد سے اوپر ایڈمن یا فنانس کی منظوری چاہیے۔ 0 = منظوری نہیں۔', admin_blindReceipt:'وصولی پر بلائنڈ گنتی', admin_blindReceiptHint:'وصول کنندہ بھیجی گئی رقم اس وقت تک نہیں دیکھتا جب تک وہ اپنی گنتی نہ لکھ دے۔', rem_tip:'پہلے دن سے اب تک فروخت کی تمام نقدی جو ابھی بینک نہیں پہنچی۔ یہ اسکرین پر منتخب مدت سے نہیں بدلتی۔ مرحلہ بہ مرحلہ دیکھنے کے لیے دبائیں۔', rem_periodVsAll:'صرف اس مدت کی فروخت · آج تک کے تمام دن: {a}', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_all:'تمام دن · ابھی تک', rem_where:'ابھی کہاں ہے', rem_intro:'فروخت کا نقد جو ابھی بینک نہیں پہنچا۔ اب یہ کس کے پاس ہے، مرحلہ بہ مرحلہ:', rem_s1:'برانچوں میں', rem_s1d:'درج شدہ فروخت، ابھی حوالے نہیں کی گئی', rem_s2:'برانچ مینیجرز کے پاس', rem_s2d:'گاڑیوں کا نقد: وصول شدہ یا راستے میں', rem_s3:'ایریا مینیجرز کے پاس', rem_s3d:'برانچوں کا نقد: وصول شدہ یا راستے میں', rem_s7:'وصولی پر فرق', rem_s7d:'اعلان سے کم وصول ہوا، یہ بینک نہیں پہنچے گا', rem_s7o:'اعلان سے زیادہ وصول ہوا', rem_s4:'ڈپٹی کی منظوری کا انتظار', rem_s4d:'کلکٹر تک پہنچنے سے پہلے علاقائی درخواستیں', rem_s5:'کلکٹرز کے پاس', rem_s6:'بینک', rem_s6d:'جمع ہوتے ہی یہ اس رقم سے نکل جاتا ہے', rem_got:'وصول کیا {a}', rem_way:'منظور شدہ، ان کی وصولی کا انتظار {a} (ابھی ایریا مینیجر کے پاس)', rem_sum:'کل', rem_drillSub:'اس مرحلے پر ہر لین دین اپنی رقم کے ساتھ، پہلے کس کے پاس، پھر جگہ اور دن', rem_lead2:'آج تک کے تمام دن شامل ہیں۔ ڈیش بورڈ صرف منتخب مدت گنتا ہے، اس لیے اس کی رقم مختلف ہو سکتی ہے۔', rem_none:'کچھ نہیں', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
     home_companyOutstanding:'کل غیر جمع شدہ نقدی', home_heldNow:'وصول شدہ نقد، ابھی آگے نہیں بھیجا', home_openDisputes:'کھلے اعتراضات (پوری کمپنی)',
     home_actionPending:'{n} ترسیل آپ کی تصدیق کے منتظر ہیں', home_actionDisputes:'{n} اعتراضات کو حل کرنے کی ضرورت ہے',
     home_actionNone:'ابھی کوئی کارروائی درکار نہیں — سب کچھ مکمل ہے', home_actionCta:'ترسیل دیکھیں ←',
@@ -8372,7 +8379,7 @@ function toastRaw_(text, type){ showToast_(text, type); }
 // code still shows the generic message but with the raw code appended in
 // parentheses, so the real reason is never fully hidden even for a code
 // this table hasn't been taught yet.
-var ERROR_KEYS_ = { amount_changed:'err_amountChanged', count_scope:'err_countScope', count_too_many:'err_countTooMany', count_reason_required:'err_countReasonRequired', reason_note_required:'err_reasonNoteRequired', count_open:'err_countOpen', count_not_open:'err_countNotOpen', cancel_confirm_required:'acb_type', handoff_shared:'err_handoffShared', count_later_posted:'err_countLaterPosted', count_pending:'err_countPending', already_acted:'err_alreadyActed', count_not_pending:'err_countNotPending', purchase_sheet:'err_purchaseSheet', purchase_exists:'err_purchaseExists', purchases_first:'err_purchasesFirst', defer_used:'err_deferUsed', count_changed:'err_countChanged', transfer_before_opening:'err_transferBeforeOpening', receipt_part_banked:'err_receiptPartBanked', transfer_no_opening:'err_transferNoOpening', opening_in_use:'err_openingInUse', archive_changed:'ar_changed', archive_row_too_large:'ar_tooLarge', record_archived:'ar_recordArchived', archive_has_invoices:'ar_invoicesShort', archive_outside_days:'ar_outsideNeed', archive_nothing:'ar_nothing', restore_conflict:'ar_conflictShort', already_restored:'ar_alreadyShort', discount_reason_required:'err_discountReasonRequired', archiving_disabled:'err_archivingDisabled', archive_purged:'err_archivePurged', backup_required:'err_backupRequired', archive_busy:'err_archiveBusy', invalid_transfer_kind:'err_transferForInvalid', discount_over_sale:'err_discountOverSale', waste_full_only:'err_wasteFullOnly', purchase_needs_reference:'err_purchaseNeedsReference', invalid_reason:'err_invalidReason', use_stock_count:'err_useStockCount', opening_required:'err_openingRequired', setup_required:'err_setupRequired', other_area:'err_otherArea', entry_invoiced:'err_entryInvoiced',
+var ERROR_KEYS_ = { diff_reason_required:'err_diffReasonRequired', diff_note_required:'err_diffNoteRequired', diff_waiting:'df_waiting', count_required:'err_countRequired', blind_one_by_one:'err_blindOneByOne', not_waiting:'err_notWaiting', amount_changed:'err_amountChanged', count_scope:'err_countScope', count_too_many:'err_countTooMany', count_reason_required:'err_countReasonRequired', reason_note_required:'err_reasonNoteRequired', count_open:'err_countOpen', count_not_open:'err_countNotOpen', cancel_confirm_required:'acb_type', handoff_shared:'err_handoffShared', count_later_posted:'err_countLaterPosted', count_pending:'err_countPending', already_acted:'err_alreadyActed', count_not_pending:'err_countNotPending', purchase_sheet:'err_purchaseSheet', purchase_exists:'err_purchaseExists', purchases_first:'err_purchasesFirst', defer_used:'err_deferUsed', count_changed:'err_countChanged', transfer_before_opening:'err_transferBeforeOpening', receipt_part_banked:'err_receiptPartBanked', transfer_no_opening:'err_transferNoOpening', opening_in_use:'err_openingInUse', archive_changed:'ar_changed', archive_row_too_large:'ar_tooLarge', record_archived:'ar_recordArchived', archive_has_invoices:'ar_invoicesShort', archive_outside_days:'ar_outsideNeed', archive_nothing:'ar_nothing', restore_conflict:'ar_conflictShort', already_restored:'ar_alreadyShort', discount_reason_required:'err_discountReasonRequired', archiving_disabled:'err_archivingDisabled', archive_purged:'err_archivePurged', backup_required:'err_backupRequired', archive_busy:'err_archiveBusy', invalid_transfer_kind:'err_transferForInvalid', discount_over_sale:'err_discountOverSale', waste_full_only:'err_wasteFullOnly', purchase_needs_reference:'err_purchaseNeedsReference', invalid_reason:'err_invalidReason', use_stock_count:'err_useStockCount', opening_required:'err_openingRequired', setup_required:'err_setupRequired', other_area:'err_otherArea', entry_invoiced:'err_entryInvoiced',
   invalid_vat_number:'err_invalidVatNumber', invalid_cr_number:'err_invalidCrNumber', invalid_postal_code:'err_invalidPostalCode', invalid_iban:'err_invalidIban', company_name_required:'err_companyNameRequired', company_vat_required:'err_companyVatRequired', already_invoiced:'err_alreadyInvoiced', invalid_invoice_entry:'err_invalidInvoiceEntry', already_credited:'err_alreadyCredited',
   duplicate_customer:'err_duplicateCustomer', duplicate_city:'err_duplicateCity', unknown_customer:'err_unknownCustomer',
   invalid_customer:'err_invalidCustomer', credit_items_mismatch:'err_creditItemsMismatch', price_locked:'err_priceLocked',
@@ -10741,6 +10748,56 @@ function remStepDrawer_(p){
     });
   } });
 }
+// ---- receipt controls (2026-12-06, the owner, after comparing with Odoo, Loginext and Oracle) ----
+// A receipt that differs from what was declared needs its reason; above the limit in Settings it waits for admin
+// or finance; with blind counting on, the receiver types what he counted without seeing the declared figure.
+var DIFF_REASONS_ = ['count_error', 'missing_cash', 'fake_note', 'extra_cash', 'other'];
+function blindOn_(){ return !!(((state.meta || {}).config || {}).blindReceipt); }
+function diffReasonAsk_(box, h, amount, done){
+  var known = !h.blind && h.amount != null && isFinite(Number(h.amount));
+  var head = known ? t('df_head').replace('{a}', money(h.amount)).replace('{b}', money(amount)).replace('{d}', money(Math.abs(Number(h.amount) - amount))) : t('df_headBlind');
+  box.innerHTML = '';
+  var nm = 'df_' + h.id;
+  var w = el('<div class="df-box" role="group" aria-label="' + esc(t('df_title')) + '"><b class="df-t">' + esc(t('df_title')) + '</b><p class="df-h">' + esc(head) + '</p>' +
+    '<div class="df-opts">' + DIFF_REASONS_.map(function(r){ return '<label class="df-opt"><input type="radio" name="' + esc(nm) + '" value="' + r + '"><span>' + esc(t('df_r_' + r)) + '</span></label>'; }).join('') + '</div>' +
+    '<textarea class="df-note" rows="2" maxlength="300" placeholder="' + esc(t('df_notePh')) + '"></textarea>' +
+    '<div class="df-err" role="alert"></div><div class="df-acts"><button type="button" class="btn df-go">' + esc(t('df_send')) + '</button><button type="button" class="btn secondary df-back">' + esc(t('df_recount')) + '</button></div></div>');
+  qs('.df-go', w).addEventListener('click', function(){
+    var c = qs('input[name="' + nm + '"]:checked', w), note = qs('.df-note', w).value.trim();
+    if (!c) { qs('.df-err', w).textContent = t('err_diffReasonRequired'); return; }
+    if (c.value === 'other' && !note) { qs('.df-err', w).textContent = t('err_diffNoteRequired'); qs('.df-note', w).focus(); return; }
+    qs('.df-go', w).disabled = true; done(c.value, note);
+  });
+  qs('.df-back', w).addEventListener('click', function(){ box.innerHTML = ''; });
+  box.appendChild(w);
+  try { w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+}
+// confirm a receipt; when the server asks for a reason, ask it in box and send again. cb(null) = waiting for the reason
+function receiptApi_(h, amount, box, cb, extra){
+  var p = { id: h.id, receivedAmount: amount }; if (extra) { p.diffReason = extra.r; p.diffNote = extra.n; }
+  return api('confirmHandoff', p).then(function(r){
+    if (!r.ok && !extra && (r.error === 'diff_reason_required' || r.error === 'diff_note_required')) {
+      diffReasonAsk_(box, h, amount, function(rr, nn){ receiptApi_(h, amount, box, cb, { r: rr, n: nn }); }); cb(null); return; }
+    if (r.ok && box) box.innerHTML = '';
+    cb(r);
+  });
+}
+// what admin or finance sees on a receipt waiting for their decision, and the receiver's line while it waits
+function diffReqBox_(h, after){
+  var dr = h.diffRequest || {}, me = state.user || {};
+  var w = el('<div class="df-req"><b>' + esc(t('df_reqTitle')) + '</b>' +
+    (h.amount != null ? '<span>' + esc(t('df_reqLine').replace('{a}', money(h.amount)).replace('{b}', money(dr.received)).replace('{d}', money(Math.abs(Number(dr.shortfall || 0))))) + '</span>' : '') +
+    '<span>' + esc(t('df_r_' + dr.reason)) + (dr.note ? ' — ' + esc(dr.note) : '') + '</span><small>' + esc(userName(dr.by)) + ' · ' + esc(relTime_(dr.at)) + '</small></div>');
+  var party = h.fromUserId === me.id || h.toUserId === me.id || h.createdBy === me.id;
+  if ((me.role === 'admin' || me.role === 'finance') && !party) {
+    var acts = el('<div class="df-acts"></div>');
+    var ok = el('<button type="button" class="btn">' + esc(t('df_approve')) + '</button>'), no = el('<button type="button" class="btn danger">' + esc(t('df_reject')) + '</button>');
+    ok.addEventListener('click', function(){ if (!confirm(t('df_approveQ').replace('{b}', money(dr.received)))) return; ok.disabled = true; api('approveReceiptDiff', { id: h.id, approve: true }).then(function(r){ ok.disabled = false; if (r.ok) toastRaw_(t('df_approved'), 'ok'); after(r); }); });
+    no.addEventListener('click', function(){ var why = prompt(t('df_rejectWhy')); if (why === null) return; if (!why.trim()) { toastRaw_(t('err_reasonRequired'), 'err'); return; } api('approveReceiptDiff', { id: h.id, approve: false, note: why.trim() }).then(after); });
+    acts.appendChild(ok); acts.appendChild(no); w.appendChild(acts);
+  } else if (h.toUserId === me.id) w.appendChild(el('<small class="df-wait">' + esc(t('df_waiting')) + '</small>'));
+  return w;
+}
 function setNotifCount(n){
   var grew = n > (state.notifCount || 0);
   state.notifCount = n;
@@ -10823,9 +10880,9 @@ function setNotifCount(n){
 
 // kind -> icon, screen, and what to open there
 var PEND_ICON_ = { confirm_receipt:'wallet', deputy_validate:'check', deputy_batch:'doc', returned_fix:'back', batch_rejected:'back',
-  send_ready:'paperPlane', car_handover:'paperPlane', dispute_open:'alert', second_approval:'check', deposit_due:'bank', purchases_due:'inventory', count_recount:'inventory', count_approve:'inventory', stock_short:'inventory', risk_high:'alert' };
+  send_ready:'paperPlane', car_handover:'paperPlane', dispute_open:'alert', diff_approve:'alert', second_approval:'check', deposit_due:'bank', purchases_due:'inventory', count_recount:'inventory', count_approve:'inventory', stock_short:'inventory', risk_high:'alert' };
 var PEND_SCREEN_ = { purchases_due:'entries', confirm_receipt:'handoffs', deputy_validate:'deputyReview', deputy_batch:'deputyReview', returned_fix:'handoffs',
-  batch_rejected:'areaBulk', send_ready:'handoffs', car_handover:'handoffs', dispute_open:'handoffs', second_approval:'handoffs',
+  batch_rejected:'areaBulk', send_ready:'handoffs', car_handover:'handoffs', dispute_open:'handoffs', diff_approve:'handoffs', second_approval:'handoffs',
   deposit_due:'handoffs', count_approve:'inventory', count_recount:'inventory', stock_short:'inventory', risk_high:'risk' };
 // a rejected batch the area upload screen should open for correction, once
 var PEND_FIX_BATCH_ = null;
@@ -10867,7 +10924,7 @@ function pendGo_(it){
   var scr = PEND_SCREEN_[it.kind] || 'handoffs';
   if (!navItemsForRole_().some(function(n){ return n[0] === scr; })) scr = 'handoffs';
   var scroll = null;
-  if (it.kind === 'confirm_receipt' || it.kind === 'dispute_open' || it.kind === 'second_approval') { HO_OPEN_ = it.refId; scroll = '.ho-item.open'; }
+  if (it.kind === 'confirm_receipt' || it.kind === 'dispute_open' || it.kind === 'diff_approve' || it.kind === 'second_approval') { HO_OPEN_ = it.refId; scroll = '.ho-item.open'; }
   else if (it.kind === 'returned_fix') { FIX_OPEN_ = it.refId; scroll = '#hoFix'; }
   else if (it.kind === 'batch_rejected') { PEND_FIX_BATCH_ = it.refId; scroll = '#abFix'; }
   else if (it.kind === 'deposit_due') scroll = '#hDeposit';
@@ -11501,7 +11558,7 @@ function msToast_(text, type){
       msn_risk:'Report a problem', msn_riskS:'Put a risk or complaint on record', msn_me:'Profile', msn_menu:'Main menu',
       mss_you:'You', mss_title:'Waiting on you', mss_clear:'All clear',
       mss_confirm_receipt:'To receive', mss_deputy_validate:'To validate', mss_deputy_batch:'Batches', mss_returned_fix:'Returned', mss_batch_rejected:'Rejected',
-      mss_purchases_due:'Purchases', mss_send_ready:'Ready to send', mss_car_handover:'Car day', mss_dispute_open:'Disputes', mss_second_approval:'2nd approval', mss_deposit_due:'To bank', mss_risk_high:'Risks', mss_stock_short:'No stock',
+      mss_purchases_due:'Purchases', mss_send_ready:'Ready to send', mss_car_handover:'Car day', mss_dispute_open:'Disputes', mss_second_approval:'2nd approval', mss_diff_approve:'Difference', mss_deposit_due:'To bank', mss_risk_high:'Risks', mss_stock_short:'No stock',
       msv_next:'Next', msv_prev:'Previous', msv_of:'{i} of {n}', msv_close:'Close', msv_hint:'Tap the sides to move, swipe down to close',
       msf_title:'Recent activity', msf_more:'Load more', msf_open:'Open', msf_receive:'Receive', msf_slip:'Slip attached', msf_empty:'No handovers yet. They will show here as they happen.',
       msf_to:'to', msf_swipe:'Swipe for quick actions',
@@ -11515,7 +11572,7 @@ function msToast_(text, type){
       msn_risk:'الإبلاغ عن مشكلة', msn_riskS:'سجّل خطرًا أو شكوى', msn_me:'حسابي', msn_menu:'القائمة الرئيسية',
       mss_you:'أنت', mss_title:'بانتظارك', mss_clear:'لا شيء معلّق',
       mss_confirm_receipt:'للاستلام', mss_deputy_validate:'للاعتماد', mss_deputy_batch:'دفعات', mss_returned_fix:'مُعاد', mss_batch_rejected:'مرفوض',
-      mss_purchases_due:'المشتريات', mss_send_ready:'جاهز للإرسال', mss_car_handover:'يوم السيارة', mss_dispute_open:'نزاعات', mss_second_approval:'موافقة ثانية', mss_deposit_due:'للإيداع', mss_risk_high:'مخاطر', mss_stock_short:'بلا مخزون',
+      mss_purchases_due:'المشتريات', mss_send_ready:'جاهز للإرسال', mss_car_handover:'يوم السيارة', mss_dispute_open:'نزاعات', mss_second_approval:'موافقة ثانية', mss_diff_approve:'فرق استلام', mss_deposit_due:'للإيداع', mss_risk_high:'مخاطر', mss_stock_short:'بلا مخزون',
       msv_next:'التالي', msv_prev:'السابق', msv_of:'{i} من {n}', msv_close:'إغلاق', msv_hint:'المس الجانبين للتنقل، واسحب للأسفل للإغلاق',
       msf_title:'آخر النشاط', msf_more:'عرض المزيد', msf_open:'فتح', msf_receive:'استلم', msf_slip:'إيصال مرفق', msf_empty:'لا توجد تسليمات بعد. ستظهر هنا عند حدوثها.',
       msf_to:'إلى', msf_swipe:'اسحب للإجراءات السريعة',
@@ -11529,7 +11586,7 @@ function msToast_(text, type){
       msn_risk:'مسئلہ رپورٹ کریں', msn_riskS:'خطرہ یا شکایت درج کریں', msn_me:'پروفائل', msn_menu:'مرکزی مینو',
       mss_you:'آپ', mss_title:'آپ کے منتظر', mss_clear:'سب صاف',
       mss_confirm_receipt:'وصولی', mss_deputy_validate:'منظوری', mss_deputy_batch:'بیچ', mss_returned_fix:'واپس', mss_batch_rejected:'مسترد',
-      mss_purchases_due:'خریداری', mss_send_ready:'بھیجنے کو تیار', mss_car_handover:'گاڑی کا دن', mss_dispute_open:'تنازعات', mss_second_approval:'دوسری منظوری', mss_deposit_due:'جمع کرانا', mss_risk_high:'خطرات', mss_stock_short:'اسٹاک نہیں',
+      mss_purchases_due:'خریداری', mss_send_ready:'بھیجنے کو تیار', mss_car_handover:'گاڑی کا دن', mss_dispute_open:'تنازعات', mss_second_approval:'دوسری منظوری', mss_diff_approve:'وصولی کا فرق', mss_deposit_due:'جمع کرانا', mss_risk_high:'خطرات', mss_stock_short:'اسٹاک نہیں',
       msv_next:'اگلا', msv_prev:'پچھلا', msv_of:'{n} میں سے {i}', msv_close:'بند کریں', msv_hint:'آگے پیچھے کے لیے کناروں کو چھوئیں، بند کرنے کے لیے نیچے کھینچیں',
       msf_title:'حالیہ سرگرمی', msf_more:'مزید دیکھیں', msf_open:'کھولیں', msf_receive:'وصول کریں', msf_slip:'رسید منسلک', msf_empty:'ابھی کوئی حوالگی نہیں۔ ہوتے ہی یہاں نظر آئیں گی۔',
       msf_to:'کو', msf_swipe:'فوری کاموں کے لیے سوائپ کریں',
@@ -17988,7 +18045,7 @@ function renderCollectorHome_(body){
     var groups = [], gBy = {};
     toReceive.forEach(function(h){ var k = h.locationId || h.clusterId || h.id; if (!gBy[k]) { gBy[k] = { key: k, list: [] }; groups.push(gBy[k]); } gBy[k].list.push(h); });
     groups.forEach(function(g){
-      if (g.list.length === 1) { rc.appendChild(oneCard(g.list[0])); return; }
+      if (g.list.length === 1 || blindOn_() || g.list.some(function(x){ return x.blind || x.diffRequest; })) { g.list.forEach(function(x){ rc.appendChild(oneCard(x)); }); return; }
       var tot = sum(g.list), days = {}, dayKeys = [];
       g.list.forEach(function(h){ var d = h.handoffDate || String(h.createdAt || '').slice(0, 10); if (!days[d]) { days[d] = { n: 0, a: 0 }; dayKeys.push(d); } days[d].n++; days[d].a += Number(h.amount || 0); });
       dayKeys.sort();
@@ -18019,7 +18076,7 @@ function renderCollectorHome_(body){
     function oneCard(h){
       var c = el('<article class="ch-card">' +
         '<div class="ch-top"><div><b>'+esc(place(h))+'</b><span>'+esc(t('ch_from').replace('{who}', userName(h.fromUserId)))+' · '+esc(when(h))+(h.handoffDate ? ' · '+esc(t('hd_date'))+' '+esc(h.handoffDate) : '')+'</span></div>' +
-        '<div class="ch-amt num">'+money(h.amount)+'</div></div>' + hfdWarn_(h) +
+        '<div class="ch-amt num">'+(h.blind ? '<span class="bl-amt">'+esc(t('bl_count'))+'</span>' : money(h.amount))+'</div></div>' + hfdWarn_(h) +
         '<div class="ch-acts"><button type="button" class="ch-ok">'+icon_('check')+'<span>'+esc(t('ch_gotIt'))+'</span></button>' +
         '<button type="button" class="ch-other">'+esc(t('ch_different'))+'</button></div>' +
         '<div class="ch-diff" hidden><label>'+esc(t('ch_countedAmt'))+'</label><input type="text" inputmode="decimal" placeholder="0.00">' +
@@ -18032,18 +18089,22 @@ function renderCollectorHome_(body){
       function receive(amount, btn){
         if (zeroReceiptWarn_(qs('.ch-msg', c), amount)) return;
         btn.disabled = true;
-        api('confirmHandoff', { id: h.id, receivedAmount: amount }).then(function(r){
-          btn.disabled = false;
+        receiptApi_(h, amount, qs('.ch-msg', c), function(r){
+          btn.disabled = false; if (!r) return;
           if (!r.ok) { qs('.ch-msg', c).innerHTML = '<div class="msg err">'+esc(errMsg_(r))+'</div>'; return; }
+          if (r.waitingApproval) { qs('.ch-msg', c).innerHTML = '<div class="msg ok">'+esc(t('df_waiting'))+'</div>'; setTimeout(function(){ renderCollectorHome_(body); }, 1800); return; }
           done(r.handoff ? r.handoff.amount : amount);
         });
       }
       qs('.ch-ok', c).addEventListener('click', function(ev){ receive(Number(h.amount), ev.currentTarget); });
+      // blind counting: no 'I received it' (he never saw the figure); the count box is open at once
+      if (h.blind) { qs('.ch-acts', c).hidden = true; qs('.ch-diff', c).hidden = false; qs('.ch-diff label', c).textContent = t('bl_typeCount'); }
+      if (h.diffRequest) { qs('.ch-acts', c).hidden = true; qs('.ch-diff', c).hidden = true; qs('.ch-msg', c).appendChild(diffReqBox_(h, function(){ renderCollectorHome_(body); })); }
       qs('.ch-other', c).addEventListener('click', function(){ var d = qs('.ch-diff', c); d.hidden = !d.hidden; if (!d.hidden) qs('input', d).focus(); });
       qs('.ch-diffok', c).addEventListener('click', function(ev){
         var v = numFromInput_(qs('.ch-diff input', c));
         if (!(v >= 0) || qs('.ch-diff input', c).value.trim() === '') { qs('.ch-msg', c).innerHTML = '<div class="msg err">'+esc(t('err_depAmountRequired'))+'</div>'; return; }
-        if (!confirm(t('ch_confirmDiff').replace('{a}', money(v)).replace('{b}', money(h.amount)))) return;
+        if (!confirm(h.blind ? t('bl_confirm').replace('{a}', money(v)) : t('ch_confirmDiff').replace('{a}', money(v)).replace('{b}', money(h.amount)))) return;
         receive(v, ev.currentTarget);
       });
       qs('.ch-prob', c).addEventListener('click', function(ev){
@@ -24312,7 +24373,7 @@ function handoffItem(h, showConfirm, showResolve){
       // where it stands and when on the third
       '<span class="ho-what">' +
         '<b class="ho-k">'+txBadge_(h)+esc(t('kind_'+h.kind))+(Number(h.revision) > 1 ? ' <em class="ho-ver">'+esc(t('batch_rev').replace('{n}', h.revision))+'</em>' : '')+'</b>' +
-        '<b class="ho-amt"><bdi dir="ltr">'+money(h.amount)+'</bdi></b>' +
+        '<b class="ho-amt">'+(h.blind ? esc(t('bl_count')) : '<bdi dir="ltr">'+money(h.amount)+'</bdi>')+'</b>' +
         '<i class="ho-who">'+esc(hoSumLine_(h))+'</i>' +
         '<span class="ho-foot"><span class="ho-st">'+statusBadge(h.status) + hfdChip_(h) + (hoReturnNote_(h) ? '<em class="ho-rn">'+esc(hoReturnNote_(h))+'</em>' : '') +
           (short ? '<em class="'+(short > 0 ? 'neg' : 'pos')+'">'+esc(t(short > 0 ? 'ho_short' : 'ho_over')).replace('{x}', '<bdi dir="ltr">'+money(Math.abs(short))+'</bdi>')+'</em>' : '') +
@@ -24427,20 +24488,23 @@ function handoffItem(h, showConfirm, showResolve){
       actions.appendChild(fb);
     }
   }
-  if (showConfirm && h.status==='pending' && h.toUserId === state.user.id){
-    var recv = el('<div class="field"><label>'+esc(t('handoff_receivedAmount'))+'</label>' +
-      '<input id="hRecvAmt" type="text" inputmode="decimal" value="'+esc(money(h.amount))+'"></div>');
+  if (h.status === 'pending' && h.diffRequest) actions.parentNode.insertBefore(diffReqBox_(h, after_), actions);
+  if (showConfirm && h.status==='pending' && h.toUserId === state.user.id && !h.diffRequest){
+    var recv = el('<div class="field"><label>'+esc(t(h.blind ? 'bl_typeCount' : 'handoff_receivedAmount'))+'</label>' +
+      '<input id="hRecvAmt" type="text" inputmode="decimal" value="'+(h.blind ? '' : esc(money(h.amount)))+'" placeholder="0.00"></div><div class="ho-df"></div>');
     actions.parentNode.insertBefore(recv, actions);
     var cb = el('<button class="btn">'+esc(t('handoff_confirm'))+'</button>');
     cb.addEventListener('click', function(){
       var recvInput = qs('#hRecvAmt', div);
       var raw = String(recvInput.value || '').replace(/,/g, '').trim();
+      if (h.blind && raw === '') { toastRaw_(t('err_countRequired'), 'err'); recvInput.focus(); return; }
       var receivedAmount = raw === '' ? h.amount : Number(raw);
       if (zeroReceiptWarn_(recv, receivedAmount)) return;
       cb.disabled = true;
-      api('confirmHandoff',{id:h.id, receivedAmount:receivedAmount}).then(function(res){
-        cb.disabled = false;
+      receiptApi_(h, receivedAmount, qs('.ho-df', div) || recv, function(res){
+        cb.disabled = false; if (!res) return;
         if (!res.ok) { toastRaw_(errMsg_(res), 'err'); return; }
+        if (res.waitingApproval) { HO_OPEN_ = null; toastRaw_(t('df_waiting'), 'ok'); render(); return; }
         // received: the row folds and moves down into the history
         HO_OPEN_ = null;
         if (res.handoff && res.handoff.shortfall != null) { toast('handoff_shortfallAccepted', 'ok'); render(); heldPopup_(t('hp_received').replace('{amount}', money(res.handoff.amount))); return; }
@@ -35449,6 +35513,8 @@ function renderAdminConfig(content){
     '<div class="field"><label>'+esc(t('admin_staleThreshold'))+'</label><input id="cStale" type="number" step="1" value="'+(cfg.staleThresholdHours!=null?cfg.staleThresholdHours:24)+'"></div>' +
     '<div class="field"><label>'+esc(t('admin_heldThreshold'))+'</label><input id="cHeld" type="number" step="1" value="'+(cfg.heldThresholdHours!=null?cfg.heldThresholdHours:48)+'"></div>' +
     '<div class="field"><label>'+esc(t('admin_secondApprovalThreshold'))+'</label><input id="cSecondApproval" type="number" step="1" value="'+(cfg.secondApprovalThreshold!=null?cfg.secondApprovalThreshold:0)+'"></div>' +
+    '<div class="field"><label>'+esc(t('admin_receiptDiffLimit'))+'</label><input id="cDiffLimit" type="number" step="1" min="0" value="'+(cfg.receiptDiffLimit!=null?cfg.receiptDiffLimit:0)+'"><small class="muted">'+esc(t('admin_receiptDiffLimitHint'))+'</small></div>' +
+    '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input id="cBlind" type="checkbox"'+(cfg.blindReceipt?' checked':'')+'> '+esc(t('admin_blindReceipt'))+'</label><small class="muted">'+esc(t('admin_blindReceiptHint'))+'</small></div>' +
     '<div class="field"><label>'+esc(t('admin_discountLimit'))+'</label><input id="cDiscLimit" type="number" step="1" min="0" value="'+(cfg.discountLimit!=null?cfg.discountLimit:0)+'"><small class="muted">'+esc(t('admin_discountLimitHint'))+'</small></div>' +
     '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;">' +
       '<input id="cAreaBulk" type="checkbox"'+(cfg.areaManagerBulkUploadEnabled?' checked':'')+'> '+esc(t('admin_areaBulkUploadEnabled'))+
@@ -35535,6 +35601,7 @@ function renderAdminConfig(content){
       staleThresholdHours: Number(qs('#cStale',form).value),
       heldThresholdHours: Number(qs('#cHeld',form).value),
       secondApprovalThreshold: Number(qs('#cSecondApproval',form).value),
+      receiptDiffLimit: Number(qs('#cDiffLimit',form).value) || 0, blindReceipt: !!qs('#cBlind',form).checked,
       discountLimit: Number(qs('#cDiscLimit',form).value),
       areaManagerBulkUploadEnabled: qs('#cAreaBulk',form).checked,
       posSalesEnabled: qs('#cPosSales',form).checked,

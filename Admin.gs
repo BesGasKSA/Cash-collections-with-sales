@@ -1427,6 +1427,8 @@ function actionAdminSetConfig_(req, user) {
   // stock controls and valuation (2026-10-07)
   if (d.invControls != null) cfg.invControls = !!d.invControls;
   // a discount on one line above this is flagged for Finance (0 = no limit)
+  if (d.receiptDiffLimit != null) { var rl = Number(d.receiptDiffLimit); if (!isFinite(rl) || rl < 0) return { ok: false, error: 'invalid_setting' }; cfg.receiptDiffLimit = rl; }
+  if (d.blindReceipt != null) cfg.blindReceipt = !!d.blindReceipt;
   if (d.discountLimit != null) { var dl = Number(d.discountLimit); if (!isFinite(dl) || dl < 0) return { ok: false, error: 'invalid_setting' }; cfg.discountLimit = dl; }
   if (d.invValuation != null) { if (['average', 'standard'].indexOf(d.invValuation) < 0) return { ok: false, error: 'invalid_setting' }; cfg.invValuation = d.invValuation; }
   // the seller on every invoice (2026-10-06): the company's legal names, VAT and CR numbers, national address and bank
@@ -1438,7 +1440,7 @@ function actionAdminSetConfig_(req, user) {
   writeRow(SHEETS.CONFIG, cfg);
   // what changed, from what to what — a settings change moves money too
   var was = JSON.parse(before), diff = [];
-  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'areaManagerBulkUploadEnabled', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
+  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'receiptDiffLimit', 'blindReceipt', 'areaManagerBulkUploadEnabled', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
     if (String(was[k]) !== String(cfg[k])) diff.push(k + ': ' + was[k] + ' → ' + cfg[k]);
   });
   if (JSON.stringify(was.company || {}) !== JSON.stringify(cfg.company || {})) diff.push('company: ' + JSON.stringify(cfg.company || {}));
@@ -1988,7 +1990,7 @@ function actionMeta_(req, user) {
     clusters: clusters, zones: zones, products: products, stockItems: stockItems, users: users,
     incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, cities: cities, channels: channels,
     translations: metaTranslations_(user),
-    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_() }
+    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_() }
   };
 }
 

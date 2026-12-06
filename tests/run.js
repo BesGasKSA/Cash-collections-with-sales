@@ -44,6 +44,8 @@ function countDone_(r) {
   return last;
 }
 function call(payload) {
+  // receipts that differ now need a reason (2026-12-06): the older tests give the plainest one; the receipt-controls block tests the rule
+  if (payload && payload.action === 'confirmHandoff' && payload.diffReason === undefined) payload.diffReason = 'count_error';
   try { return ctx.route_(payload); }
   catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 }
@@ -3920,7 +3922,7 @@ function sfRow(id, kind, from, to, b, status, sources) {
     sourceEntryIds: [], sourceHandoffIds: sources || [], consumedBy: null, status: status || 'pending', createdAt: new Date().toISOString() });
 }
 sfRow('sf-car', 'car_to_location', 'sf-driver', 'sf-bm', sfDay);
-var sfC1 = ctx.actionConfirmHandoff_({ id: 'sf-car', receivedAmount: 870 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC1 = ctx.actionConfirmHandoff_({ id: 'sf-car', receivedAmount: 870, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 check(sfC1.ok && sfC1.handoff.amount === 870, 'the branch manager received 870 of 890');
 close(sfC1.handoff.breakdown.shortfall, 20, 'the 20 short is a part of the statement');
 close(partsNet_(sfC1.handoff.breakdown), 870, 'so the statement still adds up to what was received');
@@ -3929,15 +3931,15 @@ close(sfUp.netCashOwed, 2170, 'the branch hands on 870 + 1,300');
 close(sfUp.shortfall, 20, 'with the 20 short still in it');
 close(partsNet_(sfUp), 2170, 'and the statement adds up at that stage too');
 sfRow('sf-loc', 'location_to_cluster', 'sf-bm', 'sf-am', sfUp, 'pending', ['sf-car']);
-var sfC2 = ctx.actionConfirmHandoff_({ id: 'sf-loc', receivedAmount: 2160 }, { id: 'sf-am', role: 'cluster_manager' });
+var sfC2 = ctx.actionConfirmHandoff_({ id: 'sf-loc', receivedAmount: 2160, diffReason: 'count_error' }, { id: 'sf-am', role: 'cluster_manager' });
 close(sfC2.handoff.breakdown.shortfall, 30, 'a second short receipt adds to the first');
 close(partsNet_(sfC2.handoff.breakdown), 2160, 'and the statement adds up to the 2,160 received');
 sfRow('sf-over', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 600 }]));
-var sfC3 = ctx.actionConfirmHandoff_({ id: 'sf-over', receivedAmount: 605 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC3 = ctx.actionConfirmHandoff_({ id: 'sf-over', receivedAmount: 605, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 close(sfC3.handoff.breakdown.shortfall, -5, 'five more than declared is the same part, the other way');
 close(partsNet_(sfC3.handoff.breakdown), 605, 'and that statement adds up to 605');
 sfRow('sf-exact', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 400 }]));
-var sfC4 = ctx.actionConfirmHandoff_({ id: 'sf-exact', receivedAmount: 400 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC4 = ctx.actionConfirmHandoff_({ id: 'sf-exact', receivedAmount: 400, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 check(sfC4.ok && !sfC4.handoff.breakdown.shortfall, 'a handover received in full carries no short part');
 sfRow('sf-disp', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 600 }]), 'disputed');
 var sfR = ctx.actionResolveDispute_({ id: 'sf-disp', resolution: 'confirm', receivedAmount: 550, note: 'counted 550' }, { id: 'sf-fin', role: 'finance' });
@@ -5896,7 +5898,7 @@ console.log('--- a receipt of 0 is refused: report a problem instead ---');
   check(ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === a.id; })[0].status === 'pending', 'and the request stays waiting, untouched');
   var tiny = call({ action: 'confirmHandoff', token: colTok, id: a.id, receivedAmount: '0.00' });
   check(!tiny.ok && tiny.error === 'received_zero', '"0.00" is refused the same way');
-  var part = call({ action: 'confirmHandoff', token: colTok, id: b.id, receivedAmount: 4900 });
+  var part = call({ action: 'confirmHandoff', token: colTok, id: b.id, receivedAmount: 4900, diffReason: 'missing_cash' });
   check(part.ok && Math.abs(part.handoff.shortfall - 100) < 0.005, 'a real short receipt still goes through (shortfall 100)');
   var full = call({ action: 'confirmHandoff', token: colTok, id: a.id });
   check(full.ok && full.handoff.amount === 5000, 'confirming the full amount still works');
@@ -9145,5 +9147,84 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(hook('966500000003', '2').replies.length === 0, 'whatsapp: and the chatbot stops');
 })();
 
+console.log('\n--- receipt controls: reason, limit and approval, blind counting (2026-12-06) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('rcAdm', 'admin'); mk('rcFin', 'finance'); mk('rcAm', 'cluster_manager'); mk('rcCol', 'collector');
+  var n = 0;
+  function ho(amount) { n++; return ctx.writeRow(SHEETS.HANDOFFS, { id: 'rcH' + n, kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rcAm', toUserId: 'rcCol', createdBy: 'rcAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: new Date().toISOString(), handoffDate: '2026-12-01' }); }
+  var adm = tok('rcAdm'), fin = tok('rcFin'), col = tok('rcCol');
+  check(!!adm && !!fin && !!col, 'receipt: test people signed in');
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  // 1. a reason for any difference
+  var h1 = ho(1000);
+  var r1 = call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990 });
+  check(!r1.ok && r1.error === 'diff_reason_required' && get(h1.id).status === 'pending', 'receipt: a difference with no reason is refused and nothing moves');
+  check(call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'other' }).error === 'diff_note_required', 'receipt: "other" needs a note');
+  check(call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'nonsense' }).error === 'diff_reason_required', 'receipt: an unknown reason is refused');
+  var r1b = call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'missing_cash' });
+  check(r1b.ok && r1b.handoff.status === 'confirmed' && r1b.handoff.diffReason === 'missing_cash' && Number(r1b.handoff.shortfall) === 10, 'receipt: with a reason (no limit set) it lands at once, reason kept');
+  var h1c = ho(500);
+  check(call({ action: 'confirmHandoff', token: col, id: h1c.id, receivedAmount: 500 }).ok, 'receipt: an exact receipt needs no reason');
+  // 2. the limit: over it waits for admin or finance
+  check(call({ action: 'adminSetConfig', token: adm, data: { receiptDiffLimit: 50 } }).ok, 'receipt: limit set to 50');
+  check(call({ action: 'adminSetConfig', token: adm, data: { receiptDiffLimit: -1 } }).error === 'invalid_setting', 'receipt: a negative limit is refused');
+  var h2 = ho(1000);
+  var r2 = call({ action: 'confirmHandoff', token: col, id: h2.id, receivedAmount: 980, diffReason: 'count_error' });
+  check(r2.ok && get(h2.id).status === 'confirmed', 'receipt: a difference within the limit lands at once');
+  var h3 = ho(1000);
+  var r3 = call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 900, diffReason: 'missing_cash', diffNote: 'one bundle short' });
+  check(r3.ok && r3.waitingApproval && get(h3.id).status === 'pending' && get(h3.id).diffRequest && get(h3.id).diffRequest.received === 900, 'receipt: over the limit it waits, still pending, the request kept');
+  check(call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 1000 }).error === 'diff_waiting', 'receipt: while it waits the receiver cannot confirm again');
+  var pa = call({ action: 'myPendingActions', token: fin });
+  check(pa.ok && pa.items.some(function (i) { return i.kind === 'diff_approve' && i.refId === h3.id; }), 'receipt: finance has it in their to-do');
+  check(!call({ action: 'myPendingActions', token: col }).items.some(function (i) { return i.kind === 'confirm_receipt' && i.refId === h3.id; }), 'receipt: the receiver no longer has it as "to receive" while it waits');
+  check(call({ action: 'approveReceiptDiff', token: col, id: h3.id, approve: true }).error === 'forbidden', 'receipt: the collector cannot approve');
+  // reject: back to be counted again
+  check(call({ action: 'approveReceiptDiff', token: fin, id: h3.id, approve: false }).error === 'reason_required', 'receipt: a rejection needs its reason');
+  var rj = call({ action: 'approveReceiptDiff', token: fin, id: h3.id, approve: false, note: 'count again with the area manager' });
+  check(rj.ok && !get(h3.id).diffRequest && get(h3.id).status === 'pending' && get(h3.id).diffRejected.length === 1, 'receipt: rejected, it is pending again with the rejection kept');
+  // approve
+  var r3b = call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 920, diffReason: 'missing_cash' });
+  check(r3b.waitingApproval, 'receipt: counted again, still over the limit, waits again');
+  var ap = call({ action: 'approveReceiptDiff', token: adm, id: h3.id, approve: true });
+  var g3 = get(h3.id);
+  check(ap.ok && g3.status === 'confirmed' && g3.confirmedBy === 'rcCol' && g3.diffApprovedBy === 'rcAdm' && Number(g3.amount) === 920 && Number(g3.shortfall) === 80 && !g3.diffRequest,
+    'receipt: approved, it lands as the receiver counted it, confirmed by him, approved by the admin');
+  check(call({ action: 'approveReceiptDiff', token: adm, id: h3.id, approve: true }).error === 'not_waiting', 'receipt: nothing to approve twice');
+  // a party cannot decide
+  mk('rcAdm2', 'admin'); var adm2 = tok('rcAdm2');
+  var h4 = ctx.writeRow(SHEETS.HANDOFFS, { id: 'rcH9', kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rcAm', toUserId: 'rcAdm2', createdBy: 'rcAm', amount: 1000, breakdown: { netCashOwed: 1000 }, createdAt: new Date().toISOString() });
+  call({ action: 'confirmHandoff', token: adm2, id: h4.id, receivedAmount: 800, diffReason: 'missing_cash' });
+  check(get(h4.id).diffRequest && call({ action: 'approveReceiptDiff', token: adm2, id: h4.id, approve: true }).error === 'conflict_of_interest', 'receipt: the receiver, even an admin, cannot approve his own difference');
+  // 3. blind counting
+  check(call({ action: 'adminSetConfig', token: adm, data: { blindReceipt: true } }).ok && call({ action: 'listMeta', token: adm }).config.blindReceipt === true, 'receipt: blind counting on, shown in settings');
+  var h5 = ho(1500);
+  var lh = call({ action: 'listHandoffs', token: col });
+  var seen = (lh.handoffs || []).filter(function (h) { return h.id === h5.id; })[0];
+  check(seen && seen.blind && seen.amount == null && seen.breakdown == null, 'receipt: the receiver gets the waiting handover with no amount and no statement');
+  var lhA = call({ action: 'listHandoffs', token: adm });
+  check(Number(((lhA.handoffs || []).filter(function (h) { return h.id === h5.id; })[0] || {}).amount) === 1500, 'receipt: others still see the amount');
+  var cd = call({ action: 'collectionsData', token: col });
+  var cr = (cd.requests || []).filter(function (r) { return r.id === h5.id; })[0];
+  check(!cr || (cr.blind && !cr.amount && !cr.sentAmount), 'receipt: Collections shows him no amount either');
+  var pa2 = call({ action: 'myPendingActions', token: col });
+  check(pa2.items.some(function (i) { return i.kind === 'confirm_receipt' && i.refId === h5.id && i.amount == null; }), 'receipt: his to-do names it with no amount');
+  var jr = call({ action: 'getJourney', token: col, handoffId: h5.id });
+  check(!jr.ok || !(jr.steps || []).some(function (s) { return s.amount != null && Number(s.amount) === 1500; }), 'receipt: the history shows him no amount');
+  check(call({ action: 'confirmHandoff', token: col, id: h5.id }).error === 'count_required', 'receipt: blind, confirming without a count is refused');
+  check(call({ action: 'confirmHandoffMany', token: col, ids: [h5.id] }).error === 'blind_one_by_one', 'receipt: blind, "receive all" is refused');
+  var bx = call({ action: 'confirmHandoff', token: col, id: h5.id, receivedAmount: 1400 });
+  check(bx.error === 'diff_reason_required' && bx.declared === undefined, 'receipt: blind, a wrong count asks for a reason without telling the declared figure');
+  var bok = call({ action: 'confirmHandoff', token: col, id: h5.id, receivedAmount: 1500 });
+  check(bok.ok && get(h5.id).status === 'confirmed', 'receipt: blind, the right count lands');
+  call({ action: 'adminSetConfig', token: adm, data: { blindReceipt: false, receiptDiffLimit: 0 } });
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
