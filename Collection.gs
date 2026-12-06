@@ -2308,14 +2308,22 @@ function waConfig_() {
 function actionAdminSetWhatsApp_(req, user) {
   if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
   var d = req.data || {};
-  [['token', 'WA_TOKEN'], ['phoneId', 'WA_PHONE_ID'], ['template', 'WA_TEMPLATE'], ['lang', 'WA_LANG']].forEach(function (k) {
+  // write-only values: a blank box keeps what is saved (WA_TOKEN, WA_APP_SECRET are never sent back)
+  [['token', 'WA_TOKEN'], ['phoneId', 'WA_PHONE_ID'], ['template', 'WA_TEMPLATE'], ['lang', 'WA_LANG'], ['appSecret', 'WA_APP_SECRET'], ['notice', 'WA_NOTICE_TEMPLATE']].forEach(function (k) {
     if (d[k[0]] != null && String(d[k[0]]).trim() !== '') setScriptProp_(k[1], String(d[k[0]]).trim().slice(0, 1000));
   });
-  if (d.clear === true) ['WA_TOKEN', 'WA_PHONE_ID', 'WA_TEMPLATE'].forEach(function (k) { setScriptProp_(k, ''); });
-  var changed = d.clear === true || ['token', 'phoneId', 'template', 'lang'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
+  // who gets alerts on WhatsApp (2026-12-06): known roles only, or '*' for everyone with a phone
+  var rolesChanged = false;
+  if (Array.isArray(d.roles)) {
+    var roles = d.roles.map(function (r) { return String(r); }).filter(function (r) { return r === '*' || validRole_(r); });
+    setScriptProp_('WA_NOTICE_ROLES', roles.join(',') || 'none'); rolesChanged = true;
+  }
+  var botChanged = typeof d.bot === 'boolean';
+  if (botChanged) setScriptProp_('WA_BOT', d.bot ? 'on' : 'off');
+  if (d.clear === true) ['WA_TOKEN', 'WA_PHONE_ID', 'WA_TEMPLATE', 'WA_APP_SECRET'].forEach(function (k) { setScriptProp_(k, ''); });
+  var changed = d.clear === true || rolesChanged || botChanged || ['token', 'phoneId', 'template', 'lang', 'appSecret', 'notice'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
   if (changed) logAudit_('admin_set_whatsapp', user.id, d.clear === true ? 'cleared' : 'set');
-  var c = waConfig_();
-  return { ok: true, configured: !!(c.token && c.phoneId && c.template), phoneId: c.phoneId, template: c.template, lang: c.lang };
+  return waAdminView_();
 }
 function waNotifyCollector_(h) {
   try {

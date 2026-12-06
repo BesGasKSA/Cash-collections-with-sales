@@ -8964,5 +8964,186 @@ console.log('\n--- speed: the response cache keyed per sheet ---');
   check(!p1.ok || !hit(p2), 'costing keeps the global key: any save gives a new answer');
 })();
 
+// ---- WhatsApp: alerts to collectors and the chatbot, each person only their own data (2026-12-06) ----
+console.log('\n--- whatsapp: alerts and the chatbot ---');
+(function () {
+  var crypto = require('crypto');
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS, D = ctx._debug;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, name, role, phone, extra) {
+    var salt = ctx.randomSalt_();
+    var o = { id: id, name: name, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, phone: phone,
+      salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false };
+    Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+    return ctx.writeRow(SHEETS.USERS, o);
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('waAdm', 'Wa Admin', 'admin', '966500000009');
+  mk('waAmA', 'Wa AreaA', 'cluster_manager', '966500000001'); mk('waAmB', 'Wa AreaB', 'cluster_manager', '966500000002');
+  mk('waSmA', 'Wa BranchA', 'store_manager', '966500000003'); mk('waSmB', 'Wa BranchB', 'store_manager', '966500000004');
+  mk('waColX', 'Wa ColX', 'collector', '966500000005'); mk('waColY', 'Wa ColY', 'collector', '966500000006');
+  mk('waAr', 'Wa Arabic', 'driver', '966500000010', { language: 'ar' });
+  mk('waGone', 'Wa Gone', 'collector', '966500000007', { active: false });
+  mk('waTw1', 'Wa Twin1', 'driver', '966500000008'); mk('waTw2', 'Wa Twin2', 'driver', '966500000008');
+  ctx.writeRow(SHEETS.CLUSTERS, { id: 'waCA', name: 'WaArea-A', clusterManagerUserId: 'waAmA', collectorUserId: 'waColX' });
+  ctx.writeRow(SHEETS.CLUSTERS, { id: 'waCB', name: 'WaArea-B', clusterManagerUserId: 'waAmB', collectorUserId: 'waColY' });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'waLA', name: 'WaBranch-Alpha', city: 'Riyadh', clusterId: 'waCA', collectorUserId: 'waColX' });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'waLB', name: 'WaBranch-Bravo', city: 'Jeddah', clusterId: 'waCB', collectorUserId: 'waColY' });
+  ctx.writeRow(SHEETS.STORES, { id: 'waSA', name: 'WaStore-A', locationId: 'waLA', storeManagerUserId: 'waSmA' });
+  ctx.writeRow(SHEETS.STORES, { id: 'waSB', name: 'WaStore-B', locationId: 'waLB', storeManagerUserId: 'waSmB' });
+  var today = ctx.todayRiyadh_(), now = new Date().toISOString();
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'waE1', submissionId: 'waSub1', date: today, sourceType: 'store', sourceId: 'waSA', locationId: 'waLA', cashSales: 1111, posSales: 222, enteredBy: 'waSmA', createdAt: now, updatedAt: now });
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'waE2', submissionId: 'waSub2', date: today, sourceType: 'store', sourceId: 'waSB', locationId: 'waLB', cashSales: 7777, posSales: 888, enteredBy: 'waSmB', createdAt: now, updatedAt: now });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'waH1', kind: 'cluster_to_collector', status: 'pending', amount: 1234.5, fromUserId: 'waAmA', toUserId: 'waColX', clusterId: 'waCA', locationId: 'waLA', sourceEntryIds: [], sourceHandoffIds: [], createdAt: now });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'waH2', kind: 'cluster_to_collector', status: 'confirmed', amount: 9876.25, fromUserId: 'waAmB', toUserId: 'waColY', clusterId: 'waCB', locationId: 'waLB', sourceEntryIds: [], sourceHandoffIds: [], createdAt: now, confirmedAt: now });
+  var hX = ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === 'waH1'; })[0];
+  var U = function (id) { return ctx.readSheet(SHEETS.USERS).filter(function (u) { return u.id === id; })[0]; };
+  var adminTok = tok('waAdm');
+
+  var GRAPH = 'https://graph.facebook.com/v21.0/PHONE123/messages';
+  function okResponder() { D.urlFetch.responder = function (url) { return url === GRAPH ? { code: 200, body: '{"messages":[{"id":"wamid.out"}]}' } : { code: 404, body: '{}' }; }; }
+  okResponder();
+  function sent() { return D.urlFetch.log.filter(function (l) { return String(l.url).indexOf('graph.facebook.com') >= 0; }).map(function (l) { return JSON.parse(l.options.payload); }); }
+  function audits(action) { return ctx.readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === action; }); }
+  var seq = 0, SECRET = 'app-secret-test';
+  function hook(from, text, opt) {
+    opt = opt || {};
+    var body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp',
+      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [{ from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
+    var sig = 'sha256=' + crypto.createHmac('sha256', opt.secret || SECRET).update(body).digest('hex');
+    D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+    var r = ctx.doPost({ postData: { contents: body, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'X-Hub-Signature-256': opt.sig != null ? opt.sig : sig } });
+    var out = sent();
+    return { res: JSON.parse(r._text), replies: out, text: out.map(function (m) { return m.text ? m.text.body : ''; }).join('\n'), to: out.map(function (m) { return m.to; }) };
+  }
+  function flat(s) { return String(s).replace(/\n/g, ' | ').slice(0, 300); }
+
+  // nothing set up yet: a known person gets nothing, and nothing is fetched
+  var r0 = hook('966500000005', '2');
+  check(r0.res.ok === true && r0.replies.length === 0, 'whatsapp: before it is set up nobody is answered');
+  check(audits('whatsapp_bad_signature').length > 0, 'whatsapp: and the refused call is on the audit trail');
+
+  // only an admin sets it up; nothing secret comes back
+  var nf = call({ action: 'adminSetWhatsApp', token: tok('waSmB'), data: { token: 'EVIL', phoneId: 'X' } });
+  check(nf.ok === false, 'whatsapp: a branch manager cannot change the WhatsApp settings');
+  check(call({ action: 'adminSetWhatsApp', data: { token: 'EVIL' } }).ok === false, 'whatsapp: nor can anyone signed out');
+  var st = call({ action: 'adminSetWhatsApp', token: adminTok, data: { token: 'EAAG-secret-token', phoneId: 'PHONE123', appSecret: SECRET, lang: 'ar' } });
+  var stJson = JSON.stringify(st);
+  check(st.ok && st.configured && st.chatReady && st.appSecretSet && st.tokenSet, 'whatsapp: the admin saves the settings and the chatbot is ready (' + stJson.slice(0, 200) + ')');
+  check(stJson.indexOf('EAAG-secret-token') < 0 && stJson.indexOf(SECRET) < 0, 'whatsapp: the token and app secret are never sent back');
+  check(/^bgc-[0-9a-f]{24}$/.test(st.verifyToken) && st.notice === 'bgc_notice' && st.roles.join() === 'collector', 'whatsapp: a verify token is made, alerts default to collectors on template bgc_notice');
+  check(call({ action: 'adminSetWhatsApp', token: adminTok, data: {} }).verifyToken === st.verifyToken, 'whatsapp: the verify token stays the same');
+
+  // Meta's webhook check
+  var vOk = ctx.doGet({ parameter: { 'hub.mode': 'subscribe', 'hub.verify_token': st.verifyToken, 'hub.challenge': '1158201444' } });
+  var vBad = ctx.doGet({ parameter: { 'hub.mode': 'subscribe', 'hub.verify_token': 'guess', 'hub.challenge': '1158201444' } });
+  check(vOk._text === '1158201444' && vBad._text === 'forbidden', 'whatsapp: the webhook check answers the challenge only with the right verify token');
+
+  // signatures and the number the message was sent to
+  check(hook('966500000005', '2', { secret: 'wrong' }).replies.length === 0, 'whatsapp: a body signed with another secret is ignored');
+  check(hook('966500000005', '2', { sig: 'sha256=' + new Array(65).join('0') }).replies.length === 0, 'whatsapp: a made-up signature is ignored');
+  check(hook('966500000005', '2', { sig: '' }).replies.length === 0, 'whatsapp: no signature is ignored');
+  check(hook('966500000005', '2', { phoneId: 'OTHER' }).replies.length === 0, 'whatsapp: a message to another number on the Meta account is not ours');
+
+  // who is asking
+  var unk = hook('966511111111', 'hi');
+  check(unk.res.ok === true && unk.replies.length === 0, 'whatsapp: an unknown number gets nothing at all');
+  check(audits('whatsapp_unknown_number').some(function (a) { return JSON.stringify(a).indexOf('966511111111') < 0; }), 'whatsapp: the audit keeps only a masked unknown number');
+  check(hook('966500000007', 'hi').replies.length === 0, 'whatsapp: a disabled account gets nothing');
+  check(hook('966500000008', 'hi').replies.length === 0, 'whatsapp: a number on two accounts answers nobody');
+  check(audits('whatsapp_shared_number').length > 0, 'whatsapp: and that is on the audit trail');
+
+  // the menu, in the person's language
+  var menu = hook('966500000005', 'hello');
+  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && /1 - /.test(menu.text) && /4 - /.test(menu.text), 'whatsapp: anything else gets the menu, to the sender only (' + flat(menu.text) + ')');
+  check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+
+  // collectors: their own cash, never the other's
+  var x = hook('966500000005', '2');
+  check(/1,234\.50/.test(x.text) && x.text.indexOf('9,876') < 0, 'whatsapp: collector X sees the 1,234.50 waiting for him and not Y\'s cash (' + flat(x.text) + ')');
+  var y = hook('966500000006', '2');
+  check(/9,876\.25/.test(y.text) && y.text.indexOf('1,234') < 0, 'whatsapp: collector Y sees the 9,876.25 he holds and not X\'s (' + flat(y.text) + ')');
+  var xp = hook('966500000005', '1');
+  check(/1,234\.50/.test(xp.text) && xp.text.indexOf('9,876') < 0, 'whatsapp: what waits on X is his own receipt (' + flat(xp.text) + ')');
+  check(hook('966500000006', '1').text.indexOf('1,234') < 0, 'whatsapp: Y is not told about X\'s receipt');
+  var xs = hook('966500000005', '3');
+  check(xs.replies.length === 1 && xs.text.indexOf('WaBranch') < 0 && xs.text.indexOf('7,777') < 0 && xs.text.indexOf('1,333') < 0, 'whatsapp: a collector gets no sales figures (' + flat(xs.text) + ')');
+
+  // branch managers: their own branch only
+  var a = hook('966500000003', '3');
+  check(/1,333\.00/.test(a.text) && a.text.indexOf('8,665') < 0 && a.text.indexOf('Bravo') < 0, 'whatsapp: branch manager A sees his 1,333.00 of sales today, nothing of B (' + flat(a.text) + ')');
+  var b = hook('966500000004', '٣');
+  check(/8,665\.00/.test(b.text) && b.text.indexOf('1,333') < 0 && b.text.indexOf('Alpha') < 0, 'whatsapp: branch manager B (asking with an Arabic digit) sees 8,665.00, nothing of A (' + flat(b.text) + ')');
+  var ay = hook('966500000003', '4');
+  check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
+
+  // area managers: their area only
+  var ma = hook('966500000001', '3');
+  check(/1,333\.00/.test(ma.text) && ma.text.indexOf('8,665') < 0 && ma.text.indexOf('Bravo') < 0, 'whatsapp: area manager A sees his area, not area B (' + flat(ma.text) + ')');
+  var mb = hook('966500000002', '3');
+  check(/8,665\.00/.test(mb.text) && mb.text.indexOf('1,333') < 0 && mb.text.indexOf('Alpha') < 0, 'whatsapp: area manager B sees his area, not area A');
+  var mbc = hook('966500000002', '2');
+  check(mbc.text.indexOf('9,876') < 0 && mbc.text.indexOf('1,234') < 0, 'whatsapp: an area manager\'s own cash is his, not his collector\'s (' + flat(mbc.text) + ')');
+
+  // the admin sees the company
+  var ad = hook('966500000009', '3');
+  check(/9,998\.00/.test(ad.text) && ad.text.indexOf('Alpha') >= 0 && ad.text.indexOf('Bravo') >= 0, 'whatsapp: the admin sees every branch (' + flat(ad.text) + ')');
+
+  // Meta sends a message again when the answer is slow: one reply
+  var d1 = hook('966500000004', '2', { id: 'wamid.same' }), d2 = hook('966500000004', '2', { id: 'wamid.same' });
+  check(d1.replies.length === 1 && d2.replies.length === 0, 'whatsapp: the same message delivered twice is answered once');
+
+  // the switch
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { bot: false } });
+  check(hook('966500000004', '2').replies.length === 0, 'whatsapp: with the chatbot switched off nobody is answered');
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { bot: true } });
+  check(hook('966500000004', '2').replies.length === 1, 'whatsapp: and on again');
+
+  // a flood: twenty answers in ten minutes, one "slow down", then silence
+  var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000010', 'hi').replies.length);
+  var total = counts.reduce(function (s, n) { return s + n; }, 0);
+  // this person already sent one message above: nineteen more answers, then one "slow down"
+  check(total === 20 && counts[19] === 1 && counts[20] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+
+  // part 1: alerts reach collectors on the notice template
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColX'), 'validated', hX, { open: 'confirm_receipt' });
+  var n1 = sent();
+  var p1 = n1[0] && n1[0].template ? n1[0].template.components[0].parameters : [];
+  check(n1.length === 1 && n1[0].type === 'template' && n1[0].template.name === 'bgc_notice' && n1[0].to === '966500000005' && n1[0].template.language.code === 'ar' &&
+    p1.length === 3 && p1[0].text === 'Wa' && /confirm_receipt/.test(p1[2].text), 'whatsapp: a collector\'s alert goes out on the notice template with name, subject and link (' + JSON.stringify(n1).slice(0, 300) + ')');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColX'), 'validated', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: the same alert is not sent twice in ten minutes');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waSmA'), 'validated', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: a branch manager gets no WhatsApp alert while only collectors are chosen');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColY'), 'collector_receive', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: the request-to-collect alert is left to its own template');
+  var rs = call({ action: 'adminSetWhatsApp', token: adminTok, data: { roles: ['collector', 'store_manager', 'nonsense'] } });
+  check(rs.roles.join() === 'collector,store_manager', 'whatsapp: alert roles are limited to real roles');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waSmB'), 'validated', hX, { open: 'view' });
+  check(sent().length === 1 && sent()[0].to === '966500000004', 'whatsapp: with branch managers chosen they get it too');
+  // a failing Graph call never breaks the alert
+  D.urlFetch.responder = function () { throw new Error('Address unavailable'); };
+  ctx.resetExecMemo_();
+  var threw = false; try { ctx.nmHandoffMail_(U('waColY'), 'validated', hX, { open: 'x2' }); } catch (e) { threw = true; }
+  check(!threw && audits('whatsapp_notice_failed').length > 0, 'whatsapp: a network failure is audited and breaks nothing');
+  okResponder();
+
+  // the admin's test message
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  var tw = call({ action: 'adminTestWhatsApp', token: adminTok });
+  check(tw.ok && tw.sent && sent().length === 1 && sent()[0].to === '966500000009', 'whatsapp: the admin\'s test reaches the admin\'s own phone (' + JSON.stringify(tw) + ')');
+  check(call({ action: 'adminTestWhatsApp', token: tok('waColX') }).ok === false, 'whatsapp: only an admin sends the test');
+
+  // clearing
+  var cl = call({ action: 'adminSetWhatsApp', token: adminTok, data: { clear: true } });
+  check(cl.ok && !cl.configured && !cl.appSecretSet && !cl.tokenSet, 'whatsapp: clear removes the token and app secret');
+  check(hook('966500000003', '2').replies.length === 0, 'whatsapp: and the chatbot stops');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

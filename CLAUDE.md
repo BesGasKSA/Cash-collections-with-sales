@@ -2542,3 +2542,52 @@ The owner: "a lot of white and empty spaces while need more details … not only
   days (`heatOdd_`: |z| ≥ 2 against the same weekday, four or more of it) and branches with
   missing days. `heatMatrix_` and `heatOdd_` are pure and tested. Excel/PDF: findings plus the
   map shown.
+
+## WhatsApp: alerts and the chatbot (2026-12-06, the owner)
+
+The owner's words: "enable the text message to the collector also create chatbot so every user can chat with it directly any information he need about his data only". The provider is Meta WhatsApp Cloud API, called directly. It stays dormant until Admin › Settings › WhatsApp is filled in. The owner's guide is `docs/whatsapp-setup.md`.
+
+- **Where the code lives:** `WhatsApp.gs`. The settings save is `actionAdminSetWhatsApp_` in Collection.gs, next to the older `waNotifyCollector_`.
+- **Script properties:**
+  - `WA_TOKEN`, `WA_PHONE_ID`, `WA_LANG`, `WA_APP_SECRET`
+  - `WA_NOTICE_TEMPLATE` (default `bgc_notice`)
+  - `WA_NOTICE_ROLES` (comma list, `*` for everyone, `none` for no one; default `collector`)
+  - `WA_BOT` (`off` disables the chatbot)
+  - `WA_VERIFY_TOKEN` (made once)
+  - The token and the app secret are write-only: `waAdminView_` never returns them.
+- **Alerts (part 1):**
+  - `nmSend_` (Notify.gs), the one sender for every alert, also calls `waNotice_`.
+  - `waNotice_` sends the 3-field template (first name, the alert's subject, the `?open=` link) to a person with a phone whose role is chosen.
+  - The same person and link go out once in 10 minutes. The send runs after the cash lock, and the audit records `whatsapp_notice_sent` or `whatsapp_notice_failed`.
+  - `collector_receive` is skipped, because `waNotifyCollector_` already sends it on its own 5-field template.
+- **The webhook:**
+  - Live URL: `https://207-127-101-146.sslip.io/whatsapp`. On branch `supabase-backend`, `server/server.mjs` routes it.
+  - GET is Meta's check: `doGet` with `hub.*` → `waVerifyGet_`, which returns the challenge only if the verify token matches.
+  - POST: `doPost` with `parameter.wa === '1'` plus the `x-hub-signature-256` header → `waWebhook_`. `/exec` never sets `wa`.
+  - It always answers `{ok:true}`, because Meta retries anything else for days.
+  - Without `WA_APP_SECRET`, or with a bad HMAC, nothing is handled and the audit records `whatsapp_bad_signature`.
+  - A message to another `phone_number_id` is ignored.
+- **Who is asking:**
+  - The sender is the one active user whose `phone` matches through `waNumber_`.
+  - A number on two accounts gets silence and the audit records `whatsapp_shared_number`.
+  - An unknown number gets silence and the audit records `whatsapp_unknown_number`, with the number masked.
+  - Each Meta message id is answered once (6 h cache).
+  - 20 messages per person per 10 minutes, then one "slow down" reply, then silence.
+- **What it answers:** `waAnswer_` handles digits 1 to 4 (Arabic-Indic digits too) and keywords:
+  - 1: what waits for me
+  - 2: my cash
+  - 3: sales today
+  - 4: sales yesterday
+  - anything else: the menu
+- **Scope comes from the existing actions, never from new code:**
+  - The answers call `actionMyPendingActions_`, `actionDashboard_` and `actionSalesReport_` with the sender's own user object, after `resetExecMemo_()` and `setActiveArea_(user, null)`.
+  - If a role may not read sales, the reply is "not part of your role".
+  - Tests check that two branch managers, two collectors and two area managers never see each other's branch names or amounts.
+- **Admin card** (`waSettingsCard_`, index.html):
+  - phone number ID, token, app secret, language;
+  - alert template name and role checkboxes;
+  - the older 5-field template;
+  - the chatbot switch;
+  - webhook URL and verify token, each with a copy button;
+  - "Send me a test" (`adminTestWhatsApp`, sent to the admin's own phone).
+- **Follow-up, not built:** identity is the phone number alone, the same trust WhatsApp gives it. A stronger pairing (a one-time code shown in the app) would protect against a recycled number.
