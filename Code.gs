@@ -926,6 +926,8 @@ function userStatus_(u) {
 // ---------- Web app entry points ----------
 
 function doGet(e) {
+  // Meta's one-time webhook check (WhatsApp.gs, 2026-12-06): answers the challenge, nothing else
+  if (e && e.parameter && e.parameter['hub.mode'] != null) return waVerifyGet_(e.parameter);
   // The clients' 4-minute warm-up ping must answer at once (outage 2026-12-03): each ping ran the jobs below,
   // took over a minute, and with every open device pinging, Google's 30 runs-at-once limit was full, so real
   // requests queued and the app hung. The jobs run only on an explicit ?jobs=1 (the one-time ones also run from route_).
@@ -948,6 +950,8 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  // a WhatsApp webhook call: only the live server's /whatsapp route sets this (WhatsApp.gs checks Meta's signature)
+  if (e && e.parameter && e.parameter.wa === '1') return waWebhook_(e);
   var req;
   try {
     req = JSON.parse(e.postData.contents);
@@ -1183,6 +1187,7 @@ function route_(req) {
     mailHealth: function () { return actionMailHealth_(req, user); },
     adminSendTestMail: function () { return actionAdminSendTestMail_(req, user); },
     adminSetWhatsApp: function () { return actionAdminSetWhatsApp_(req, user); },
+    adminTestWhatsApp: function () { return actionAdminTestWhatsApp_(req, user); },
     addInventoryMove: function () { return actionAddInventoryMove_(req, user); },
     // a count is submitted and posts only once approved (2026-11-04); the old name submits too
     recordStockCount: function () { return actionStockCountSubmit_(req, user); },

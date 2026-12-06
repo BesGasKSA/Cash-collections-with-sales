@@ -259,7 +259,7 @@ function nmHandoffMailIn_(u, ev, h, x) {
   var got = h.status === 'confirmed' || h.status === 'completed';
   var link = nmLink_(x.open || 'view', h.id);
   nmSend_(u, c, lang, {
-    subject: fill_(E.s, vars), tone: E.t, head: fill_(E.h, vars), lead: fill_(E.l, vars), name: firstName_(u.name),
+    ev: ev, subject: fill_(E.s, vars), tone: E.t, head: fill_(E.h, vars), lead: fill_(E.l, vars), name: firstName_(u.name),
     amount: Number(h.amount), amountNote: got ? c.amountGot : c.amountTo, chips: chips,
     route: { from: nmName_(h.fromUserId), fromRole: nmRole_(h.fromUserId, lang), to: toName, toRole: h.toUserId ? nmRole_(h.toUserId, lang) : '' },
     facts: facts, notes: notes, calc: full ? nmCalc_(h.breakdown, c) : null, carries: carries, stages: st, button: E.b, link: link
@@ -325,6 +325,8 @@ function nmStockShortMailIn_(u, g, it, by) {
 function nmSend_(u, c, lang, o) {
   if (u.email) { try { sendMail_(u.email, o.subject, nmText_(c, o), nmHtml_(c, lang, o)); } catch (e) { /* email is best-effort */ } }
   try { pushTo_(u.id, { title: o.subject, body: o.head, open: o.link, lang: lang, dir: c.dir }); } catch (e) { /* so is push */ }
+  // and on WhatsApp to the roles chosen in Admin › Settings › WhatsApp (WhatsApp.gs, 2026-12-06)
+  try { waNotice_(u, o); } catch (e) { /* best-effort too */ }
 }
 
 function nmText_(c, o) {
