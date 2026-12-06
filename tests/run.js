@@ -2746,11 +2746,11 @@ ctx.CacheService.getScriptCache().put('TR_CATCHUP_RUNNING', '1', 300);
 check(ctx.translationsCatchUpStep_().busy === true, 'a second ping while one runs does nothing');
 ctx.CacheService.getScriptCache().remove('TR_CATCHUP_RUNNING');
 var cuGuard = 0, cuStep;
-do { ctx.resetExecMemo_(); cuStep = ctx.doGet({}); ctx.resetExecMemo_(); cuGuard++; } while (!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'] && cuGuard < 10);
+do { ctx.resetExecMemo_(); ctx.CacheService.getScriptCache().remove('trStepRan'); cuStep = ctx.doGet({ parameter: { jobs: '1' } }); ctx.resetExecMemo_(); cuGuard++; } while (!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'] && cuGuard < 10);
 check(trOf(cuName) && trOf(cuName).ar && trOf('بند دخل قديم') && trOf('Offline Item') && trOf('Catchup Bulk Ax'), 'the pings cover products and the other kinds');
 var cuCalls = tr.log.length;
 ctx.writeRow(ctx.SHEETS.PRODUCTS, { name: 'Added After Catchup', type: 'goods', active: true });
-ctx.resetExecMemo_(); ctx.doGet({}); ctx.resetExecMemo_();
+ctx.resetExecMemo_(); ctx.CacheService.getScriptCache().remove('trStepRan'); ctx.doGet({ parameter: { jobs: '1' } }); ctx.resetExecMemo_();
 check(tr.log.length === cuCalls && !trOf('Added After Catchup'), 'the catch-up runs once');
 check(!!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'], 'and sets its flag');
 
@@ -6624,6 +6624,8 @@ console.log('--- a sale without stock is saved and flagged, never refused (2026-
   var one = call({ action: 'createDailyEntry', token: adminTok, date: '2026-10-05', sourceType: 'store', sourceId: nsStore.id, productId: pFull.id, qty: 1, unitPrice: 220, cashSales: 220 });
   check(one.ok && one.entry.stockShort && one.entry.stockShort.state === 'full' && one.entry.stockShort.shortBy === 1, 'no stock: createDailyEntry saves and flags the same way (' + (one.error || JSON.stringify(one.entry && one.entry.stockShort)) + ')');
 
+  // the fixed October dates age out of the 60-day look-back as the calendar moves: reach them for this test
+  var nsDaysWas = ctx.INV_SHORT_PENDING_DAYS_; ctx.INV_SHORT_PENDING_DAYS_ = Math.max(nsDaysWas, Math.ceil((Date.now() - Date.parse('2026-10-01T00:00:00Z')) / 864e5) + 5);
   // the stock screens and what waits
   var rep = call({ action: 'getInventoryLive', token: nsMgrTok, locationId: nsLoc.id });
   var fullRow = (rep.rows || []).filter(function (r) { return r.stockItemId === it.id && r.state === 'full'; })[0] || {};
@@ -6704,6 +6706,7 @@ console.log('--- a sale without stock is saved and flagged, never refused (2026-
   check(pcReports === 0 && pc1.length === pc0, 'no stock review: a second look at what waits is served from the cache (' + pcReports + ' reports)');
   mv({ stockItemId: it.id, state: 'full', kind: 'purchase', qty: 50, newCylinders: true, date: '2026-10-09' });
   check(pend(nsMgrTok).length === 0, 'no stock review: a stock move clears the cache, and the covered line closes');
+  ctx.INV_SHORT_PENDING_DAYS_ = nsDaysWas;
 })();
 
 console.log('--- the client parses: every inline script of index.html compiles (2026-10-17) ---');
@@ -7109,7 +7112,7 @@ console.log('--- global search ---');
   var lo = clientFn_('logout'), gr = clientFn_('gsReset_');
   check(/gsReset_\(\)/.test(lo), 'client: logout closes and resets the search palette');
   check(/GS_\.cache = \{\}/.test(gr) && /GS_\.q = ''/.test(gr) && /GS_\.res = null/.test(gr) && /GS_\.seq\+\+/.test(gr) && /\.remove\(\)/.test(gr), 'client: gsReset_ drops the cache, query and answers and removes the overlay');
-  check(/GS_\.cache = \{\}/.test(clientFn_('apiNet_')) && /sharedClear_\(\)/.test(clientFn_('apiNet_')), 'client: a successful write empties the search cache and the shared reads');
+  check(/GS_\.cache = \{\}/.test((clientFn_('apiNet_') + clientFn_('apiNetRun_'))) && /sharedClear_\(\)/.test((clientFn_('apiNet_') + clientFn_('apiNetRun_'))), 'client: a successful write empties the search cache and the shared reads');
   check(/activeArea_\(\)/.test(clientFn_('gsKeyOf_')) && /state\.user/.test(clientFn_('gsKeyOf_')), 'client: a cached answer is keyed by person and area');
   // short and empty queries
   check(S(adm, '').results.length === 0 && S(adm, ' ').ok, 'an empty query returns nothing, without error');
@@ -7565,12 +7568,12 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(clientHtml.slice(sAt, sEnd), sx);
   check(sx.L.ar.sd_i_top && sx.L.ur.sd_i_top && sx.L.en.sd_sheet === 'Dashboard', 'dashboard strings exist in en, ar and ur');
   ['en', 'ar', 'ur'].forEach(function (lang) { var miss = Object.keys(sx.L.en).filter(function (k) { return /^sd_/.test(k) && !sx.L[lang][k]; }); check(!miss.length, 'every dashboard string has its ' + lang + ' text (' + miss.join(',') + ')'); });
-  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
+  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
     'exIsTotal_', 'exHeaderOf_', 'exColKinds_', 'exDashMain_', 'exDashOf_',
     'mbLabel_', 'mbTotals_', 'mbOfEq_', 'eqTotals_', 'eqCents_', 'cohortCents_', 'cohortAlloc_', 'cohortSum_', 'entryAmt_', 'vatRateFor_', 'hoDay_', 'colDay_', 'colCompute_', 'crpC_', 'crpEqOf_', 'crpEqSum_'];
   var vars = [clientVar_('EQ_PARTS_', '\n};'), clientVar_('EQ_SALES_', ';'), clientVar_('EQ_ADD_', ';'), clientVar_('EQ_DEDUCT_', ';'), clientVar_('MB_COLL_', ';'), clientVar_('MB_DED_', ';'), clientVar_('MB_POS_', ';'),
     clientVar_('MB_KEYS_', ';'), clientVar_('MB_DEP_', ';'), clientVar_('MB_STRONG_', ';'), clientVar_('MB_KEEP_', ';'), clientVar_('MB_LBL_', '};'), clientVar_('EQ_DED_SIMPLE_', '];'),
-    clientVar_('COHORT_ST_', '];'), clientVar_('COHORT_DED_', '];'), clientVar_('COHORT_ADD_', '];'), clientVar_('CRP_EQ_TYPED_', '};'), clientVar_('CRP_EQ_COLS_', ';'), clientVar_('SD_MONEY_', ';'), clientVar_('SD_DOWN_', '};'), clientVar_('SD_SEQ_', ';')];
+    clientVar_('COHORT_ST_', '];'), clientVar_('COHORT_DED_', '];'), clientVar_('COHORT_ADD_', '];'), clientVar_('CRP_EQ_TYPED_', '};'), clientVar_('CRP_EQ_COLS_', ';'), clientVar_('SD_MONEY_', ';'), clientVar_('SD_DOWN_', '};'), clientVar_('SD_SEQ_', ';'), clientVar_('SD_TOT_PARTS_', ';'), "if (typeof drillPlace_ === 'undefined') var drillPlace_ = function(){ return []; }; if (typeof itemName_ === 'undefined') var itemName_ = function(){ return ''; };"];
   vars.forEach(function (v, i) { check(!!v, 'dashboard: client variable ' + i + ' found'); });
   vm.runInContext(vars.join('\n') + '\n' + names.map(function (n) { var s = clientFn_(n); check(!!s, 'dashboard: ' + n + ' exists'); return s; }).join('\n'), sx);
   function J(x) { return JSON.stringify(x); }
@@ -7691,6 +7694,10 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
     { id: 'h4', date: '2026-10-02', locationId: 'L2', sourceType: 'car', cashSales: 10.01, deliveryFeeBankAmount: 1.15 },
     { id: 'h5', date: '2026-10-03', locationId: 'L3', sourceType: 'store', cashSales: 0.01, expenseAmount: 0.005 } ];
   sx.hcB = { h1: { s: 'held', r: 0.005, f: 1 }, h2: { s: 'deposited', r: 0.005, f: 1 }, h3: { s: 'held', r: 8.865, f: 1 }, h4: { s: 'notHanded', r: 8.865, f: 1 }, h5: { s: 'held', r: 0.005, f: 1 } };
+  // total deductions opens by type first (2026-12-06, the owner: "see the deductions by reason or type")
+  var DT = vm.runInContext("(function(){ var EC = sdEntryCents_(hc, hcB); return sdOpenItems_(hc, EC, 'totDed').map(function(it){ return [it.place[0][0], it.place[0][2], it.place[1] && it.place[1][2], Math.round(it.amount * 100)]; }); })()", sx);
+  check(DT.length >= 3 && DT.every(function (r) { return r[1] === 'dtype'; }), 'total deductions: every drawer item starts at its deduction type (' + JSON.stringify(DT) + ')');
+  check(DT.some(function (r) { return r[0] === 'dExpense' && r[2] === 'dreason'; }) && DT.some(function (r) { return r[0] === 'dDelivery'; }), 'total deductions: an expense names its item and reason under its type');
   var HC = vm.runInContext("(function(){ var m = sdEntriesModel_({ entries: hc, byEntry: hcB, from: '2026-10-01', to: '2026-10-03' }), EC = sdEntryCents_(hc, hcB), out = {};" +
     "m.kpis.forEach(function(k){ var items = sdOpenItems_(hc, EC, k.k), sum = items.reduce(function(s, it){ return s + Math.round(it.amount * 100); }, 0); out[k.k] = { card: Math.round(k.v * 100), drawer: sum }; });" +
     "out.branchBars = m.charts[1].rows.reduce(function(s, r){ return s + Math.round(r.v * 100); }, 0); out.dayBars = m.charts[0].rows.reduce(function(s, r){ return s + Math.round(r.v * 100); }, 0);" +
