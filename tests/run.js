@@ -6158,7 +6158,7 @@ console.log('--- the key figures come from the entries of the period, followed t
     if (!cc.whereIsCashCohort_) {
       vm.runInContext('var DRILL = { handoffs: [] }; function t(k){ return k; } function userName(u){ return u; } function money(v){ return String(v); } function cardDrawer_(){}' +
         ' function entryRowData_(e, v){ return { ref: e, amount: v }; } function localToday_(){ return ' + JSON.stringify(today) + '; }\n' +
-        [clientVar_('AG_B_', ']];'), clientVar_('AG_ROWS_', '];')].join('\n') + '\n' + ['whereIsCashCohort_', 'remAgingModel_'].map(clientFn_).join('\n'), cc);
+        [clientVar_('AG_B_', ']];'), clientVar_('AG_ROWS_', '];')].join('\n') + '\n' + ['esc', 'daysN_', 'whereIsCashCohort_', 'remAgingModel_'].map(clientFn_).join('\n'), cc);
     }
     var d13 = call({ action: 'getDashboardAll', token: adminTok, dateFrom: D13, dateTo: D13, clusterId: area.id });
     var ents = d13.report.entries || [], by = d13.report.cohort.byEntry, R = d13.report.cohort.totals.remaining;
@@ -7568,7 +7568,7 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(clientHtml.slice(sAt, sEnd), sx);
   check(sx.L.ar.sd_i_top && sx.L.ur.sd_i_top && sx.L.en.sd_sheet === 'Dashboard', 'dashboard strings exist in en, ar and ur');
   ['en', 'ar', 'ur'].forEach(function (lang) { var miss = Object.keys(sx.L.en).filter(function (k) { return /^sd_/.test(k) && !sx.L[lang][k]; }); check(!miss.length, 'every dashboard string has its ' + lang + ' text (' + miss.join(',') + ')'); });
-  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
+  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'daysN_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
     'exIsTotal_', 'exHeaderOf_', 'exColKinds_', 'exDashMain_', 'exDashOf_',
     'mbLabel_', 'mbTotals_', 'mbOfEq_', 'eqTotals_', 'eqCents_', 'cohortCents_', 'cohortAlloc_', 'cohortSum_', 'entryAmt_', 'vatRateFor_', 'hoDay_', 'colDay_', 'colCompute_', 'crpC_', 'crpEqOf_', 'crpEqSum_'];
   var vars = [clientVar_('EQ_PARTS_', '\n};'), clientVar_('EQ_SALES_', ';'), clientVar_('EQ_ADD_', ';'), clientVar_('EQ_DEDUCT_', ';'), clientVar_('MB_COLL_', ';'), clientVar_('MB_DED_', ';'), clientVar_('MB_POS_', ';'),

@@ -38,7 +38,7 @@
 <meta name="application-name" content="Cash Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Fold and navigate arrows (2026-10-05), one rule set: a closed row's arrow points the way
      the content reads from (en right, ar/ur left) = scaleX(var(--fx)); an open row's points down. */
@@ -54,7 +54,7 @@
     --shadow-md:0 4px 14px rgba(32,36,31,.07), 0 1px 3px rgba(32,36,31,.05);
     --shadow-lg:0 12px 32px rgba(32,36,31,.12), 0 2px 6px rgba(32,36,31,.06);
     --font-en:'Inter',-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
-    --font-ar:'IBM Plex Sans Arabic','Cairo','Inter',-apple-system,'Segoe UI','Geeza Pro',Arial,sans-serif;
+    --font-ar:'IBM Plex Sans Arabic','Inter',-apple-system,'Segoe UI','Geeza Pro',Arial,sans-serif;
   }
   /* Without this, mobile browsers keep their default double-tap-to-zoom
      gesture on every element — so a tap that lands a few pixels off a
@@ -706,7 +706,19 @@
   @media (min-width:701px){ .dl-bar{bottom:20px;} }
   .rp-all-bar{display:flex;gap:8px;flex-wrap:wrap;}
   .rp-cap{font-size:.75rem;margin:-2px 0 8px;}
+  .wic-chips{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px;}
+  .wic-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:#EEF3EE;color:#2E4A33;border:1px solid #D5E2D5;}
+  .wic-chip b{font-weight:800;font-size:.85rem;} .wic-chip.age{background:#F3F1EA;color:#4A4A3F;border-color:#E2DDCD;}
+  .wic-chip.age.warn{background:#FFF4DC;color:#8A5A00;border-color:#F0D9A0;} .wic-chip.age.late{background:#FDE8E5;color:#9E2A1E;border-color:#F3C2BB;font-weight:800;}
   .dv-lv{display:inline-block;margin-inline-end:6px;color:var(--muted);font-size:.75rem;font-weight:600;}
+  /* the drawer's levels as steps (2026-12-06, the owner: "step format, it confuses me"): each level sits 22px further in,
+     its kind (city, area, branch...) on a small line above its name, the arrow apart, and a tint that fades by level */
+  .pv-name.dv-step{display:flex !important;align-items:center;gap:8px;padding-inline-start:calc(4px + var(--d) * 22px) !important;white-space:normal;}
+  .dv-step .dv-nm{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.3;}
+  .dv-step .dv-nm .dv-lv{margin:0;font-size:.68rem;} .dv-step .dv-nm b{font-weight:inherit;white-space:normal;}
+  .dv-leaf .dv-step{padding-inline-start:calc(34px + var(--d) * 22px) !important;}
+  .rp-table tr.pv-r.d0 td{background:#EAF1EA;font-weight:800;} .rp-table tr.pv-r.d1 td{background:#F4F8F3;font-weight:700;}
+  .rp-table tr.pv-r.d2 td{background:#FAFBF8;} .rp-table tr.pv-r:not(.d0) td:first-child .dv-step{border-inline-start:0;}
   .dv-sub{display:block;color:var(--muted);font-size:.75rem;font-weight:400;}
   .dv-table tr.pv-r{cursor:pointer;}
   .ch-tap,.inv-fig[role=button],td.cmp-tap{cursor:pointer;}
@@ -2572,7 +2584,7 @@
   .pv-row{cursor:pointer;}
   .pv-row:hover td{background:color-mix(in srgb,var(--green) 5%,var(--card));}
   .pv-row:focus-visible{outline:2px solid var(--green);outline-offset:-2px;}
-  .pv-name{padding-inline-start:calc(10px + var(--d) * 18px) !important;}
+  .pv-name{padding-inline-start:calc(10px + var(--d) * 22px) !important;}
   .pv-name,.pv-name *{white-space:nowrap;}
   .pv-tog{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;margin-top:1px;border-radius:6px;background:var(--bg);color:var(--green-dark);font-weight:800;vertical-align:middle;}
   .pv-in{display:inline-flex;align-items:flex-start;gap:6px;}
@@ -2639,6 +2651,7 @@
   .pv-card .rp-scroll{max-height:70vh;overflow:auto;}
   .pv-table td{padding-block:8px;}
   .pv-table tr.pv-d0 td:first-child{background:color-mix(in srgb,var(--green) 7%,var(--card));}
+  .pv-table tr.pv-d0 td{font-weight:800;} .pv-table tr.pv-d1 td:first-child{background:color-mix(in srgb,var(--green) 3%,var(--card));} .pv-table tr.pv-d1 td{font-weight:700;}
   .pv-d0 .pv-tog{background:var(--green);color:#fff;}
   .pv-d1 .pv-tog{background:var(--green-pale);color:var(--green-dark);}
   .pv-d2 .pv-tog{background:color-mix(in srgb,var(--green) 12%,var(--card));}
@@ -2651,7 +2664,7 @@
     .pv-head{flex-wrap:wrap;} .pv-acts{width:100%;} .pv-acts .ex-btn{flex:1;justify-content:center;}
     .pv-table .pv-wide{display:none;}
     .pv-table th:first-child,.pv-table td:first-child{position:static;box-shadow:none;}
-    .pv-name{padding-inline-start:calc(6px + var(--d) * 10px) !important;}
+    .pv-name{padding-inline-start:calc(6px + var(--d) * 16px) !important;}
     .pv-name,.pv-name *{white-space:normal;}
     .pv-mini{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px;font-weight:600;}
     .pv-mini:empty{display:none;}
@@ -4384,7 +4397,7 @@
      slowly from the bottom of the stage (transform and opacity only); everything is still under reduced motion. */
   .pa-ov.wl-ov{align-items:center;justify-content:center;padding:14px;}
   .wl-card{position:relative;width:min(460px,100%);max-height:min(92vh,760px);display:flex;flex-direction:column;background:#FBFAF6;border-radius:24px;box-shadow:0 30px 70px rgba(18,30,20,.38);overflow:hidden;animation:wlRise .9s cubic-bezier(.16,1,.3,1) both;}
-  .wl-card:lang(ar),.wl-card:lang(ur){font-family:'IBM Plex Sans Arabic','Cairo',var(--font-en,inherit),sans-serif;}
+  .wl-card:lang(ar),.wl-card:lang(ur){font-family:'IBM Plex Sans Arabic',var(--font-en,inherit),sans-serif;}
   .wl-stage{position:relative;flex:none;background:#4D6D51;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:26px 24px 24px;text-align:center;overflow:hidden;}
   .wl-stage .wl-hi{position:relative;z-index:1;color:#F2EEE4;margin-top:4px;}
   /* the brand line: the stage's quiet centrepiece, cream on the logo's own green, gold marks */
@@ -4471,6 +4484,7 @@
   .rem-pill .rem-v{font-size:.9375rem;font-weight:800;color:color-mix(in srgb,var(--c-hold) 70%,#000);font-variant-numeric:tabular-nums;}
   .rem-pill .rem-dot{width:8px;height:8px;border-radius:50%;background:var(--c-hold);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-hold) 22%,transparent);animation:remPulse 2s ease-in-out infinite;}
   .rem-pill .rem-sh{display:none;}
+  .rem-pill .rem-tag{font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--c-hold) 18%,transparent);color:color-mix(in srgb,var(--c-hold) 70%,#000);}
   .rem-pill.late{border-color:color-mix(in srgb,var(--c-danger) 50%,transparent);background:color-mix(in srgb,var(--c-danger) 10%,var(--card));}
   .rem-pill.late .rem-v{color:var(--c-danger);} .rem-pill.late .rem-dot{background:var(--c-danger);}
   .rem-pill.clear{border-color:var(--border);background:var(--card);} .rem-pill.clear .rem-v{color:var(--green);} .rem-pill.clear .rem-dot{background:var(--green);animation:none;}
@@ -4495,6 +4509,7 @@
   .rmc-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--green-pale);color:var(--green-dark);font-weight:800;}
   .rmc-sum b{font-size:1.15rem;}
   .sd-kpi.sd-rem{border:2px solid #C0392B !important;background:linear-gradient(135deg,#FFF1EF,#FADBD6) !important;box-shadow:0 6px 20px rgba(192,57,43,.22);}
+  .sd-remall{display:block;margin-top:3px;font-size:.72rem;font-weight:600;color:#7A3A30;line-height:1.35;}
   .sd-flag{color:#C0392B;font-size:1.05em;margin-inline-end:5px;}
   .sd-kpi.sd-rem .sd-k{color:#9E2A1E;font-weight:800;} .sd-kpi.sd-rem .sd-v{color:#7E1F15;}
   .sd-remcta{display:inline-block;margin-top:4px;font-size:.74rem;font-weight:700;color:#9E2A1E;text-decoration:underline;}
@@ -4536,7 +4551,7 @@
   .remx-go{width:100%;justify-content:center;}
   @media (prefers-reduced-motion:reduce){ .rem-pill .rem-dot{animation:none;} }
   @media (max-width:1100px){ .rem-pill .rem-lb{display:none;} .rem-pill .rem-sh{display:inline;} }
-  @media (max-width:700px){ .rem-pill{height:32px;padding:0 10px;gap:6px;font-size:.6875rem;} .rem-pill .rem-v{font-size:.8125rem;} }
+  @media (max-width:700px){ .rem-pill .rem-tag{display:none;} .rem-pill{height:32px;padding:0 10px;gap:6px;font-size:.6875rem;} .rem-pill .rem-v{font-size:.8125rem;} }
   @media (min-width:701px){
     .sd-kpis, .an-grid, .inv-live-grid, .gc-tiles, .org-grid, .cmp-sm{display:flex;flex-wrap:wrap;}
     .sd-kpis > *{flex:1 1 136px;min-width:0;}
@@ -4554,6 +4569,7 @@
   .sd-col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:0;padding:0;background:none;cursor:pointer;position:relative;}
 .sd-col .sd-v{flex:none;font-style:normal;font-size:.625rem;font-weight:700;line-height:1;color:#3B5540;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;margin-bottom:4px;letter-spacing:.02em;opacity:.85;}
 .sd-col.hi .sd-v{color:#1F6B3A;opacity:1;font-size:.6875rem;}
+.sd-plot.few .sd-v{writing-mode:horizontal-tb;transform:none;font-size:.75rem;} .sd-plot.few .sd-col i{max-width:96px;width:60%;}
 .sd-col.lo .sd-v{color:#B3261E;opacity:1;}
 .sd-col .sd-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.625rem;font-weight:600;color:#7A8277;line-height:1;}
 .sd-col.hi .sd-d,.sd-col.lo .sd-d{color:#23372A;font-weight:800;}
@@ -4917,7 +4933,7 @@
     :root{--bg:#F0F2F5;--card:#FFFFFF;--text:#050505;--ink:#050505;--muted:#65676B;--muted-2:#8A8D91;--border:#E4E6EB;--border-soft:#E4E6EB;
       --radius:8px;--radius-sm:6px;--radius-lg:8px;--shadow-sm:none;--shadow-md:0 1px 2px rgba(0,0,0,.1);--shadow-lg:0 2px 12px rgba(0,0,0,.15);
       --fb-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Segoe UI Historic",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;
-      --font-en:var(--fb-font);--font-ar:'IBM Plex Sans Arabic','Cairo',var(--fb-font);}
+      --font-en:var(--fb-font);--font-ar:'IBM Plex Sans Arabic',var(--fb-font);}
     html body{font-family:var(--fb-font);font-size:.9375rem;line-height:1.3333;letter-spacing:normal;background:#F0F2F5;background-image:none;color:#050505;-webkit-text-size-adjust:100%;}
     html body *{letter-spacing:normal;}
     html body .bgfx,html body #app.shell::before,html body #app.shell::after{display:none;}
@@ -6039,7 +6055,7 @@
   @keyframes siSheetSide{from{opacity:0;transform:translateX(calc(var(--fx) * 46px));}}
   @keyframes siShake{0%,100%{transform:none;}18%{transform:translateX(-9px);}36%{transform:translateX(8px);}54%{transform:translateX(-6px);}72%{transform:translateX(4px);}88%{transform:translateX(-2px);}}
   .si-name{margin:2px 0 0;font-size:clamp(1.2219rem,.5319rem + 3.45vw,1.4375rem);line-height:1.25;font-weight:800;letter-spacing:-.02em;color:#F2EEE4;text-wrap:balance;animation:siUp .7s cubic-bezier(.2,.8,.2,1) .15s both;}
-  html[dir="rtl"] .si-name{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.45;}
+  html[dir="rtl"] .si-name{font-family:var(--font-ar);letter-spacing:0;line-height:1.45;}
   .si-tag{margin:2px 0 0;font-size:.875rem;line-height:1.6;color:#d5dccf;animation:siUp .7s cubic-bezier(.2,.8,.2,1) .22s both;}
   .si-tag:lang(en){font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:.9375rem;}
   /* the chain the money follows: a real sequence, so it is drawn as one */
@@ -6059,7 +6075,7 @@
   .si .login-lang button.active{background:#fff;color:#1c2a20;box-shadow:0 1px 3px rgba(28,42,32,.18);}
   .si .login-lang button:focus-visible,.si .login-forgot:focus-visible,.si .pw-eye:focus-visible{outline:3px solid #3b5540;outline-offset:2px;}
   .si-h{margin:0;font-size:clamp(1.275rem,.555rem + 3.6vw,1.5rem);line-height:1.3;font-weight:800;letter-spacing:-.02em;color:var(--ink);}
-  html[dir="rtl"] .si-h{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.5;}
+  html[dir="rtl"] .si-h{font-family:var(--font-ar);letter-spacing:0;line-height:1.5;}
   .si-sub{margin:2px 0 12px;font-size:.9063rem;line-height:1.65;color:#4b574d;max-width:38ch;}
   .si #loginMsg .msg{margin:0 0 14px;border-radius:14px;font-size:.875rem;line-height:1.6;padding:12px 14px;}
   .si #loginMsg .msg.err{background:#fbe7e1;color:#8f2f1b;border:1px solid #efc3b6;display:flex;gap:10px;align-items:flex-start;}
@@ -6114,8 +6130,8 @@
   .si-city b:lang(en){letter-spacing:.01em;}
   /* each city bubble carries its branch count (the owner, 2026-12-03; SI_CITIES_ n) */
   .si-city em{position:relative;font-style:normal;font-size:calc(var(--fs) - 2px);font-weight:700;line-height:1.1;color:#E0B54A;text-shadow:0 1px 2px rgba(10,20,14,.45);font-variant-numeric:tabular-nums;}
-  html[dir="rtl"] .si-city em{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;}
-  html[dir="rtl"] .si-city b{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;line-height:1.3;}
+  html[dir="rtl"] .si-city em{font-family:var(--font-ar);}
+  html[dir="rtl"] .si-city b{font-family:var(--font-ar);line-height:1.3;}
   /* the closing bubble: beside the emblem on a phone and beside the cylinder on a wide screen (never over them), 1.8 times the size, after the others have gone (19.4 s), held, then gone before the next round */
   .si-city.si-city-all{--sz2:calc(var(--sz) * 1.8);inset-inline-start:2%;top:6%;width:var(--sz2);height:var(--sz2);gap:4px;
     animation:siCityBig 6s ease 19.4s both;
@@ -6216,7 +6232,7 @@
   #loadOverlay.scene .lc-pct{background:none;box-shadow:none;color:#F2EEE4;font-size:clamp(1.5938rem,.6937rem + 4.5vw,1.875rem);letter-spacing:-.01em;padding:0;}
   #loadOverlay.scene .lc-note{background:rgba(242,238,228,.12);color:#F2EEE4;box-shadow:none;font-size:.875rem;}
   #loadOverlay.scene .lc-won{color:#F2EEE4;font-size:clamp(1.1687rem,.5088rem + 3.3vw,1.375rem);font-weight:800;line-height:1.4;text-align:center;}
-  html[dir="rtl"] #loadOverlay.scene .lc-won{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;}
+  html[dir="rtl"] #loadOverlay.scene .lc-won{font-family:var(--font-ar);}
   /* in: the scene holds for a moment, the cylinder full, the flame lit, a ring of light going out from it */
   html.si-won #loadOverlay{opacity:1;}
   html.si-won:not(.si-out) #loadOverlay{pointer-events:auto;}
@@ -6258,7 +6274,7 @@
   .wl2 .wl-stage .wl-hi{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:8px;}
   .wl2 .wl-gr{font-size:.9688rem;font-weight:600;line-height:1.5;color:#dfe6d9;letter-spacing:0;}
   .wl2 .wl-nm{font-size:clamp(2.0187rem,.8788rem + 5.7vw,2.375rem);line-height:1.15;font-weight:800;letter-spacing:-.025em;color:#F2EEE4;overflow-wrap:anywhere;}
-  .wl2:lang(ar) .wl-nm,.wl2:lang(ur) .wl-nm{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.45;}
+  .wl2:lang(ar) .wl-nm,.wl2:lang(ur) .wl-nm{font-family:var(--font-ar);letter-spacing:0;line-height:1.45;}
   .wl2 .wl-tag{margin-top:8px;font-size:.9688rem;line-height:1.7;color:#e6ecdf;}
   .wl2 .wl-tag:lang(en){font-size:1rem;line-height:1.5;}
   .wl2 .wl-body{padding:20px 22px 6px;gap:14px;}
@@ -6309,7 +6325,7 @@
   @media (max-width:700px){ .hero::before,.hero::after{display:none;} }
   .hero .hi{font-size:.9375rem;font-weight:600;opacity:1;color:#dfe6d9;}
   .hero .nm{font-size:clamp(28px,3vw,38px);line-height:1.2;letter-spacing:-.025em;color:#F2EEE4;}
-  html[dir="rtl"] .hero .nm{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;letter-spacing:0;line-height:1.45;}
+  html[dir="rtl"] .hero .nm{font-family:var(--font-ar);letter-spacing:0;line-height:1.45;}
   .hero .rl{font-size:.875rem;opacity:1;color:#F2D896;font-weight:700;}
   .hero .meta span{font-size:.7813rem;background:rgba(242,238,228,.1);border-color:rgba(242,238,228,.18);color:#eef1e9;}
   .hero.splash{animation:none;}
@@ -6490,7 +6506,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-06 13:46 · 1b3f939';
+var BUILD_ID = '2026-12-06 14:49 · cf4b909';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -6617,7 +6633,7 @@ var L = {
     recon_link:'ربط', recon_unlink:'إلغاء المطابقة', recon_matched:'مطابق', recon_reference:'المرجع', recon_date:'التاريخ',
     recon_col_date:'التاريخ', recon_col_amount:'المبلغ', recon_col_reference:'المرجع',
     greeting_morning:'صباح الخير', greeting_afternoon:'مساء الخير', greeting_evening:'مساء الخير', greeting_night:'مرحباً بك',
-    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_all:'كل الأيام · حتى الآن', rem_where:'أين هو الآن', rem_none:'لا شيء', rem_intro:'نقد من المبيعات لم يصل البنك بعد. هذا من يحمله الآن، خطوة بخطوة:', rem_s1:'في الفروع', rem_s1d:'مبيعات أُدخلت ولم تُسلَّم بعد', rem_s2:'مع مديري الفروع', rem_s2d:'نقد السيارات: استلموه أو في الطريق إليهم', rem_s3:'مع مديري المناطق', rem_s3d:'نقد الفروع: استلموه أو في الطريق إليهم', rem_s7:'فرق عند الاستلام', rem_s7d:'استُلم أقل مما أُعلن، فلن يصل البنك', rem_s7o:'استُلم أكثر مما أُعلن', rem_s4:'بانتظار اعتماد نائب مدير العمليات', rem_s4d:'طلبات المناطق قبل وصولها للمحصّل', rem_s5:'مع المحصّلين', rem_s6:'البنك', rem_s6d:'ما يُودَع يخرج من هذا الرقم', rem_got:'استلموا {a}', rem_way:'اعتمدها النائب وتنتظر استلامهم {a} (ما زالت مع مدير المنطقة)', rem_sum:'المجموع', rem_lead2:'يشمل كل الأيام حتى الآن. لوحة التحكم تعرض الفترة التي تختارها فقط، لذلك قد يختلف رقمها.', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
+    home_pendingForMe:'بانتظار تأكيدك', home_heldByMe:'المبلغ الموجود لديك', home_disputes:'اعتراضات جارية', home_oldest:'الأقدم {t}', home_people:'{n} أشخاص', home_noneNow:'لا شيء الآن', rem_label:'نقد لم يُودَع بعد', rem_allTag:'كل الأيام', rem_tip:'كل نقد المبيعات من أول يوم حتى الآن الذي لم يصل البنك بعد. لا يتأثر بالفترة المختارة في الشاشة. اضغط لترى أين هو خطوة بخطوة.', rem_periodVsAll:'لمبيعات هذه الفترة فقط · كل الأيام حتى الآن: {a}', rem_short:'غير مودع', rem_lead:'كل الأيام حتى الآن. لوحة التحكم تعرض الفترة المختارة فقط', rem_all:'كل الأيام · حتى الآن', rem_where:'أين هو الآن', rem_none:'لا شيء', rem_intro:'نقد من المبيعات لم يصل البنك بعد. هذا من يحمله الآن، خطوة بخطوة:', rem_s1:'في الفروع', rem_s1d:'مبيعات أُدخلت ولم تُسلَّم بعد', rem_s2:'مع مديري الفروع', rem_s2d:'نقد السيارات: استلموه أو في الطريق إليهم', rem_s3:'مع مديري المناطق', rem_s3d:'نقد الفروع: استلموه أو في الطريق إليهم', rem_s7:'فرق عند الاستلام', rem_s7d:'استُلم أقل مما أُعلن، فلن يصل البنك', rem_s7o:'استُلم أكثر مما أُعلن', rem_s4:'بانتظار اعتماد نائب مدير العمليات', rem_s4d:'طلبات المناطق قبل وصولها للمحصّل', rem_s5:'مع المحصّلين', rem_s6:'البنك', rem_s6d:'ما يُودَع يخرج من هذا الرقم', rem_got:'استلموا {a}', rem_way:'اعتمدها النائب وتنتظر استلامهم {a} (ما زالت مع مدير المنطقة)', rem_sum:'المجموع', rem_drillSub:'كل معاملة بمبلغها في هذه الخطوة، حسب من يحملها ثم المكان واليوم', rem_lead2:'يشمل كل الأيام حتى الآن. لوحة التحكم تعرض الفترة التي تختارها فقط، لذلك قد يختلف رقمها.', rem_r1:'لم يُسلَّم بعد', rem_r2:'في الطريق إلى المستلم التالي', rem_r3:'مستلَم ولم يُودَع', rem_r4:'بانتظار اعتماد النائب', rem_dash:'فتح لوحة التحكم', rem_parts:'لم يُسلَّم بعد {a} · في الطريق {b} · مستلَم ولم يُودَع {c} · بانتظار النائب {d} — اضغط لمعرفة مكانه', rem_old:'أقدم مبلغ مستلَم ولم يُودَع: {t}',
     home_companyOutstanding:'إجمالي النقدية غير المودعة', home_heldNow:'نقد مستلَم لم يُمرَّر بعد: مع من؟', home_openDisputes:'اعتراضات مفتوحة (الإدارة)',
     home_actionPending:'{n} تسليم بانتظار تأكيدك', home_actionDisputes:'{n} اعتراض يحتاج إلى حل',
     home_actionNone:'لا يوجد إجراء مطلوب الآن — كل شيء محدّث', home_actionCta:'عرض التسليمات ←',
@@ -6703,7 +6719,7 @@ var L = {
     report_batchCreatedAt:'تاريخ الرفع', report_notFromBatch:'أُدخلت مباشرة (ليست جزءاً من دفعة مرفوعة)',
     nav_dashboard:'لوحة التحكم', dash_salesTitle:'لوحة المبيعات', dash_collectionsTitle:'لوحة التحصيل', dash_grossSales:'إجمالي المبيعات',
     dash_vatInclusiveNote:'شامل ضريبة القيمة المضافة', dash_cashSales:'المبيعات النقدية', dash_deliveryFeeBeforeVat:'رسوم التوصيل قبل الضريبة',
-    dash_whereIsCash:'أين تقع النقدية المتبقية الآن؟', wic_holds:'استلمها وما زالت معه', pdt_sales:'مبلغ المبيعات (ر.س)', wic_days:'أقدمها منذ {d} يوم', hw_bm:'مع مديري الفروع', dv_lv_role:'مع من', dv_lv_person:'الشخص', dv_lv_dtype:'النوع', dv_lv_dreason:'البند والسبب', dv_lv_dcust:'العميل', hw_am:'مع مديري المناطق', hw_co:'مع المحصّلين', crc_cta:'اضغط لترى التفصيل', crc_intro:'هذا المتبقي من طلبات المناطق، وأين هو الآن خطوة بخطوة:', crc_onway:'اعتمدها النائب، بانتظار استلام المحصّل', crc_onwayD:'النقد ما زال مع مدير المنطقة', crc_heldD:'استلمها المحصّل ولم يودعها بعد', crc_byCollector:'المتبقي حسب المحصّل', crc_note:'هذه الشاشة تعدّ النقد من لحظة طلب مدير المنطقة إرساله للمحصّل. نقد الفروع الذي لم يُطلب بعد يظهر في لوحة التحكم ضمن المتبقي الكامل.', ag_title:'أعمار النقد غير المودَع', ag_hint:'كل ريال لم يصل البنك، حسب الأيام منذ يوم البيع وأين هو الآن. المجموع يساوي المتبقي.', ag_stage:'أين هو', ag_onway:'اعتمدها النائب، بانتظار استلام المحصّل', ag_b0:'0-1 يوم', ag_b1:'2-3 أيام', ag_b2:'4-7 أيام', ag_b3:'8-14 يوماً', ag_b4:'15-30 يوماً', ag_b5:'أكثر من 30 يوماً', ag_avg:'متوسط العمر: {d} يوم', wic_hint:'كل ريال من "المتبقي" عند من يحمله الآن؛ المجموع يساوي المتبقي تماماً.', dash_inTransitTo:'في الطريق إليه، بانتظار تأكيده للاستلام', dash_whereTotal:'المجموع، ويساوي المتبقي للإيداع', dash_awaitingDeputy:'في دفعة منطقة بانتظار اعتماد نائب مدير العمليات', dash_cashLocationNote:'"المتبقي للإيداع" رقم إجمالي فقط — هذا التفصيل يوضح مع من توجد النقدية فعلياً حالياً، شخصاً بشخص.',
+    dash_whereIsCash:'أين تقع النقدية المتبقية الآن؟', wic_holds:'استلمها وما زالت معه', pdt_sales:'مبلغ المبيعات (ر.س)', wic_days:'أقدمها منذ {d}', wic_ofRem:'من المتبقي', hw_bm:'مع مديري الفروع', dv_lv_role:'مع من', dv_lv_person:'الشخص', dv_lv_dtype:'النوع', dv_lv_dreason:'البند والسبب', dv_lv_dcust:'العميل', hw_am:'مع مديري المناطق', hw_co:'مع المحصّلين', crc_cta:'اضغط لترى التفصيل', crc_intro:'هذا المتبقي من طلبات المناطق، وأين هو الآن خطوة بخطوة:', crc_onway:'اعتمدها النائب، بانتظار استلام المحصّل', crc_onwayD:'النقد ما زال مع مدير المنطقة', crc_heldD:'استلمها المحصّل ولم يودعها بعد', crc_byCollector:'المتبقي حسب المحصّل', crc_note:'هذه الشاشة تعدّ النقد من لحظة طلب مدير المنطقة إرساله للمحصّل. نقد الفروع الذي لم يُطلب بعد يظهر في لوحة التحكم ضمن المتبقي الكامل.', ag_title:'أعمار النقد غير المودَع', ag_hint:'كل ريال لم يصل البنك، حسب الأيام منذ يوم البيع وأين هو الآن. المجموع يساوي المتبقي.', ag_stage:'أين هو', ag_onway:'اعتمدها النائب، بانتظار استلام المحصّل', ag_b0:'0-1 يوم', ag_b1:'2-3 أيام', ag_b2:'4-7 أيام', ag_b3:'8-14 يوماً', ag_b4:'15-30 يوماً', ag_b5:'أكثر من 30 يوماً', ag_avg:'متوسط العمر: {d} يوم', wic_hint:'كل ريال من "المتبقي" عند من يحمله الآن؛ المجموع يساوي المتبقي تماماً.', dash_inTransitTo:'في الطريق إليه، بانتظار تأكيده للاستلام', dash_whereTotal:'المجموع، ويساوي المتبقي للإيداع', dash_awaitingDeputy:'في دفعة منطقة بانتظار اعتماد نائب مدير العمليات', dash_cashLocationNote:'"المتبقي للإيداع" رقم إجمالي فقط — هذا التفصيل يوضح مع من توجد النقدية فعلياً حالياً، شخصاً بشخص.',
     dash_notYetHandedOff:'لم تُسلَّم بعد (لا تزال مع من أدخلها)', dash_heldConfirmedNotDeposited:'مؤكَّدة ومعه حالياً، بانتظار التسليم للمرحلة التالية أو الإيداع',
     dash_totalToCollect:'صافي النقد المطلوب تسليمه', dash_deposited:'المودَع', dash_remainingToDeposit:'المتبقي',
     dash_comparisonTitle:'آخر 7 أيام مقابل الأسبوع السابق', dash_comparisonPrevious:'الأسبوع السابق', dash_comparisonGross:'إجمالي المبيعات',
@@ -6808,7 +6824,7 @@ var L = {
     recon_link:'Link', recon_unlink:'Undo match', recon_matched:'Matched', recon_reference:'Reference', recon_date:'Date',
     recon_col_date:'Date', recon_col_amount:'Amount', recon_col_reference:'Reference',
     greeting_morning:'Good morning', greeting_afternoon:'Good afternoon', greeting_evening:'Good evening', greeting_night:'Welcome',
-    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_all:'All days · as of now', rem_where:'Where it is now', rem_none:'Nothing waiting', rem_intro:'Sales cash that has not reached the bank yet. This is who holds it now, step by step:', rem_s1:'At the branches', rem_s1d:'Sales entered, not handed over yet', rem_s2:'With branch managers', rem_s2d:'Car cash they received or that is on its way to them', rem_s3:'With area managers', rem_s3d:'Branch cash they received or that is on its way to them', rem_s7:'Difference at handover', rem_s7d:'Received less than declared, so it will not reach the bank', rem_s7o:'Received more than declared', rem_s4:'Waiting for the deputy\u2019s approval', rem_s4d:'Area requests before they reach the collector', rem_s5:'With collectors', rem_s6:'Bank', rem_s6d:'Once deposited, it leaves this figure', rem_got:'received {a}', rem_way:'approved, waiting for them to receive {a} (still with the area manager)', rem_sum:'Total', rem_lead2:'Counts every day up to now. The Dashboard counts only the period you choose, so its figure can differ.', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
+    home_pendingForMe:'Awaiting your confirmation', home_heldByMe:'Cash currently held by you', home_disputes:'Open disputes', home_oldest:'oldest {t}', home_people:'{n} people', home_noneNow:'nothing right now', rem_label:'Cash not deposited yet', rem_allTag:'all days', rem_tip:'All sales cash, from the first day up to now, that has not reached the bank. It does not follow the period chosen on the screen. Tap to see where it is, step by step.', rem_periodVsAll:'For this period’s sales only · all days up to now: {a}', rem_short:'Not deposited', rem_lead:'All days, as of now. The Dashboard shows the chosen period only', rem_all:'All days · as of now', rem_where:'Where it is now', rem_none:'Nothing waiting', rem_intro:'Sales cash that has not reached the bank yet. This is who holds it now, step by step:', rem_s1:'At the branches', rem_s1d:'Sales entered, not handed over yet', rem_s2:'With branch managers', rem_s2d:'Car cash they received or that is on its way to them', rem_s3:'With area managers', rem_s3d:'Branch cash they received or that is on its way to them', rem_s7:'Difference at handover', rem_s7d:'Received less than declared, so it will not reach the bank', rem_s7o:'Received more than declared', rem_s4:'Waiting for the deputy\u2019s approval', rem_s4d:'Area requests before they reach the collector', rem_s5:'With collectors', rem_s6:'Bank', rem_s6d:'Once deposited, it leaves this figure', rem_got:'received {a}', rem_way:'approved, waiting for them to receive {a} (still with the area manager)', rem_sum:'Total', rem_drillSub:'Every transaction with its amount at this step, by who holds it, then place and day', rem_lead2:'Counts every day up to now. The Dashboard counts only the period you choose, so its figure can differ.', rem_r1:'Not handed over yet', rem_r2:'On the way to the next person', rem_r3:'Received, not deposited', rem_r4:'With the deputy for approval', rem_dash:'Open the Dashboard', rem_parts:'Not handed over {a} · On the way {b} · Received, not deposited {c} · With the deputy {d} — tap to see where it is', rem_old:'Oldest received but not deposited: {t}',
     home_companyOutstanding:'Total cash not yet deposited', home_heldNow:'Received, not passed on yet: who holds it', home_openDisputes:'Open disputes (company-wide)',
     home_actionPending:'{n} handoff(s) awaiting your confirmation', home_actionDisputes:'{n} dispute(s) need resolving',
     home_actionNone:'Nothing needs your attention right now — you\'re all caught up', home_actionCta:'View handoffs →',
@@ -6890,7 +6906,7 @@ var L = {
     report_activeFilters:'active filter(s)', report_noActiveFilters:'No filters — showing all data',
     nav_dashboard:'Dashboard', dash_salesTitle:'Sales dashboard', dash_collectionsTitle:'Collections dashboard', dash_grossSales:'Gross sales',
     dash_vatInclusiveNote:'VAT inclusive', dash_cashSales:'Cash sales', dash_deliveryFeeBeforeVat:'Delivery fees (before VAT)',
-    dash_whereIsCash:'Where is the remaining cash right now?', wic_holds:'received it and still holds it', pdt_sales:'Sales amount (SAR)', wic_days:'oldest waiting {d} days', hw_bm:'Branch managers', dv_lv_role:'Held by', dv_lv_person:'Person', dv_lv_dtype:'Type', dv_lv_dreason:'Item and reason', dv_lv_dcust:'Customer', hw_am:'Area managers', hw_co:'Collectors', crc_cta:'Tap for the breakdown', crc_intro:'This is what is left of the area requests, and where it is now, step by step:', crc_onway:'Approved, waiting for the collector', crc_onwayD:'the cash is still with the area manager', crc_heldD:'received by the collector, not banked yet', crc_byCollector:'Remaining by collector', crc_note:'This screen counts cash from the moment an area manager requests sending it to a collector. Branch cash not requested yet shows on the Dashboard, in the full Remaining.', ag_title:'Aging of cash not deposited', ag_hint:'Every riyal not in the bank yet, by days since the sales day and where it is now. The total equals Remaining.', ag_stage:'Where it is', ag_onway:'Approved, waiting for the collector', ag_b0:'0-1 day', ag_b1:'2-3 days', ag_b2:'4-7 days', ag_b3:'8-14 days', ag_b4:'15-30 days', ag_b5:'Over 30 days', ag_avg:'Average age: {d} days', wic_hint:'Every riyal of "Remaining" with whoever holds it now; the total equals Remaining exactly.', dash_inTransitTo:'on its way to them, waiting for them to confirm', dash_whereTotal:'Total, equal to the remaining to deposit', dash_awaitingDeputy:'in an area batch waiting for the Deputy\'s approval', dash_cashLocationNote:'"Remaining to deposit" is only a total -- this breakdown shows who actually holds the cash right now, person by person.',
+    dash_whereIsCash:'Where is the remaining cash right now?', wic_holds:'received it and still holds it', pdt_sales:'Sales amount (SAR)', wic_days:'oldest waiting {d} days', wic_ofRem:'of remaining', hw_bm:'Branch managers', dv_lv_role:'Held by', dv_lv_person:'Person', dv_lv_dtype:'Type', dv_lv_dreason:'Item and reason', dv_lv_dcust:'Customer', hw_am:'Area managers', hw_co:'Collectors', crc_cta:'Tap for the breakdown', crc_intro:'This is what is left of the area requests, and where it is now, step by step:', crc_onway:'Approved, waiting for the collector', crc_onwayD:'the cash is still with the area manager', crc_heldD:'received by the collector, not banked yet', crc_byCollector:'Remaining by collector', crc_note:'This screen counts cash from the moment an area manager requests sending it to a collector. Branch cash not requested yet shows on the Dashboard, in the full Remaining.', ag_title:'Aging of cash not deposited', ag_hint:'Every riyal not in the bank yet, by days since the sales day and where it is now. The total equals Remaining.', ag_stage:'Where it is', ag_onway:'Approved, waiting for the collector', ag_b0:'0-1 day', ag_b1:'2-3 days', ag_b2:'4-7 days', ag_b3:'8-14 days', ag_b4:'15-30 days', ag_b5:'Over 30 days', ag_avg:'Average age: {d} days', wic_hint:'Every riyal of "Remaining" with whoever holds it now; the total equals Remaining exactly.', dash_inTransitTo:'on its way to them, waiting for them to confirm', dash_whereTotal:'Total, equal to the remaining to deposit', dash_awaitingDeputy:'in an area batch waiting for the Deputy\'s approval', dash_cashLocationNote:'"Remaining to deposit" is only a total -- this breakdown shows who actually holds the cash right now, person by person.',
     dash_notYetHandedOff:'Not yet handed off (still with whoever entered it)', dash_heldConfirmedNotDeposited:'Confirmed and currently held, awaiting the next handoff or deposit',
     dash_totalToCollect:'Net cash to hand over', dash_deposited:'Deposited', dash_remainingToDeposit:'Remaining',
     dash_comparisonTitle:'Last 7 days vs. the week before', dash_comparisonPrevious:'Previous week', dash_comparisonGross:'Gross sales',
@@ -6995,7 +7011,7 @@ var L = {
     recon_link:'جوڑیں', recon_unlink:'مطابقت ختم کریں', recon_matched:'مطابقت شدہ', recon_reference:'ریفرنس', recon_date:'تاریخ',
     recon_col_date:'تاریخ', recon_col_amount:'رقم', recon_col_reference:'ریفرنس',
     greeting_morning:'صبح بخیر', greeting_afternoon:'دوپہر بخیر', greeting_evening:'شام بخیر', greeting_night:'خوش آمدید',
-    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_all:'تمام دن · ابھی تک', rem_where:'ابھی کہاں ہے', rem_intro:'فروخت کا نقد جو ابھی بینک نہیں پہنچا۔ اب یہ کس کے پاس ہے، مرحلہ بہ مرحلہ:', rem_s1:'برانچوں میں', rem_s1d:'درج شدہ فروخت، ابھی حوالے نہیں کی گئی', rem_s2:'برانچ مینیجرز کے پاس', rem_s2d:'گاڑیوں کا نقد: وصول شدہ یا راستے میں', rem_s3:'ایریا مینیجرز کے پاس', rem_s3d:'برانچوں کا نقد: وصول شدہ یا راستے میں', rem_s7:'وصولی پر فرق', rem_s7d:'اعلان سے کم وصول ہوا، یہ بینک نہیں پہنچے گا', rem_s7o:'اعلان سے زیادہ وصول ہوا', rem_s4:'ڈپٹی کی منظوری کا انتظار', rem_s4d:'کلکٹر تک پہنچنے سے پہلے علاقائی درخواستیں', rem_s5:'کلکٹرز کے پاس', rem_s6:'بینک', rem_s6d:'جمع ہوتے ہی یہ اس رقم سے نکل جاتا ہے', rem_got:'وصول کیا {a}', rem_way:'منظور شدہ، ان کی وصولی کا انتظار {a} (ابھی ایریا مینیجر کے پاس)', rem_sum:'کل', rem_lead2:'آج تک کے تمام دن شامل ہیں۔ ڈیش بورڈ صرف منتخب مدت گنتا ہے، اس لیے اس کی رقم مختلف ہو سکتی ہے۔', rem_none:'کچھ نہیں', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
+    home_pendingForMe:'آپ کی تصدیق کے منتظر', home_heldByMe:'آپ کے پاس موجود رقم', home_disputes:'جاری اعتراضات', home_oldest:'سب سے پرانا {t}', home_people:'{n} افراد', home_noneNow:'ابھی کچھ نہیں', rem_label:'ابھی تک جمع نہ کرائی گئی نقدی', rem_allTag:'تمام دن', rem_tip:'پہلے دن سے اب تک فروخت کی تمام نقدی جو ابھی بینک نہیں پہنچی۔ یہ اسکرین پر منتخب مدت سے نہیں بدلتی۔ مرحلہ بہ مرحلہ دیکھنے کے لیے دبائیں۔', rem_periodVsAll:'صرف اس مدت کی فروخت · آج تک کے تمام دن: {a}', rem_short:'غیر جمع شدہ', rem_lead:'تمام دن، ابھی تک۔ ڈیش بورڈ صرف منتخب مدت دکھاتا ہے', rem_all:'تمام دن · ابھی تک', rem_where:'ابھی کہاں ہے', rem_intro:'فروخت کا نقد جو ابھی بینک نہیں پہنچا۔ اب یہ کس کے پاس ہے، مرحلہ بہ مرحلہ:', rem_s1:'برانچوں میں', rem_s1d:'درج شدہ فروخت، ابھی حوالے نہیں کی گئی', rem_s2:'برانچ مینیجرز کے پاس', rem_s2d:'گاڑیوں کا نقد: وصول شدہ یا راستے میں', rem_s3:'ایریا مینیجرز کے پاس', rem_s3d:'برانچوں کا نقد: وصول شدہ یا راستے میں', rem_s7:'وصولی پر فرق', rem_s7d:'اعلان سے کم وصول ہوا، یہ بینک نہیں پہنچے گا', rem_s7o:'اعلان سے زیادہ وصول ہوا', rem_s4:'ڈپٹی کی منظوری کا انتظار', rem_s4d:'کلکٹر تک پہنچنے سے پہلے علاقائی درخواستیں', rem_s5:'کلکٹرز کے پاس', rem_s6:'بینک', rem_s6d:'جمع ہوتے ہی یہ اس رقم سے نکل جاتا ہے', rem_got:'وصول کیا {a}', rem_way:'منظور شدہ، ان کی وصولی کا انتظار {a} (ابھی ایریا مینیجر کے پاس)', rem_sum:'کل', rem_drillSub:'اس مرحلے پر ہر لین دین اپنی رقم کے ساتھ، پہلے کس کے پاس، پھر جگہ اور دن', rem_lead2:'آج تک کے تمام دن شامل ہیں۔ ڈیش بورڈ صرف منتخب مدت گنتا ہے، اس لیے اس کی رقم مختلف ہو سکتی ہے۔', rem_none:'کچھ نہیں', rem_r1:'ابھی حوالے نہیں', rem_r2:'اگلے شخص کے راستے میں', rem_r3:'وصول، جمع نہیں', rem_r4:'منظوری کے لیے نائب کے پاس', rem_dash:'ڈیش بورڈ کھولیں', rem_parts:'ابھی حوالے نہیں {a} · راستے میں {b} · وصول، جمع نہیں {c} · نائب کے پاس {d} — دیکھنے کے لیے ٹیپ کریں', rem_old:'سب سے پرانی وصول شدہ غیر جمع رقم: {t}',
     home_companyOutstanding:'کل غیر جمع شدہ نقدی', home_heldNow:'وصول شدہ نقد، ابھی آگے نہیں بھیجا', home_openDisputes:'کھلے اعتراضات (پوری کمپنی)',
     home_actionPending:'{n} ترسیل آپ کی تصدیق کے منتظر ہیں', home_actionDisputes:'{n} اعتراضات کو حل کرنے کی ضرورت ہے',
     home_actionNone:'ابھی کوئی کارروائی درکار نہیں — سب کچھ مکمل ہے', home_actionCta:'ترسیل دیکھیں ←',
@@ -7077,7 +7093,7 @@ var L = {
     report_activeFilters:'فعال فلٹر', report_noActiveFilters:'کوئی فلٹر نہیں — تمام ڈیٹا دکھایا جا رہا ہے',
     nav_dashboard:'ڈیش بورڈ', dash_salesTitle:'سیلز ڈیش بورڈ', dash_collectionsTitle:'کلیکشن ڈیش بورڈ', dash_grossSales:'کل فروخت',
     dash_vatInclusiveNote:'ویٹ شامل', dash_cashSales:'نقدی فروخت', dash_deliveryFeeBeforeVat:'ترسیل چارجز (ویٹ سے پہلے)',
-    dash_whereIsCash:'باقی نقدی اس وقت کہاں ہے؟', wic_holds:'وصول کیا اور ابھی اس کے پاس ہے', pdt_sales:'فروخت کی رقم (ریال)', wic_days:'سب سے پرانا {d} دن سے', hw_bm:'برانچ مینیجرز', dv_lv_role:'کس کے پاس', dv_lv_person:'شخص', dv_lv_dtype:'قسم', dv_lv_dreason:'مد اور وجہ', dv_lv_dcust:'گاہک', hw_am:'ایریا مینیجرز', hw_co:'کلکٹرز', crc_cta:'تفصیل کے لیے دبائیں', crc_intro:'علاقائی درخواستوں میں سے باقی، اور یہ اب کہاں ہے، مرحلہ بہ مرحلہ:', crc_onway:'منظور شدہ، کلکٹر کی وصولی کا انتظار', crc_onwayD:'نقد ابھی ایریا مینیجر کے پاس ہے', crc_heldD:'کلکٹر نے وصول کیا، ابھی جمع نہیں کیا', crc_byCollector:'کلکٹر کے لحاظ سے باقی', crc_note:'یہ اسکرین نقد کو اس وقت سے گنتی ہے جب ایریا مینیجر اسے کلکٹر کو بھیجنے کی درخواست کرے۔ برانچوں کا وہ نقد جس کی ابھی درخواست نہیں ہوئی ڈیش بورڈ کے مکمل باقی میں ہے۔', ag_title:'غیر جمع شدہ نقدی کی عمر', ag_hint:'ہر ریال جو ابھی بینک نہیں پہنچا، فروخت کے دن سے دن اور اب کہاں ہے۔ کل رقم باقی کے برابر ہے۔', ag_stage:'کہاں ہے', ag_onway:'منظور شدہ، کلکٹر کی وصولی کا انتظار', ag_b0:'0-1 دن', ag_b1:'2-3 دن', ag_b2:'4-7 دن', ag_b3:'8-14 دن', ag_b4:'15-30 دن', ag_b5:'30 دن سے زیادہ', ag_avg:'اوسط عمر: {d} دن', wic_hint:'"باقی" کا ہر ریال اب جس کے پاس ہے؛ کل رقم باقی کے بالکل برابر ہے۔', dash_inTransitTo:'ان کی طرف راستے میں، تصدیق کا انتظار', dash_whereTotal:'کل، جو باقی جمع کرنے کے برابر ہے', dash_awaitingDeputy:'علاقہ بیچ میں، نائب منیجر کی منظوری کا انتظار', dash_cashLocationNote:'"باقی جمع کرنا" صرف ایک مجموعی عدد ہے — یہ تفصیل بتاتی ہے کہ نقدی اصل میں کس کے پاس ہے، فرد بہ فرد۔',
+    dash_whereIsCash:'باقی نقدی اس وقت کہاں ہے؟', wic_holds:'وصول کیا اور ابھی اس کے پاس ہے', pdt_sales:'فروخت کی رقم (ریال)', wic_days:'سب سے پرانا {d} دن سے', wic_ofRem:'باقی کا', hw_bm:'برانچ مینیجرز', dv_lv_role:'کس کے پاس', dv_lv_person:'شخص', dv_lv_dtype:'قسم', dv_lv_dreason:'مد اور وجہ', dv_lv_dcust:'گاہک', hw_am:'ایریا مینیجرز', hw_co:'کلکٹرز', crc_cta:'تفصیل کے لیے دبائیں', crc_intro:'علاقائی درخواستوں میں سے باقی، اور یہ اب کہاں ہے، مرحلہ بہ مرحلہ:', crc_onway:'منظور شدہ، کلکٹر کی وصولی کا انتظار', crc_onwayD:'نقد ابھی ایریا مینیجر کے پاس ہے', crc_heldD:'کلکٹر نے وصول کیا، ابھی جمع نہیں کیا', crc_byCollector:'کلکٹر کے لحاظ سے باقی', crc_note:'یہ اسکرین نقد کو اس وقت سے گنتی ہے جب ایریا مینیجر اسے کلکٹر کو بھیجنے کی درخواست کرے۔ برانچوں کا وہ نقد جس کی ابھی درخواست نہیں ہوئی ڈیش بورڈ کے مکمل باقی میں ہے۔', ag_title:'غیر جمع شدہ نقدی کی عمر', ag_hint:'ہر ریال جو ابھی بینک نہیں پہنچا، فروخت کے دن سے دن اور اب کہاں ہے۔ کل رقم باقی کے برابر ہے۔', ag_stage:'کہاں ہے', ag_onway:'منظور شدہ، کلکٹر کی وصولی کا انتظار', ag_b0:'0-1 دن', ag_b1:'2-3 دن', ag_b2:'4-7 دن', ag_b3:'8-14 دن', ag_b4:'15-30 دن', ag_b5:'30 دن سے زیادہ', ag_avg:'اوسط عمر: {d} دن', wic_hint:'"باقی" کا ہر ریال اب جس کے پاس ہے؛ کل رقم باقی کے بالکل برابر ہے۔', dash_inTransitTo:'ان کی طرف راستے میں، تصدیق کا انتظار', dash_whereTotal:'کل، جو باقی جمع کرنے کے برابر ہے', dash_awaitingDeputy:'علاقہ بیچ میں، نائب منیجر کی منظوری کا انتظار', dash_cashLocationNote:'"باقی جمع کرنا" صرف ایک مجموعی عدد ہے — یہ تفصیل بتاتی ہے کہ نقدی اصل میں کس کے پاس ہے، فرد بہ فرد۔',
     dash_notYetHandedOff:'ابھی تک منتقل نہیں ہوئی (اب بھی درج کرنے والے کے پاس)', dash_heldConfirmedNotDeposited:'تصدیق شدہ اور فی الحال موجود، اگلی منتقلی یا جمع کرانے کے منتظر',
     dash_totalToCollect:'حوالے کرنے کے لیے خالص نقد', dash_deposited:'جمع شدہ', dash_remainingToDeposit:'باقی',
     dash_comparisonTitle:'پچھلے 7 دن بمقابلہ اس سے پچھلا ہفتہ', dash_comparisonPrevious:'پچھلا ہفتہ', dash_comparisonGross:'کل فروخت',
@@ -7180,7 +7196,7 @@ var L = {
       en_line2:'Your care with the numbers is what customers never see, and always feel.', en_line3:'Good work is quiet. Today it adds up to something big.',
       en_line4:'Every cylinder that reaches a home carries your effort with it.', en_line5:'Steady hands, accurate figures, a proud team. Have a great shift.',
       en_line6:'Small wins every day become the year we are proud of.', en_line7:'Thank you for keeping the chain clean and the cash safe.', nav_collections:'Collections', col_sub:'Every area request followed to the bank, per collector',
-      col_period:'Period', col_p_today:'Today', col_p_yesterday:'Yesterday', col_p_7d:'7 days', col_p_month:'This month', col_p_lastMonth:'Last month', col_p_30d:'30 days', col_p_all:'All time', col_p_custom:'Dates',
+      col_period:'Period', col_p_today:'Today', col_p_yesterday:'Yesterday', col_p_wkend:'Thu – Sat', col_p_7d:'7 days', col_p_month:'This month', col_p_lastMonth:'Last month', col_p_30d:'30 days', col_p_all:'All time', col_p_custom:'Dates',
       col_f_city:'City', col_f_area:'Area', col_f_branch:'Branch', col_f_collector:'Collector', col_allCities:'All cities', col_allAreas:'All areas', col_allBranches:'All branches', col_allCollectors:'All collectors', col_clear:'Clear filters',
       col_st_deputy:'With the deputy', col_st_onway:'On the way to a collector', col_st_held:'Held by collectors', col_st_deposited:'Banked',
       col_outNow:'Cash still out', col_ofTotal:'of {total} SAR requested in {n} requests', col_bankedPct:'banked', col_cohort:'requests made in the period, followed to today',
@@ -7210,7 +7226,7 @@ var L = {
       en_line4:'كل أسطوانة تصل إلى بيت تحمل معها جهدك.', en_line5:'أيدٍ ثابتة، أرقام دقيقة، وفريق نفخر به. يومك سعيد.',
       en_line6:'الإنجازات الصغيرة كل يوم تصنع سنة نفخر بها.', en_line7:'شكرًا لأنك تحافظ على سلامة السلسلة وأمان النقدية.',
       nav_collections:'التحصيل', col_sub:'كل طلب منطقة متابَع حتى البنك، لكل محصل',
-      col_period:'الفترة', col_p_today:'اليوم', col_p_yesterday:'أمس', col_p_7d:'7 أيام', col_p_month:'هذا الشهر', col_p_lastMonth:'الشهر الماضي', col_p_30d:'30 يوما', col_p_all:'كل الفترات', col_p_custom:'تواريخ',
+      col_period:'الفترة', col_p_today:'اليوم', col_p_yesterday:'أمس', col_p_wkend:'الخميس – السبت', col_p_7d:'7 أيام', col_p_month:'هذا الشهر', col_p_lastMonth:'الشهر الماضي', col_p_30d:'30 يوما', col_p_all:'كل الفترات', col_p_custom:'تواريخ',
       col_f_city:'المدينة', col_f_area:'المنطقة', col_f_branch:'الفرع', col_f_collector:'المحصل', col_allCities:'كل المدن', col_allAreas:'كل المناطق', col_allBranches:'كل الفروع', col_allCollectors:'كل المحصلين', col_clear:'مسح التصفية',
       col_st_deputy:'لدى نائب مدير العمليات', col_st_onway:'في الطريق إلى المحصل', col_st_held:'لدى المحصلين', col_st_deposited:'أودع في البنك',
       col_outNow:'نقدية لم تودع بعد', col_ofTotal:'من {total} ر.س مطلوبة في {n} طلب', col_bankedPct:'أودع', col_cohort:'الطلبات المرسلة في الفترة متابَعة حتى اليوم',
@@ -7240,7 +7256,7 @@ var L = {
       en_line4:'گھر پہنچنے والا ہر سلنڈر آپ کی محنت ساتھ لے جاتا ہے۔', en_line5:'مضبوط ہاتھ، درست اعداد، قابل فخر ٹیم۔ آپ کا دن اچھا گزرے۔',
       en_line6:'روز کی چھوٹی کامیابیاں فخر والا سال بناتی ہیں۔', en_line7:'زنجیر صاف اور نقدی محفوظ رکھنے کا شکریہ۔',
       nav_collections:'وصولی', col_sub:'ہر ایریا درخواست بینک تک، ہر کلکٹر کے لیے',
-      col_period:'مدت', col_p_today:'آج', col_p_yesterday:'کل (گزشتہ)', col_p_7d:'7 دن', col_p_month:'یہ مہینہ', col_p_lastMonth:'پچھلا مہینہ', col_p_30d:'30 دن', col_p_all:'تمام مدت', col_p_custom:'تاریخیں',
+      col_period:'مدت', col_p_today:'آج', col_p_yesterday:'کل (گزشتہ)', col_p_wkend:'جمعرات – ہفتہ', col_p_7d:'7 دن', col_p_month:'یہ مہینہ', col_p_lastMonth:'پچھلا مہینہ', col_p_30d:'30 دن', col_p_all:'تمام مدت', col_p_custom:'تاریخیں',
       col_f_city:'شہر', col_f_area:'علاقہ', col_f_branch:'برانچ', col_f_collector:'کلکٹر', col_allCities:'تمام شہر', col_allAreas:'تمام علاقے', col_allBranches:'تمام برانچیں', col_allCollectors:'تمام کلکٹر', col_clear:'فلٹر صاف کریں',
       col_st_deputy:'ڈپٹی کے پاس', col_st_onway:'کلکٹر کی طرف راستے میں', col_st_held:'کلکٹرز کے پاس', col_st_deposited:'بینک میں جمع',
       col_outNow:'ابھی باہر نقدی', col_ofTotal:'{n} درخواستوں میں مانگے گئے {total} ریال میں سے', col_bankedPct:'جمع', col_cohort:'مدت میں بھیجی گئی درخواستیں، آج تک',
@@ -10586,7 +10602,7 @@ function remCls_(r){
 function remInner_(r){
   r = r || {};
   return '<span class="rem-dot" aria-hidden="true"></span><span class="rem-lb">' + esc(t('rem_label')) + '</span><span class="rem-sh">' + esc(t('rem_short')) + '</span>' +
-    '<span class="rem-v num">' + esc(money(r.amount || 0)) + '</span>';
+    '<span class="rem-v num">' + esc(money(r.amount || 0)) + '</span><span class="rem-tag">' + esc(t('rem_allTag')) + '</span>';
 }
 function remPaint_(){
   var b = qs('#remPill'), r = state.remaining;
@@ -10595,7 +10611,7 @@ function remPaint_(){
   b.hidden = false;
   b.className = 'rem-pill' + remCls_(r);
   b.innerHTML = remInner_(r);
-  var tip = t('rem_parts').replace('{a}', money(r.notHanded || 0)).replace('{b}', money(r.transit || 0)).replace('{c}', money(r.held || 0)).replace('{d}', money(r.inBatch || 0));
+  var tip = t('rem_tip');
   if (r.oldestHeld) tip += '\n' + t('rem_old').replace('{t}', relTime_(r.oldestHeld));
   b.title = tip; b.setAttribute('aria-label', t('rem_label') + ' ' + money(r.amount || 0));
 }
@@ -10653,11 +10669,11 @@ function remChain_(b, r, can, total){
   var s = r.stages || {}, n = function(v){ return Number(v || 0); };
   var co = { held: n(s.collector), way: n(s.collectorWay) }, sh = Number(s.short || 0);
   var steps = [
-    { t: 'rem_s1', d: t('rem_s1d'), v: n(s.entered), go: 'entries' },
-    { t: 'rem_s2', d: t('rem_s2d'), v: n(s.branch), go: 'handoffs' },
-    { t: 'rem_s3', d: t('rem_s3d'), v: n(s.area), go: 'handoffs' },
-    { t: 'rem_s4', d: t('rem_s4d'), v: n(s.deputy), go: 'deputyReview' },
-    { t: 'rem_s5', lv: co, v: co.held + co.way, go: 'collections' }
+    { t: 'rem_s1', d: t('rem_s1d'), v: n(s.entered), go: 'entries', st: ['notHanded'] },
+    { t: 'rem_s2', d: t('rem_s2d'), v: n(s.branch), go: 'handoffs', st: ['carBranch'] },
+    { t: 'rem_s3', d: t('rem_s3d'), v: n(s.area), go: 'handoffs', st: ['branchArea'] },
+    { t: 'rem_s4', d: t('rem_s4d'), v: n(s.deputy), go: 'deputyReview', st: ['deputy'] },
+    { t: 'rem_s5', lv: co, v: co.held + co.way, go: 'collections', st: ['onway', 'held'] }
   ];
   // received less (or more) than declared at a handover: part of the figure, but it will not reach the bank
   if (Math.abs(sh) > 0.004) steps.push({ t: 'rem_s7', d: t(sh > 0 ? 'rem_s7d' : 'rem_s7o'), v: sh, go: 'handoffs', short: true });
@@ -10669,7 +10685,7 @@ function remChain_(b, r, can, total){
   w.appendChild(el('<p class="rmc-intro">' + esc(t('rem_intro')) + '</p>'));
   var ol = el('<ol class="rmc-chain"></ol>');
   steps.forEach(function(p){
-    var on = Math.abs(p.v) > 0.004, go = can[p.go] ? p.go : (can.handoffs ? 'handoffs' : ''), open = on && go;
+    var on = Math.abs(p.v) > 0.004, go = can[p.go] ? p.go : (can.handoffs ? 'handoffs' : ''), open = on && (go || can.dashboard);
     var sub = '';
     if (p.lv && on) {
       var bits = [];
@@ -10682,7 +10698,8 @@ function remChain_(b, r, can, total){
       '<span class="rmc-t"><b>' + esc(t(p.t)) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
       '<span class="rmc-a num">' + (on ? esc(money(p.v)) : esc(t('rem_none'))) + '</span>' +
       '<span class="rmc-ch">' + (open ? icon_('chevron') : '') + '</span></button></li>');
-    if (open) qs('button', li).addEventListener('click', function(){ drawerClose_(); goScreen_(go); });
+    // each step opens its own transactions, every one to the cent (2026-12-06, the owner: "I can't reach the breakdown")
+    if (open) qs('button', li).addEventListener('click', function(){ remStepDrawer_(p); });
     ol.appendChild(li);
   });
   ol.appendChild(el('<li class="rmc-step rmc-bank"><div class="rmc-btn"><span class="rmc-node" aria-hidden="true"></span>' +
@@ -10696,6 +10713,33 @@ function remChain_(b, r, can, total){
     w.appendChild(d);
   }
   b.appendChild(w);
+}
+// One step of the header's chain as a drawer: every entry whose cash sits there now, with its share in cents (the
+// same cohort the figure comes from, all days), grouped by who holds it, then city > area > branch > day > transaction.
+function remStepDrawer_(p){
+  drawerPush_({ title: t(p.t), sub: t('rem_drillSub'), render: function(body, foot){
+    body.appendChild(el('<div class="muted" style="padding:18px 4px;">' + esc(t('loading')) + '</div>'));
+    api('getDashboardAll', {}, { silent: true }).then(function(res){
+      body.innerHTML = '';
+      var rep = res && res.ok && res.report, by = rep && rep.cohort && rep.cohort.byEntry;
+      if (!by) { body.appendChild(el('<div class="msg error">' + esc(t((res && res.error) ? 'err_' + res.error : 'dash_noData')) + '</div>')); return; }
+      var ents = (rep.entries || []).filter(function(e){ return e && !e.voided; }), A = cohortAlloc_(ents, by), H = {};
+      ((res.handoffs && res.handoffs.handoffs) || []).forEach(function(h){ if (h && h.id) H[h.id] = h; });
+      var LIVE = { pending: 1, pending_deputy: 1, disputed: 1, confirmed: 1 }, items = [];
+      ents.forEach(function(e){
+        var x = A.byId[e.id]; if (!x) return;
+        var v = p.short ? x.k : (p.st.indexOf(x.s) >= 0 ? x.c : 0); if (!v) return;
+        var h = H[e.consumedBy], last = null, g = 0;
+        while (h && g++ < 12) { if (h.kind === 'deposit' || !LIVE[h.status]) break; last = h; h = h.consumedBy ? H[h.consumedBy] : null; }
+        var uid = x.s === 'notHanded' || !last ? (e.enteredBy || '_') : last.toUserId || '_', way = !!last && last.status !== 'confirmed';
+        var it = entryRowData_(e, v / 100), lv = [];
+        if (!p.short && p.st.length > 1) lv.push([way ? 'w' : 'h', t(way ? 'dash_inTransitTo' : 'wic_holds'), 'role']);
+        lv.push([uid, uid === '_' ? t('report_unspecified') : userName(uid), 'person']);
+        it.place = lv.concat(drillPlace_(it)); items.push(it);
+      });
+      drillPivotView_({ title: t(p.t), items: items }).render(body, foot);
+    });
+  } });
 }
 function setNotifCount(n){
   var grew = n > (state.notifCount || 0);
@@ -13080,7 +13124,7 @@ function exportPdf_(title, sheets, opts){
     '.neg{color:#b3261e}.neg small{font-size:8px;font-weight:700}' +
     '.dash{break-after:page;page-break-after:always}.dash .kpis{margin-bottom:12px}.dash h3{font-size:12.5px;margin:6px 0 4px;color:#' + EX_DARK_ + '}.ins{margin:0 0 12px;padding-inline-start:18px}.ins li{margin:3px 0;font-size:11px;line-height:1.55}' +
     '.dimgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dimgs img{width:100%;border:1px solid #' + EX_LINE_ + ';border-radius:10px}' +
-    '*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Arabic",Cairo,"Segoe UI",Tahoma,Arial,sans-serif;color:#1f2a20;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#1f2a20;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.top{display:flex;align-items:center;gap:14px;background:#' + EX_GREEN_ + ';color:#fff;padding:12px 16px;border-radius:10px}' +
     '.top img{width:44px;height:44px;border-radius:50%;background:#' + EX_CREAM_ + '}.top h1{margin:0;font-size:19px;font-weight:800}.top p{margin:2px 0 0;font-size:11px;opacity:.85}' +
     '.meta{margin:8px 2px 14px;color:#5b665c;font-size:10px}' +
@@ -13106,7 +13150,7 @@ function exportPdf_(title, sheets, opts){
     // one flat colour sized to the share (2026-10-18: a hard colour stop at 100% printed as a pink band)
     'td.bar{background-image:linear-gradient(#CFDDC6,#CFDDC6)!important;background-size:var(--w) 62%;background-position:' + (rtl ? 'left' : 'right') + ' center;background-repeat:no-repeat}';
   var html = '<!doctype html><html lang="'+state.lang+'" dir="'+(rtl ? 'rtl' : 'ltr')+'"><head><meta charset="utf-8"><title>'+esc(trText_(title))+'</title>' +
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Cairo:wght@400;600;700;800&display=swap"><style>'+css+'</style></head><body>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><style>'+css+'</style></head><body>' +
     '<div class="top"><img src="data:image/png;base64,'+LOGO_B64+'" alt=""><div>'+(opts && opts.kicker ? '<span class="kick">'+esc(opts.kicker)+'</span>' : '')+'<h1>'+esc(trText_(title))+'</h1><p>Best Gas Carrier Co. \u00B7 Best Gas Collections</p></div></div>' +
     '<div class="meta">'+esc(exSubtitle_(opts))+'</div>' +
     (function(){ var fl = exFilterList_(null, opts); return fl.length ? '<div class="filters"><b>'+esc(t('ex_filtersUsed'))+'</b>' +
@@ -14916,7 +14960,7 @@ function barRows_(rows, opts){
     var mark = r.icon ? icon_(r.icon) : esc(r.mark || initials_(r.label));
     var row = el('<div class="rrow'+(r.onClick?' click':'')+'" style="--c:'+(r.color||'var(--green)')+'"'+(r.onClick?' role="button" tabindex="0"':'')+'>' +
       '<span class="mk">'+mark+'</span>' +
-      '<div style="min-width:0;"><div class="t">'+esc(r.label)+'</div>' + (r.sub ? '<div class="s">'+esc(r.sub)+'</div>' : '') +
+      '<div style="min-width:0;"><div class="t">'+esc(r.label)+'</div>' + (r.sub ? '<div class="s">'+esc(r.sub)+'</div>' : '') + (r.chips ? '<div class="wic-chips">'+r.chips+'</div>' : '') +
         (opts.bars === false ? '' : '<div class="bar"><span style="width:'+(Math.abs(r.amount)/max*100)+'%;background:'+(r.color||'var(--green)')+'"></span></div>') +
       '</div>' +
       '<span class="a num">'+esc(opts.count ? r.amount : money(r.amount))+'</span>' +
@@ -15869,7 +15913,7 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_flat:'بلا تغيير', sd_new:'جديد في هذه الفترة', sd_prevWas:'الفترة السابقة: {v}', sd_open:'عرض التفاصيل', sd_more:'و{n} غيرها',
       sd_i_mover:'{k} {dir} {p}% عن الفترة السابقة، من {a} إلى {b}.', sd_i_rose:'ارتفع', sd_i_fell:'انخفض',
       sd_i_top:'{top} في المقدمة بمبلغ {a}، أي {s}% من الإجمالي؛ و{bot} هو الأقل بمبلغ {b}.',
-      sd_i_oldest:'أقدم نقد لم يُودع بعد عمره {d} يومًا: {a} ريال من {w}.',
+      sd_i_oldest:'أقدم نقد لم يُودع بعد في هذه الفترة عمره {d}: {a} ريال من {w}.',
       sd_i_day:'يوم {day} لافت بمبلغ {a}، أي {p}% {dir} وسيط آخر 14 يومًا البالغ {m}.', sd_i_above:'فوق', sd_i_below:'تحت',
       sd_i_unmatched:'{n} إيداعات لم تُطابق بعد مع كشف البنك، بإجمالي {a} ريال.',
       sd_i_lines:'{n} سطرًا في كشف البنك بلا إيداع مُعلن خلفها.',
@@ -15952,9 +15996,14 @@ function sdRound_(v, d){ var m = Math.pow(10, d || 0); return Math.round(v * m) 
 // pure: the seven money cards from two money blocks (cents, mbTotals_ shape); deposited/remaining only when known
 function sdMoneyKpis_(cur, prev, spark){
   return SD_MONEY_.filter(function(k){ return (k !== 'deposited' && k !== 'remaining') || cur[k] != null; }).map(function(k){
-    return { k: k, label: mbLabel_(k), v: Number(cur[k] || 0) / 100, prev: prev && prev[k] != null ? Number(prev[k]) / 100 : null, kind: 'money', down: !!SD_DOWN_[k], spark: spark ? spark[k] : null, strong: k === 'net' };
+    // deposited and remaining are not compared with the period before (2026-12-06, the owner saw "remaining +1521.8%"):
+    // the earlier days have had more time to reach the bank, so the change only measures the age of the cash
+    var noCmp = k === 'deposited' || k === 'remaining';
+    return { k: k, label: mbLabel_(k), v: Number(cur[k] || 0) / 100, prev: !noCmp && prev && prev[k] != null ? Number(prev[k]) / 100 : null, kind: 'money', down: !!SD_DOWN_[k], spark: spark ? spark[k] : null, strong: k === 'net' };
   });
 }
+// a number of days in words, Arabic counting rules (3 أيام, 11 يومًا); other languages the number itself
+function daysN_(n){ n = Math.round(Number(n) || 0); if (((typeof state !== 'undefined' && state && state.lang) || 'en') !== 'ar') return String(n); if (n === 1) return 'يوم واحد'; if (n === 2) return 'يومان'; if (n >= 3 && n <= 10) return n + ' أيام'; return n + ' يومًا'; }
 function sdFmt_(v, kind){ return kind === 'int' ? Math.round(v).toLocaleString('en-US') : kind === 'pct' ? (Math.round(v * 10) / 10).toFixed(1) + '%' : kind === 'd1' ? (Math.round(v * 10) / 10).toFixed(1) : money(v); }
 // pure: the smart sentences. d = { kpis, days:[{d, v}], groups:[{name, v, open}], oldest:{days, amount, name, open},
 // counts:[{key, n, vars, open}], mainLabel }. Each rule has its own floor; thin data gives none.
@@ -15979,7 +16028,7 @@ function sdInsights_(d){
     text: sdFill_(t('sd_i_top'), { top: gs[0].name, a: m(gs[0].v), s: sdRound_(gs[0].v / gTot * 100, 1).toFixed(1), bot: gs[gs.length - 1].name, b: m(gs[gs.length - 1].v) }) });
   // 3. the oldest cash not banked (two days or more)
   if (d.oldest && d.oldest.days >= 2 && d.oldest.amount > 0.004) out.push({ id: 'oldest', tone: 'warn', open: d.oldest.open || null,
-    text: sdFill_(t('sd_i_oldest'), { d: d.oldest.days, a: m(d.oldest.amount), w: d.oldest.name || '' }) });
+    text: sdFill_(t('sd_i_oldest'), { d: daysN_(d.oldest.days), a: m(d.oldest.amount), w: d.oldest.name || '' }) });
   // 4. counts the screen cares about (stock lines, unmatched deposits, open risks...)
   (d.counts || []).forEach(function(c){ if (c && c.n > 0) out.push({ id: c.key, tone: c.tone || 'warn', open: c.open || null, text: sdFill_(t('sd_i_' + c.key), Object.assign({ n: c.n }, c.vars || {})) }); });
   // 5. an unusual day against the median of the last 14 (seven days with figures at least)
@@ -16060,7 +16109,7 @@ function sdEntriesModel_(o){
     }
   }
   var netL = mbLabel_('net');
-  var model = { kpis: kpis, from: from, to: to, prev: o.prev || null,
+  var model = { kpis: kpis, from: from, to: to, prev: o.prev || null, cohortRem: !!o.byEntry && !!o.from,
     charts: [{ id: 'day', kind: 'day', title: sdFill_(t('sd_byDay'), { m: netL }), rows: dayRows },
       { id: 'grp', kind: 'rank', title: sdFill_(t('sd_byGroup'), { m: netL, g: t('sd_g_branch') }), rows: groups.map(function(g){ return { label: g.name, v: g.v, open: g.open }; }) }] };
   model.insights = sdInsights_({ kpis: kpis, days: dayRows, groups: groups, oldest: oldest, counts: o.counts || [] });
@@ -16181,13 +16230,14 @@ function sdChart_(ch, i){
   var box = el('<figure class="sd-chart sd-' + ch.kind + '" style="--i:' + i + '"><figcaption>' + esc(ch.title) + '</figcaption><div class="sd-plot"></div></figure>');
   var plot = qs('.sd-plot', box);
   if (ch.kind === 'day') {
+    if (rows.length <= 7) plot.classList.add('few');
     var mx = Math.max.apply(null, rows.map(function(r){ return Math.abs(r.v); })) || 1;
     // every day carries its own labels (the owner, 2026-11-25): its amount, short and turned upright
     // above the column, and its day of the month under it; the highest and lowest day stand out
     var hiV = -Infinity, loV = Infinity;
     rows.forEach(function(r){ if (r.v > hiV) hiV = r.v; if (Math.abs(r.v) > 0.004 && r.v < loV) loV = r.v; });
     rows.forEach(function(r, j){
-      var dayNo = (String(r.label).match(/\d+/) || [r.label])[0];
+      var dayNo = rows.length <= 7 ? r.label : (String(r.label).match(/\d+/) || [r.label])[0];
       var mark = r.v === hiV ? ' hi' : r.v === loV && rows.length > 2 ? ' lo' : '';
       var b = el('<button type="button" class="sd-col' + (r.v < 0 ? ' neg' : '') + mark + '" style="--h:' + (Math.abs(r.v) / mx).toFixed(4) + ';--j:' + j + '" aria-label="' + esc(r.label + ': ' + sdFmt_(r.v, ch.unit || 'money')) + '" data-tip="' + esc(r.label + ' · ' + sdFmt_(r.v, ch.unit || 'money')) + '">' +
         '<em class="sd-v" aria-hidden="true"><bdi dir="ltr">' + esc(Math.abs(r.v) > 0.004 ? sdShortNum_(r.v) : '') + '</bdi></em><i></i><span class="sd-d" aria-hidden="true">' + esc(dayNo) + '</span></button>');
@@ -16271,7 +16321,9 @@ function sdMount_(host, model, before, quiet){
   (model.kpis || []).forEach(function(k, i){
     var b = el('<button type="button" role="listitem" class="sd-kpi' + (k.strong ? ' strong' : '') + (k.hero || k.k === 'remaining' ? ' sd-rem' : '') + '" style="--i:' + i + '">' +
       '<span class="sd-k">' + (k.k === 'remaining' ? '<span class="sd-flag" aria-hidden="true">⚑</span>' : '') + esc(k.label) + '</span><span class="sd-v num">' + esc(sdFmt_(k.v, k.kind)) + (k.kind === 'money' ? '<small>' + esc(t('ui_sar')) + '</small>' : '') + '</span>' +
-      (k.hero ? '<span class="sd-remcta">' + esc(t('crc_cta')) + '</span>' : '') + '<span class="sd-foot">' + sdChg_(k) + sdSpark_(k.spark) + '</span></button>');
+      (k.hero ? '<span class="sd-remcta">' + esc(t('crc_cta')) + '</span>' : '') +
+      // this period only, with the all-days figure the top pill shows (2026-12-06, the owner: the two confused him)
+      (k.k === 'remaining' && model.cohortRem && state.remaining ? '<span class="sd-remall">' + esc(sdFill_(t('rem_periodVsAll'), { a: money(state.remaining.amount || 0) })) + '</span>' : '') + '<span class="sd-foot">' + sdChg_(k) + sdSpark_(k.spark) + '</span></button>');
     b.setAttribute('aria-label', k.label + ': ' + sdFmt_(k.v, k.kind) + (k.prev != null ? '. ' + sdFill_(t('sd_prevWas'), { v: sdFmt_(k.prev, k.kind) }) : ''));
     if (k.open) b.addEventListener('click', k.open); else b.classList.add('ro');
     kbox.appendChild(b);
@@ -16882,9 +16934,9 @@ function drillPivotView_(o){
         n.kids.forEach(function(k){
           if (!hits(k)) return;
           var leaf = k.lvl === 'tx', isOpen = q ? true : !!open[k._p];
-          out.push('<tr class="pv-r d'+Math.min(k.depth, 5)+(leaf ? ' dv-leaf' : '')+'" data-p="'+esc(k._p)+'"><td><span class="pv-name" style="padding-inline-start:'+(k.depth * 16)+'px">' +
+          out.push('<tr class="pv-r d'+Math.min(k.depth, 5)+(leaf ? ' dv-leaf' : '')+'" data-p="'+esc(k._p)+'"><td><span class="pv-name dv-step" style="--d:'+k.depth+'">' +
             (leaf ? '' : '<span class="pv-tog'+(isOpen ? ' open' : '')+'" aria-hidden="true">'+icon_('chevron')+'</span>') +
-            (leaf ? '' : '<small class="dv-lv">'+esc(t('dv_lv_' + k.lvl))+'</small>') + esc(k.name) + (leaf && k.sub ? '<small class="dv-sub">'+esc(k.sub)+'</small>' : '') + '</span></td>' +
+            '<span class="dv-nm">' + (leaf ? '' : '<small class="dv-lv">'+esc(t('dv_lv_' + k.lvl))+'</small>') + '<b>' + esc(k.name) + '</b>' + (leaf && k.sub ? '<small class="dv-sub">'+esc(k.sub)+'</small>' : '') + '</span></span></td>' +
             '<td class="n num">'+k.n+'</td><td class="n num"><bdi dir="ltr">'+esc(fmtv(k.cents))+'</bdi></td><td class="n num">'+pct(k.cents)+'</td></tr>');
           if (!leaf && isOpen) rows(k, out);
         });
@@ -17123,8 +17175,12 @@ function whereIsCashCohort_(entries, byEntry, handoffs){
     var label = st ? t(STAGE[st] || 'rem_s1') : (g.uid === '__unknown__' ? t('report_unspecified') : userName(g.uid));
     var sub = st === 'deputy' ? t('rem_s4') : g.way ? t('dash_inTransitTo') : t('wic_holds');
     var tc = A.T.net - A.T.deposited - A.T.settled, days = g.old ? Math.max(0, Math.round((Date.parse(localToday_() + 'T00:00:00Z') - Date.parse(g.old + 'T00:00:00Z')) / 864e5)) : null;
-    sub += ' · ' + (tc ? (Math.round(g.c / tc * 1000) / 10).toFixed(1) : '0') + '%' + (days != null ? ' · ' + t('wic_days').replace('{d}', days) : '');
-    return { label: label, sub: sub, amount: g.c / 100, color: g.way ? 'var(--c-pos)' : 'var(--c-deposit)', onClick: function(){ cardDrawer_({ title: label, sub: sub, items: g.items }); } };
+    // the share and the age as two plain chips beside the name (2026-12-06, the owner: "the % and days not clear")
+    var pctV = tc ? (Math.round(g.c / tc * 1000) / 10).toFixed(1) : '0';
+    var chips = '<span class="wic-chip pct"><b>' + esc(pctV) + '%</b> ' + esc(t('wic_ofRem')) + '</span>' +
+      (days != null ? '<span class="wic-chip age' + (days >= 7 ? ' late' : days >= 3 ? ' warn' : '') + '">' + esc(t('wic_days').replace('{d}', daysN_(days))) + '</span>' : '');
+    var subX = sub + ' · ' + pctV + '%' + (days != null ? ' · ' + t('wic_days').replace('{d}', daysN_(days)) : '');
+    return { label: label, sub: sub, chips: chips, amount: g.c / 100, color: g.way ? 'var(--c-pos)' : 'var(--c-deposit)', onClick: function(){ cardDrawer_({ title: label, sub: subX, items: g.items }); } };
   });
   if (Math.abs(sh.c) > 0) out.push({ label: t('rem_s7'), sub: t(sh.c > 0 ? 'rem_s7d' : 'rem_s7o'), amount: sh.c / 100, color: 'var(--c-danger)', onClick: function(){ cardDrawer_({ title: t('rem_s7'), items: sh.items }); } });
   var tot = (A.T.net - A.T.deposited - A.T.settled) / 100;
@@ -17634,7 +17690,7 @@ function hoPivotCard_(listAll){
   var thrD = Number((state.meta && state.meta.config && state.meta.config.staleThresholdHours) || 24) / 24;
   function ageCell(a){ if (a == null) return '—'; var d = Math.floor(a); return '<span class="an-age'+(a > thrD * 2 ? ' bad' : a > thrD ? ' warn' : '')+'">'+esc(t('an_days').replace('{n}', d))+'</span>'; }
   function rowHtml(name, s, depth, path, leaf, folded, extra){
-    return '<tr class="pv-r d'+depth+(leaf ? ' an-leaf' : '')+'" data-path="'+esc(path)+'"><td><span class="pv-name" style="padding-inline-start:'+(depth * 18)+'px">' +
+    return '<tr class="pv-r d'+depth+(leaf ? ' an-leaf' : '')+'" data-path="'+esc(path)+'"><td><span class="pv-name" style="--d:'+depth+'">' +
       (leaf ? '' : '<span class="pv-tog'+(folded ? '' : ' open')+'" aria-hidden="true">'+icon_('chevron')+'</span>') + (extra || '') + esc(name) + '</span></td>' +
       '<td class="n num">'+s.n+'</td><td class="n num"><bdi dir="ltr">'+money(s.amt)+'</bdi></td><td class="n num">'+ageCell(s.age)+'</td><td class="n num">'+(s.short ? '<bdi dir="ltr">'+money(s.short)+'</bdi>' : '—')+'</td><td class="n num">'+anPctTxt_(anPct_(s.amt, total))+'</td></tr>';
   }
@@ -18289,7 +18345,7 @@ function renderHome(body){
   // Home shows yesterday, like every other screen (the owner, 2026-12-02); balances are labelled "Now"
   // the period is the viewer's choice now (2026-12-06, the owner: "I can't remove the filter on Home"); the
   // default stays yesterday, and tapping the chosen chip again removes the filter (quickToggle_)
-  var homePk = (function(){ try { return sessionStorage.getItem('bgc_homeP') || 'yesterday'; } catch (e) { return 'yesterday'; } })();
+  var homePk = (function(){ var sun = openPeriod_().sun, k = null; try { k = sessionStorage.getItem('bgc_homeP'); } catch (e) {} if (!k) k = sun ? 'wkend' : 'yesterday'; if (k === 'wkend' && !sun) k = 'yesterday'; return k; })();
   var homeO = homePeriodOf_(homePk), homeP = homeO.from ? { dateFrom: homeO.from, dateTo: homeO.to } : {}, homePrev = homeO.from ? sdPrev_(homeO.from, homeO.to) : null;
   if (isCompanyWide && homePrev) try { sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(){}); } catch (eP) {}
   if (isCompanyWide) {
@@ -19732,14 +19788,17 @@ function localYesterday_(){ var x = localToday_().split('-').map(Number), d = ne
 function homePeriodOf_(k){
   var td = localToday_(), x = td.split('-').map(Number);
   function back(n){ return new Date(Date.UTC(x[0], x[1] - 1, x[2] - n)).toISOString().slice(0, 10); }
-  if (k === 'all') return { from: null, to: null };
+  if (k === 'all' || !k) return { from: null, to: null };
   if (k === 'today') return { from: td, to: td };
+  // Yesterday is yesterday on every day (2026-12-06, the owner: on a Sunday it opened Thursday to Saturday under the
+  // word Yesterday); the weekend opening has its own chip, "Thu - Sat", shown only on a Sunday
+  if (k === 'yesterday') return { from: back(1), to: back(1) };
   if (k === '7d') return { from: back(6), to: td };
   if (k === 'month') return { from: td.slice(0, 8) + '01', to: td };
   return openPeriod_();
 }
 function homePeriodChips_(cur){
-  var box = el('<div class="col-chips home-chips" role="group" aria-label="' + esc(t('col_period')) + '">' + ['yesterday', 'today', '7d', 'month', 'all'].map(function(p){
+  var box = el('<div class="col-chips home-chips" role="group" aria-label="' + esc(t('col_period')) + '">' + (openPeriod_().sun ? ['wkend'] : []).concat(['yesterday', 'today', '7d', 'month', 'all']).map(function(p){
     return '<button type="button" class="col-chip' + (cur === p ? ' on' : '') + '" data-p="' + p + '" aria-pressed="' + (cur === p) + '">' + esc(t('col_p_' + p)) + '</button>'; }).join('') + '</div>');
   box.addEventListener('click', function(ev){ var b = ev.target.closest('[data-p]'); if (!b) return;
     var next = quickToggle_(cur, b.getAttribute('data-p'));
