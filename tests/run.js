@@ -6743,7 +6743,8 @@ console.log('--- every screen\'s cards open a pivot whose total is the card, to 
   var EC = sx.entCards_(gRows, stOf, le.cohort), live = le.entries.filter(function (e) { return !e.voided; }), EQ = sx.eqCents_(live, le.cohort).T;
   row('Entries', 'Sales', EQ.sales / 100, EC.sales);
   row('Entries', 'With me + waiting + approved = net', EQ.net / 100, EC.open.concat(EC.submitted, EC.approved));
-  row('Entries', 'Deductions', EQ.deductions / 100, EC.deductions);
+  row('Entries', 'Deductions', (EQ.deductions - EQ.dPos - EQ.dBanked) / 100, EC.deductions);
+  row('Entries', 'POS deposits', (EQ.dPos + EQ.dBanked) / 100, EC.posDep);
   row('Entries', 'Net (equation part)', EQ.net / 100, sx.eqPartItems_(live, 'net', le.cohort));
   check(sx.cohortSum_ ? true : true, 'screens: entries loaded');
 
