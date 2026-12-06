@@ -6453,6 +6453,13 @@
   .ms-sheet.ms-prof .msp-foot .msp-lang button:focus-visible,.ms-sheet.ms-prof .msp-foot .msp-out:focus-visible{outline:3px solid #E0B54A;outline-offset:2px;}
   .ms-sheet.ms-prof .msp-foot .msp-out{margin-top:12px;min-height:50px;background:rgba(242,238,228,.08);color:#F7C9C0;box-shadow:inset 0 0 0 1px rgba(242,238,228,.22);font-size:var(--fz-sm);}
   .ms-sheet.ms-prof .msp-foot .msp-build{margin:10px 0 0;font-size:var(--fz-xs);color:#b9c4b4;overflow-wrap:anywhere;line-height:1.4;}
+  /* every total line stands out (2026-12-06, the owner: "the total in every where should be highlighted") */
+  .wc-total{background:#E8F1EA;color:#1F3B2A;border:0 !important;border-radius:12px;padding:12px 14px !important;margin-top:12px;font-size:.95rem;box-shadow:inset 0 0 0 1.5px rgba(46,94,62,.35);}
+  .wc-total b{font-size:1.1rem;}
+  table tfoot td, tr.pv-total td{background:#E8F1EA !important;color:#1F3B2A !important;font-weight:800 !important;border-top:2px solid #2E5E3E !important;}
+  .dr-f{background:#E8F1EA !important;color:#1F3B2A;font-weight:800;border-top:2px solid #2E5E3E !important;}
+  .dr-f .v{font-size:1.15rem;}
+  .pdx-sub{color:var(--muted);}
 </style>
 </head>
 <body>
@@ -6478,7 +6485,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-06 10:13 · 4cec2fc';
+var BUILD_ID = '2026-12-06 10:22 · 18867c1';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -17045,9 +17052,23 @@ function eqForScreen_(entries, handoffs, report, open){
 // the person who entered it while nothing was handed over, else the receiver of the last live handover its
 // cash travels in. What was received short at a handover is its own line. The rows add up to Remaining to
 // the cent under any filter; the old list summed handover amounts and needed a "differs" note.
+// "By product" with quantity, share and a total line (2026-12-06, the owner: "total at the end, also QTY and %").
+function prodPanel_(list, open, withChannels){
+  var p = panel_(t('report_byProduct')), rows = list || [];
+  var amt = function(r){ return Number(r.total != null ? r.total : r.subtotal || 0); };
+  var sum = rows.reduce(function(a, r){ return a + amt(r); }, 0), qty = rows.reduce(function(a, r){ return a + Number(r.qty || 0); }, 0);
+  var pct = function(v){ return sum ? (Math.round(v / sum * 1000) / 10).toFixed(1) + '%' : '0%'; };
+  p.appendChild(barRows_(rows.map(function(r){
+    var bits = [t('rp_qty') + ' ' + Number(r.qty || 0).toLocaleString('en-US'), pct(amt(r))];
+    if (withChannels) { var ch = [[t('report_cashChannel'), r.cashAmount], [t('report_posChannel'), r.posAmount], [t('report_creditChannel'), r.creditAmount]].filter(function(c){ return Number(c[1]); }); if (ch.length > 1) bits.push(ch.map(function(c){ return c[0] + ' ' + money(c[1]); }).join(' · ')); }
+    return { label: r.name || t('report_unspecified'), sub: bits.join(' · '), amount: amt(r), icon: 'box', onClick: open('product', { productId: r.productId, name: r.name }) };
+  })));
+  if (rows.length) p.appendChild(el('<div class="wc-total"><span>' + esc(t('rp_total')) + ' · ' + esc(t('rp_qty')) + ' <span class="num">' + esc(qty.toLocaleString('en-US')) + '</span> · 100%</span><b class="num">' + esc(money(sum)) + '</b></div>'));
+  return p;
+}
 function whereIsCashCohort_(entries, byEntry, handoffs){
   var A = cohortAlloc_(entries, byEntry), H = {}, rows = {}, sh = { c: 0, items: [] };
-  (handoffs || []).concat((typeof DRILL !== 'undefined' && DRILL.handoffs) || []).forEach(function(h){ if (h && h.id) H[h.id] = h; });
+  (Array.isArray(handoffs) ? handoffs : []).concat((typeof DRILL !== 'undefined' && Array.isArray(DRILL.handoffs) && DRILL.handoffs) || []).forEach(function(h){ if (h && h.id) H[h.id] = h; });
   var LIVE = { pending: 1, pending_deputy: 1, disputed: 1, confirmed: 1 };
   function holder(e, s){
     if (s === 'notHanded') return { uid: e.enteredBy || '__unknown__', way: false };
@@ -17378,11 +17399,7 @@ function renderDashboard(body, animate){
       return { label: c, amount: cityTotals[c], icon: 'pin', color: 'var(--c-cash)', onClick: open('city', { city: c }) };
     })));
     g2.appendChild(cityPanel);
-    var prodPanel = panel_(t('report_byProduct'));
-    prodPanel.appendChild(barRows_((report.byProduct||[]).map(function(r){
-      var ch = [[t('report_cashChannel'), r.cashAmount], [t('report_posChannel'), r.posAmount], [t('report_creditChannel'), r.creditAmount]].filter(function(c){ return Number(c[1]); });
-      return { label: r.name || t('report_unspecified'), sub: ch.length > 1 ? ch.map(function(c){ return c[0] + ' ' + money(c[1]); }).join(' · ') : '', amount: r.total, icon: 'box', onClick: open('product', { productId: r.productId, name: r.name }) };
-    })));
+    var prodPanel = prodPanel_(report.byProduct, open, true);
     g2.appendChild(prodPanel);
     body.appendChild(g2);
 
@@ -18412,10 +18429,7 @@ function renderHome(body){
       var g = el('<div class="g2" style="margin-bottom:18px;"></div>');
       g.appendChild(report.cohort ? whereIsCashPanel_(report.entries || [], res, open, handoffs, null, null, report.cohort.byEntry) : whereIsCashPanel_(entries, res, open, handoffs));
       if (report.byProduct && report.byProduct.length){
-        var prodPanel = panel_(t('report_byProduct'));
-        prodPanel.appendChild(barRows_(report.byProduct.slice(0, 8).map(function(r){
-          return { label: r.name || t('report_unspecified'), amount: r.total, icon: 'box', color: 'var(--c-pos)', onClick: open('product', { productId: r.productId, name: r.name }) };
-        })));
+        var prodPanel = prodPanel_(report.byProduct, open, false);
         g.appendChild(prodPanel);
       }
       body.appendChild(g);

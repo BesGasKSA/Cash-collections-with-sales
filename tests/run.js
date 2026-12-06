@@ -4914,7 +4914,7 @@ check(ctx.txNumbersBackfill_() === 0, 'the pass runs once');
 var txDay = (function () { var d = new Date(jrToday + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 3); return d.toISOString().slice(0, 10); })();
 var txImp = call({ action: 'importDailyEntries', token: jrBm.tok, rows: [{ date: txDay, sourceType: 'store', sourceId: jrStore.id, cashSales: 15, submissionId: 'sub-tx-new' }, { date: txDay, sourceType: 'store', sourceId: jrStore.id, cashSales: 5, submissionId: 'sub-tx-new' }] });
 var txNew = { ok: txImp.ok && txImp.created === 2, entry: ctx.getById_(SHEETS.ENTRIES, txImp.results[0].id) };
-var txMax = txE.filter(function (e) { return e.txNo.slice(0, 9) === txNew.entry.txNo.slice(0, 9); }).reduce(function (a, e) { return Math.max(a, Number(e.txNo.slice(-6))); }, 0);
+var txMax = txE.filter(function (e) { return e.txNo && txNew.entry && txNew.entry.txNo && e.txNo.slice(0, 9) === txNew.entry.txNo.slice(0, 9); }).reduce(function (a, e) { return Math.max(a, Number(e.txNo.slice(-6))); }, 0);
 check(txNew.ok && /^DAY-\d{4}-\d{6}$/.test(txNew.entry.txNo) && Number(txNew.entry.txNo.slice(-6)) === txMax + 1 && txNew.entry.txLine === 1, 'a new day gets the next number, line 1 (' + txNew.entry.txNo + ')');
 var txSame = { entry: ctx.getById_(SHEETS.ENTRIES, txImp.results[1].id) };
 check(txSame.entry.txNo === txNew.entry.txNo && txSame.entry.txLine === 2, 'a second row of the same day keeps the number, line 2');
@@ -6140,6 +6140,38 @@ console.log('--- the key figures come from the entries of the period, followed t
     check(r2(cs.net) === r2(T.net) && r2(cs.deposited) === r2(T.deposited) && r2(cs.short) === r2(T.short) && r2(cs.stages.held) === r2(st.held) && r2(cs.stages.notHanded) === r2(st.notHanded),
       'key figures: the Entries screen sums the same net, deposited, short and stages (' + JSON.stringify(cs) + ')');
   }
+  // ---- every screen that shows "not deposited" agrees (2026-12-06, the owner: "the data must match everywhere") ----
+  // header (myPendingActions, every day), Dashboard Remaining, the where-is-cash list and the aging table
+  (function () {
+    var all = call({ action: 'getDashboardAll', token: adminTok }), cAll = all.ok && all.report && all.report.cohort;
+    var pa = call({ action: 'myPendingActions', token: adminTok }), rm = pa && pa.remaining;
+    check(!!cAll && !!rm, 'same everywhere: the dashboard (all days) and the header both answer');
+    if (!cAll || !rm) return;
+    close(rm.amount, cAll.totals.remaining, 'same everywhere: header "not deposited" = Dashboard Remaining for all days');
+    var sg = rm.stages || {};
+    var stC = ['entered', 'branch', 'area', 'deputy', 'collectorWay', 'collector', 'short'].reduce(function (s, k) { return s + Math.round(Number(sg[k] || 0) * 100); }, 0);
+    check(stC === Math.round(rm.amount * 100), 'same everywhere: the header panel\'s steps add up to its figure (' + stC + ' vs ' + Math.round(rm.amount * 100) + ')');
+    close(sg.collectorWay, cAll.totals.stages.onway, 'same everywhere: header "approved, waiting for the collector" = Dashboard stage');
+    close(sg.short, cAll.totals.short, 'same everywhere: header difference at handover = Dashboard short');
+    // the client panels, with the period's entries and the same cohort
+    var cc = cohortClient_();
+    if (!cc.whereIsCashCohort_) {
+      vm.runInContext('var DRILL = { handoffs: [] }; function t(k){ return k; } function userName(u){ return u; } function money(v){ return String(v); } function cardDrawer_(){}' +
+        ' function entryRowData_(e, v){ return { ref: e, amount: v }; } function localToday_(){ return ' + JSON.stringify(today) + '; }\n' +
+        [clientVar_('AG_B_', ']];'), clientVar_('AG_ROWS_', '];')].join('\n') + '\n' + ['whereIsCashCohort_', 'remAgingModel_'].map(clientFn_).join('\n'), cc);
+    }
+    var d13 = call({ action: 'getDashboardAll', token: adminTok, dateFrom: D13, dateTo: D13, clusterId: area.id });
+    var ents = d13.report.entries || [], by = d13.report.cohort.byEntry, R = d13.report.cohort.totals.remaining;
+    var W = cc.whereIsCashCohort_(ents, by, d13.handoffs || []);
+    close(W.total, R, 'same everywhere: where-is-cash total = Dashboard Remaining for the same filter');
+    close(W.rows.reduce(function (s, r) { return s + r.amount; }, 0), R, 'same everywhere: where-is-cash rows add up to Remaining');
+    var G = cc.remAgingModel_(ents, by, today);
+    check(G.total === Math.round(R * 100), 'same everywhere: the aging table\'s total = Remaining, to the cent (' + G.total + ' vs ' + Math.round(R * 100) + ')');
+    var rowC = Object.keys(G.M).reduce(function (s, k) { return s + G.M[k].c.reduce(function (a, v) { return a + v; }, 0); }, 0);
+    check(rowC === G.total && G.colC.reduce(function (a, v) { return a + v; }, 0) === G.total, 'same everywhere: the aging rows and columns both add up to its total');
+    check(G.M.onway.c.reduce(function (a, v) { return a + v; }, 0) === Math.round(d13.report.cohort.totals.stages.onway * 100), 'same everywhere: aging "approved, waiting for the collector" = Dashboard stage');
+    check(G.M.short.c.reduce(function (a, v) { return a + v; }, 0) === Math.round(d13.report.cohort.totals.short * 100), 'same everywhere: aging difference line = Dashboard short');
+  })();
   // the 12th: all of it banked
   var c12 = call({ action: 'getDashboardAll', token: adminTok, dateFrom: D12, dateTo: D12, clusterId: area.id }).report.cohort.totals;
   check(r2(c12.net) === 500 && r2(c12.deposited) === 500 && r2(c12.remaining) === 0, 'key figures: the 12th is 500, all deposited');
@@ -8645,10 +8677,9 @@ console.log('--- the cash not deposited yet, on every screen (2026-12-02) ---');
   var r = call({ action: 'myPendingActions', token: adminTok });
   var m = r.remaining || {};
   check(r.ok && r.remaining && typeof m.amount === 'number', 'admin gets the cash not deposited yet with the pending list');
-  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its four parts');
-  var hs = ctx.readSheet(SHEETS.HANDOFFS), held = 0;
-  hs.forEach(function (h) { if (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy) held += Number(h.amount || 0); });
-  check(Math.round(m.held * 100) === Math.round(held * 100), 'received but not deposited = every confirmed handover not passed on or deposited');
+  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held + ((m.stages || {}).short || 0)) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its parts and the handover difference');
+  var dAll = call({ action: 'getDashboardAll', token: adminTok });
+  close(m.amount, dAll.report.cohort.totals.remaining, 'since 2026-12-06 it is the Dashboard Remaining for all days');
   var dr = call({ action: 'myPendingActions', token: hassanTok });
   check(dr.ok && !dr.remaining, 'a driver does not get the company figure');
 })();
