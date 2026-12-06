@@ -4493,9 +4493,10 @@
   .rmc-ch svg{width:16px;height:16px;transform:scaleX(var(--fx));color:var(--muted-2);}
   .rmc-sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--green-pale);color:var(--green-dark);font-weight:800;}
   .rmc-sum b{font-size:1.15rem;}
-  .sd-kpi.sd-rem{border:2px solid #C99A2E !important;background:linear-gradient(135deg,#FFF7E3,#FDEBC0) !important;box-shadow:0 6px 20px rgba(201,154,46,.28);}
-  .sd-kpi.sd-rem .sd-k{color:#7A5A12;font-weight:800;} .sd-kpi.sd-rem .sd-v{color:#5C420A;}
-  .sd-remcta{display:inline-block;margin-top:4px;font-size:.74rem;font-weight:700;color:#7A5A12;text-decoration:underline;}
+  .sd-kpi.sd-rem{border:2px solid #C0392B !important;background:linear-gradient(135deg,#FFF1EF,#FADBD6) !important;box-shadow:0 6px 20px rgba(192,57,43,.22);}
+  .sd-flag{color:#C0392B;font-size:1.05em;margin-inline-end:5px;}
+  .sd-kpi.sd-rem .sd-k{color:#9E2A1E;font-weight:800;} .sd-kpi.sd-rem .sd-v{color:#7E1F15;}
+  .sd-remcta{display:inline-block;margin-top:4px;font-size:.74rem;font-weight:700;color:#9E2A1E;text-decoration:underline;}
   .crc-eq{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);} .crc-eq>div{display:flex;justify-content:space-between;gap:12px;} .crc-eq-r{border-top:1px solid var(--border);padding-top:6px;font-weight:800;}
   .crc-h{margin:6px 0 0;font-size:.95rem;}
   .home-chips{margin:0 0 10px;}
@@ -6488,7 +6489,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-06 10:38 · 132087b';
+var BUILD_ID = '2026-12-06 10:40 · d451225';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -16250,8 +16251,8 @@ function sdMount_(host, model, before, quiet){
     '<div class="sd-kpis" role="list"></div><div class="sd-charts"></div><div class="sd-ins" hidden><div class="sd-ih" role="heading" aria-level="3">' + esc(t('sd_insights')) + '</div><ul></ul></div></section>');
   var kbox = qs('.sd-kpis', node);
   (model.kpis || []).forEach(function(k, i){
-    var b = el('<button type="button" role="listitem" class="sd-kpi' + (k.strong ? ' strong' : '') + (k.hero ? ' sd-rem' : '') + '" style="--i:' + i + '">' +
-      '<span class="sd-k">' + esc(k.label) + '</span><span class="sd-v num">' + esc(sdFmt_(k.v, k.kind)) + (k.kind === 'money' ? '<small>' + esc(t('ui_sar')) + '</small>' : '') + '</span>' +
+    var b = el('<button type="button" role="listitem" class="sd-kpi' + (k.strong ? ' strong' : '') + (k.hero || k.k === 'remaining' ? ' sd-rem' : '') + '" style="--i:' + i + '">' +
+      '<span class="sd-k">' + (k.k === 'remaining' ? '<span class="sd-flag" aria-hidden="true">⚑</span>' : '') + esc(k.label) + '</span><span class="sd-v num">' + esc(sdFmt_(k.v, k.kind)) + (k.kind === 'money' ? '<small>' + esc(t('ui_sar')) + '</small>' : '') + '</span>' +
       (k.hero ? '<span class="sd-remcta">' + esc(t('crc_cta')) + '</span>' : '') + '<span class="sd-foot">' + sdChg_(k) + sdSpark_(k.spark) + '</span></button>');
     b.setAttribute('aria-label', k.label + ': ' + sdFmt_(k.v, k.kind) + (k.prev != null ? '. ' + sdFill_(t('sd_prevWas'), { v: sdFmt_(k.prev, k.kind) }) : ''));
     if (k.open) b.addEventListener('click', k.open); else b.classList.add('ro');
