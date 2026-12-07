@@ -27,6 +27,7 @@
 
 var WA_GRAPH_ = 'https://graph.facebook.com/v21.0/';
 var WA_NOTICE_DEFAULT_ = 'bgc_notice';
+var WA_REPORT_DEFAULT_ = 'bgc_daily_report', WA_REMIND_DEFAULT_ = 'bgc_reminder';
 var WA_RATE_N_ = 20, WA_RATE_SEC_ = 600;      // messages a person may send the bot in ten minutes
 var WA_NOTICE_DEDUPE_SEC_ = 600;              // the same alert to the same person once in ten minutes
 
@@ -36,7 +37,12 @@ function waProps_() {
     token: p.WA_TOKEN || '', phoneId: p.WA_PHONE_ID || '', lang: p.WA_LANG || 'ar',
     appSecret: p.WA_APP_SECRET || '', notice: p.WA_NOTICE_TEMPLATE || '',
     roles: String(p.WA_NOTICE_ROLES || 'collector').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-    bot: p.WA_BOT !== 'off', verify: p.WA_VERIFY_TOKEN || ''
+    bot: p.WA_BOT !== 'off', verify: p.WA_VERIFY_TOKEN || '',
+    // 2026-12-07: daily report, morning reminder, pairing (each off until the admin turns it on)
+    report: p.WA_REPORT === 'on', reportTpl: p.WA_REPORT_TEMPLATE || WA_REPORT_DEFAULT_,
+    remind: p.WA_REMIND === 'on', remindTpl: p.WA_REMIND_TEMPLATE || WA_REMIND_DEFAULT_,
+    reportRoles: String(p.WA_REPORT_ROLES || '*').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+    pairing: p.WA_PAIRING === 'on'
   };
 }
 function waCanSend_(c) { c = c || waProps_(); return !!(c.token && c.phoneId); }
@@ -79,7 +85,7 @@ function waMask_(phone) { var s = String(phone || ''); return s.length > 4 ? s.s
 // ---------- Part 1: the alert, as nmSend_ hands it over ----------
 function waNotice_(u, o) {
   try {
-    if (!u || !u.phone || u.active === false || !o || o.ev === 'collector_receive') return false;
+    if (!u || !u.phone || u.active === false || !o || o.ev === 'collector_receive' || waOptedOut_(u.id)) return false;
     var c = waProps_();
     if (!waCanSend_(c) || c.roles.indexOf(u.role) < 0 && c.roles.indexOf('*') < 0) return false;
     var key = 'wan_' + u.id + '_' + String(o.link || o.subject || '').slice(-80);
@@ -174,8 +180,16 @@ function waHandleMessage_(m, c) {
   var text = m.type === 'text' && m.text ? m.text.body
     : m.type === 'interactive' && m.interactive ? ((m.interactive.button_reply || m.interactive.list_reply || {}).id || '')
     : m.type === 'button' && m.button ? (m.button.payload || m.button.text || '') : '';
-  var intent = waIntent_(text);
-  var reply = waAnswer_(user, intent);
+  var intent = waIntent_(text), reply;
+  if (c.pairing && !waIsPaired_(user)) {
+    // pairing on: the number is trusted only after its owner sends the code the app shows them
+    var code = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\D/g, '');
+    if (code.length === 6 && waPairTry_(user, code, m.from)) { intent = 'paired'; reply = waT_(userLang_(user)).paired + '\n\n' + waAnswer_(user, 'help'); }
+    else { intent = 'unpaired'; reply = waT_(userLang_(user)).needPair; }
+  } else if (intent === 'stop' || intent === 'start') {
+    waSetOptOut_(user.id, intent === 'stop');
+    reply = waT_(userLang_(user))[intent === 'stop' ? 'stopped' : 'started'];
+  } else reply = waAnswer_(user, intent);
   var r = waSendText_(m.from, reply);
   logAudit_('whatsapp_bot', user.id, intent + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
@@ -185,7 +199,10 @@ function waHandleMessage_(m, c) {
 var WA_T_ = {
   ar: {
     hi: 'أهلاً {name} 👋\nأنا مساعد تحصيل النقدية في شركة الناقل الأفضل للغاز. أرسل رقم ما تريد:',
-    menu: { pending: 'ما ينتظرك الآن', cash: 'نقديتي (المستلم، بانتظار الاستلام، الموجود معي)', today: 'مبيعات اليوم', yday: 'مبيعات أمس', help: 'هذه القائمة' },
+    menu: { pending: 'ما ينتظرك الآن', cash: 'نقديتي (المستلم، بانتظار الاستلام، الموجود معي)', today: 'مبيعات اليوم', yday: 'مبيعات أمس', report: 'تقرير اليوم', help: 'هذه القائمة' },
+    stopHint: 'أرسل «إيقاف» لإيقاف التقارير والتذكيرات، و«تشغيل» لإعادتها.', stopped: '🔕 أوقفنا التقارير والتذكيرات والتنبيهات على واتساب. أرسل «تشغيل» متى شئت لإعادتها.', started: '🔔 أعدنا التقارير والتذكيرات على واتساب.',
+    needPair: '🔐 لربط رقمك: افتح التطبيق ← حسابي ← ربط واتساب، ثم أرسل الرمز المكوّن من 6 أرقام هنا.', paired: '✅ تم ربط رقمك بحسابك.',
+    reportH: '🧾 تقريرك ليوم {day}:', reportNone: 'لا حركة تخصك اليوم.', sHeld: 'معك', sToRec: 'بانتظار استلامك', sGot: 'استلمت اليوم', sDep: 'أودعت اليوم', sSales: 'مبيعات اليوم', sPending: 'بنود تنتظرك', sOldest: 'أقدمها',
     pending0: '✅ لا شيء ينتظرك الآن.', pendingH: '📋 ما ينتظرك الآن:',
     cashH: '💰 نقديتك:', heldNow: 'معك الآن (مستلَم ولم يُسلَّم بعد)', toReceive: 'بانتظار استلامك', gotToday: 'استلمته اليوم', depToday: 'أودعته اليوم', disputes: 'خلافات مفتوحة تخصك', notDep: 'غير مودَع في الشركة كلها',
     salesH: '📊 مبيعات {day} ({scope}):', salesNone: 'لا مبيعات مسجلة لـ {day} ({scope}).', gross: 'إجمالي المبيعات', cashS: 'نقداً', card: 'شبكة/بطاقة', credit: 'آجل', net: 'صافي النقد المستحق', top: 'أعلى الفروع',
@@ -196,7 +213,10 @@ var WA_T_ = {
   },
   en: {
     hi: 'Hello {name} 👋\nI am the Best Gas cash-collection assistant. Send the number of what you need:',
-    menu: { pending: 'What is waiting for me', cash: 'My cash (received, to receive, holding)', today: 'Sales today', yday: 'Sales yesterday', help: 'This menu' },
+    menu: { pending: 'What is waiting for me', cash: 'My cash (received, to receive, holding)', today: 'Sales today', yday: 'Sales yesterday', report: 'Today\'s report', help: 'This menu' },
+    stopHint: 'Send STOP to stop reports and reminders, START to get them again.', stopped: '🔕 Reports, reminders and alerts on WhatsApp are stopped. Send START any time to get them again.', started: '🔔 Reports and reminders on WhatsApp are back on.',
+    needPair: '🔐 To link your number: open the app → My account → Link WhatsApp, then send the 6-digit code here.', paired: '✅ Your number is linked to your account.',
+    reportH: '🧾 Your report for {day}:', reportNone: 'Nothing involving you today.', sHeld: 'Holding', sToRec: 'To receive', sGot: 'Received today', sDep: 'Deposited today', sSales: 'Sales today', sPending: 'Items waiting', sOldest: 'oldest',
     pending0: '✅ Nothing is waiting for you right now.', pendingH: '📋 Waiting for you now:',
     cashH: '💰 Your cash:', heldNow: 'Holding now (received, not passed on)', toReceive: 'Waiting for you to receive', gotToday: 'Received today', depToday: 'Deposited today', disputes: 'Open disputes involving you', notDep: 'Not deposited, whole company',
     salesH: '📊 Sales {day} ({scope}):', salesNone: 'No sales recorded {day} ({scope}).', gross: 'Total sales', cashS: 'Cash', card: 'Card', credit: 'Credit', net: 'Net cash owed', top: 'Top branches',
@@ -207,7 +227,10 @@ var WA_T_ = {
   },
   ur: {
     hi: 'السلام علیکم {name} 👋\nمیں بیسٹ گیس کیش کلیکشن اسسٹنٹ ہوں۔ جو چاہیے اس کا نمبر بھیجیں:',
-    menu: { pending: 'میرے لیے کیا باقی ہے', cash: 'میری نقدی (وصول، وصول کرنی ہے، میرے پاس)', today: 'آج کی فروخت', yday: 'کل کی فروخت', help: 'یہ فہرست' },
+    menu: { pending: 'میرے لیے کیا باقی ہے', cash: 'میری نقدی (وصول، وصول کرنی ہے، میرے پاس)', today: 'آج کی فروخت', yday: 'کل کی فروخت', report: 'آج کی رپورٹ', help: 'یہ فہرست' },
+    stopHint: 'رپورٹیں اور یاد دہانیاں بند کرنے کے لیے «بند» بھیجیں، دوبارہ کے لیے «شروع»۔', stopped: '🔕 واٹس ایپ پر رپورٹیں، یاد دہانیاں اور الرٹ بند۔ دوبارہ کے لیے «شروع» بھیجیں۔', started: '🔔 واٹس ایپ پر رپورٹیں اور یاد دہانیاں دوبارہ چالو۔',
+    needPair: '🔐 نمبر جوڑنے کے لیے: ایپ کھولیں ← میرا اکاؤنٹ ← واٹس ایپ جوڑیں، پھر 6 ہندسوں کا کوڈ یہاں بھیجیں۔', paired: '✅ آپ کا نمبر آپ کے اکاؤنٹ سے جڑ گیا۔',
+    reportH: '🧾 {day} کی آپ کی رپورٹ:', reportNone: 'آج آپ سے متعلق کچھ نہیں۔', sHeld: 'آپ کے پاس', sToRec: 'وصول کرنی ہے', sGot: 'آج وصول', sDep: 'آج جمع', sSales: 'آج کی فروخت', sPending: 'باقی کام', sOldest: 'سب سے پرانا',
     pending0: '✅ اس وقت آپ کے لیے کچھ باقی نہیں۔', pendingH: '📋 آپ کے لیے باقی:',
     cashH: '💰 آپ کی نقدی:', heldNow: 'اس وقت آپ کے پاس', toReceive: 'وصول کرنی ہے', gotToday: 'آج وصول کی', depToday: 'آج جمع کرائی', disputes: 'آپ سے متعلق کھلے تنازعات', notDep: 'پوری کمپنی میں جمع نہیں ہوئی',
     salesH: '📊 فروخت {day} ({scope}):', salesNone: '{day} کوئی فروخت درج نہیں ({scope})۔', gross: 'کل فروخت', cashS: 'نقد', card: 'کارڈ', credit: 'ادھار', net: 'واجب الادا خالص نقدی', top: 'سب سے زیادہ برانچیں',
@@ -218,14 +241,18 @@ var WA_T_ = {
   }
 };
 function waT_(lang) { return WA_T_[lang] || WA_T_.en; }
-var WA_MENU_ = ['pending', 'cash', 'today', 'yday'];
+var WA_MENU_ = ['pending', 'cash', 'today', 'yday', 'report'];
 
 // What the person asked, from a digit or a few words in any of the three languages.
 function waIntent_(text) {
   var s = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
     .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
     .replace(/[ً-ْـ]/g, '').toLowerCase().trim();
-  if (/^[1-4]$/.test(s)) return WA_MENU_[Number(s) - 1];
+  if (/^[1-5]$/.test(s)) return WA_MENU_[Number(s) - 1];
+  // opting out and back in: the whole message is the word, so a sentence never switches it by accident
+  if (/^(stop|unsubscribe|ايقاف|إيقاف|توقف|الغاء|إلغاء|بند کریں|بند)$/.test(s)) return 'stop';
+  if (/^(start|subscribe|تشغيل|تفعيل|ابدأ|اشتراك|شروع|چالو)$/.test(s)) return 'start';
+  if (/report|summary|تقرير|ملخص|رپورٹ|خلاصہ/.test(s)) return 'report';
   if (/yesterday|أمس|امس|البارح|کل کی|گزشتہ/.test(s)) return 'yday';
   if (/sales|sale|مبيع|بيع|فروخت/.test(s)) return 'today';
   if (/pending|wait|todo|task|ينتظر|انتظار|مطلوب|مهام|معلق|باقی|زیر التوا/.test(s)) return 'pending';
@@ -271,6 +298,12 @@ function waAnswer_(user, intent) {
       if ((d.disputedInvolvingMe || []).length) lines.push('• ' + T.disputes + ': ' + d.disputedInvolvingMe.length);
       if (d.companyOutstanding != null) lines.push('• ' + T.notDep + ': ' + waMoney_(d.companyOutstanding) + ' ' + T.sar);
       lines.push(fill_(T.more, { link: link }));
+    } else if (intent === 'report') {
+      var f = waFigures_(user, todayRiyadh_());
+      lines.push(fill_(T.reportH, { day: todayRiyadh_() }));
+      waSummaryParts_(f, T).forEach(function (x) { lines.push('• ' + x); });
+      if (waEmpty_(f)) lines.push(T.reportNone);
+      lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
       var rep = actionSalesReport_({ dateFrom: day, dateTo: day }, user);
@@ -294,6 +327,7 @@ function waAnswer_(user, intent) {
     } else {
       lines.push(fill_(T.hi, { name: firstName_(user.name) }));
       WA_MENU_.forEach(function (k, i) { lines.push((i + 1) + ' - ' + T.menu[k]); });
+      lines.push('', T.stopHint);
     }
   } catch (err) {
     // a refusal from a scoped action (forbidden, and the like) is not an error to show
@@ -311,7 +345,9 @@ function waAdminView_() {
   return {
     ok: true, configured: !!(c.token && c.phoneId), tokenSet: !!c.token, appSecretSet: !!c.appSecret,
     phoneId: c.phoneId, lang: c.lang, template: scriptProps_().WA_TEMPLATE || '', notice: c.notice || WA_NOTICE_DEFAULT_,
-    roles: c.roles, bot: c.bot, verifyToken: waVerifyToken_(), chatReady: !!(c.token && c.phoneId && c.appSecret && c.bot)
+    roles: c.roles, bot: c.bot, verifyToken: waVerifyToken_(), chatReady: !!(c.token && c.phoneId && c.appSecret && c.bot),
+    report: c.report, reportTpl: c.reportTpl, remind: c.remind, remindTpl: c.remindTpl, reportRoles: c.reportRoles, pairing: c.pairing,
+    reportAt: '21:00', remindAt: '08:00', optedOut: waOptOutList_().length, lastReport: scriptProps_().WA_REPORT_DAY || '', lastRemind: scriptProps_().WA_REMIND_DAY || ''
   };
 }
 // Admin › Settings › WhatsApp: sends the notice template to the admin's own phone.
@@ -323,4 +359,143 @@ function actionAdminTestWhatsApp_(req, user) {
   var r = waSendTemplate_(user.phone, c.notice || WA_NOTICE_DEFAULT_, c.lang, [firstName_(user.name), 'WhatsApp test / تجربة واتساب', DEFAULT_APP_URL]);
   logAudit_('admin_test_whatsapp', user.id, r.ok ? 'sent' : 'failed ' + (r.code || '') + ' ' + (r.error || ''));
   return { ok: true, sent: r.ok, code: r.code || null, reason: r.error || null };
+}
+
+// ---------- Daily report, morning reminder, opt-out, pairing (2026-12-07, the owner) ----------
+// The owner: "automate send reports to every user and send reminders to every user". Two scheduled jobs:
+//   waDailyReportsDaily_  21:00 Riyadh  each person's own day on template WA_REPORT_TEMPLATE (bgc_daily_report:
+//                                       {{1}} first name, {{2}} date, {{3}} one-line summary, {{4}} link)
+//   waRemindersDaily_     08:00 Riyadh  each person with something waiting on template WA_REMIND_TEMPLATE
+//                                       (bgc_reminder: {{1}} first name, {{2}} how many, {{3}} the oldest, {{4}} link)
+// Both are off until an admin turns them on (WA_REPORT / WA_REMIND = 'on'), go only to active users with a
+// phone whose role is in WA_REPORT_ROLES (default every role) and who have not sent STOP, skip people with
+// nothing to say, and run once a day (WA_REPORT_DAY / WA_REMIND_DAY) however often they are called.
+// The figures come from the same scoped actions the chatbot uses, called with that person.
+
+function waOptOutList_() {
+  try { var a = JSON.parse(scriptProps_().WA_OPTOUT || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function waOptedOut_(userId) { return !!userId && waOptOutList_().indexOf(String(userId)) >= 0; }
+function waSetOptOut_(userId, out) {
+  var a = waOptOutList_().filter(function (x) { return x !== String(userId); });
+  if (out) a.push(String(userId));
+  setScriptProp_('WA_OPTOUT', JSON.stringify(a));
+  logAudit_(out ? 'whatsapp_opt_out' : 'whatsapp_opt_in', userId, null);
+}
+
+// Pairing: WA_PAIRED = {userId: number}. A pairing counts only while the user's phone is still that number,
+// so a number moved to someone else (or a phone changed in Users) needs a new code.
+function waPairedMap_() {
+  try { var o = JSON.parse(scriptProps_().WA_PAIRED || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+}
+function waIsPaired_(user) {
+  var m = waPairedMap_(), n = waNumber_(user.phone);
+  return !!n && Object.prototype.hasOwnProperty.call(m, user.id) && m[user.id] === n;
+}
+// the code the app shows a signed-in person; good for 15 minutes, once
+function actionWaPairCode_(req, user) {
+  var c = waProps_();
+  if (req && req.peek) return { ok: true, pairing: c.pairing && waCanSend_(c), paired: waIsPaired_(user), hasPhone: !!waNumber_(user.phone) };
+  if (!c.pairing) return { ok: false, error: 'pairing_off' };
+  if (!waNumber_(user.phone)) return { ok: false, error: 'phone_required' };
+  var code = String(100000 + Math.floor(Math.random() * 900000));
+  CacheService.getScriptCache().put('wapc_' + user.id, code, 900);
+  logAudit_('whatsapp_pair_code', user.id, null);
+  return { ok: true, code: code, minutes: 15 };
+}
+function waPairTry_(user, code, from) {
+  var cache = CacheService.getScriptCache(), want = cache.get('wapc_' + user.id);
+  if (!want || !waSafeEq_(want, code) || waNumber_(from) !== waNumber_(user.phone)) { logAudit_('whatsapp_pair_failed', user.id, null); return false; }
+  cache.remove('wapc_' + user.id);
+  var m = waPairedMap_(); m[user.id] = waNumber_(user.phone);
+  setScriptProp_('WA_PAIRED', JSON.stringify(m));
+  logAudit_('whatsapp_paired', user.id, waMask_(from));
+  return true;
+}
+
+// One person's figures for a day, from their own scoped reads.
+function waFigures_(user, day) {
+  resetExecMemo_();
+  setActiveArea_(user, null);
+  var f = { held: 0, toRecN: 0, toRecAmt: 0, got: 0, dep: 0, sales: null, pendingN: 0, oldest: '' };
+  var d = actionDashboard_({}, user) || {};
+  f.held = Number(d.heldAmount || 0);
+  (d.pendingForMe || []).forEach(function (h) { if (h.toUserId === user.id) { f.toRecN++; f.toRecAmt += Number(h.amount || 0); } });
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) {
+    if (h.toUserId === user.id && (h.status === 'confirmed' || h.status === 'completed') && h.confirmedAt && riyadhDayOf_(new Date(h.confirmedAt)) === day) f.got += Number(h.amount || 0);
+    if (h.kind === 'deposit' && h.fromUserId === user.id && h.status !== 'voided' && h.createdAt && riyadhDayOf_(new Date(h.createdAt)) === day) f.dep += Number(h.amount || 0);
+  });
+  try {
+    var rep = actionSalesReport_({ dateFrom: day, dateTo: day }, user);
+    if (rep && rep.ok) { var tt = rep.totals || {}; f.sales = Number(tt.storeCash || 0) + Number(tt.carCash || 0) + Number(tt.posCash || 0) + Number(tt.posSales || 0); }
+  } catch (eS) { f.sales = null; }  // a role that may not read sales: left out, never an error
+  var T = waT_(userLang_(user)), oldestAt = null;
+  var pa = actionMyPendingActions_({}, user) || {};
+  ((pa && pa.items) || []).forEach(function (it) {
+    f.pendingN += Number(it.count || 0);
+    var at = it.since ? new Date(it.since).getTime() : NaN;
+    if (!f.oldest || (!isNaN(at) && (oldestAt == null || at < oldestAt))) { f.oldest = T.kinds[it.kind] || it.kind; if (!isNaN(at)) oldestAt = at; }
+  });
+  return f;
+}
+function waEmpty_(f) { return f.held < 0.005 && !f.toRecN && f.got < 0.005 && f.dep < 0.005 && !(f.sales > 0.004) && !f.pendingN; }
+function waSummaryParts_(f, T) {
+  var out = [], m = function (n) { return waMoney_(n) + ' ' + T.sar; };
+  if (f.held > 0.004) out.push(T.sHeld + ' ' + m(f.held));
+  if (f.toRecN) out.push(T.sToRec + ' ' + f.toRecN + ' (' + m(f.toRecAmt) + ')');
+  if (f.got > 0.004) out.push(T.sGot + ' ' + m(f.got));
+  if (f.dep > 0.004) out.push(T.sDep + ' ' + m(f.dep));
+  if (f.sales > 0.004) out.push(T.sSales + ' ' + m(f.sales));
+  if (f.pendingN) out.push(T.sPending + ' ' + f.pendingN + (f.oldest ? ' (' + T.sOldest + ': ' + f.oldest + ')' : ''));
+  return out;
+}
+// who the scheduled messages go to
+function waRecipients_(c) {
+  var all = c.reportRoles.indexOf('*') >= 0, out = readSheet(SHEETS.USERS).filter(function (u) {
+    return u && u.active !== false && waNumber_(u.phone) && (all || c.reportRoles.indexOf(u.role) >= 0) && !waOptedOut_(u.id) && (!c.pairing || waIsPaired_(u));
+  });
+  // a number on two accounts gets nothing scheduled: one person's figures must not reach the other
+  var seen = Object.create(null); out.forEach(function (u) { var n = waNumber_(u.phone); seen[n] = (seen[n] || 0) + 1; });
+  return out.filter(function (u) { return seen[waNumber_(u.phone)] === 1; });
+}
+
+// kind: 'report' | 'remind'. opt.force runs again on a day already done; opt.only = [userId] limits it.
+// Never throws to the scheduler; returns {ok, sent, skipped, failed}.
+function waRunDaily_(kind, opt) {
+  opt = opt || {};
+  var c = waProps_(), day = todayRiyadh_(), flag = kind === 'report' ? 'WA_REPORT_DAY' : 'WA_REMIND_DAY';
+  var res = { ok: true, kind: kind, day: day, sent: 0, skipped: 0, failed: 0 };
+  if (!waCanSend_(c) || !(kind === 'report' ? c.report : c.remind) && !opt.only) { res.off = true; return res; }
+  if (!opt.force && scriptProps_()[flag] === day) { res.already = true; return res; }
+  if (!opt.only) setScriptProp_(flag, day);   // claimed before sending: a second run the same day sends nothing
+  var people = opt.only ? readSheet(SHEETS.USERS).filter(function (u) { return opt.only.indexOf(u.id) >= 0 && waNumber_(u.phone); }) : waRecipients_(c);
+  people.forEach(function (u) {
+    try {
+      var T = waT_(userLang_(u)), f = waFigures_(u, day), r;
+      if (kind === 'report') {
+        if (waEmpty_(f) && !opt.only) { res.skipped++; return; }
+        var line = waSummaryParts_(f, T).join(' · ') || T.reportNone;
+        r = waSendTemplate_(u.phone, c.reportTpl, c.lang, [firstName_(u.name), day, line, DEFAULT_APP_URL]);
+      } else {
+        if (!f.pendingN && !opt.only) { res.skipped++; return; }
+        r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(f.pendingN), f.oldest || '-', DEFAULT_APP_URL]);
+      }
+      if (r.ok) res.sent++; else { res.failed++; logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + (r.code || '') + ' ' + (r.error || '')); }
+    } catch (e) { res.failed++; try { logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + String(e && e.message || e).slice(0, 200)); } catch (eA) {} }
+  });
+  logAudit_('whatsapp_' + kind + '_run', 'system', day + ' sent ' + res.sent + ', skipped ' + res.skipped + ', failed ' + res.failed);
+  return res;
+}
+function waDailyReportsDaily_() { try { return waRunDaily_('report'); } catch (e) { console.error('whatsapp report: ' + e); } }
+function waRemindersDaily_() { try { return waRunDaily_('remind'); } catch (e) { console.error('whatsapp reminder: ' + e); } }
+
+// Admin › Settings › WhatsApp: "send me my report / reminder now" (to the admin only, even if empty)
+function actionAdminTestWhatsAppDaily_(req, user) {
+  if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
+  if (!waCanSend_()) return { ok: false, error: 'not_configured' };
+  if (!waNumber_(user.phone)) return { ok: false, error: 'phone_required' };
+  var kind = req.kind === 'remind' ? 'remind' : 'report';
+  var r = waRunDaily_(kind, { only: [user.id], force: true });
+  logAudit_('admin_test_whatsapp_' + kind, user.id, r.sent ? 'sent' : 'failed');
+  return { ok: true, sent: r.sent > 0, kind: kind };
 }

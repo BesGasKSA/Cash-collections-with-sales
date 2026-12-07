@@ -1188,6 +1188,10 @@ function route_(req) {
     adminSendTestMail: function () { return actionAdminSendTestMail_(req, user); },
     adminSetWhatsApp: function () { return actionAdminSetWhatsApp_(req, user); },
     adminTestWhatsApp: function () { return actionAdminTestWhatsApp_(req, user); },
+    // daily report / reminder sent to the admin now, and a person's WhatsApp pairing code (2026-12-07)
+    adminTestWhatsAppDaily: function () { return actionAdminTestWhatsAppDaily_(req, user); },
+    waPairCode: function () { return actionWaPairCode_(req, user); },
+    waPairStatus: function () { return actionWaPairCode_({ peek: true }, user); },
     addInventoryMove: function () { return actionAddInventoryMove_(req, user); },
     // a count is submitted and posts only once approved (2026-11-04); the old name submits too
     recordStockCount: function () { return actionStockCountSubmit_(req, user); },

@@ -9154,6 +9154,85 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(tw.ok && tw.sent && sent().length === 1 && sent()[0].to === '966500000009', 'whatsapp: the admin\'s test reaches the admin\'s own phone (' + JSON.stringify(tw) + ')');
   check(call({ action: 'adminTestWhatsApp', token: tok('waColX') }).ok === false, 'whatsapp: only an admin sends the test');
 
+  // ---- daily report, morning reminder, STOP/START, report on demand, pairing (2026-12-07) ----
+  function runJob(kind, opt) { D.urlFetch.log.length = 0; ctx.resetExecMemo_(); var r = ctx.waRunDaily_(kind, opt); return { res: r, out: sent() }; }
+  function params(m) { return m && m.template ? m.template.components[0].parameters.map(function (p) { return p.text; }) : []; }
+  function msgTo(out, phone) { return out.filter(function (m) { return m.to === phone; }); }
+  var off = runJob('report');
+  check(off.res.off && off.out.length === 0, 'whatsapp report: off until the admin turns it on, nothing sent');
+  check(call({ action: 'adminSetWhatsApp', token: tok('waSmA'), data: { report: true } }).ok === false, 'whatsapp report: a branch manager cannot switch reports on');
+  var on = call({ action: 'adminSetWhatsApp', token: adminTok, data: { report: true, remind: true } });
+  check(on.report === true && on.remind === true && on.reportTpl === 'bgc_daily_report' && on.remindTpl === 'bgc_reminder' && on.reportRoles.join() === '*', 'whatsapp report: switched on, default templates, every role (' + JSON.stringify(on).slice(0, 200) + ')');
+  check(call({ action: 'adminSetWhatsApp', token: adminTok, data: { reportTpl: 'bad name!' } }).reportTpl === 'bgc_daily_report', 'whatsapp report: a template name that Meta would refuse is not saved');
+
+  var rp = runJob('report');
+  var all = rp.out, toX = msgTo(all, '966500000005'), toY = msgTo(all, '966500000006'), toA = msgTo(all, '966500000003'), toB = msgTo(all, '966500000004');
+  check(rp.res.sent === all.length && all.length > 0 && all.every(function (m) { return m.type === 'template' && m.template.name === 'bgc_daily_report' && params(m).length === 4; }), 'whatsapp report: each one on the report template with four fields (' + JSON.stringify(rp.res) + ')');
+  check(toX.length === 1 && /1,234\.50/.test(params(toX[0])[2]) && params(toX[0])[2].indexOf('9,876') < 0 && params(toX[0])[0] === 'Wa', 'whatsapp report: collector X gets his own 1,234.50 and not Y\'s (' + params(toX[0]).join(' | ') + ')');
+  check(toY.length === 1 && /9,876\.25/.test(params(toY[0])[2]) && params(toY[0])[2].indexOf('1,234') < 0, 'whatsapp report: collector Y gets his own 9,876.25 and not X\'s');
+  check(toA.length === 1 && /1,333\.00/.test(params(toA[0])[2]) && params(toA[0])[2].indexOf('8,665') < 0, 'whatsapp report: branch manager A gets his branch\'s sales, nothing of B (' + params(toA[0])[2] + ')');
+  check(toB.length === 1 && /8,665\.00/.test(params(toB[0])[2]) && params(toB[0])[2].indexOf('1,333') < 0, 'whatsapp report: branch manager B gets his branch\'s sales, nothing of A');
+  check(msgTo(all, '966500000008').length === 0 && msgTo(all, '966500000007').length === 0, 'whatsapp report: a shared number and a disabled account get nothing');
+  check(all.every(function (m) { return /^9665000000(0[1-9]|10)$/.test(m.to); }), 'whatsapp report: only to numbers of users on file');
+  check(params(toX[0])[2].indexOf('\n') < 0, 'whatsapp report: the summary is one line (template fields refuse new lines)');
+  var again = runJob('report');
+  check(again.res.already && again.out.length === 0, 'whatsapp report: a second run the same day sends nothing');
+  check(audits('whatsapp_report_run').length === 1, 'whatsapp report: the run is on the audit trail');
+
+  var rm = runJob('remind');
+  var rX = msgTo(rm.out, '966500000005');
+  check(rX.length === 1 && rX[0].template.name === 'bgc_reminder' && params(rX[0])[1] === '1' && params(rX[0])[2] !== '-', 'whatsapp reminder: collector X is reminded of his one waiting receipt (' + params(rX[0]).join(' | ') + ')');
+  check(rm.out.every(function (m) { return Number(params(m)[1]) > 0; }) && rm.res.skipped > 0, 'whatsapp reminder: only people with something waiting, the rest skipped (' + JSON.stringify(rm.res) + ')');
+  check(runJob('remind').out.length === 0, 'whatsapp reminder: once a day');
+
+  // the report on demand, from the chatbot
+  var on5 = hook('966500000005', '5'), onW = hook('966500000003', 'تقرير');
+  check(/1,234\.50/.test(on5.text) && on5.text.indexOf('9,876') < 0, 'whatsapp bot: 5 gives the person his own report (' + flat(on5.text) + ')');
+  check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
+  check(/5 - /.test(hook('966500000004', 'menu').text), 'whatsapp bot: the menu lists the report as 5');
+
+  // STOP and START
+  var st1 = hook('966500000005', 'STOP');
+  check(st1.replies.length === 1 && ctx.waOptedOut_('waColX'), 'whatsapp opt-out: STOP is confirmed and recorded');
+  check(!ctx.waOptedOut_('waColY'), 'whatsapp opt-out: only for the sender');
+  var rpS = runJob('report', { force: true });
+  check(msgTo(rpS.out, '966500000005').length === 0 && msgTo(rpS.out, '966500000006').length === 1, 'whatsapp opt-out: no report to X after STOP, Y still gets his');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColX'), 'validated', hX, { open: 'after_stop' });
+  check(sent().length === 0, 'whatsapp opt-out: no alert either');
+  check(hook('966500000005', '2').replies.length === 1, 'whatsapp opt-out: the chatbot still answers him when he asks');
+  check(!/stop/i.test('please stop by the branch') || ctx.waIntent_('please stop by the branch') !== 'stop', 'whatsapp opt-out: a sentence with the word stop does not opt out');
+  hook('966500000005', 'تشغيل');
+  check(!ctx.waOptedOut_('waColX') && audits('whatsapp_opt_in').length === 1, 'whatsapp opt-out: تشغيل turns it back on');
+
+  // the admin's own report and reminder now
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  var td = call({ action: 'adminTestWhatsAppDaily', token: adminTok, data: {}, kind: 'report' });
+  check(td.ok && td.sent && sent().length === 1 && sent()[0].to === '966500000009' && sent()[0].template.name === 'bgc_daily_report', 'whatsapp report: the admin gets his own report now (' + JSON.stringify(td) + ')');
+  check(call({ action: 'adminTestWhatsAppDaily', token: tok('waColX'), kind: 'report' }).ok === false, 'whatsapp report: only an admin asks for the test');
+
+  // pairing
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { pairing: true } });
+  var np = hook('966500000003', '2');
+  check(np.replies.length === 1 && np.text.indexOf('1,333') < 0 && np.text.indexOf('6') >= 0, 'whatsapp pairing: an unpaired number is asked for the code and told nothing (' + flat(np.text) + ')');
+  var peek = call({ action: 'waPairStatus', token: tok('waSmA') });
+  check(peek.ok && peek.pairing === true && peek.paired === false && peek.hasPhone, 'whatsapp pairing: the app knows pairing is on and he is not paired');
+  var pc = call({ action: 'waPairCode', token: tok('waSmA') });
+  check(pc.ok && /^\d{6}$/.test(pc.code), 'whatsapp pairing: the app gives him a six-digit code');
+  check(hook('966500000004', pc.code).text.indexOf('✅') < 0, 'whatsapp pairing: someone else\'s code from another number does not pair');
+  var wrong = hook('966500000003', pc.code === '123456' ? '654321' : '123456');
+  check(wrong.text.indexOf('✅') < 0, 'whatsapp pairing: a wrong code does not pair');
+  var ok = hook('966500000003', pc.code.replace(/\d/g, function (d) { return String.fromCharCode(0x0660 + Number(d)); }));
+  check(ok.text.indexOf('✅') >= 0 && ctx.waIsPaired_(U('waSmA')), 'whatsapp pairing: his own code (typed in Arabic digits) pairs him (' + flat(ok.text) + ')');
+  check(/1,333\.00/.test(hook('966500000003', '3').text), 'whatsapp pairing: once paired he gets his answers');
+  check(hook('966500000003', pc.code).text.indexOf('✅') < 0, 'whatsapp pairing: a code works once');
+  var rpP = runJob('report', { force: true });
+  check(msgTo(rpP.out, '966500000003').length === 1 && msgTo(rpP.out, '966500000004').length === 0, 'whatsapp pairing: with pairing on, reports go only to paired numbers');
+  ctx.writeRow(SHEETS.USERS, Object.assign({}, U('waSmA'), { phone: '966500000099' }));
+  check(!ctx.waIsPaired_(U('waSmA')), 'whatsapp pairing: a changed phone needs a new code');
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { pairing: false } });
+  check(call({ action: 'waPairCode', token: tok('waSmB') }).error === 'pairing_off', 'whatsapp pairing: no codes while pairing is off');
+
   // clearing
   var cl = call({ action: 'adminSetWhatsApp', token: adminTok, data: { clear: true } });
   check(cl.ok && !cl.configured && !cl.appSecretSet && !cl.tokenSet, 'whatsapp: clear removes the token and app secret');
