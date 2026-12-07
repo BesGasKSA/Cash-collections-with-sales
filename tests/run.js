@@ -7570,7 +7570,7 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(clientHtml.slice(sAt, sEnd), sx);
   check(sx.L.ar.sd_i_top && sx.L.ur.sd_i_top && sx.L.en.sd_sheet === 'Dashboard', 'dashboard strings exist in en, ar and ur');
   ['en', 'ar', 'ur'].forEach(function (lang) { var miss = Object.keys(sx.L.en).filter(function (k) { return /^sd_/.test(k) && !sx.L[lang][k]; }); check(!miss.length, 'every dashboard string has its ' + lang + ' text (' + miss.join(',') + ')'); });
-  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'daysN_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
+  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'daysN_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdByCity_', 'sdReqModel_',
     'exIsTotal_', 'exHeaderOf_', 'exColKinds_', 'exDashMain_', 'exDashOf_',
     'mbLabel_', 'mbTotals_', 'mbOfEq_', 'eqTotals_', 'eqCents_', 'cohortCents_', 'cohortAlloc_', 'cohortSum_', 'entryAmt_', 'vatRateFor_', 'hoDay_', 'colDay_', 'colCompute_', 'crpC_', 'crpEqOf_', 'crpEqSum_'];
   var vars = [clientVar_('EQ_PARTS_', '\n};'), clientVar_('EQ_SALES_', ';'), clientVar_('EQ_ADD_', ';'), clientVar_('EQ_DEDUCT_', ';'), clientVar_('MB_COLL_', ';'), clientVar_('MB_DED_', ';'), clientVar_('MB_POS_', ';'),
@@ -7651,12 +7651,12 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
     { id: 'e3', date: '2026-10-03', locationId: 'L1', sourceType: 'pos', cashSales: 777.77, directDepositAmount: 300, bankTransferAmount: 12.5 } ];
   sx.byE = { e1: { s: 'deposited', r: 866.68, f: 1 }, e2: { s: 'held', r: 503.45, f: 1 }, e3: { s: 'notHanded', r: 465.27, f: 1 } };
   var M = vm.runInContext("(function(){ var m = sdEntriesModel_({ entries: ents, byEntry: byE, from: '2026-10-01', to: '2026-10-03' }), k = {}; m.kpis.forEach(function(x){ k[x.k] = x.v; }); " +
-    "var CS = cohortSum_(ents, byE), T = eqTotals_(ents, byE), B = mbOfEq_(T); return { k: k, csNet: CS.net, csDep: CS.deposited, csRem: CS.remaining, eqNet: T.net, totColl: B.totColl / 100, totDed: B.totDed / 100, totPos: B.totPos / 100, n: m.charts[1].rows.length }; })()", sx);
+    "var CS = cohortSum_(ents, byE), T = eqTotals_(ents, byE), B = mbOfEq_(T); return { k: k, csNet: CS.net, csDep: CS.deposited, csRem: CS.remaining, eqNet: T.net, totColl: B.totColl / 100, totDed: B.totDed / 100, totPos: B.totPos / 100, n: m.charts[1].rows.reduce(function(s, r){ return s + (r.kids ? r.kids.length : 1); }, 0) }; })()", sx);
   close(M.k.net, M.csNet, 'Cash to deposit is the Entries screen\'s net (cohort)'); close(M.k.net, M.eqNet, 'and the equation card\'s net');
   close(M.k.deposited, M.csDep, 'Deposited by collectors is the screen\'s deposited'); close(M.k.remaining, M.csRem, 'Cash remaining is the screen\'s remaining');
   close(M.k.totColl, M.totColl, 'Total collections is the money block\'s'); close(M.k.totDed, M.totDed, 'Total deductions is the money block\'s'); close(M.k.totPos, M.totPos, 'POS deposits is the money block\'s');
   close(M.k.totColl - M.k.totDed - M.k.totPos, M.k.net, 'collections - deductions - POS deposits = cash to deposit');
-  check(M.n === 2, 'the branch chart has a bar per branch');
+  check(M.n === 2, 'the city chart holds a row per branch inside its cities');
   // Collections: the cards follow the requests of the filter
   sx.reqs = [{ id: 'r1', stage: 'deposited', amount: 1200.5, locationId: 'L1', holder: 'c1', handoffDate: '2026-10-05', depositedAt: '2026-10-06T08:00:00Z', depositId: 'd1' },
     { id: 'r2', stage: 'held', amount: 350.25, locationId: 'L2', holder: 'c1', handoffDate: '2026-10-07' }, { id: 'r3', stage: 'pending', amount: 99.99, locationId: 'L1', holder: 'c2', handoffDate: '2026-10-08' },
