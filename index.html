@@ -3613,11 +3613,16 @@
   .sh-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;}
   .sh-lists h3{margin:0 0 8px;font-size:.8125rem;color:#3B4A40;}
   .sh-row{display:grid;grid-template-columns:minmax(0,1.3fr) 4.2em 4.4em minmax(60px,1fr) auto;gap:10px;align-items:center;font-size:.8125rem;padding:4px 0;}
+  /* one grid for the whole list, every column as wide as its widest figure (2026-12-07, the owner: the name
+     column left a wide empty gap and the quantity column cut 21,151 off) */
+  .sh-tbl{display:grid;grid-template-columns:minmax(0,max-content) max-content max-content minmax(48px,1fr) max-content;column-gap:14px;}
+  .sh-tbl > .sh-row{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;gap:0;column-gap:14px;}
+  .sh-tbl .sh-n{padding-inline-end:4px;}
   .sh-q,.sh-p{text-align:end;font-variant-numeric:tabular-nums;color:#3B4A40;font-weight:600;white-space:nowrap;}
   .sh-p{color:#5F6B61;}
   .sh-head{padding:0 0 2px;font-size:.6875rem;}
   .sh-head .sh-q,.sh-head .sh-p{color:#7A8277;font-weight:700;}
-  @media (max-width:480px){ .sh-row{grid-template-columns:minmax(0,1.4fr) 3.4em 3.8em minmax(36px,.7fr) auto;gap:6px;} }
+  @media (max-width:480px){ .sh-row{grid-template-columns:minmax(0,1.4fr) 3.4em 3.8em minmax(36px,.7fr) auto;gap:6px;} .sh-tbl,.sh-tbl > .sh-row{column-gap:8px;} .sh-tbl{grid-template-columns:minmax(0,max-content) max-content max-content minmax(28px,1fr) max-content;} }
   .sh-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .sh-b{height:8px;border-radius:999px;background:#EEF2EC;overflow:hidden;}
   .sh-b i{display:block;height:100%;width:var(--w);border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);transform-origin:left;animation:shGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + var(--i) * 90ms);}
@@ -3628,6 +3633,23 @@
   @keyframes shDraw{to{stroke-dashoffset:0;}}
   @keyframes shFade{from{opacity:0;}to{opacity:1;}}
   @media (prefers-reduced-motion:reduce){ .sh *{animation:none !important;stroke-dashoffset:0 !important;} }
+  /* sales summary, cleaned up (2026-12-07, the owner: spacing, weak titles, the empty middle of the top row) */
+  .sh .sh-top{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:18px 40px;align-items:end;}
+  .sh .sh-k,.sh .sh-lists h3{display:flex;align-items:center;gap:8px;font-size:.9375rem;font-weight:800;color:#23372A;margin:0 0 10px;}
+  .sh .sh-k::before,.sh .sh-lists h3::before{content:'';width:4px;height:16px;border-radius:2px;background:var(--gold,#E0B54A);flex:none;}
+  .sh .sh-pay{max-width:none;width:100%;padding:12px 14px;border-radius:14px;background:#F6F8F4;border:1px solid #E6ECE3;}
+  .sh .sh-paybar{height:16px;}
+  .sh .sh-payleg{gap:8px 22px;margin-top:10px;font-size:.875rem;}
+  .sh .sh-payleg b{color:#23372A;}
+  .sh .sh-lists{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 36px;margin-top:18px;}
+  .sh .sh-lists > div + div{border-inline-start:1px solid #E6ECE3;padding-inline-start:36px;}
+  .sh .sh-tbl{font-size:.875rem;}
+  .sh .sh-tbl > .sh-row:not(.sh-head){padding:7px 0;border-top:1px solid #F0F3EE;}
+  .sh .sh-tbl .sh-n{font-weight:600;color:#23372A;}
+  .sh .sh-tbl > .sh-row > b.num{text-align:end;color:#23372A;}
+  .sh .sh-head{font-size:.75rem;}
+  @media (max-width:760px){ .sh .sh-top{grid-template-columns:1fr;} .sh .sh-lists > div + div{border-inline-start:0;padding-inline-start:0;border-top:1px solid #E6ECE3;padding-top:14px;} }
+
   /* ---- handoffs: the cash pipeline (2026-11-29) ---- */
   .pp-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:12px;}
   .pp-h h2{margin:0;}
@@ -30482,8 +30504,8 @@ function salesHero_(entries){
   var tl = top(byLoc, qLoc, function(k){ return locationName(k); }), tp = top(byProd, qProd, function(k){ return productName_(k) || t('report_unspecified'); });
   function qtyTxt(q){ return q ? (Math.round(q * 100) / 100).toLocaleString('en-US') : '—'; }
   function bars(list){ var mx = list.length ? list[0].v : 1;
-    return '<div class="sh-row sh-head"><span></span><span class="sh-q">' + esc(t('sh_qty')) + '</span><span class="sh-p">' + esc(t('sh_share')) + '</span><span></span><span></span></div>' +
-      list.map(function(r, i){ return '<div class="sh-row" style="--i:' + i + '"><span class="sh-n" title="' + esc(r.n) + '">' + esc(r.n) + '</span><span class="sh-q num">' + qtyTxt(r.q) + '</span><span class="sh-p num">' + plPctTxt_(r.v, total) + '</span><span class="sh-b"><i style="--w:' + (r.v / mx * 100).toFixed(1) + '%"></i></span><b class="num">' + plShort_(r.v) + '</b></div>'; }).join(''); }
+    return '<div class="sh-tbl"><div class="sh-row sh-head"><span></span><span class="sh-q">' + esc(t('sh_qty')) + '</span><span class="sh-p">' + esc(t('sh_share')) + '</span><span></span><span></span></div>' +
+      list.map(function(r, i){ return '<div class="sh-row" style="--i:' + i + '"><span class="sh-n" title="' + esc(r.n) + '">' + esc(r.n) + '</span><span class="sh-q num">' + qtyTxt(r.q) + '</span><span class="sh-p num">' + plPctTxt_(r.v, total) + '</span><span class="sh-b"><i style="--w:' + (r.v / mx * 100).toFixed(1) + '%"></i></span><b class="num">' + plShort_(r.v) + '</b></div>'; }).join('') + '</div>'; }
   // the day line: an area under a line, drawn in on arrival
   var vals = days.map(function(d){ return byDay[d]; }), mxv = Math.max.apply(null, vals.concat([1])), n = vals.length;
   var pts = vals.map(function(v, i){ return [(n > 1 ? i / (n - 1) : 0.5) * 100, 92 - v / mxv * 82]; });
