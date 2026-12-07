@@ -9343,5 +9343,126 @@ console.log('\n--- receipt controls: reason, limit and approval, blind counting 
   check(bok.ok && get(h5.id).status === 'confirmed', 'receipt: blind, the right count lands');
   call({ action: 'adminSetConfig', token: adm, data: { blindReceipt: false, receiptDiffLimit: 0 } });
 })();
+console.log('\n--- deposit: the days its cash comes from, and the receipt check (2026-12-07) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('dkAdm', 'admin'); mk('dkFin', 'finance'); mk('dkAm', 'cluster_manager'); mk('dkCol', 'collector');
+  var col = tok('dkCol');
+  check(!!col, 'deposit check: the collector signed in');
+  function held(id, amount, day, txNo) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'dkAm', toUserId: 'dkCol', createdBy: 'dkAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  function slip() { var u = call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }); return u.fileId; }
+  function cents(v) { return Math.round(Number(v) * 100); }
+
+  // 1. the dry run names the days, and they add up to exactly what he holds
+  held('dkH1', 1000.10, '2026-12-05', 'DAY-2026-000901'); held('dkH2', 250.25, '2026-12-05', 'DAY-2026-000902'); held('dkH3', 49.65, '2026-12-07', 'DAY-2026-000903');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
+  check(dr.ok && cents(dr.heldAmount) === 130000, 'deposit check: the dry run gives the held total (1,300.00)');
+  check(dr.heldDays && dr.heldDays.length === 2 && dr.heldDays[0].day === '2026-12-05' && cents(dr.heldDays[0].amount) === 125035 && dr.heldDays[0].count === 2
+    && dr.heldDays[0].txNos.join(',') === [get('dkH1').txNo, get('dkH2').txNo].filter(Boolean).join(',') && dr.heldDays[1].day === '2026-12-07' && cents(dr.heldDays[1].amount) === 4965,
+    'deposit check: the days, oldest first, each with its amount, count and transaction numbers');
+  check(dr.heldDays.reduce(function (a, d) { return a + cents(d.amount); }, 0) === cents(dr.heldAmount), 'deposit check: the days add up to the held total to the halala');
+  check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: the dry run moves nothing');
+
+  // 2. a receipt check never lets a wrong amount through: the typed amount must still be exactly what he holds
+  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1299.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
+  check(!bad.ok && bad.error === 'deposit_amount_mismatch' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
+
+  // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
+  var mb = ctx._debug.mailLog.length;
+  var d1 = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'FT2634100917',
+    receiptCheck: { status: 'mismatch', readAmount: '1200', readReference: null, readDate: '2026-12-07', amountOk: false, referenceOk: false, dateOk: true, evil: '<script>' } });
+  check(d1.ok && cents(d1.handoff.amount) === 130000 && d1.handoff.status === 'completed', 'deposit check: a mismatching receipt never stops the deposit; the amount is exactly what he held');
+  check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return get(id).consumedBy === d1.handoff.id; }), 'deposit check: every held handover is closed by that deposit, as before');
+  check(d1.handoff.receiptFlag === true && d1.handoff.receiptCheck.status === 'mismatch' && d1.handoff.receiptCheck.readAmount === 1200
+    && d1.handoff.receiptCheck.amountOk === false && !('evil' in d1.handoff.receiptCheck), 'deposit check: the deposit keeps the check in a known shape only, and is flagged');
+  check(JSON.stringify(get(d1.handoff.id).heldDays) === JSON.stringify(dr.heldDays), 'deposit check: the deposit keeps the same days the collector was shown');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_receipt_flag' && String(a.detail).indexOf(d1.handoff.id) === 0; }), 'deposit check: the flag is in the audit log');
+  var m1 = ctx._debug.mailLog.slice(mb).filter(function (m) { return /receipt/i.test(m.subject); });
+  check(m1.some(function (m) { return m.to === 'dkAdm@bestgas.sa'; }) && m1.some(function (m) { return m.to === 'dkFin@bestgas.sa'; }) && !m1.some(function (m) { return m.to === 'dkCol@bestgas.sa'; }),
+    'deposit check: admin and finance are mailed about the receipt, the depositor is not');
+
+  // 4. a matching receipt: kept, no flag, no mail
+  held('dkH4', 500, '2026-12-07', 'DAY-2026-000904');
+  mb = ctx._debug.mailLog.length;
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 500, attachmentId: slip(), bankReference: 'FT9', receiptCheck: { status: 'match', readAmount: 500, readReference: 'FT9', amountOk: true, referenceOk: true } });
+  check(d2.ok && !d2.handoff.receiptFlag && d2.handoff.receiptCheck.status === 'match', 'deposit check: a matching receipt is kept and not flagged');
+  check(!ctx._debug.mailLog.slice(mb).some(function (m) { return /receipt/i.test(m.subject); }), 'deposit check: a matching receipt mails nobody');
+
+  // 5. an unknown status is dropped; a deposit from an older screen (no check) is as before
+  held('dkH5', 70, '2026-12-07', 'DAY-2026-000905');
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 70, attachmentId: slip(), bankReference: 'FT10', receiptCheck: { status: 'approved' } });
+  check(d3.ok && !d3.handoff.receiptCheck && !d3.handoff.receiptFlag, 'deposit check: a made-up status is not stored');
+  held('dkH6', 80, '2026-12-06', 'DAY-2026-000906');
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 80, attachmentId: slip(), bankReference: 'FT11' });
+  check(d4.ok && !d4.handoff.receiptCheck && !d4.handoff.receiptFlag && d4.handoff.heldDays.length === 1, 'deposit check: a deposit sent with no check is recorded as before');
+
+  // 6. an unreadable receipt is flagged too, with its own mail
+  held('dkH7', 90, '2026-12-07', 'DAY-2026-000907');
+  mb = ctx._debug.mailLog.length;
+  var d5 = call({ action: 'recordDeposit', token: col, depositAmount: 90, attachmentId: slip(), bankReference: 'FT12', receiptCheck: { status: 'unread' } });
+  check(d5.ok && d5.handoff.receiptFlag === true && ctx._debug.mailLog.slice(mb).some(function (m) { return /could not be read|unclear/i.test(m.subject + ' ' + (m.body || '')); }), 'deposit check: an unclear receipt is flagged and mailed');
+
+  // 7. a mail failure after the deposit is written never turns into an error answer
+  held('dkH8', 60, '2026-12-07', 'DAY-2026-000908');
+  var keep = ctx.notifyReceiptFlag_;
+  ctx.notifyReceiptFlag_ = function () { throw new Error('mail down'); };
+  var d6 = call({ action: 'recordDeposit', token: col, depositAmount: 60, attachmentId: slip(), bankReference: 'FT13', receiptCheck: { status: 'mismatch', amountOk: false } });
+  ctx.notifyReceiptFlag_ = keep;
+  check(d6.ok && get('dkH8').consumedBy === d6.handoff.id, 'deposit check: the deposit stands and answers ok when the mail fails');
+  // and a failure working out the days never blocks a deposit
+  held('dkH9', 40, '2026-12-07', 'DAY-2026-000909');
+  var keepD = ctx.depHeldDays_;
+  ctx.depHeldDays_ = function () { throw new Error('days broke'); };
+  var d7 = call({ action: 'recordDeposit', token: col, depositAmount: 40, attachmentId: slip(), bankReference: 'FT14' });
+  ctx.depHeldDays_ = keepD;
+  check(d7.ok && cents(d7.handoff.amount) === 4000 && get('dkH9').consumedBy === d7.handoff.id, 'deposit check: the deposit stands when the days cannot be worked out');
+})();
+
+console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
+(function () {
+  var c = vm.createContext({});
+  ['acctClean_', 'acctGroup_'].forEach(function (n) { var src = clientFn_(n); check(!!src, 'acct: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, c); });
+  function f(v) { return c.acctGroup_(c.acctClean_(v)); }
+  check(f('5732') === '5,732' && f('1234567.5') === '1,234,567.5' && f('342410.42') === '342,410.42' && f('999') === '999', 'acct: thousands get commas as typed');
+  check(f('5,7,32') === '5,732' && f('12.345') === '12.34' && f('1.2.3') === '1.23' && f('abc12x') === '12' && f('0005') === '5' && f('0.5') === '0.5', 'acct: stray commas, letters, extra points and decimals are dropped');
+  check(f('٥٧٣٢٫٥') === '5,732.5' && f('۱۲۳۴') === '1,234', 'acct: Arabic and Persian digits become 0-9');
+  check(Number(f('1234567.89').replace(/,/g, '')) === 1234567.89, 'acct: the formatted text reads back as the same number');
+})();
+
+console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
+(function () {
+  var rc = vm.createContext({ RC_MON_: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 } });
+  ['rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
+    var src = clientFn_(n); check(!!src, 'receipt: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, rc);
+  });
+  function chk(text, amount, ref, day) { return rc.receiptCheck_(rc.receiptParse_(text), { amount: amount, ref: ref, day: day || '2026-12-07' }); }
+  // numbers as banks print them
+  check(rc.rcNum_('342,410.42') === 342410.42 && rc.rcNum_('342.410,42') === 342410.42 && rc.rcNum_('342410.42') === 342410.42 && rc.rcNum_('5,000') === 5000 && rc.rcNum_('5000') === 5000,
+    'receipt: amounts with comma or dot thousands, and either decimal mark');
+  check(rc.rcNum_('12.5') === null && rc.rcNum_('1,23,4') === null, 'receipt: a number that is not an amount is not read as one');
+  check(rc.rcDigits_('٣٤٢٬٤١٠٫٤٢') === '342,410.42', 'receipt: Arabic-Indic digits and marks read as 0-9');
+  var good = 'AL RAJHI BANK\nCash Deposit\nDate: 07/12/2026 14:05\nAmount SAR 342,410.42\nRef No: FT2634100917\nAccount 1234';
+  var g = chk(good, 342410.42, 'FT2634100917');
+  check(g.status === 'match' && g.amountOk && g.referenceOk && g.dateOk && g.readDate === '2026-12-07', 'receipt: a clear receipt that matches is a match');
+  var w = chk(good.replace('342,410.42', '324,410.42'), 342410.42, 'FT2634100917');
+  check(w.status === 'mismatch' && w.amountOk === false && w.readAmount === 324410.42, 'receipt: a different amount is a mismatch, and names the nearest amount on it');
+  check(chk(good, 342410.42, 'FT9999999999').status === 'mismatch', 'receipt: a different reference is a mismatch');
+  check(chk(good.replace('07/12/2026', '20/11/2026'), 342410.42, 'FT2634100917').status === 'mismatch', 'receipt: an old receipt (weeks before) is a mismatch');
+  check(chk(good.replace('FT2634100917', 'FT26341OO917'), 342410.42, 'FT2634100917').status === 'match', 'receipt: O read for 0 still matches the reference');
+  check(chk('٠٧/١٢/٢٠٢٦ المبلغ ٣٤٢٬٤١٠٫٤٢ ريال المرجع FT2634100917', 342410.42, 'FT2634100917').status === 'match', 'receipt: an Arabic receipt with Arabic-Indic digits matches');
+  check(chk('', 342410.42, 'FT2634100917').status === 'unread' && chk('~~ .. ,, ~~ ', 100, 'FT1').status === 'unread', 'receipt: a blank or unreadable picture is unread, not a match');
+  check(chk('BANK RECEIPT ref FT2634100917 thank you for banking', 342410.42, 'FT2634100917').status === 'unread', 'receipt: a receipt with no amount on it is unclear');
+  check(chk(good, 0, 'FT2634100917').status === 'pending', 'receipt: before an amount is typed there is no verdict');
+  check(chk('Deposit 07-Dec-2026 SAR 5,000.00 REF 88123', 5000, '88123').status === 'match', 'receipt: a month-name date and a whole amount match');
+  var dd = rc.receiptParse_('Date 2026-12-07 Amount 1,250.35');
+  check(dd.dates[0] === '2026-12-07' && dd.amounts.indexOf(2026) < 0 && dd.amounts.indexOf(1250.35) >= 0, 'receipt: a date is not read as an amount');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
