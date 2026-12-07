@@ -4623,6 +4623,17 @@
   html[dir="rtl"] .sd-bt i{transform-origin:right;}
   .sd-bar b{font-size:.75rem;font-variant-numeric:tabular-nums;}
   .sd-more{margin:2px 0 0;font-size:.75rem;color:#7A8277;}
+  .sd-scope{display:grid;gap:6px;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#EEF4EF;border:1px solid #CFE0D2;border-inline-start:5px solid #3F5B43;}
+  .sd-scope.wide{background:#FFF6E3;border-color:#F0D9A6;border-inline-start-color:#C98A1B;}
+  .sd-sc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.875rem;color:#23372A;}
+  .sd-sc-row b{font-size:.9375rem;font-weight:800;}
+  .sd-sc-k{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:700;color:#5F6B61;min-width:5.5em;}
+  .sd-sc-k svg{width:16px;height:16px;}
+  .sd-sc-tag{font-size:.6875rem;font-weight:800;border-radius:999px;padding:2px 9px;}
+  .sd-sc-tag.warn{background:#C98A1B;color:#fff;}
+  .sd-sc-tag.ok{background:#D6E7DA;color:#2E5E3E;}
+  .sd-kscope{display:block;font-size:.6875rem;font-weight:600;color:#7A8277;margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  .sd-kpi.strong .sd-kscope{color:rgba(255,255,255,.78);}
   .sd-city{display:contents;}
   .sd-cbar .sd-bl{display:flex;align-items:center;gap:4px;}
   .sd-chev{display:inline-flex;width:14px;height:14px;flex:none;transition:transform .2s ease;transform:scaleX(var(--fx,1));}
@@ -6586,7 +6597,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-07 10:26 · a5bcab9';
+var BUILD_ID = '2026-12-07 10:30 · 4dcd81f';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -16035,7 +16046,7 @@ var SD_MONEY_ = ['totColl', 'totDed', 'netDeposit', 'totPos', 'net', 'deposited'
 var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRisk: 1, highRisk: 1, disputed: 1, short: 1, owed: 1, overdue: 1, oldest: 1, pendingAmt: 1 };
 (function(){
   var add = {
-    en: { ho_olderN:'Settled handovers before {d} are not loaded. Everything still open, held or waiting is here', per_yesterday:'Yesterday, {d}', per_today:'Today, {d}', per_range:'{a} to {b}', per_from:'{a} to today', per_upto:'Up to {b}', per_all:'All dates', per_now:'Now', per_showing:'Showing', per_vs:'compared with {p}', per_vsList:'Compared with',
+    en: { ho_olderN:'Settled handovers before {d} are not loaded. Everything still open, held or waiting is here', per_yesterday:'Yesterday, {d}', per_today:'Today, {d}', per_range:'{a} to {b}', sc_period:'Period', sc_place:'Covers', sc_noDate:'No date filter: every day on file', sc_dateSet:'Date filter on', sc_allPlaces:'All cities ({c}) · all branches ({b})', sc_noPlace:'No place filter: the whole company', sc_placeSet:'Place filter on', sc_inN:'{n} branches', sc_short:'{p} · {w}', sc_allBr:'all {b} branches', per_from:'{a} to today', per_upto:'Up to {b}', per_all:'All dates', per_now:'Now', per_showing:'Showing', per_vs:'compared with {p}', per_vsList:'Compared with',
       sd_title:'At a glance', sd_vs:'Compared with {from} to {to}', sd_noPrev:'No earlier period to compare with', sd_insights:'Smart insights', sd_sheet:'Dashboard',
       sd_byDay:'{m} by day', sd_byGroup:'{m} by {g}', sd_g_city:'city', sd_g_branch:'branch', sd_g_collector:'collector', sd_g_customer:'customer', sd_g_area:'area', sd_g_kind:'kind', sd_g_severity:'severity', sd_g_status:'status',
       sd_flat:'No change', sd_new:'New this period', sd_prevWas:'Previous period: {v}', sd_open:'Open details', sd_more:'and {n} more',
@@ -16057,7 +16068,7 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'Open risks', sd_k_highRisk:'High severity open', sd_k_newRisk:'Raised in 30 days', sd_k_resolved:'Resolved in 30 days', sd_k_age:'Average age of open (days)',
       sd_k_waiting:'Waiting on me', sd_k_held:'Cash I hold', sd_k_myDisputes:'My disputes',
       sd_k_netSales:'Net sales', sd_k_gross:'Gross margin', sd_k_contrib:'Contribution margin', sd_k_profit:'Net profit', sd_k_margin:'Net margin %' },
-    ar: { ho_olderN:'التسليمات المكتملة قبل {d} غير محمّلة. كل ما زال مفتوحًا أو محتجزًا أو بانتظار إجراء موجود هنا', per_yesterday:'أمس، {d}', per_today:'اليوم، {d}', per_range:'من {a} إلى {b}', per_from:'من {a} حتى اليوم', per_upto:'حتى {b}', per_all:'كل التواريخ', per_now:'الآن', per_showing:'المعروض', per_vs:'مقارنةً بـ {p}', per_vsList:'مقارنةً بـ',
+    ar: { ho_olderN:'التسليمات المكتملة قبل {d} غير محمّلة. كل ما زال مفتوحًا أو محتجزًا أو بانتظار إجراء موجود هنا', per_yesterday:'أمس، {d}', per_today:'اليوم، {d}', per_range:'من {a} إلى {b}', sc_period:'الفترة', sc_place:'يشمل', sc_noDate:'بدون فلتر تاريخ: كل الأيام المسجّلة', sc_dateSet:'فلتر تاريخ مطبّق', sc_allPlaces:'كل المدن ({c}) · كل الفروع ({b})', sc_noPlace:'بدون فلتر مكان: الشركة كاملة', sc_placeSet:'فلتر مكان مطبّق', sc_inN:'{n} فروع', sc_short:'{p} · {w}', sc_allBr:'كل الفروع ({b})', per_from:'من {a} حتى اليوم', per_upto:'حتى {b}', per_all:'كل التواريخ', per_now:'الآن', per_showing:'المعروض', per_vs:'مقارنةً بـ {p}', per_vsList:'مقارنةً بـ',
       sd_title:'نظرة سريعة', sd_vs:'مقارنةً بالفترة من {from} إلى {to}', sd_noPrev:'لا توجد فترة سابقة للمقارنة', sd_insights:'رؤى ذكية', sd_sheet:'لوحة المؤشرات',
       sd_byDay:'{m} حسب اليوم', sd_byGroup:'{m} حسب {g}', sd_g_city:'المدينة', sd_g_branch:'الفرع', sd_g_collector:'المحصّل', sd_g_customer:'العميل', sd_g_area:'المنطقة', sd_g_kind:'النوع', sd_g_severity:'الخطورة', sd_g_status:'الحالة',
       sd_flat:'بلا تغيير', sd_new:'جديد في هذه الفترة', sd_prevWas:'الفترة السابقة: {v}', sd_open:'عرض التفاصيل', sd_more:'و{n} غيرها',
@@ -16079,7 +16090,7 @@ var SD_DOWN_ = { totDed: 1, remaining: 1, unmatched: 1, unmatchedAmt: 1, openRis
       sd_k_openRisk:'مخاطر مفتوحة', sd_k_highRisk:'عالية الخطورة مفتوحة', sd_k_newRisk:'سُجّلت خلال 30 يومًا', sd_k_resolved:'حُلّت خلال 30 يومًا', sd_k_age:'متوسط عمر المفتوح (أيام)',
       sd_k_waiting:'بانتظاري', sd_k_held:'النقد الذي معي', sd_k_myDisputes:'اعتراضاتي',
       sd_k_netSales:'صافي المبيعات', sd_k_gross:'مجمل الربح', sd_k_contrib:'هامش المساهمة', sd_k_profit:'صافي الربح', sd_k_margin:'هامش صافي الربح %' },
-    ur: { ho_olderN:'{d} سے پہلے کی مکمل حوالگیاں لوڈ نہیں ہوئیں۔ جو ابھی کھلی، رکی یا منتظر ہیں وہ سب یہاں ہیں', per_yesterday:'کل، {d}', per_today:'آج، {d}', per_range:'{a} سے {b} تک', per_from:'{a} سے آج تک', per_upto:'{b} تک', per_all:'تمام تاریخیں', per_now:'ابھی', per_showing:'دکھایا جا رہا ہے', per_vs:'{p} کے مقابلے میں', per_vsList:'موازنہ',
+    ur: { ho_olderN:'{d} سے پہلے کی مکمل حوالگیاں لوڈ نہیں ہوئیں۔ جو ابھی کھلی، رکی یا منتظر ہیں وہ سب یہاں ہیں', per_yesterday:'کل، {d}', per_today:'آج، {d}', per_range:'{a} سے {b} تک', sc_period:'مدت', sc_place:'شامل', sc_noDate:'تاریخ کا فلٹر نہیں: تمام درج دن', sc_dateSet:'تاریخ کا فلٹر لگا ہے', sc_allPlaces:'تمام شہر ({c}) · تمام برانچیں ({b})', sc_noPlace:'جگہ کا فلٹر نہیں: پوری کمپنی', sc_placeSet:'جگہ کا فلٹر لگا ہے', sc_inN:'{n} برانچیں', sc_short:'{p} · {w}', sc_allBr:'تمام برانچیں ({b})', per_from:'{a} سے آج تک', per_upto:'{b} تک', per_all:'تمام تاریخیں', per_now:'ابھی', per_showing:'دکھایا جا رہا ہے', per_vs:'{p} کے مقابلے میں', per_vsList:'موازنہ',
       sd_title:'ایک نظر میں', sd_vs:'{from} سے {to} کے مقابلے میں', sd_noPrev:'موازنے کے لیے پچھلی مدت نہیں', sd_insights:'سمارٹ نکات', sd_sheet:'ڈیش بورڈ',
       sd_byDay:'{m} دن بہ دن', sd_byGroup:'{m} بلحاظ {g}', sd_g_city:'شہر', sd_g_branch:'برانچ', sd_g_collector:'کلیکٹر', sd_g_customer:'گاہک', sd_g_area:'علاقہ', sd_g_kind:'قسم', sd_g_severity:'شدت', sd_g_status:'حالت',
       sd_flat:'کوئی تبدیلی نہیں', sd_new:'اس مدت میں نیا', sd_prevWas:'پچھلی مدت: {v}', sd_open:'تفصیل دیکھیں', sd_more:'اور {n} مزید',
@@ -16259,7 +16270,7 @@ function sdEntriesModel_(o){
     }
   }
   var netL = mbLabel_('net');
-  var model = { kpis: kpis, from: from, to: to, prev: o.prev || null, cohortRem: !!o.byEntry && !!o.from,
+  var model = { kpis: kpis, from: from, to: to, prev: o.prev || null, cohortRem: !!o.byEntry && !!o.from, place: o.place || null, noDate: !o.from && !o.to, scopeLocs: live.map(function(e){ return e.locationId; }),
     charts: [{ id: 'day', kind: 'day', title: sdFill_(t('sd_byDay'), { m: netL }), rows: dayRows },
       { id: 'grp', kind: 'rank', all: true, title: sdFill_(t('sd_byGroup'), { m: netL, g: t('sd_g_city') }), rows: sdByCity_(groups) }] };
   model.insights = sdInsights_({ kpis: kpis, days: dayRows, groups: groups, oldest: oldest, counts: o.counts || [] });
@@ -16478,6 +16489,31 @@ function sdPrevReport_(payload, cb){
   hit.p.then(function(res){ if (res && res.ok) cb(res); });
 }
 // draw a model at the top of a screen (replacing the one already there); keeps it for the exports
+// What a set of figures covers, said plainly above them and on each one (2026-12-07, the owner: "highlight which
+// period exactly and which cities or branches; it's sensitive, especially with no filter"). model.place is the
+// screen's own place filter {city, clusterId, locationId}; a screen that passes none shows no band.
+function sdScopeWhere_(m){
+  var P = m.place || {}, locs = (state.meta && state.meta.locations) || [];
+  if (P.locationId) return { set: true, txt: locationName(P.locationId) };
+  if (P.clusterId) { var nA = locs.filter(function(l){ return l.clusterId === P.clusterId; }).length; return { set: true, txt: clusterName(P.clusterId) + ' (' + sdFill_(t('sc_inN'), { n: nA }) + ')' }; }
+  if (P.city) { var nC = locs.filter(function(l){ return l.city === P.city; }).length; return { set: true, txt: P.city + ' (' + sdFill_(t('sc_inN'), { n: nC }) + ')' }; }
+  var seen = {}, cities = {};
+  (m.scopeLocs || []).forEach(function(id){ if (!id || seen[id]) return; seen[id] = 1; var l = byId(locs, id); if (l && l.city) cities[l.city] = 1; });
+  return { set: false, txt: sdFill_(t('sc_allPlaces'), { c: Object.keys(cities).length, b: Object.keys(seen).length }) };
+}
+function sdScopeShort_(m){
+  function dm(d){ return d ? Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)) + (d.slice(0, 4) !== localToday_().slice(0, 4) ? '/' + d.slice(2, 4) : '') : ''; }
+  var p = m.from && m.to ? (m.from === m.to ? dm(m.from) : dm(m.from) + ' – ' + dm(m.to)) : sdPeriodText_(m);
+  var w = sdScopeWhere_(m), n = {}; (m.scopeLocs || []).forEach(function(id){ if (id) n[id] = 1; });
+  return sdFill_(esc(t('sc_short')), { p: '<bdi dir="ltr">' + esc(p) + '</bdi>', w: esc(w.set ? w.txt : sdFill_(t('sc_allBr'), { b: Object.keys(n).length })) });
+}
+function sdScopeBand_(m){
+  if (!m.place) return '';
+  var w = sdScopeWhere_(m), per = sdPeriodText_(m);
+  return '<div class="sd-scope' + (m.noDate || !w.set ? ' wide' : '') + '">' +
+    '<div class="sd-sc-row"><span class="sd-sc-k">' + icon_('calendar') + esc(t('sc_period')) + '</span><b>' + esc(per) + '</b><span class="sd-sc-tag ' + (m.noDate ? 'warn' : 'ok') + '">' + esc(t(m.noDate ? 'sc_noDate' : 'sc_dateSet')) + '</span></div>' +
+    '<div class="sd-sc-row"><span class="sd-sc-k">' + icon_('pin') + esc(t('sc_place')) + '</span><b>' + esc(w.txt) + '</b><span class="sd-sc-tag ' + (w.set ? 'ok' : 'warn') + '">' + esc(t(w.set ? 'sc_placeSet' : 'sc_noPlace')) + '</span></div></div>';
+}
 function sdMount_(host, model, before, quiet){
   if (!host || !model) return null;
   model.screen = state.screen;
@@ -16490,11 +16526,11 @@ function sdMount_(host, model, before, quiet){
   var node = el('<section class="card sd no-collapse' + (enter ? ' sd-enter' : '') + '" aria-label="' + esc(model.title || t('sd_title')) + '">' +
     '<div class="sd-head"><div class="sd-ttl" role="heading" aria-level="2"><span class="sd-glyph" aria-hidden="true"></span>' + esc(model.title || t('sd_title')) + '</div>' +
       '<p class="sd-per"><b class="sd-per-now">' + esc(per) + '</b>' + (cmp ? ' · ' + esc(cmp) : '') + '</p></div>' +
-    '<div class="sd-kpis" role="list"></div><div class="sd-charts"></div><div class="sd-ins" hidden><div class="sd-ih" role="heading" aria-level="3">' + esc(t('sd_insights')) + '</div><ul></ul></div></section>');
+    sdScopeBand_(model) + '<div class="sd-kpis" role="list"></div><div class="sd-charts"></div><div class="sd-ins" hidden><div class="sd-ih" role="heading" aria-level="3">' + esc(t('sd_insights')) + '</div><ul></ul></div></section>');
   var kbox = qs('.sd-kpis', node);
   (model.kpis || []).forEach(function(k, i){
     var b = el('<button type="button" role="listitem" class="sd-kpi' + (k.strong ? ' strong' : '') + (k.hero || k.k === 'remaining' ? ' sd-rem' : '') + '" style="--i:' + i + '">' +
-      '<span class="sd-k">' + (k.k === 'remaining' ? '<span class="sd-flag" aria-hidden="true">⚑</span>' : '') + esc(k.label) + '</span><span class="sd-v num">' + esc(sdFmt_(k.v, k.kind)) + (k.kind === 'money' ? '<small>' + esc(t('ui_sar')) + '</small>' : '') + '</span>' +
+      '<span class="sd-k">' + (k.k === 'remaining' ? '<span class="sd-flag" aria-hidden="true">⚑</span>' : '') + esc(k.label) + '</span>' + (model.place ? '<span class="sd-kscope">' + sdScopeShort_(model) + '</span>' : '') + '<span class="sd-v num">' + esc(sdFmt_(k.v, k.kind)) + (k.kind === 'money' ? '<small>' + esc(t('ui_sar')) + '</small>' : '') + '</span>' +
       (k.hero ? '<span class="sd-remcta">' + esc(t('crc_cta')) + '</span>' : '') +
       // this period only, with the all-days figure the top pill shows (2026-12-06, the owner: the two confused him)
       (k.k === 'remaining' && model.cohortRem && state.remaining ? '<span class="sd-remall">' + esc(sdFill_(t('rem_periodVsAll'), { a: money(state.remaining.amount || 0) })) + '</span>' : '') + '<span class="sd-foot">' + sdChg_(k) + sdSpark_(k.spark) + '</span></button>');
@@ -17591,7 +17627,7 @@ function renderDashboard(body, animate){
     // the smart dashboard (2026-10-26): the filter's entries; the period before arrives a moment later
     try {
       var F0 = DASH_F_ || {}, prD = sdPrev_(F0.from, F0.to);
-      var mkD = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: F0.from || null, to: F0.to || null, prev: pr ? prD : null }); };
+      var mkD = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: F0.from || null, to: F0.to || null, prev: pr ? prD : null, place: { city: F0.city, clusterId: F0.clusterId, locationId: F0.locationId } }); };
       var dsd = sdMount_(body, mkD(null)); if (dsd) body.appendChild(dsd);
       var seqD = sdSeq_('dashboard');
       if (prD) sdPrevReport_(Object.assign(dashPayload_(), { dateFrom: prD.from, dateTo: prD.to }), function(pr){
@@ -28189,7 +28225,7 @@ function renderReport(body){
       // the smart dashboard (2026-10-26): this report's entries; the period before arrives a moment later
       try {
         var prS = sdPrev_(payload.dateFrom, payload.dateTo);
-        var mkS = function(pr){ return sdEntriesModel_({ entries: rEntries, byEntry: rCtx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: payload.dateFrom || null, to: payload.dateTo || null, prev: pr ? prS : null }); };
+        var mkS = function(pr){ return sdEntriesModel_({ entries: rEntries, byEntry: rCtx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, place: { city: payload.city, clusterId: payload.clusterId, locationId: payload.locationId }, from: payload.dateFrom || null, to: payload.dateTo || null, prev: pr ? prS : null }); };
         sdMount_(out, mkS(null));
         var seqS = sdSeq_('report');
         if (prS) sdPrevReport_(Object.assign({}, payload, { dateFrom: prS.from, dateTo: prS.to }), function(pr){ if (sdSeqLive_('report', seqS) && out.isConnected) sdMount_(out, mkS(pr), null, true); });
