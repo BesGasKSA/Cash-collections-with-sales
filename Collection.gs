@@ -2779,7 +2779,10 @@ function actionRecordDeposit_(req, user) {
   var perCluster = collectorPerCluster_(held);
 
   var dctx = hoDateCtx_(), dcand = { createdAt: new Date().toISOString(), sourceEntryIds: [], sourceHandoffIds: held.map(function (h) { return h.id; }) };
-  if (req.dryRun) return hoDryRun_(dctx, dcand);
+  // what the deposit is made of, day by day (2026-12-07): cash held from earlier days is named as such
+  var heldDays = [];
+  try { heldDays = depHeldDays_(dctx, held); } catch (eDays) { heldDays = []; }
+  if (req.dryRun) { var dr = hoDryRun_(dctx, dcand); dr.heldDays = heldDays; dr.heldAmount = Math.round(amount * 100) / 100; return dr; }
   var derr = hoStampDate_(dctx, dcand, req.handoffDate, req.dateChangeReason, user);
   if (derr) return { ok: false, error: derr };
 
@@ -2812,15 +2815,54 @@ function actionRecordDeposit_(req, user) {
     status: 'completed',
     createdAt: new Date().toISOString(),
     confirmedAt: new Date().toISOString(),
-    confirmedBy: user.id
+    confirmedBy: user.id,
+    heldDays: heldDays
   };
+  // the receipt as the app read it on the depositor's phone (2026-12-07). A receipt that does not
+  // match what was typed, or that could not be read, never stops the deposit: it is recorded,
+  // flagged, and management is told.
+  var rc = depReceiptCheck_(req.receiptCheck);
+  if (rc) { deposit.receiptCheck = rc; if (rc.status === 'mismatch' || rc.status === 'unread') deposit.receiptFlag = true; }
   HO_DATE_FIELDS_.forEach(function (k) { if (dcand[k] !== undefined) deposit[k] = dcand[k]; });
   writeRow(SHEETS.HANDOFFS, deposit);
   if (slipPhoto) claimPhoto_(slipPhoto.id, deposit.id);
   linkRows_(SHEETS.HANDOFFS, deposit.sourceHandoffIds, deposit.id);
   logAudit_('record_deposit', user.id, deposit.id);
   hoAuditDate_(deposit, user);
+  if (deposit.receiptFlag) {
+    try { logAudit_('deposit_receipt_flag', user.id, deposit.id + ' ' + rc.status); } catch (eA) {}
+    try { notifyReceiptFlag_(deposit); } catch (eN) { console.error('receipt flag mail: ' + eN); }
+  }
   return { ok: true, handoff: deposit };
+}
+
+// The days a deposit's cash comes from: one line per business day of the held handovers, oldest first.
+function depHeldDays_(dctx, held) {
+  var by = {};
+  held.forEach(function (h) {
+    var d = String(hoDay_(dctx, h) || '').slice(0, 10);
+    var r = by[d] || (by[d] = { day: d, amount: 0, count: 0, txNos: [] });
+    r.amount += Number(h.amount || 0); r.count++;
+    if (h.txNo && r.txNos.length < 8) r.txNos.push(String(h.txNo));
+  });
+  return Object.keys(by).sort().map(function (k) { var r = by[k]; r.amount = Math.round(r.amount * 100) / 100; return r; });
+}
+// The client's reading of the receipt, kept only in a known shape.
+var DEP_RC_STATUS_ = ['match', 'mismatch', 'unread', 'skipped'];
+function depReceiptCheck_(x) {
+  if (!x || typeof x !== 'object' || DEP_RC_STATUS_.indexOf(x.status) < 0) return null;
+  function str(v) { return v == null ? null : String(v).slice(0, 60); }
+  function num(v) { var n = Number(v); return v == null || v === '' || !isFinite(n) ? null : Math.round(n * 100) / 100; }
+  function ok(v) { return v === true ? true : v === false ? false : null; }
+  return { status: x.status, readAmount: num(x.readAmount), readReference: str(x.readReference), readDate: str(x.readDate),
+    amountOk: ok(x.amountOk), referenceOk: ok(x.referenceOk), dateOk: ok(x.dateOk), checkedAt: new Date().toISOString() };
+}
+// A flagged receipt reaches every admin and finance account, as a dispute does.
+function notifyReceiptFlag_(deposit) {
+  readSheet(SHEETS.USERS).filter(function (u) { return (u.role === 'admin' || u.role === 'finance') && nmReach_(u); }).forEach(function (a) {
+    if (a.id === deposit.fromUserId) return;
+    nmHandoffMail_(a, deposit.receiptCheck.status === 'unread' ? 'receipt_unread' : 'receipt_mismatch', deposit, { by: deposit.fromUserId });
+  });
 }
 
 // ---------- One filter for every dashboard figure (2026-10-14) ----------
