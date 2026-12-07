@@ -19358,6 +19358,26 @@ function receiptOcr_(src, lang){
 }
 // The photo made easy to read (2026-12-07): 2400 px on its long side (small photos are enlarged), grey,
 // contrast stretched from its own darkest to lightest 1%, and turned by rot degrees.
+// Black on white by each spot's own surroundings (adaptive threshold): what makes a blurred, dim or
+// shadowed photo readable. Tested on a blurred, low-contrast, noisy slip photo: unreadable before, all three
+// of amount, reference and date read after (2026-12-07).
+function rcBin_(c){
+  var g = c.getContext('2d', { willReadFrequently: true }), w = c.width, h = c.height, d = g.getImageData(0, 0, w, h), s = d.data;
+  var S = new Float64Array((w + 1) * (h + 1)), x, y, row;
+  for (y = 0; y < h; y++) { row = 0; for (x = 0; x < w; x++) { row += s[(y * w + x) * 4]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row; } }
+  var r = Math.max(8, Math.round(w / 60));
+  for (y = 0; y < h; y++) {
+    var y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (x = 0; x < w; x++) {
+      var x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      var m = (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      var i = (y * w + x) * 4, v = s[i] < m * 0.9 ? 0 : 255;
+      s[i] = s[i + 1] = s[i + 2] = v;
+    }
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
 function rcPrep_(src, rot){
   return new Promise(function(res, rej){
     var im = new Image();
@@ -19387,16 +19407,16 @@ function rcPrep_(src, rot){
     im.src = src;
   });
 }
-// Read the slip in up to six passes, stopping at the first that matches what was typed: the cleaned photo in
-// English, the photo as taken, the cleaned photo in Arabic, then, when no amount at all was found, the photo
-// turned each way (a slip shot sideways or upside down). All readings are kept together, and when time is up
-// what was read so far is used rather than nothing (2026-12-07, the owner: "OCR 1000% sensitivity").
+// Read the slip in up to seven passes, stopping as soon as what was read matches what was typed: the cleaned
+// black-and-white photo in English, the photo as taken, both in Arabic, then the photo turned each way (a slip
+// shot sideways or upside down). All readings are kept together, and when time is up what was read so far is
+// used rather than nothing (2026-12-07, the owner: "OCR 1000% sensitivity").
 function receiptRead_(src, typedFn){
   var acc = [], prep = null;
   function all(){ return acc.join('\n'); }
   function done(){ try { return receiptCheck_(receiptParse_(all()), typedFn()).status === 'match'; } catch (e) { return false; } }
-  function clean(){ return prep || (prep = rcPrep_(src, 0).catch(function(){ return src; })); }
-  function noAmount(){ return !receiptParse_(all()).amounts.length; }
+  function bw(rot){ return function(){ return rcPrep_(src, rot).then(rcBin_); }; }
+  function clean(){ return prep || (prep = bw(0)().catch(function(){ return src; })); }
   function pass(img, lang, only){
     return function(){
       if (done() || (only && !only())) return null;
@@ -19407,9 +19427,10 @@ function receiptRead_(src, typedFn){
     pass(clean, 'eng'),
     pass(function(){ return Promise.resolve(src); }, 'eng'),
     pass(clean, 'ara'),
-    pass(function(){ return rcPrep_(src, 90); }, 'eng', noAmount),
-    pass(function(){ return rcPrep_(src, 270); }, 'eng', noAmount),
-    pass(function(){ return rcPrep_(src, 180); }, 'eng', noAmount)
+    pass(function(){ return Promise.resolve(src); }, 'ara'),
+    pass(bw(270), 'eng'),
+    pass(bw(90), 'eng'),
+    pass(bw(180), 'eng')
   ];
   return new Promise(function(res, rej){
     var over = false;
