@@ -9147,6 +9147,31 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(hook('966500000003', '2').replies.length === 0, 'whatsapp: and the chatbot stops');
 })();
 
+
+console.log('\n--- red flags: money pending per person (2026-12-06) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), inviteStatus: 'active', lastLoginAt: new Date().toISOString() });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('rfAdm', 'admin'); mk('rfAm', 'cluster_manager'); mk('rfCol', 'collector'); mk('rfCol2', 'collector');
+  var old = new Date(Date.now() - 100 * 3600000).toISOString(), fresh = new Date(Date.now() - 1 * 3600000).toISOString();
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH1', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'rfAm', toUserId: 'rfCol', amount: 5000, createdAt: old, confirmedAt: old });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH2', kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rfAm', toUserId: 'rfCol2', amount: 700, createdAt: fresh });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH3', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'rfAm', toUserId: 'rfCol2', amount: 900, createdAt: old, confirmedAt: old, consumedBy: 'rfDep' });
+  var adm = tok('rfAdm'), col = tok('rfCol');
+  var r = call({ action: 'redFlags', token: adm });
+  check(r.ok, 'redflags: the read answers');
+  var a = (r.rows || []).filter(function (p) { return p.userId === 'rfCol'; })[0], b = (r.rows || []).filter(function (p) { return p.userId === 'rfCol2'; })[0];
+  check(a && a.held && a.held.amount === 5000 && a.level === 'red', 'redflags: cash held 100 h is red on its collector');
+  check(b && b.awaiting && b.awaiting.amount === 700 && !b.held && b.level === 'ok', 'redflags: a fresh request is on time; banked cash is not pending');
+  check(r.rows[0].userId === 'rfCol', 'redflags: the late ones come first');
+  var rc = call({ action: 'redFlags', token: col });
+  check(rc.ok && rc.rows.length === 1 && rc.rows[0].userId === 'rfCol', 'redflags: a collector sees only himself');
+})();
 console.log('\n--- receipt controls: reason, limit and approval, blind counting (2026-12-06) ---');
 (function () {
   var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;

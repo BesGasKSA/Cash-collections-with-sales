@@ -4874,3 +4874,73 @@ function actionGlobalSearch_(req, user) {
   results.sort(function (a, b) { return b.score - a.score; });
   return { ok: true, q: raw, results: results, counts: counts };
 }
+
+// ---------- Red flags: money still pending, per person (2026-12-06, the owner) ----------
+// "the redflag for every user especially the collectors for the pending money". Read-only: for every person,
+// what they hold (received, not passed on or banked), what waits for them to receive, and what they entered and
+// have not handed over, each with the time it has waited. A part turns red at its own alert threshold in
+// Settings (held: heldThresholdHours, the rest: staleThresholdHours) and amber at half of it; the person takes the
+// worst. Requests waiting for the deputy sit on one row of their own. Same definitions as checkHeldTooLong_ and
+// checkStaleHandoffs_, so this list and those alerts never disagree. Scope: company-wide roles see everyone, an
+// area manager his area's branches, anyone else only himself.
+function actionRedFlags_(req, user) {
+  var now = Date.now(), heldMs = heldThresholdHours_() * 3600000, staleMs = staleThresholdHours_() * 3600000;
+  var wide = isCompanyWide_(user.role), me = user.id, inScope;
+  if (wide) inScope = function () { return true; };
+  else if (user.role === 'cluster_manager') {
+    var active = activeAreaOf_(me), areas = Object.create(null), locs = Object.create(null);
+    managedAreas_(me).forEach(function (c) { if (!active || c.id === active) areas[c.id] = 1; });
+    readSheet(SHEETS.LOCATIONS).forEach(function (l) { if (areas[l.clusterId]) locs[l.id] = 1; });
+    inScope = function (locId, clusterId) { return !!((locId && locs[locId]) || (clusterId && areas[clusterId])); };
+  } else inScope = null;
+  var P = Object.create(null);
+  function part(uid, k, amount, since) {
+    if (!uid || !(Math.abs(amount) > 0.004)) return;
+    if (!wide && user.role !== 'cluster_manager' && uid !== me) return;
+    var p = P[uid] || (P[uid] = { userId: uid, held: null, awaiting: null, notHanded: null });
+    var x = p[k] || (p[k] = { amount: 0, count: 0, since: null });
+    x.amount = Math.round((x.amount + amount) * 100) / 100; x.count++;
+    if (since && (!x.since || since < x.since)) x.since = since;
+  }
+  readSheet(SHEETS.HANDOFFS).forEach(function (h) {
+    if (h.kind === 'deposit') return;
+    if (inScope && !inScope(h.locationId, h.clusterId)) return;
+    var amt = Number(h.amount || 0);
+    if (h.status === 'confirmed' && !h.consumedBy) part(h.toUserId, 'held', amt, h.resolvedAt || h.confirmedAt || h.createdAt);
+    else if (h.status === 'pending') part(h.toUserId, 'awaiting', amt, h.createdAt);
+    else if (h.status === 'pending_deputy') part('_deputy', 'awaiting', amt, h.createdAt);
+  });
+  var open = Object.create(null);
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    if (e.voided || e.consumedBy || !e.enteredBy) return;
+    if (inScope && !inScope(e.locationId, null)) return;
+    (open[e.enteredBy] = open[e.enteredBy] || []).push(e);
+  });
+  var vh = vatHistory_();
+  Object.keys(open).forEach(function (uid) {
+    var list = open[uid], net = Number(computeNet_(list, vh).netCashOwed || 0), first = null;
+    // a day is late from the end of that day (Riyadh), so today's own entries never count as waiting
+    list.forEach(function (e) { var d = e.date ? e.date + 'T23:59:59+03:00' : e.createdAt; if (d && (!first || d < first)) first = d; });
+    if (net > 0.004) part(uid, 'notHanded', net, first);
+  });
+  var users = Object.create(null); readSheet(SHEETS.USERS).forEach(function (u) { users[u.id] = u; });
+  var RANK = { red: 2, amber: 1, ok: 0 }, rows = [];
+  Object.keys(P).forEach(function (uid) {
+    var p = P[uid], worst = 'ok', oldest = null, total = 0;
+    ['held', 'awaiting', 'notHanded'].forEach(function (k) {
+      var x = p[k]; if (!x) return;
+      var lim = k === 'held' ? heldMs : staleMs, age = x.since ? now - new Date(x.since).getTime() : 0;
+      x.hours = Math.max(0, Math.round(age / 360000) / 10);
+      x.level = lim > 0 && age >= lim ? 'red' : lim > 0 && age >= lim / 2 ? 'amber' : 'ok';
+      if (RANK[x.level] > RANK[worst]) worst = x.level;
+      if (x.since && (!oldest || x.since < oldest)) oldest = x.since;
+      total += x.amount;
+    });
+    var u = users[uid];
+    p.role = uid === '_deputy' ? 'deputy_operations_manager' : (u ? u.role : '');
+    p.level = worst; p.oldest = oldest; p.total = Math.round(total * 100) / 100;
+    rows.push(p);
+  });
+  rows.sort(function (a, b) { return RANK[b.level] - RANK[a.level] || b.total - a.total; });
+  return { ok: true, rows: rows, heldHours: heldThresholdHours_(), staleHours: staleThresholdHours_(), at: new Date(now).toISOString() };
+}
