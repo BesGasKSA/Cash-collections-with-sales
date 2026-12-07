@@ -6656,6 +6656,33 @@
   :root body table thead th[data-key]:hover{color:var(--gold,#E0B54A) !important;}
   :root body table thead tr:first-child th:first-child{border-start-start-radius:10px;}
   :root body table thead tr:first-child th:last-child{border-start-end-radius:10px;}
+  /* Strips of tabs and chips never hide items under a hidden scrollbar on a wide screen: they wrap onto a
+     second line, and the report's export buttons move below when there is no room (2026-12-07, the owner:
+     "something hid"). Phones keep the sideways swipe. */
+  @media (min-width:761px){
+    :root body .rp-tabs,:root body .col-chips,:root body .pl-tabs,:root body .rp-periods,:root body .gs-chips,:root body .dsb{flex-wrap:wrap;overflow:visible;}
+    :root body .rp-tabs-head{flex-wrap:wrap;align-items:flex-start;}
+    :root body .rp-tabs-head .rp-tabs{flex:1 1 560px;min-width:0;}
+    :root body .rp-tabs-head .rp-all-bar{flex:0 0 auto;margin-inline-start:auto;}
+  }
+  /* Nothing cut off or hidden on a wide screen (2026-12-07 sweep of every screen and tab, the owner: "something hid"):
+     the cash pipeline shows every stage without sideways scrolling, the entries status chips wrap, branch names in the
+     branches x days grid and in the entry list show in full. */
+  @media (min-width:761px){
+    :root body .pp-flow{overflow:visible;}
+    :root body .pp-flow .pp-st{flex:1 1 0;min-width:0;}
+    :root body .pp-flow .pp-link{flex:0 1 24px;min-width:10px;}
+    :root body .el-strip{flex-wrap:wrap;overflow:visible;}
+  }
+  /* on an ordinary desktop the eight stages sit in two rows of four, so each has room for its label */
+  @media (min-width:761px) and (max-width:1599px){
+    :root body .pp-flow{flex-wrap:wrap;row-gap:12px;}
+    :root body .pp-flow .pp-st{flex:1 1 calc(25% - 40px);}
+    :root body .pp-flow .pp-link:nth-child(8n){display:none;}
+  }
+  :root body .bh-grid{grid-template-columns:minmax(120px,240px) repeat(var(--n), minmax(13px,40px));}
+  :root body .bh-rowname{white-space:normal;line-height:1.25;-webkit-mask-image:none;mask-image:none;}
+  :root body .el-who span{white-space:normal;overflow:visible;}
 </style>
 </head>
 <body>
