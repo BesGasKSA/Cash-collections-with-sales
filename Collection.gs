@@ -2192,6 +2192,17 @@ function notifyAreaBatchRejected_(batch) {
 // relates to many requests; aggregate by the branch"). Every request is checked first, then each is confirmed as
 // received in full, the same as one by one; one that cannot be received stops the whole lot and nothing is written.
 // A different amount is still received request by request.
+// What a sender still owes on a branch from earlier receipts of the same kind: shortfalls (+) less what was
+// received over (-) on confirmed handovers, never below zero. A later receipt may make it up, never exceed it.
+function runningShortOf_(h) {
+  var sum = 0;
+  readSheet(SHEETS.HANDOFFS).forEach(function (x) {
+    if (!x || x.id === h.id || x.kind !== h.kind || x.status !== 'confirmed') return;
+    if ((x.fromUserId || '') !== (h.fromUserId || '') || (x.locationId || '') !== (h.locationId || '')) return;
+    sum += Number(x.shortfall || 0);
+  });
+  return Math.max(0, Math.round(sum * 100) / 100);
+}
 function actionConfirmHandoffMany_(req, user) {
   var ids = Array.isArray(req.ids) ? req.ids.map(String) : [];
   if (!ids.length || ids.length > 50) return { ok: false, error: 'invalid_input' };
@@ -2233,6 +2244,13 @@ function actionConfirmHandoff_(req, user) {
   if (!isFinite(received) || received < 0) return { ok: false, error: 'invalid_amount' };
   // nothing received is not a receipt: report a problem instead (2026-10-15)
   if (declared > 0 && received <= 0.004) return { ok: false, error: 'received_zero' };
+  // never more than is owed (2026-12-07, the owner): a receipt may go above this request only by what the same
+  // sender still owes on this branch from earlier short receipts (part taken today, the rest the next day);
+  // anything beyond that would swell the running remaining, so it is refused
+  if (received > declared + 0.005) {
+    var owed = runningShortOf_(h), room = Math.round((declared + owed) * 100) / 100;
+    if (received > room + 0.005) return { ok: false, error: 'received_over', declared: blindReceipt_() ? undefined : declared, owedBefore: owed, maxReceipt: room };
+  }
   var shortfall = Math.round((declared - received) * 100) / 100;
   // any difference needs its reason (Odoo and Loginext ask the same); above the limit it waits for admin or finance
   var diffReason = String(req.diffReason || ''), diffNote = String(req.diffNote || '').trim().slice(0, 300);
@@ -2691,6 +2709,7 @@ function actionResolveDispute_(req, user) {
       ? declared : Number(req.receivedAmount);
     if (!isFinite(received) || received < 0) return { ok: false, error: 'invalid_amount' };
     if (declared > 0 && received <= 0.004) return { ok: false, error: 'received_zero' };
+    if (received > declared + 0.005 && received > declared + runningShortOf_(h) + 0.005) return { ok: false, error: 'received_over' };
     var shortfall = Math.round((declared - received) * 100) / 100;
     h.receivedAmount = received;
     if (Math.abs(shortfall) > 0.01) {

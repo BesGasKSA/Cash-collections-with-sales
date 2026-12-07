@@ -3941,6 +3941,19 @@ close(partsNet_(sfC3.handoff.breakdown), 605, 'and that statement adds up to 605
 sfRow('sf-exact', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 400 }]));
 var sfC4 = ctx.actionConfirmHandoff_({ id: 'sf-exact', receivedAmount: 400, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 check(sfC4.ok && !sfC4.handoff.breakdown.shortfall, 'a handover received in full carries no short part');
+// a receipt above the request only makes up what the same sender still owes there (2026-12-07, the owner)
+sfRow('ro-1', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 300 }]));
+var ro1 = ctx.actionConfirmHandoff_({ id: 'ro-1', receivedAmount: 310, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(!ro1.ok && ro1.error === 'received_over' && ro1.maxReceipt === 300, 'nothing owed before: a receipt above the request is refused (got ' + (ro1.error || 'ok') + ')');
+var ro1b = ctx.actionConfirmHandoff_({ id: 'ro-1', receivedAmount: 250, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(ro1b.ok, 'part taken today: 250 of 300');
+sfRow('ro-2', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 400 }]));
+var ro2 = ctx.actionConfirmHandoff_({ id: 'ro-2', receivedAmount: 451, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(!ro2.ok && ro2.error === 'received_over' && ro2.maxReceipt === 450, 'the next day may make up the 50 owed, not 51');
+var ro2b = ctx.actionConfirmHandoff_({ id: 'ro-2', receivedAmount: 450, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(ro2b.ok, 'the rest taken the next day: 450 for a 400 request');
+sfRow('ro-3', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 100 }]));
+check(ctx.actionConfirmHandoff_({ id: 'ro-3', receivedAmount: 101, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' }).error === 'received_over', 'once made up, nothing more can be received over');
 sfRow('sf-disp', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 600 }]), 'disputed');
 var sfR = ctx.actionResolveDispute_({ id: 'sf-disp', resolution: 'confirm', receivedAmount: 550, note: 'counted 550' }, { id: 'sf-fin', role: 'finance' });
 check(sfR.ok && sfR.handoff.amount === 550, 'a dispute settled at 550');
