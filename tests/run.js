@@ -44,6 +44,8 @@ function countDone_(r) {
   return last;
 }
 function call(payload) {
+  // receipts that differ now need a reason (2026-12-06): the older tests give the plainest one; the receipt-controls block tests the rule
+  if (payload && payload.action === 'confirmHandoff' && payload.diffReason === undefined) payload.diffReason = 'count_error';
   try { return ctx.route_(payload); }
   catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 }
@@ -2746,11 +2748,11 @@ ctx.CacheService.getScriptCache().put('TR_CATCHUP_RUNNING', '1', 300);
 check(ctx.translationsCatchUpStep_().busy === true, 'a second ping while one runs does nothing');
 ctx.CacheService.getScriptCache().remove('TR_CATCHUP_RUNNING');
 var cuGuard = 0, cuStep;
-do { ctx.resetExecMemo_(); cuStep = ctx.doGet({}); ctx.resetExecMemo_(); cuGuard++; } while (!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'] && cuGuard < 10);
+do { ctx.resetExecMemo_(); ctx.CacheService.getScriptCache().remove('trStepRan'); cuStep = ctx.doGet({ parameter: { jobs: '1' } }); ctx.resetExecMemo_(); cuGuard++; } while (!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'] && cuGuard < 10);
 check(trOf(cuName) && trOf(cuName).ar && trOf('بند دخل قديم') && trOf('Offline Item') && trOf('Catchup Bulk Ax'), 'the pings cover products and the other kinds');
 var cuCalls = tr.log.length;
 ctx.writeRow(ctx.SHEETS.PRODUCTS, { name: 'Added After Catchup', type: 'goods', active: true });
-ctx.resetExecMemo_(); ctx.doGet({}); ctx.resetExecMemo_();
+ctx.resetExecMemo_(); ctx.CacheService.getScriptCache().remove('trStepRan'); ctx.doGet({ parameter: { jobs: '1' } }); ctx.resetExecMemo_();
 check(tr.log.length === cuCalls && !trOf('Added After Catchup'), 'the catch-up runs once');
 check(!!ctx.scriptProps_()['TRANSLATIONS_ALL_KINDS_V2'], 'and sets its flag');
 
@@ -3920,7 +3922,7 @@ function sfRow(id, kind, from, to, b, status, sources) {
     sourceEntryIds: [], sourceHandoffIds: sources || [], consumedBy: null, status: status || 'pending', createdAt: new Date().toISOString() });
 }
 sfRow('sf-car', 'car_to_location', 'sf-driver', 'sf-bm', sfDay);
-var sfC1 = ctx.actionConfirmHandoff_({ id: 'sf-car', receivedAmount: 870 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC1 = ctx.actionConfirmHandoff_({ id: 'sf-car', receivedAmount: 870, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 check(sfC1.ok && sfC1.handoff.amount === 870, 'the branch manager received 870 of 890');
 close(sfC1.handoff.breakdown.shortfall, 20, 'the 20 short is a part of the statement');
 close(partsNet_(sfC1.handoff.breakdown), 870, 'so the statement still adds up to what was received');
@@ -3929,16 +3931,29 @@ close(sfUp.netCashOwed, 2170, 'the branch hands on 870 + 1,300');
 close(sfUp.shortfall, 20, 'with the 20 short still in it');
 close(partsNet_(sfUp), 2170, 'and the statement adds up at that stage too');
 sfRow('sf-loc', 'location_to_cluster', 'sf-bm', 'sf-am', sfUp, 'pending', ['sf-car']);
-var sfC2 = ctx.actionConfirmHandoff_({ id: 'sf-loc', receivedAmount: 2160 }, { id: 'sf-am', role: 'cluster_manager' });
+var sfC2 = ctx.actionConfirmHandoff_({ id: 'sf-loc', receivedAmount: 2160, diffReason: 'count_error' }, { id: 'sf-am', role: 'cluster_manager' });
 close(sfC2.handoff.breakdown.shortfall, 30, 'a second short receipt adds to the first');
 close(partsNet_(sfC2.handoff.breakdown), 2160, 'and the statement adds up to the 2,160 received');
 sfRow('sf-over', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 600 }]));
-var sfC3 = ctx.actionConfirmHandoff_({ id: 'sf-over', receivedAmount: 605 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC3 = ctx.actionConfirmHandoff_({ id: 'sf-over', receivedAmount: 605, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 close(sfC3.handoff.breakdown.shortfall, -5, 'five more than declared is the same part, the other way');
 close(partsNet_(sfC3.handoff.breakdown), 605, 'and that statement adds up to 605');
 sfRow('sf-exact', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 400 }]));
-var sfC4 = ctx.actionConfirmHandoff_({ id: 'sf-exact', receivedAmount: 400 }, { id: 'sf-bm', role: 'store_manager' });
+var sfC4 = ctx.actionConfirmHandoff_({ id: 'sf-exact', receivedAmount: 400, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
 check(sfC4.ok && !sfC4.handoff.breakdown.shortfall, 'a handover received in full carries no short part');
+// a receipt above the request only makes up what the same sender still owes there (2026-12-07, the owner)
+sfRow('ro-1', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 300 }]));
+var ro1 = ctx.actionConfirmHandoff_({ id: 'ro-1', receivedAmount: 310, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(!ro1.ok && ro1.error === 'received_over' && ro1.maxReceipt === 300, 'nothing owed before: a receipt above the request is refused (got ' + (ro1.error || 'ok') + ')');
+var ro1b = ctx.actionConfirmHandoff_({ id: 'ro-1', receivedAmount: 250, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(ro1b.ok, 'part taken today: 250 of 300');
+sfRow('ro-2', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 400 }]));
+var ro2 = ctx.actionConfirmHandoff_({ id: 'ro-2', receivedAmount: 451, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(!ro2.ok && ro2.error === 'received_over' && ro2.maxReceipt === 450, 'the next day may make up the 50 owed, not 51');
+var ro2b = ctx.actionConfirmHandoff_({ id: 'ro-2', receivedAmount: 450, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' });
+check(ro2b.ok, 'the rest taken the next day: 450 for a 400 request');
+sfRow('ro-3', 'car_to_location', 'ro-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 100 }]));
+check(ctx.actionConfirmHandoff_({ id: 'ro-3', receivedAmount: 101, diffReason: 'count_error' }, { id: 'sf-bm', role: 'store_manager' }).error === 'received_over', 'once made up, nothing more can be received over');
 sfRow('sf-disp', 'car_to_location', 'sf-driver', 'sf-bm', ctx.computeNet_([{ sourceType: 'car', cashSales: 600 }]), 'disputed');
 var sfR = ctx.actionResolveDispute_({ id: 'sf-disp', resolution: 'confirm', receivedAmount: 550, note: 'counted 550' }, { id: 'sf-fin', role: 'finance' });
 check(sfR.ok && sfR.handoff.amount === 550, 'a dispute settled at 550');
@@ -4914,7 +4929,7 @@ check(ctx.txNumbersBackfill_() === 0, 'the pass runs once');
 var txDay = (function () { var d = new Date(jrToday + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 3); return d.toISOString().slice(0, 10); })();
 var txImp = call({ action: 'importDailyEntries', token: jrBm.tok, rows: [{ date: txDay, sourceType: 'store', sourceId: jrStore.id, cashSales: 15, submissionId: 'sub-tx-new' }, { date: txDay, sourceType: 'store', sourceId: jrStore.id, cashSales: 5, submissionId: 'sub-tx-new' }] });
 var txNew = { ok: txImp.ok && txImp.created === 2, entry: ctx.getById_(SHEETS.ENTRIES, txImp.results[0].id) };
-var txMax = txE.filter(function (e) { return e.txNo.slice(0, 9) === txNew.entry.txNo.slice(0, 9); }).reduce(function (a, e) { return Math.max(a, Number(e.txNo.slice(-6))); }, 0);
+var txMax = txE.filter(function (e) { return e.txNo && txNew.entry && txNew.entry.txNo && e.txNo.slice(0, 9) === txNew.entry.txNo.slice(0, 9); }).reduce(function (a, e) { return Math.max(a, Number(e.txNo.slice(-6))); }, 0);
 check(txNew.ok && /^DAY-\d{4}-\d{6}$/.test(txNew.entry.txNo) && Number(txNew.entry.txNo.slice(-6)) === txMax + 1 && txNew.entry.txLine === 1, 'a new day gets the next number, line 1 (' + txNew.entry.txNo + ')');
 var txSame = { entry: ctx.getById_(SHEETS.ENTRIES, txImp.results[1].id) };
 check(txSame.entry.txNo === txNew.entry.txNo && txSame.entry.txLine === 2, 'a second row of the same day keeps the number, line 2');
@@ -5896,7 +5911,7 @@ console.log('--- a receipt of 0 is refused: report a problem instead ---');
   check(ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === a.id; })[0].status === 'pending', 'and the request stays waiting, untouched');
   var tiny = call({ action: 'confirmHandoff', token: colTok, id: a.id, receivedAmount: '0.00' });
   check(!tiny.ok && tiny.error === 'received_zero', '"0.00" is refused the same way');
-  var part = call({ action: 'confirmHandoff', token: colTok, id: b.id, receivedAmount: 4900 });
+  var part = call({ action: 'confirmHandoff', token: colTok, id: b.id, receivedAmount: 4900, diffReason: 'missing_cash' });
   check(part.ok && Math.abs(part.handoff.shortfall - 100) < 0.005, 'a real short receipt still goes through (shortfall 100)');
   var full = call({ action: 'confirmHandoff', token: colTok, id: a.id });
   check(full.ok && full.handoff.amount === 5000, 'confirming the full amount still works');
@@ -6140,6 +6155,38 @@ console.log('--- the key figures come from the entries of the period, followed t
     check(r2(cs.net) === r2(T.net) && r2(cs.deposited) === r2(T.deposited) && r2(cs.short) === r2(T.short) && r2(cs.stages.held) === r2(st.held) && r2(cs.stages.notHanded) === r2(st.notHanded),
       'key figures: the Entries screen sums the same net, deposited, short and stages (' + JSON.stringify(cs) + ')');
   }
+  // ---- every screen that shows "not deposited" agrees (2026-12-06, the owner: "the data must match everywhere") ----
+  // header (myPendingActions, every day), Dashboard Remaining, the where-is-cash list and the aging table
+  (function () {
+    var all = call({ action: 'getDashboardAll', token: adminTok }), cAll = all.ok && all.report && all.report.cohort;
+    var pa = call({ action: 'myPendingActions', token: adminTok }), rm = pa && pa.remaining;
+    check(!!cAll && !!rm, 'same everywhere: the dashboard (all days) and the header both answer');
+    if (!cAll || !rm) return;
+    close(rm.amount, cAll.totals.remaining, 'same everywhere: header "not deposited" = Dashboard Remaining for all days');
+    var sg = rm.stages || {};
+    var stC = ['entered', 'branch', 'area', 'deputy', 'collectorWay', 'collector', 'short'].reduce(function (s, k) { return s + Math.round(Number(sg[k] || 0) * 100); }, 0);
+    check(stC === Math.round(rm.amount * 100), 'same everywhere: the header panel\'s steps add up to its figure (' + stC + ' vs ' + Math.round(rm.amount * 100) + ')');
+    close(sg.collectorWay, cAll.totals.stages.onway, 'same everywhere: header "approved, waiting for the collector" = Dashboard stage');
+    close(sg.short, cAll.totals.short, 'same everywhere: header difference at handover = Dashboard short');
+    // the client panels, with the period's entries and the same cohort
+    var cc = cohortClient_();
+    if (!cc.whereIsCashCohort_) {
+      vm.runInContext('var DRILL = { handoffs: [] }; function t(k){ return k; } function userName(u){ return u; } function money(v){ return String(v); } function cardDrawer_(){}' +
+        ' function entryRowData_(e, v){ return { ref: e, amount: v }; } function localToday_(){ return ' + JSON.stringify(today) + '; }\n' +
+        [clientVar_('AG_B_', ']];'), clientVar_('AG_ROWS_', '];')].join('\n') + '\n' + ['esc', 'daysN_', 'whereIsCashCohort_', 'remAgingModel_'].map(clientFn_).join('\n'), cc);
+    }
+    var d13 = call({ action: 'getDashboardAll', token: adminTok, dateFrom: D13, dateTo: D13, clusterId: area.id });
+    var ents = d13.report.entries || [], by = d13.report.cohort.byEntry, R = d13.report.cohort.totals.remaining;
+    var W = cc.whereIsCashCohort_(ents, by, d13.handoffs || []);
+    close(W.total, R, 'same everywhere: where-is-cash total = Dashboard Remaining for the same filter');
+    close(W.rows.reduce(function (s, r) { return s + r.amount; }, 0), R, 'same everywhere: where-is-cash rows add up to Remaining');
+    var G = cc.remAgingModel_(ents, by, today);
+    check(G.total === Math.round(R * 100), 'same everywhere: the aging table\'s total = Remaining, to the cent (' + G.total + ' vs ' + Math.round(R * 100) + ')');
+    var rowC = Object.keys(G.M).reduce(function (s, k) { return s + G.M[k].c.reduce(function (a, v) { return a + v; }, 0); }, 0);
+    check(rowC === G.total && G.colC.reduce(function (a, v) { return a + v; }, 0) === G.total, 'same everywhere: the aging rows and columns both add up to its total');
+    check(G.M.onway.c.reduce(function (a, v) { return a + v; }, 0) === Math.round(d13.report.cohort.totals.stages.onway * 100), 'same everywhere: aging "approved, waiting for the collector" = Dashboard stage');
+    check(G.M.short.c.reduce(function (a, v) { return a + v; }, 0) === Math.round(d13.report.cohort.totals.short * 100), 'same everywhere: aging difference line = Dashboard short');
+  })();
   // the 12th: all of it banked
   var c12 = call({ action: 'getDashboardAll', token: adminTok, dateFrom: D12, dateTo: D12, clusterId: area.id }).report.cohort.totals;
   check(r2(c12.net) === 500 && r2(c12.deposited) === 500 && r2(c12.remaining) === 0, 'key figures: the 12th is 500, all deposited');
@@ -6592,6 +6639,8 @@ console.log('--- a sale without stock is saved and flagged, never refused (2026-
   var one = call({ action: 'createDailyEntry', token: adminTok, date: '2026-10-05', sourceType: 'store', sourceId: nsStore.id, productId: pFull.id, qty: 1, unitPrice: 220, cashSales: 220 });
   check(one.ok && one.entry.stockShort && one.entry.stockShort.state === 'full' && one.entry.stockShort.shortBy === 1, 'no stock: createDailyEntry saves and flags the same way (' + (one.error || JSON.stringify(one.entry && one.entry.stockShort)) + ')');
 
+  // the fixed October dates age out of the 60-day look-back as the calendar moves: reach them for this test
+  var nsDaysWas = ctx.INV_SHORT_PENDING_DAYS_; ctx.INV_SHORT_PENDING_DAYS_ = Math.max(nsDaysWas, Math.ceil((Date.now() - Date.parse('2026-10-01T00:00:00Z')) / 864e5) + 5);
   // the stock screens and what waits
   var rep = call({ action: 'getInventoryLive', token: nsMgrTok, locationId: nsLoc.id });
   var fullRow = (rep.rows || []).filter(function (r) { return r.stockItemId === it.id && r.state === 'full'; })[0] || {};
@@ -6672,6 +6721,7 @@ console.log('--- a sale without stock is saved and flagged, never refused (2026-
   check(pcReports === 0 && pc1.length === pc0, 'no stock review: a second look at what waits is served from the cache (' + pcReports + ' reports)');
   mv({ stockItemId: it.id, state: 'full', kind: 'purchase', qty: 50, newCylinders: true, date: '2026-10-09' });
   check(pend(nsMgrTok).length === 0, 'no stock review: a stock move clears the cache, and the covered line closes');
+  ctx.INV_SHORT_PENDING_DAYS_ = nsDaysWas;
 })();
 
 console.log('--- the client parses: every inline script of index.html compiles (2026-10-17) ---');
@@ -6711,7 +6761,8 @@ console.log('--- every screen\'s cards open a pivot whose total is the card, to 
   var EC = sx.entCards_(gRows, stOf, le.cohort), live = le.entries.filter(function (e) { return !e.voided; }), EQ = sx.eqCents_(live, le.cohort).T;
   row('Entries', 'Sales', EQ.sales / 100, EC.sales);
   row('Entries', 'With me + waiting + approved = net', EQ.net / 100, EC.open.concat(EC.submitted, EC.approved));
-  row('Entries', 'Deductions', EQ.deductions / 100, EC.deductions);
+  row('Entries', 'Deductions', (EQ.deductions - EQ.dPos - EQ.dBanked) / 100, EC.deductions);
+  row('Entries', 'POS deposits', (EQ.dPos + EQ.dBanked) / 100, EC.posDep);
   row('Entries', 'Net (equation part)', EQ.net / 100, sx.eqPartItems_(live, 'net', le.cohort));
   check(sx.cohortSum_ ? true : true, 'screens: entries loaded');
 
@@ -7076,7 +7127,7 @@ console.log('--- global search ---');
   var lo = clientFn_('logout'), gr = clientFn_('gsReset_');
   check(/gsReset_\(\)/.test(lo), 'client: logout closes and resets the search palette');
   check(/GS_\.cache = \{\}/.test(gr) && /GS_\.q = ''/.test(gr) && /GS_\.res = null/.test(gr) && /GS_\.seq\+\+/.test(gr) && /\.remove\(\)/.test(gr), 'client: gsReset_ drops the cache, query and answers and removes the overlay');
-  check(/GS_\.cache = \{\}/.test(clientFn_('apiNet_')) && /sharedClear_\(\)/.test(clientFn_('apiNet_')), 'client: a successful write empties the search cache and the shared reads');
+  check(/GS_\.cache = \{\}/.test((clientFn_('apiNet_') + clientFn_('apiNetRun_'))) && /sharedClear_\(\)/.test((clientFn_('apiNet_') + clientFn_('apiNetRun_'))), 'client: a successful write empties the search cache and the shared reads');
   check(/activeArea_\(\)/.test(clientFn_('gsKeyOf_')) && /state\.user/.test(clientFn_('gsKeyOf_')), 'client: a cached answer is keyed by person and area');
   // short and empty queries
   check(S(adm, '').results.length === 0 && S(adm, ' ').ok, 'an empty query returns nothing, without error');
@@ -7532,17 +7583,60 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
   vm.runInContext(clientHtml.slice(sAt, sEnd), sx);
   check(sx.L.ar.sd_i_top && sx.L.ur.sd_i_top && sx.L.en.sd_sheet === 'Dashboard', 'dashboard strings exist in en, ar and ur');
   ['en', 'ar', 'ur'].forEach(function (lang) { var miss = Object.keys(sx.L.en).filter(function (k) { return /^sd_/.test(k) && !sx.L[lang][k]; }); check(!miss.length, 'every dashboard string has its ' + lang + ' text (' + miss.join(',') + ')'); });
-  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdReqModel_',
+  var names = ['sdFill_', 'sdIsoAdd_', 'sdPrev_', 'sdDays_', 'sdMedian_', 'sdPct_', 'sdRound_', 'daysN_', 'sdFmt_', 'sdInsights_', 'sdSeries_', 'sdMoneyKpis_', 'sdEntryMoney_', 'sdDayLabel_', 'sdEntryCents_', 'sdSumCents_', 'sdPartReason_', 'sdOpenItems_', 'sdSeq_', 'sdSeqLive_', 'sdPrevReport_', 'sdEntriesModel_', 'sdByCity_', 'sdReqModel_',
     'exIsTotal_', 'exHeaderOf_', 'exColKinds_', 'exDashMain_', 'exDashOf_',
     'mbLabel_', 'mbTotals_', 'mbOfEq_', 'eqTotals_', 'eqCents_', 'cohortCents_', 'cohortAlloc_', 'cohortSum_', 'entryAmt_', 'vatRateFor_', 'hoDay_', 'colDay_', 'colCompute_', 'crpC_', 'crpEqOf_', 'crpEqSum_'];
   var vars = [clientVar_('EQ_PARTS_', '\n};'), clientVar_('EQ_SALES_', ';'), clientVar_('EQ_ADD_', ';'), clientVar_('EQ_DEDUCT_', ';'), clientVar_('MB_COLL_', ';'), clientVar_('MB_DED_', ';'), clientVar_('MB_POS_', ';'),
     clientVar_('MB_KEYS_', ';'), clientVar_('MB_DEP_', ';'), clientVar_('MB_STRONG_', ';'), clientVar_('MB_KEEP_', ';'), clientVar_('MB_LBL_', '};'), clientVar_('EQ_DED_SIMPLE_', '];'),
-    clientVar_('COHORT_ST_', '];'), clientVar_('COHORT_DED_', '];'), clientVar_('COHORT_ADD_', '];'), clientVar_('CRP_EQ_TYPED_', '};'), clientVar_('CRP_EQ_COLS_', ';'), clientVar_('SD_MONEY_', ';'), clientVar_('SD_DOWN_', '};'), clientVar_('SD_SEQ_', ';')];
+    clientVar_('COHORT_ST_', '];'), clientVar_('COHORT_DED_', '];'), clientVar_('COHORT_ADD_', '];'), clientVar_('CRP_EQ_TYPED_', '};'), clientVar_('CRP_EQ_COLS_', ';'), clientVar_('SD_MONEY_', ';'), clientVar_('SD_DOWN_', '};'), clientVar_('SD_SEQ_', ';'), clientVar_('SD_TOT_PARTS_', ';'), "if (typeof drillPlace_ === 'undefined') var drillPlace_ = function(){ return []; }; if (typeof itemName_ === 'undefined') var itemName_ = function(){ return ''; };"];
   vars.forEach(function (v, i) { check(!!v, 'dashboard: client variable ' + i + ' found'); });
   vm.runInContext(vars.join('\n') + '\n' + names.map(function (n) { var s = clientFn_(n); check(!!s, 'dashboard: ' + n + ' exists'); return s; }).join('\n'), sx);
   function J(x) { return JSON.stringify(x); }
   // the previous equal period
-  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-05', to: '2026-09-30', days: 26 }), 'the period before 1 to 26 Oct is 5 to 30 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-10-01', '2026-10-26')", sx)) === J({ from: '2026-09-01', to: '2026-09-26', days: 26 }), 'a month so far (1 to 26 Oct) compares with 1 to 26 Sep');
+  check(J(vm.runInContext("sdPrev_('2026-11-01', '2026-11-30')", sx)) === J({ from: '2026-10-01', to: '2026-10-31', days: 31 }), 'November compares with the whole of October (the owner, 2026-12-03)');
+  check(J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-31')", sx)) === J({ from: '2026-02-01', to: '2026-02-28', days: 28 }) && J(vm.runInContext("sdPrev_('2026-01-01', '2026-01-31')", sx)) === J({ from: '2025-12-01', to: '2025-12-31', days: 31 }), 'March compares with February, January with December');
+  check(J(vm.runInContext("sdPrev_('2026-01-01', '2026-03-31')", sx)) === J({ from: '2025-10-01', to: '2025-12-31', days: 92 }), 'a quarter compares with the quarter before');
+  check(J(vm.runInContext("sdPrev_('2026-03-31', '2026-03-31')", sx)) === J({ from: '2026-03-30', to: '2026-03-30', days: 1 }) && J(vm.runInContext("sdPrev_('2026-03-01', '2026-03-01')", sx)) === J({ from: '2026-02-01', to: '2026-02-01', days: 1 }), 'a single day compares with the day before, or the 1st of the month before');
+    (function(){ var op = new Function('localToday_', clientFn_('openPeriod_') + '; return openPeriod_;')(function(){ return '2026-12-03'; });
+    check(JSON.stringify(op('2026-12-03')) === JSON.stringify({ from: '2026-12-02', to: '2026-12-02', sun: false }), 'a weekday opens on yesterday');
+    check(JSON.stringify(op('2026-12-06')) === JSON.stringify({ from: '2026-12-03', to: '2026-12-05', sun: true }), 'a Sunday opens on Thursday to Saturday (the owner, 2026-12-03)');
+    check(JSON.stringify(op('2026-11-01')) === JSON.stringify({ from: '2026-10-29', to: '2026-10-31', sun: true }) && op('2026-12-07').from === '2026-12-06' && op().from === '2026-12-02', 'across a month end, Monday, and no date given');
+    check((clientHtml.match(/openPeriod_()/g) || []).length >= 10, 'every screen opens on it');
+    check(clientHtml.indexOf('ENT_LF_ = { v: { lfFrom: oE.from, lfTo: oE.to }, open: ') >= 0 && clientHtml.indexOf('hub.insertBefore(entryFilter.node') >= 0, 'Entries: the filter sits open in the header card and opens on the same period (the owner, 2026-12-03)');
+    (function(){ var cp = new Function(clientFn_('cmpProducts_') + '; return cmpProducts_;')();
+      var per = [{ from: '2026-11-01', to: '2026-11-30' }, { from: '2026-10-01', to: '2026-10-31' }];
+      var r = cp([{ date: '2026-11-03', productId: 'A', qty: 4, cashSales: 100, posSales: 20, creditItems: [{ productId: 'A', qty: 1, unitPrice: 30 }] }, { date: '2026-10-09', productId: 'A', qty: 2, cashSales: 60 }, { date: '2026-11-04', productId: 'B', qty: 1, cashSales: 9, voided: true }, { date: '2026-10-02', productId: 'B', qty: 3, posSales: 45, locationId: 'x' }], per, function(e){ return e.locationId !== 'skip'; });
+      var A = r.filter(function(x){ return x.id === 'A'; })[0], B = r.filter(function(x){ return x.id === 'B'; })[0];
+      check(A && A.per[0].qty === 4 && A.per[0].sales === 120 && A.per[0].credit === 30 && A.per[1].qty === 2 && A.per[1].sales === 60 && B && B.per[0].sales === 0 && B.per[1].sales === 45 && B.per[1].qty === 3, 'Comparison: sales by product, each period on its own, voided days left out (the owner, 2026-12-03)');
+    })();
+    check(clientHtml.indexOf('var sentence = pw[0]') >= 0 && !/homeY/.test(clientHtml), 'Comparison declares its export note, Home names no stale day variable (both threw on 2026-12-03)');
+    (function(){ var hm = new Function(clientFn_('heatMatrix_') + '; return heatMatrix_;')(), odd = new Function(clientFn_('heatOdd_') + '; return heatOdd_;')(), fav = new Function(clientFn_('favToggleList_') + '; return favToggleList_;')();
+      var M = hm({ A: { 0: { sum: 300, n: 3 }, 4: { sum: 600, n: 2 } }, B: { 0: { sum: 50, n: 1 } } }, ['B', 'A'], [0, 4], true);
+      var A = M.rows[0];
+      check(A.key === 'A' && A.cells[0].v === 100 && A.cells[1].v === 300 && A.mean === 200 && A.cells[1].idx === 150 && A.cells[0].idx === 50 && A.peak === 1 && A.low === 0 && Math.round(A.cv) === 50, 'Heat map: per-cell average, index against the row and peak/low (the owner, 2026-12-03)');
+      check(M.rows[1].key === 'B' && M.rows[1].cells[1] === null && M.rows[1].low === null && M.grand === 950 && M.cols[0].total === 350 && M.max === 300 && M.idxMax === 50, 'Heat map: empty cells stay empty, totals add up, rows sorted by total');
+      var W = hm({ A: { w1: { sum: 10, n: 2 }, w2: { sum: 30, n: 3 } } }, ['A'], ['w1', 'w2'], false);
+      check(W.rows[0].cells[0].v === 10 && W.rows[0].cells[1].v === 30 && W.rows[0].total === 40, 'Heat map: week columns are totals, not averages');
+      var d = []; for (var k = 0; k < 8; k++) { var dt = new Date(Date.UTC(2026, 9, 1 + k * 7)); d.push({ date: dt.toISOString().slice(0, 10), v: k === 5 ? 1000 : 100 + k }); }
+      var o = odd(d);
+      check(o.length === 1 && o[0].v === 1000 && o[0].z > 2, 'Heat map: a day far from its own weekday is flagged as unusual');
+      check(JSON.stringify(fav(['home'], 'report')) === '["home","report"]' && JSON.stringify(fav(['home', 'report'], 'home')) === '["report"]' && JSON.stringify(fav(null, 'x')) === '["x"]' && JSON.stringify(fav([1, 'a', ''], '')) === '["a"]', 'Favourites: a star tap adds or removes the screen, junk is dropped (the owner, 2026-12-03)');
+      check(clientHtml.indexOf("key: 'heat'") >= 0 && clientHtml.indexOf("heat: 'rpg_time'") >= 0 && clientHtml.indexOf('sbFavPaint_(sbNav, navItems, badge);') >= 0, 'The heat-map tab and the sidebar favourites are wired in');
+    })();
+    (function(){ var rp = new Function(clientFn_('rpPatterns_') + '; return rpPatterns_;')();
+      // Sun 1 Nov 2026 .. Sat 14 Nov: two weeks; Thursdays strongest, Fridays weakest
+      var daily = [], vals = [100, 110, 120, 130, 300, 50, 90, 100, 110, 120, 130, 320, 60, 95];
+      vals.forEach(function(v, i){ daily.push({ date: '2026-11-' + (i < 9 ? '0' : '') + (i + 1), v: v }); });
+      daily.push({ date: '2026-12-01', v: 400 }, { date: '2026-12-02', v: 10 }, { date: 'bad', v: 5 });
+      var P = rp(daily);
+      check(P.days === 16 && P.peakWd === 4 && P.lowWd === 5 && P.peakCount[4] === 2 && P.lowCount[5] === 2, 'Patterns: Thursday peaks both weeks, Friday is the weakest (the owner, 2026-12-03)');
+      check(P.months.length === 2 && P.months[0].peakDate === '2026-11-12' && P.months[0].top3[1].date === '2026-11-05' && P.months[1].peakDate === '2026-12-01' && P.domPeakCount[12] === 1 && P.domPeakCount[1] === 1, 'Patterns: each month names its peak date and top three');
+      check(P.weeks.length === 3 && P.weeks[0].start === '2026-11-01' && P.weeks[0].peakWd === 4 && P.weekend.n === 4 && P.top[0].date === '2026-12-01' && P.bottom[0].date === '2026-12-02', 'Patterns: weeks run Sunday to Saturday, the weekend is Friday and Saturday, best and weakest days ranked');
+      check(rp([]).days === 0 && rp([]).peakWd === null, 'Patterns: an empty period gives nothing to rank');
+    })();
+    check(/var PEND_HERO_OPEN_ = false;/.test(clientHtml) && clientHtml.indexOf('if (PEND_HERO_OPEN_) items.slice(0, 4)') >= 0, 'Home: the waiting rows start folded (the owner, 2026-12-03)');
+  })();
   check(vm.runInContext("sdPrev_('', '2026-10-01') === null && sdPrev_('2026-10-05', '2026-10-01') === null", sx), 'no dates, no earlier period');
   // thin data: nothing to say
   sx.thin = { kpis: [{ label: 'Net', v: 50, prev: 45, kind: 'money' }], groups: [{ name: 'Olaya', v: 50 }], days: [{ d: '2026-10-01', v: 50 }, { d: '2026-10-02', v: 0 }], oldest: { days: 1, amount: 10, name: 'x' } };
@@ -7570,12 +7664,12 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
     { id: 'e3', date: '2026-10-03', locationId: 'L1', sourceType: 'pos', cashSales: 777.77, directDepositAmount: 300, bankTransferAmount: 12.5 } ];
   sx.byE = { e1: { s: 'deposited', r: 866.68, f: 1 }, e2: { s: 'held', r: 503.45, f: 1 }, e3: { s: 'notHanded', r: 465.27, f: 1 } };
   var M = vm.runInContext("(function(){ var m = sdEntriesModel_({ entries: ents, byEntry: byE, from: '2026-10-01', to: '2026-10-03' }), k = {}; m.kpis.forEach(function(x){ k[x.k] = x.v; }); " +
-    "var CS = cohortSum_(ents, byE), T = eqTotals_(ents, byE), B = mbOfEq_(T); return { k: k, csNet: CS.net, csDep: CS.deposited, csRem: CS.remaining, eqNet: T.net, totColl: B.totColl / 100, totDed: B.totDed / 100, totPos: B.totPos / 100, n: m.charts[1].rows.length }; })()", sx);
+    "var CS = cohortSum_(ents, byE), T = eqTotals_(ents, byE), B = mbOfEq_(T); return { k: k, csNet: CS.net, csDep: CS.deposited, csRem: CS.remaining, eqNet: T.net, totColl: B.totColl / 100, totDed: B.totDed / 100, totPos: B.totPos / 100, n: m.charts[1].rows.reduce(function(s, r){ return s + (r.kids ? r.kids.length : 1); }, 0) }; })()", sx);
   close(M.k.net, M.csNet, 'Cash to deposit is the Entries screen\'s net (cohort)'); close(M.k.net, M.eqNet, 'and the equation card\'s net');
   close(M.k.deposited, M.csDep, 'Deposited by collectors is the screen\'s deposited'); close(M.k.remaining, M.csRem, 'Cash remaining is the screen\'s remaining');
   close(M.k.totColl, M.totColl, 'Total collections is the money block\'s'); close(M.k.totDed, M.totDed, 'Total deductions is the money block\'s'); close(M.k.totPos, M.totPos, 'POS deposits is the money block\'s');
   close(M.k.totColl - M.k.totDed - M.k.totPos, M.k.net, 'collections - deductions - POS deposits = cash to deposit');
-  check(M.n === 2, 'the branch chart has a bar per branch');
+  check(M.n === 2, 'the city chart holds a row per branch inside its cities');
   // Collections: the cards follow the requests of the filter
   sx.reqs = [{ id: 'r1', stage: 'deposited', amount: 1200.5, locationId: 'L1', holder: 'c1', handoffDate: '2026-10-05', depositedAt: '2026-10-06T08:00:00Z', depositId: 'd1' },
     { id: 'r2', stage: 'held', amount: 350.25, locationId: 'L2', holder: 'c1', handoffDate: '2026-10-07' }, { id: 'r3', stage: 'pending', amount: 99.99, locationId: 'L1', holder: 'c2', handoffDate: '2026-10-08' },
@@ -7615,6 +7709,10 @@ console.log('--- smart dashboards: insights, the screen\'s own totals, the expor
     { id: 'h4', date: '2026-10-02', locationId: 'L2', sourceType: 'car', cashSales: 10.01, deliveryFeeBankAmount: 1.15 },
     { id: 'h5', date: '2026-10-03', locationId: 'L3', sourceType: 'store', cashSales: 0.01, expenseAmount: 0.005 } ];
   sx.hcB = { h1: { s: 'held', r: 0.005, f: 1 }, h2: { s: 'deposited', r: 0.005, f: 1 }, h3: { s: 'held', r: 8.865, f: 1 }, h4: { s: 'notHanded', r: 8.865, f: 1 }, h5: { s: 'held', r: 0.005, f: 1 } };
+  // total deductions opens by type first (2026-12-06, the owner: "see the deductions by reason or type")
+  var DT = vm.runInContext("(function(){ var EC = sdEntryCents_(hc, hcB); return sdOpenItems_(hc, EC, 'totDed').map(function(it){ return [it.place[0][0], it.place[0][2], it.place[1] && it.place[1][2], Math.round(it.amount * 100)]; }); })()", sx);
+  check(DT.length >= 3 && DT.every(function (r) { return r[1] === 'dtype'; }), 'total deductions: every drawer item starts at its deduction type (' + JSON.stringify(DT) + ')');
+  check(DT.some(function (r) { return r[0] === 'dExpense' && r[2] === 'dreason'; }) && DT.some(function (r) { return r[0] === 'dDelivery'; }), 'total deductions: an expense names its item and reason under its type');
   var HC = vm.runInContext("(function(){ var m = sdEntriesModel_({ entries: hc, byEntry: hcB, from: '2026-10-01', to: '2026-10-03' }), EC = sdEntryCents_(hc, hcB), out = {};" +
     "m.kpis.forEach(function(k){ var items = sdOpenItems_(hc, EC, k.k), sum = items.reduce(function(s, it){ return s + Math.round(it.amount * 100); }, 0); out[k.k] = { card: Math.round(k.v * 100), drawer: sum }; });" +
     "out.branchBars = m.charts[1].rows.reduce(function(s, r){ return s + Math.round(r.v * 100); }, 0); out.dayBars = m.charts[0].rows.reduce(function(s, r){ return s + Math.round(r.v * 100); }, 0);" +
@@ -8602,10 +8700,9 @@ console.log('--- the cash not deposited yet, on every screen (2026-12-02) ---');
   var r = call({ action: 'myPendingActions', token: adminTok });
   var m = r.remaining || {};
   check(r.ok && r.remaining && typeof m.amount === 'number', 'admin gets the cash not deposited yet with the pending list');
-  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its four parts');
-  var hs = ctx.readSheet(SHEETS.HANDOFFS), held = 0;
-  hs.forEach(function (h) { if (h.kind !== 'deposit' && h.status === 'confirmed' && !h.consumedBy) held += Number(h.amount || 0); });
-  check(Math.round(m.held * 100) === Math.round(held * 100), 'received but not deposited = every confirmed handover not passed on or deposited');
+  check(Math.round((m.notHanded + m.inBatch + m.transit + m.held + ((m.stages || {}).short || 0)) * 100) === Math.round(m.amount * 100), 'the figure is the sum of its parts and the handover difference');
+  var dAll = call({ action: 'getDashboardAll', token: adminTok });
+  close(m.amount, dAll.report.cohort.totals.remaining, 'since 2026-12-06 it is the Dashboard Remaining for all days');
   var dr = call({ action: 'myPendingActions', token: hassanTok });
   check(dr.ok && !dr.remaining, 'a driver does not get the company figure');
 })();
@@ -8844,6 +8941,14 @@ console.log('\n--- speed: slim live stock, the feed, the area card entries ---')
   check(fd.ok && fd.handoffs.length <= rd.handoffs.length, 'feed: no more rows than the plain recent list');
 })();
 
+// ---- a copy cached in the compact form a short-lived build wrote still reads (2026-12-03) ----
+console.log('\n--- the sheet cache reads both forms ---');
+(function () {
+  var c1 = 'C1' + JSON.stringify({ k: ['id', 'n', 'f', 's', 'z', 'o'], r: [[0, 'a', 1, 0, 2, false, 3, '', 4, null, 5, { x: ['ع'] }], [0, 'b']] });
+  check(JSON.stringify(ctx.rowsDecode_(c1)) === JSON.stringify([{ id: 'a', n: 0, f: false, s: '', z: null, o: { x: ['ع'] } }, { id: 'b' }]), 'the compact form reads back exactly');
+  check(JSON.stringify(ctx.rowsDecode_('[{"a":1}]')) === '[{"a":1}]', 'plain JSON reads as before');
+})();
+
 // ---- speed: a cached answer is keyed by the sheets it read (2026-12-02) ----
 console.log('\n--- speed: the response cache keyed per sheet ---');
 (function () {
@@ -8874,52 +8979,468 @@ console.log('\n--- speed: the response cache keyed per sheet ---');
   check(!p1.ok || !hit(p2), 'costing keeps the global key: any save gives a new answer');
 })();
 
-console.log('--- sign-in sound on phones: the first touch unlocks it and plays the letters still to land (2026-12-03) ---');
+// ---- WhatsApp: alerts to collectors and the chatbot, each person only their own data (2026-12-06) ----
+console.log('\n--- whatsapp: alerts and the chatbot ---');
 (function () {
-  var names = ['siAudioCtx_', 'siAudioUnlock_', 'siEmbSound_', 'siGesture_', 'siEmbBooms_', 'siEmbReveal_'];
+  var crypto = require('crypto');
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS, D = ctx._debug;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, name, role, phone, extra) {
+    var salt = ctx.randomSalt_();
+    var o = { id: id, name: name, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, phone: phone,
+      salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false };
+    Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+    return ctx.writeRow(SHEETS.USERS, o);
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('waAdm', 'Wa Admin', 'admin', '966500000009');
+  mk('waAmA', 'Wa AreaA', 'cluster_manager', '966500000001'); mk('waAmB', 'Wa AreaB', 'cluster_manager', '966500000002');
+  mk('waSmA', 'Wa BranchA', 'store_manager', '966500000003'); mk('waSmB', 'Wa BranchB', 'store_manager', '966500000004');
+  mk('waColX', 'Wa ColX', 'collector', '966500000005'); mk('waColY', 'Wa ColY', 'collector', '966500000006');
+  mk('waAr', 'Wa Arabic', 'driver', '966500000010', { language: 'ar' });
+  mk('waGone', 'Wa Gone', 'collector', '966500000007', { active: false });
+  mk('waTw1', 'Wa Twin1', 'driver', '966500000008'); mk('waTw2', 'Wa Twin2', 'driver', '966500000008');
+  ctx.writeRow(SHEETS.CLUSTERS, { id: 'waCA', name: 'WaArea-A', clusterManagerUserId: 'waAmA', collectorUserId: 'waColX' });
+  ctx.writeRow(SHEETS.CLUSTERS, { id: 'waCB', name: 'WaArea-B', clusterManagerUserId: 'waAmB', collectorUserId: 'waColY' });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'waLA', name: 'WaBranch-Alpha', city: 'Riyadh', clusterId: 'waCA', collectorUserId: 'waColX' });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'waLB', name: 'WaBranch-Bravo', city: 'Jeddah', clusterId: 'waCB', collectorUserId: 'waColY' });
+  ctx.writeRow(SHEETS.STORES, { id: 'waSA', name: 'WaStore-A', locationId: 'waLA', storeManagerUserId: 'waSmA' });
+  ctx.writeRow(SHEETS.STORES, { id: 'waSB', name: 'WaStore-B', locationId: 'waLB', storeManagerUserId: 'waSmB' });
+  var today = ctx.todayRiyadh_(), now = new Date().toISOString();
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'waE1', submissionId: 'waSub1', date: today, sourceType: 'store', sourceId: 'waSA', locationId: 'waLA', cashSales: 1111, posSales: 222, enteredBy: 'waSmA', createdAt: now, updatedAt: now });
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'waE2', submissionId: 'waSub2', date: today, sourceType: 'store', sourceId: 'waSB', locationId: 'waLB', cashSales: 7777, posSales: 888, enteredBy: 'waSmB', createdAt: now, updatedAt: now });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'waH1', kind: 'cluster_to_collector', status: 'pending', amount: 1234.5, fromUserId: 'waAmA', toUserId: 'waColX', clusterId: 'waCA', locationId: 'waLA', sourceEntryIds: [], sourceHandoffIds: [], createdAt: now });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'waH2', kind: 'cluster_to_collector', status: 'confirmed', amount: 9876.25, fromUserId: 'waAmB', toUserId: 'waColY', clusterId: 'waCB', locationId: 'waLB', sourceEntryIds: [], sourceHandoffIds: [], createdAt: now, confirmedAt: now });
+  var hX = ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === 'waH1'; })[0];
+  var U = function (id) { return ctx.readSheet(SHEETS.USERS).filter(function (u) { return u.id === id; })[0]; };
+  var adminTok = tok('waAdm');
+
+  var GRAPH = 'https://graph.facebook.com/v21.0/PHONE123/messages';
+  function okResponder() { D.urlFetch.responder = function (url) { return url === GRAPH ? { code: 200, body: '{"messages":[{"id":"wamid.out"}]}' } : { code: 404, body: '{}' }; }; }
+  okResponder();
+  function sent() { return D.urlFetch.log.filter(function (l) { return String(l.url).indexOf('graph.facebook.com') >= 0; }).map(function (l) { return JSON.parse(l.options.payload); }); }
+  function audits(action) { return ctx.readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === action; }); }
+  var seq = 0, SECRET = 'app-secret-test';
+  function hook(from, text, opt) {
+    opt = opt || {};
+    var body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp',
+      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [{ from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
+    var sig = 'sha256=' + crypto.createHmac('sha256', opt.secret || SECRET).update(body).digest('hex');
+    D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+    var r = ctx.doPost({ postData: { contents: body, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'X-Hub-Signature-256': opt.sig != null ? opt.sig : sig } });
+    var out = sent();
+    return { res: JSON.parse(r._text), replies: out, text: out.map(function (m) { return m.text ? m.text.body : ''; }).join('\n'), to: out.map(function (m) { return m.to; }) };
+  }
+  function flat(s) { return String(s).replace(/\n/g, ' | ').slice(0, 300); }
+
+  // nothing set up yet: a known person gets nothing, and nothing is fetched
+  var r0 = hook('966500000005', '2');
+  check(r0.res.ok === true && r0.replies.length === 0, 'whatsapp: before it is set up nobody is answered');
+  check(audits('whatsapp_bad_signature').length > 0, 'whatsapp: and the refused call is on the audit trail');
+
+  // only an admin sets it up; nothing secret comes back
+  var nf = call({ action: 'adminSetWhatsApp', token: tok('waSmB'), data: { token: 'EVIL', phoneId: 'X' } });
+  check(nf.ok === false, 'whatsapp: a branch manager cannot change the WhatsApp settings');
+  check(call({ action: 'adminSetWhatsApp', data: { token: 'EVIL' } }).ok === false, 'whatsapp: nor can anyone signed out');
+  var st = call({ action: 'adminSetWhatsApp', token: adminTok, data: { token: 'EAAG-secret-token', phoneId: 'PHONE123', appSecret: SECRET, lang: 'ar' } });
+  var stJson = JSON.stringify(st);
+  check(st.ok && st.configured && st.chatReady && st.appSecretSet && st.tokenSet, 'whatsapp: the admin saves the settings and the chatbot is ready (' + stJson.slice(0, 200) + ')');
+  check(stJson.indexOf('EAAG-secret-token') < 0 && stJson.indexOf(SECRET) < 0, 'whatsapp: the token and app secret are never sent back');
+  check(/^bgc-[0-9a-f]{24}$/.test(st.verifyToken) && st.notice === 'bgc_notice' && st.roles.join() === 'collector', 'whatsapp: a verify token is made, alerts default to collectors on template bgc_notice');
+  check(call({ action: 'adminSetWhatsApp', token: adminTok, data: {} }).verifyToken === st.verifyToken, 'whatsapp: the verify token stays the same');
+
+  // Meta's webhook check
+  var vOk = ctx.doGet({ parameter: { 'hub.mode': 'subscribe', 'hub.verify_token': st.verifyToken, 'hub.challenge': '1158201444' } });
+  var vBad = ctx.doGet({ parameter: { 'hub.mode': 'subscribe', 'hub.verify_token': 'guess', 'hub.challenge': '1158201444' } });
+  check(vOk._text === '1158201444' && vBad._text === 'forbidden', 'whatsapp: the webhook check answers the challenge only with the right verify token');
+
+  // signatures and the number the message was sent to
+  check(hook('966500000005', '2', { secret: 'wrong' }).replies.length === 0, 'whatsapp: a body signed with another secret is ignored');
+  check(hook('966500000005', '2', { sig: 'sha256=' + new Array(65).join('0') }).replies.length === 0, 'whatsapp: a made-up signature is ignored');
+  check(hook('966500000005', '2', { sig: '' }).replies.length === 0, 'whatsapp: no signature is ignored');
+  check(hook('966500000005', '2', { phoneId: 'OTHER' }).replies.length === 0, 'whatsapp: a message to another number on the Meta account is not ours');
+
+  // who is asking
+  var unk = hook('966511111111', 'hi');
+  check(unk.res.ok === true && unk.replies.length === 0, 'whatsapp: an unknown number gets nothing at all');
+  check(audits('whatsapp_unknown_number').some(function (a) { return JSON.stringify(a).indexOf('966511111111') < 0; }), 'whatsapp: the audit keeps only a masked unknown number');
+  check(hook('966500000007', 'hi').replies.length === 0, 'whatsapp: a disabled account gets nothing');
+  check(hook('966500000008', 'hi').replies.length === 0, 'whatsapp: a number on two accounts answers nobody');
+  check(audits('whatsapp_shared_number').length > 0, 'whatsapp: and that is on the audit trail');
+
+  // the menu, in the person's language
+  var menu = hook('966500000005', 'hello');
+  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && /1 - /.test(menu.text) && /4 - /.test(menu.text), 'whatsapp: anything else gets the menu, to the sender only (' + flat(menu.text) + ')');
+  check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+
+  // collectors: their own cash, never the other's
+  var x = hook('966500000005', '2');
+  check(/1,234\.50/.test(x.text) && x.text.indexOf('9,876') < 0, 'whatsapp: collector X sees the 1,234.50 waiting for him and not Y\'s cash (' + flat(x.text) + ')');
+  var y = hook('966500000006', '2');
+  check(/9,876\.25/.test(y.text) && y.text.indexOf('1,234') < 0, 'whatsapp: collector Y sees the 9,876.25 he holds and not X\'s (' + flat(y.text) + ')');
+  var xp = hook('966500000005', '1');
+  check(/1,234\.50/.test(xp.text) && xp.text.indexOf('9,876') < 0, 'whatsapp: what waits on X is his own receipt (' + flat(xp.text) + ')');
+  check(hook('966500000006', '1').text.indexOf('1,234') < 0, 'whatsapp: Y is not told about X\'s receipt');
+  var xs = hook('966500000005', '3');
+  check(xs.replies.length === 1 && xs.text.indexOf('WaBranch') < 0 && xs.text.indexOf('7,777') < 0 && xs.text.indexOf('1,333') < 0, 'whatsapp: a collector gets no sales figures (' + flat(xs.text) + ')');
+
+  // branch managers: their own branch only
+  var a = hook('966500000003', '3');
+  check(/1,333\.00/.test(a.text) && a.text.indexOf('8,665') < 0 && a.text.indexOf('Bravo') < 0, 'whatsapp: branch manager A sees his 1,333.00 of sales today, nothing of B (' + flat(a.text) + ')');
+  var b = hook('966500000004', '٣');
+  check(/8,665\.00/.test(b.text) && b.text.indexOf('1,333') < 0 && b.text.indexOf('Alpha') < 0, 'whatsapp: branch manager B (asking with an Arabic digit) sees 8,665.00, nothing of A (' + flat(b.text) + ')');
+  var ay = hook('966500000003', '4');
+  check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
+
+  // area managers: their area only
+  var ma = hook('966500000001', '3');
+  check(/1,333\.00/.test(ma.text) && ma.text.indexOf('8,665') < 0 && ma.text.indexOf('Bravo') < 0, 'whatsapp: area manager A sees his area, not area B (' + flat(ma.text) + ')');
+  var mb = hook('966500000002', '3');
+  check(/8,665\.00/.test(mb.text) && mb.text.indexOf('1,333') < 0 && mb.text.indexOf('Alpha') < 0, 'whatsapp: area manager B sees his area, not area A');
+  var mbc = hook('966500000002', '2');
+  check(mbc.text.indexOf('9,876') < 0 && mbc.text.indexOf('1,234') < 0, 'whatsapp: an area manager\'s own cash is his, not his collector\'s (' + flat(mbc.text) + ')');
+
+  // the admin sees the company
+  var ad = hook('966500000009', '3');
+  check(/9,998\.00/.test(ad.text) && ad.text.indexOf('Alpha') >= 0 && ad.text.indexOf('Bravo') >= 0, 'whatsapp: the admin sees every branch (' + flat(ad.text) + ')');
+
+  // Meta sends a message again when the answer is slow: one reply
+  var d1 = hook('966500000004', '2', { id: 'wamid.same' }), d2 = hook('966500000004', '2', { id: 'wamid.same' });
+  check(d1.replies.length === 1 && d2.replies.length === 0, 'whatsapp: the same message delivered twice is answered once');
+
+  // the switch
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { bot: false } });
+  check(hook('966500000004', '2').replies.length === 0, 'whatsapp: with the chatbot switched off nobody is answered');
+  call({ action: 'adminSetWhatsApp', token: adminTok, data: { bot: true } });
+  check(hook('966500000004', '2').replies.length === 1, 'whatsapp: and on again');
+
+  // a flood: twenty answers in ten minutes, one "slow down", then silence
+  var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000010', 'hi').replies.length);
+  var total = counts.reduce(function (s, n) { return s + n; }, 0);
+  // this person already sent one message above: nineteen more answers, then one "slow down"
+  check(total === 20 && counts[19] === 1 && counts[20] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+
+  // part 1: alerts reach collectors on the notice template
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColX'), 'validated', hX, { open: 'confirm_receipt' });
+  var n1 = sent();
+  var p1 = n1[0] && n1[0].template ? n1[0].template.components[0].parameters : [];
+  check(n1.length === 1 && n1[0].type === 'template' && n1[0].template.name === 'bgc_notice' && n1[0].to === '966500000005' && n1[0].template.language.code === 'ar' &&
+    p1.length === 3 && p1[0].text === 'Wa' && /confirm_receipt/.test(p1[2].text), 'whatsapp: a collector\'s alert goes out on the notice template with name, subject and link (' + JSON.stringify(n1).slice(0, 300) + ')');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColX'), 'validated', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: the same alert is not sent twice in ten minutes');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waSmA'), 'validated', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: a branch manager gets no WhatsApp alert while only collectors are chosen');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waColY'), 'collector_receive', hX, { open: 'confirm_receipt' });
+  check(sent().length === 0, 'whatsapp: the request-to-collect alert is left to its own template');
+  var rs = call({ action: 'adminSetWhatsApp', token: adminTok, data: { roles: ['collector', 'store_manager', 'nonsense'] } });
+  check(rs.roles.join() === 'collector,store_manager', 'whatsapp: alert roles are limited to real roles');
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  ctx.nmHandoffMail_(U('waSmB'), 'validated', hX, { open: 'view' });
+  check(sent().length === 1 && sent()[0].to === '966500000004', 'whatsapp: with branch managers chosen they get it too');
+  // a failing Graph call never breaks the alert
+  D.urlFetch.responder = function () { throw new Error('Address unavailable'); };
+  ctx.resetExecMemo_();
+  var threw = false; try { ctx.nmHandoffMail_(U('waColY'), 'validated', hX, { open: 'x2' }); } catch (e) { threw = true; }
+  check(!threw && audits('whatsapp_notice_failed').length > 0, 'whatsapp: a network failure is audited and breaks nothing');
+  okResponder();
+
+  // the admin's test message
+  D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+  var tw = call({ action: 'adminTestWhatsApp', token: adminTok });
+  check(tw.ok && tw.sent && sent().length === 1 && sent()[0].to === '966500000009', 'whatsapp: the admin\'s test reaches the admin\'s own phone (' + JSON.stringify(tw) + ')');
+  check(call({ action: 'adminTestWhatsApp', token: tok('waColX') }).ok === false, 'whatsapp: only an admin sends the test');
+
+  // clearing
+  var cl = call({ action: 'adminSetWhatsApp', token: adminTok, data: { clear: true } });
+  check(cl.ok && !cl.configured && !cl.appSecretSet && !cl.tokenSet, 'whatsapp: clear removes the token and app secret');
+  check(hook('966500000003', '2').replies.length === 0, 'whatsapp: and the chatbot stops');
+})();
+
+
+console.log('\n--- red flags: money pending per person (2026-12-06) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), inviteStatus: 'active', lastLoginAt: new Date().toISOString() });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('rfAdm', 'admin'); mk('rfAm', 'cluster_manager'); mk('rfCol', 'collector'); mk('rfCol2', 'collector');
+  var old = new Date(Date.now() - 100 * 3600000).toISOString(), fresh = new Date(Date.now() - 1 * 3600000).toISOString();
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH1', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'rfAm', toUserId: 'rfCol', amount: 5000, createdAt: old, confirmedAt: old });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH2', kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rfAm', toUserId: 'rfCol2', amount: 700, createdAt: fresh });
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'rfH3', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'rfAm', toUserId: 'rfCol2', amount: 900, createdAt: old, confirmedAt: old, consumedBy: 'rfDep' });
+  var adm = tok('rfAdm'), col = tok('rfCol');
+  var r = call({ action: 'redFlags', token: adm });
+  check(r.ok, 'redflags: the read answers');
+  var a = (r.rows || []).filter(function (p) { return p.userId === 'rfCol'; })[0], b = (r.rows || []).filter(function (p) { return p.userId === 'rfCol2'; })[0];
+  check(a && a.held && a.held.amount === 5000 && a.level === 'red', 'redflags: cash held 100 h is red on its collector');
+  check(b && b.awaiting && b.awaiting.amount === 700 && !b.held && b.level === 'ok', 'redflags: a fresh request is on time; banked cash is not pending');
+  check(r.rows[0].userId === 'rfCol', 'redflags: the late ones come first');
+  var rc = call({ action: 'redFlags', token: col });
+  check(rc.ok && rc.rows.length === 1 && rc.rows[0].userId === 'rfCol', 'redflags: a collector sees only himself');
+})();
+console.log('\n--- receipt controls: reason, limit and approval, blind counting (2026-12-06) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('rcAdm', 'admin'); mk('rcFin', 'finance'); mk('rcAm', 'cluster_manager'); mk('rcCol', 'collector');
+  var n = 0;
+  function ho(amount) { n++; return ctx.writeRow(SHEETS.HANDOFFS, { id: 'rcH' + n, kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rcAm', toUserId: 'rcCol', createdBy: 'rcAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: new Date().toISOString(), handoffDate: '2026-12-01' }); }
+  var adm = tok('rcAdm'), fin = tok('rcFin'), col = tok('rcCol');
+  check(!!adm && !!fin && !!col, 'receipt: test people signed in');
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  // 1. a reason for any difference
+  var h1 = ho(1000);
+  var r1 = call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990 });
+  check(!r1.ok && r1.error === 'diff_reason_required' && get(h1.id).status === 'pending', 'receipt: a difference with no reason is refused and nothing moves');
+  check(call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'other' }).error === 'diff_note_required', 'receipt: "other" needs a note');
+  check(call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'nonsense' }).error === 'diff_reason_required', 'receipt: an unknown reason is refused');
+  var r1b = call({ action: 'confirmHandoff', token: col, id: h1.id, receivedAmount: 990, diffReason: 'missing_cash' });
+  check(r1b.ok && r1b.handoff.status === 'confirmed' && r1b.handoff.diffReason === 'missing_cash' && Number(r1b.handoff.shortfall) === 10, 'receipt: with a reason (no limit set) it lands at once, reason kept');
+  var h1c = ho(500);
+  check(call({ action: 'confirmHandoff', token: col, id: h1c.id, receivedAmount: 500 }).ok, 'receipt: an exact receipt needs no reason');
+  // 2. the limit: over it waits for admin or finance
+  check(call({ action: 'adminSetConfig', token: adm, data: { receiptDiffLimit: 50 } }).ok, 'receipt: limit set to 50');
+  check(call({ action: 'adminSetConfig', token: adm, data: { receiptDiffLimit: -1 } }).error === 'invalid_setting', 'receipt: a negative limit is refused');
+  var h2 = ho(1000);
+  var r2 = call({ action: 'confirmHandoff', token: col, id: h2.id, receivedAmount: 980, diffReason: 'count_error' });
+  check(r2.ok && get(h2.id).status === 'confirmed', 'receipt: a difference within the limit lands at once');
+  var h3 = ho(1000);
+  var r3 = call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 900, diffReason: 'missing_cash', diffNote: 'one bundle short' });
+  check(r3.ok && r3.waitingApproval && get(h3.id).status === 'pending' && get(h3.id).diffRequest && get(h3.id).diffRequest.received === 900, 'receipt: over the limit it waits, still pending, the request kept');
+  check(call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 1000 }).error === 'diff_waiting', 'receipt: while it waits the receiver cannot confirm again');
+  var pa = call({ action: 'myPendingActions', token: fin });
+  check(pa.ok && pa.items.some(function (i) { return i.kind === 'diff_approve' && i.refId === h3.id; }), 'receipt: finance has it in their to-do');
+  check(!call({ action: 'myPendingActions', token: col }).items.some(function (i) { return i.kind === 'confirm_receipt' && i.refId === h3.id; }), 'receipt: the receiver no longer has it as "to receive" while it waits');
+  check(call({ action: 'approveReceiptDiff', token: col, id: h3.id, approve: true }).error === 'forbidden', 'receipt: the collector cannot approve');
+  // reject: back to be counted again
+  check(call({ action: 'approveReceiptDiff', token: fin, id: h3.id, approve: false }).error === 'reason_required', 'receipt: a rejection needs its reason');
+  var rj = call({ action: 'approveReceiptDiff', token: fin, id: h3.id, approve: false, note: 'count again with the area manager' });
+  check(rj.ok && !get(h3.id).diffRequest && get(h3.id).status === 'pending' && get(h3.id).diffRejected.length === 1, 'receipt: rejected, it is pending again with the rejection kept');
+  // approve
+  var r3b = call({ action: 'confirmHandoff', token: col, id: h3.id, receivedAmount: 920, diffReason: 'missing_cash' });
+  check(r3b.waitingApproval, 'receipt: counted again, still over the limit, waits again');
+  var ap = call({ action: 'approveReceiptDiff', token: adm, id: h3.id, approve: true });
+  var g3 = get(h3.id);
+  check(ap.ok && g3.status === 'confirmed' && g3.confirmedBy === 'rcCol' && g3.diffApprovedBy === 'rcAdm' && Number(g3.amount) === 920 && Number(g3.shortfall) === 80 && !g3.diffRequest,
+    'receipt: approved, it lands as the receiver counted it, confirmed by him, approved by the admin');
+  check(call({ action: 'approveReceiptDiff', token: adm, id: h3.id, approve: true }).error === 'not_waiting', 'receipt: nothing to approve twice');
+  // a party cannot decide
+  mk('rcAdm2', 'admin'); var adm2 = tok('rcAdm2');
+  var h4 = ctx.writeRow(SHEETS.HANDOFFS, { id: 'rcH9', kind: 'cluster_to_collector', status: 'pending', fromUserId: 'rcAm', toUserId: 'rcAdm2', createdBy: 'rcAm', amount: 1000, breakdown: { netCashOwed: 1000 }, createdAt: new Date().toISOString() });
+  call({ action: 'confirmHandoff', token: adm2, id: h4.id, receivedAmount: 800, diffReason: 'missing_cash' });
+  check(get(h4.id).diffRequest && call({ action: 'approveReceiptDiff', token: adm2, id: h4.id, approve: true }).error === 'conflict_of_interest', 'receipt: the receiver, even an admin, cannot approve his own difference');
+  // 3. blind counting
+  check(call({ action: 'adminSetConfig', token: adm, data: { blindReceipt: true } }).ok && call({ action: 'listMeta', token: adm }).config.blindReceipt === true, 'receipt: blind counting on, shown in settings');
+  var h5 = ho(1500);
+  var lh = call({ action: 'listHandoffs', token: col });
+  var seen = (lh.handoffs || []).filter(function (h) { return h.id === h5.id; })[0];
+  check(seen && seen.blind && seen.amount == null && seen.breakdown == null, 'receipt: the receiver gets the waiting handover with no amount and no statement');
+  var lhA = call({ action: 'listHandoffs', token: adm });
+  check(Number(((lhA.handoffs || []).filter(function (h) { return h.id === h5.id; })[0] || {}).amount) === 1500, 'receipt: others still see the amount');
+  var cd = call({ action: 'collectionsData', token: col });
+  var cr = (cd.requests || []).filter(function (r) { return r.id === h5.id; })[0];
+  check(!cr || (cr.blind && !cr.amount && !cr.sentAmount), 'receipt: Collections shows him no amount either');
+  var pa2 = call({ action: 'myPendingActions', token: col });
+  check(pa2.items.some(function (i) { return i.kind === 'confirm_receipt' && i.refId === h5.id && i.amount == null; }), 'receipt: his to-do names it with no amount');
+  var jr = call({ action: 'getJourney', token: col, handoffId: h5.id });
+  check(!jr.ok || !(jr.steps || []).some(function (s) { return s.amount != null && Number(s.amount) === 1500; }), 'receipt: the history shows him no amount');
+  check(call({ action: 'confirmHandoff', token: col, id: h5.id }).error === 'count_required', 'receipt: blind, confirming without a count is refused');
+  check(call({ action: 'confirmHandoffMany', token: col, ids: [h5.id] }).error === 'blind_one_by_one', 'receipt: blind, "receive all" is refused');
+  var bx = call({ action: 'confirmHandoff', token: col, id: h5.id, receivedAmount: 1400 });
+  check(bx.error === 'diff_reason_required' && bx.declared === undefined, 'receipt: blind, a wrong count asks for a reason without telling the declared figure');
+  var bok = call({ action: 'confirmHandoff', token: col, id: h5.id, receivedAmount: 1500 });
+  check(bok.ok && get(h5.id).status === 'confirmed', 'receipt: blind, the right count lands');
+  call({ action: 'adminSetConfig', token: adm, data: { blindReceipt: false, receiptDiffLimit: 0 } });
+})();
+console.log('\n--- deposit: the days its cash comes from, and the receipt check (2026-12-07) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('dkAdm', 'admin'); mk('dkFin', 'finance'); mk('dkAm', 'cluster_manager'); mk('dkCol', 'collector');
+  var col = tok('dkCol');
+  check(!!col, 'deposit check: the collector signed in');
+  function held(id, amount, day, txNo) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'dkAm', toUserId: 'dkCol', createdBy: 'dkAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  function slip() { var u = call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }); return u.fileId; }
+  function cents(v) { return Math.round(Number(v) * 100); }
+
+  // 1. the dry run names the days, and they add up to exactly what he holds
+  held('dkH1', 1000.10, '2026-12-05', 'DAY-2026-000901'); held('dkH2', 250.25, '2026-12-05', 'DAY-2026-000902'); held('dkH3', 49.65, '2026-12-07', 'DAY-2026-000903');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
+  check(dr.ok && cents(dr.heldAmount) === 130000, 'deposit check: the dry run gives the held total (1,300.00)');
+  check(dr.heldDays && dr.heldDays.length === 2 && dr.heldDays[0].day === '2026-12-05' && cents(dr.heldDays[0].amount) === 125035 && dr.heldDays[0].count === 2
+    && dr.heldDays[0].txNos.join(',') === [get('dkH1').txNo, get('dkH2').txNo].filter(Boolean).join(',') && dr.heldDays[1].day === '2026-12-07' && cents(dr.heldDays[1].amount) === 4965,
+    'deposit check: the days, oldest first, each with its amount, count and transaction numbers');
+  check(dr.heldDays.reduce(function (a, d) { return a + cents(d.amount); }, 0) === cents(dr.heldAmount), 'deposit check: the days add up to the held total to the halala');
+  check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: the dry run moves nothing');
+
+  // 2. a receipt check never lets a wrong amount through: the typed amount must still be exactly what he holds
+  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1299.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
+  check(!bad.ok && bad.error === 'deposit_amount_mismatch' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
+
+  // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
+  var mb = ctx._debug.mailLog.length;
+  var d1 = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'FT2634100917',
+    receiptCheck: { status: 'mismatch', readAmount: '1200', readReference: null, readDate: '2026-12-07', amountOk: false, referenceOk: false, dateOk: true, evil: '<script>' } });
+  check(d1.ok && cents(d1.handoff.amount) === 130000 && d1.handoff.status === 'completed', 'deposit check: a mismatching receipt never stops the deposit; the amount is exactly what he held');
+  check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return get(id).consumedBy === d1.handoff.id; }), 'deposit check: every held handover is closed by that deposit, as before');
+  check(d1.handoff.receiptFlag === true && d1.handoff.receiptCheck.status === 'mismatch' && d1.handoff.receiptCheck.readAmount === 1200
+    && d1.handoff.receiptCheck.amountOk === false && !('evil' in d1.handoff.receiptCheck), 'deposit check: the deposit keeps the check in a known shape only, and is flagged');
+  check(JSON.stringify(get(d1.handoff.id).heldDays) === JSON.stringify(dr.heldDays), 'deposit check: the deposit keeps the same days the collector was shown');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_receipt_flag' && String(a.detail).indexOf(d1.handoff.id) === 0; }), 'deposit check: the flag is in the audit log');
+  var m1 = ctx._debug.mailLog.slice(mb).filter(function (m) { return /receipt/i.test(m.subject); });
+  check(m1.some(function (m) { return m.to === 'dkAdm@bestgas.sa'; }) && m1.some(function (m) { return m.to === 'dkFin@bestgas.sa'; }) && !m1.some(function (m) { return m.to === 'dkCol@bestgas.sa'; }),
+    'deposit check: admin and finance are mailed about the receipt, the depositor is not');
+
+  // 4. a matching receipt: kept, no flag, no mail
+  held('dkH4', 500, '2026-12-07', 'DAY-2026-000904');
+  mb = ctx._debug.mailLog.length;
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 500, attachmentId: slip(), bankReference: 'FT9', receiptCheck: { status: 'match', readAmount: 500, readReference: 'FT9', amountOk: true, referenceOk: true } });
+  check(d2.ok && !d2.handoff.receiptFlag && d2.handoff.receiptCheck.status === 'match', 'deposit check: a matching receipt is kept and not flagged');
+  check(!ctx._debug.mailLog.slice(mb).some(function (m) { return /receipt/i.test(m.subject); }), 'deposit check: a matching receipt mails nobody');
+
+  // 5. an unknown status is dropped; a deposit from an older screen (no check) is as before
+  held('dkH5', 70, '2026-12-07', 'DAY-2026-000905');
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 70, attachmentId: slip(), bankReference: 'FT10', receiptCheck: { status: 'approved' } });
+  check(d3.ok && !d3.handoff.receiptCheck && !d3.handoff.receiptFlag, 'deposit check: a made-up status is not stored');
+  held('dkH6', 80, '2026-12-06', 'DAY-2026-000906');
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 80, attachmentId: slip(), bankReference: 'FT11' });
+  check(d4.ok && !d4.handoff.receiptCheck && !d4.handoff.receiptFlag && d4.handoff.heldDays.length === 1, 'deposit check: a deposit sent with no check is recorded as before');
+
+  // 6. an unreadable receipt is flagged too, with its own mail
+  held('dkH7', 90, '2026-12-07', 'DAY-2026-000907');
+  mb = ctx._debug.mailLog.length;
+  var d5 = call({ action: 'recordDeposit', token: col, depositAmount: 90, attachmentId: slip(), bankReference: 'FT12', receiptCheck: { status: 'unread' } });
+  check(d5.ok && d5.handoff.receiptFlag === true && ctx._debug.mailLog.slice(mb).some(function (m) { return /could not be read|unclear/i.test(m.subject + ' ' + (m.body || '')); }), 'deposit check: an unclear receipt is flagged and mailed');
+
+  // 7. a mail failure after the deposit is written never turns into an error answer
+  held('dkH8', 60, '2026-12-07', 'DAY-2026-000908');
+  var keep = ctx.notifyReceiptFlag_;
+  ctx.notifyReceiptFlag_ = function () { throw new Error('mail down'); };
+  var d6 = call({ action: 'recordDeposit', token: col, depositAmount: 60, attachmentId: slip(), bankReference: 'FT13', receiptCheck: { status: 'mismatch', amountOk: false } });
+  ctx.notifyReceiptFlag_ = keep;
+  check(d6.ok && get('dkH8').consumedBy === d6.handoff.id, 'deposit check: the deposit stands and answers ok when the mail fails');
+  // and a failure working out the days never blocks a deposit
+  held('dkH9', 40, '2026-12-07', 'DAY-2026-000909');
+  var keepD = ctx.depHeldDays_;
+  ctx.depHeldDays_ = function () { throw new Error('days broke'); };
+  var d7 = call({ action: 'recordDeposit', token: col, depositAmount: 40, attachmentId: slip(), bankReference: 'FT14' });
+  ctx.depHeldDays_ = keepD;
+  check(d7.ok && cents(d7.handoff.amount) === 4000 && get('dkH9').consumedBy === d7.handoff.id, 'deposit check: the deposit stands when the days cannot be worked out');
+})();
+
+console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
+(function () {
+  var c = vm.createContext({});
+  ['acctClean_', 'acctGroup_'].forEach(function (n) { var src = clientFn_(n); check(!!src, 'acct: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, c); });
+  function f(v) { return c.acctGroup_(c.acctClean_(v)); }
+  check(f('5732') === '5,732' && f('1234567.5') === '1,234,567.5' && f('342410.42') === '342,410.42' && f('999') === '999', 'acct: thousands get commas as typed');
+  check(f('5,7,32') === '5,732' && f('12.345') === '12.34' && f('1.2.3') === '1.23' && f('abc12x') === '12' && f('0005') === '5' && f('0.5') === '0.5', 'acct: stray commas, letters, extra points and decimals are dropped');
+  check(f('٥٧٣٢٫٥') === '5,732.5' && f('۱۲۳۴') === '1,234', 'acct: Arabic and Persian digits become 0-9');
+  check(Number(f('1234567.89').replace(/,/g, '')) === 1234567.89, 'acct: the formatted text reads back as the same number');
+})();
+
+console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
+(function () {
+  var rc = vm.createContext({ RC_MON_: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 } });
+  ['rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
+    var src = clientFn_(n); check(!!src, 'receipt: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, rc);
+  });
+  function chk(text, amount, ref, day) { return rc.receiptCheck_(rc.receiptParse_(text), { amount: amount, ref: ref, day: day || '2026-12-07' }); }
+  // numbers as banks print them
+  check(rc.rcNum_('342,410.42') === 342410.42 && rc.rcNum_('342.410,42') === 342410.42 && rc.rcNum_('342410.42') === 342410.42 && rc.rcNum_('5,000') === 5000 && rc.rcNum_('5000') === 5000,
+    'receipt: amounts with comma or dot thousands, and either decimal mark');
+  check(rc.rcNum_('12.5') === null && rc.rcNum_('1,23,4') === null, 'receipt: a number that is not an amount is not read as one');
+  check(rc.rcDigits_('٣٤٢٬٤١٠٫٤٢') === '342,410.42', 'receipt: Arabic-Indic digits and marks read as 0-9');
+  var good = 'AL RAJHI BANK\nCash Deposit\nDate: 07/12/2026 14:05\nAmount SAR 342,410.42\nRef No: FT2634100917\nAccount 1234';
+  var g = chk(good, 342410.42, 'FT2634100917');
+  check(g.status === 'match' && g.amountOk && g.referenceOk && g.dateOk && g.readDate === '2026-12-07', 'receipt: a clear receipt that matches is a match');
+  var w = chk(good.replace('342,410.42', '324,410.42'), 342410.42, 'FT2634100917');
+  check(w.status === 'mismatch' && w.amountOk === false && w.readAmount === 324410.42, 'receipt: a different amount is a mismatch, and names the nearest amount on it');
+  check(chk(good, 342410.42, 'FT9999999999').status === 'mismatch', 'receipt: a different reference is a mismatch');
+  check(chk(good.replace('07/12/2026', '20/11/2026'), 342410.42, 'FT2634100917').status === 'mismatch', 'receipt: an old receipt (weeks before) is a mismatch');
+  check(chk(good.replace('FT2634100917', 'FT26341OO917'), 342410.42, 'FT2634100917').status === 'match', 'receipt: O read for 0 still matches the reference');
+  check(chk('٠٧/١٢/٢٠٢٦ المبلغ ٣٤٢٬٤١٠٫٤٢ ريال المرجع FT2634100917', 342410.42, 'FT2634100917').status === 'match', 'receipt: an Arabic receipt with Arabic-Indic digits matches');
+  check(chk('', 342410.42, 'FT2634100917').status === 'unread' && chk('~~ .. ,, ~~ ', 100, 'FT1').status === 'unread', 'receipt: a blank or unreadable picture is unread, not a match');
+  check(chk('BANK RECEIPT ref FT2634100917 thank you for banking', 342410.42, 'FT2634100917').status === 'unread', 'receipt: a receipt with no amount on it is unclear');
+  check(chk(good, 0, 'FT2634100917').status === 'pending', 'receipt: before an amount is typed there is no verdict');
+  check(chk('Deposit 07-Dec-2026 SAR 5,000.00 REF 88123', 5000, '88123').status === 'match', 'receipt: a month-name date and a whole amount match');
+  var dd = rc.receiptParse_('Date 2026-12-07 Amount 1,250.35');
+  check(dd.dates[0] === '2026-12-07' && dd.amounts.indexOf(2026) < 0 && dd.amounts.indexOf(1250.35) >= 0, 'receipt: a date is not read as an amount');
+})();
+console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays the letters still to land (2026-12-03) ---');
+(function () {
+  var names = ['siAudioCtx_', 'siAudioUnlock_', 'siGesture_', 'siEmbBooms_', 'siEmbReveal_'];
   var srcs = names.map(clientFn_);
   check(srcs.every(Boolean), 'the sign-in sound functions exist');
   if (!srcs.every(Boolean)) return;
   // a phone browser: the context starts suspended and only a resume inside a gesture runs it
-  var made = 0, inGesture = false, starts = [], silent = 0;
+  var made = 0, inGesture = false, coins = [], silent = 0;
   function FakeAC() {
     made++; var self = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {};
     this.resume = function () { if (inGesture) self.state = 'running'; return { then: function (ok) { if (self.state === 'running') ok(); return this; }, catch: function () { return this; } }; };
     function node(kind) {
-      var n = { connect: function () {}, stop: function () {}, start: function (t) { if (kind === 'osc') starts.push(t); if (kind === 'buf' && !n.buffer.big) silent++; },
+      var n = { f0: 0, connect: function () {}, stop: function () {},
+        start: function (t) { if (kind === 'osc' && n.f0 === 2093) coins.push(t); if (kind === 'buf' && n.buffer && n.buffer.length === 1) silent++; },
         gain: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
-        frequency: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
+        frequency: { value: 0, setValueAtTime: function (f) { n.f0 = f; }, exponentialRampToValueAtTime: function () {} },
         Q: { value: 0 }, threshold: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } };
       return n;
     }
-    this.createBuffer = function (ch, len) { return { big: len > 1, length: len, getChannelData: function () { return new Float32Array(len); } }; };
+    this.createBuffer = function (ch, len) { return { length: len, getChannelData: function () { return new Float32Array(len); } }; };
     this.createBufferSource = function () { return node('buf'); };
     this.createOscillator = function () { return node('osc'); };
-    ['createGain', 'createBiquadFilter', 'createDynamicsCompressor', 'createConvolver'].forEach(function (k) { self[k] = function () { return node(); }; });
+    ['createGain', 'createBiquadFilter', 'createDynamicsCompressor'].forEach(function (k) { self[k] = function () { return node(); }; });
   }
-  var now = 1e12, listeners = {};
+  // the letters' running animations, read from one fake clock (ms since the reveal drew)
+  var animMs = 0, listeners = {};
+  function anim(name) { return { animationName: name, get currentTime() { return animMs; } }; }
+  var letters = [0, 1, 2, 3, 4, 5, 6].map(function () { return { getAnimations: function () { return [anim('siEmbLetter')]; } }; });
+  var cyl = { getAnimations: function () { return [anim('siEmbSpin')]; } };
   var win = { AudioContext: FakeAC, matchMedia: function () { return { matches: false }; } };
-  var doc = { addEventListener: function (ev, fn) { listeners[ev] = fn; } };
-  var K = new Function('window', 'document', 'qs', 'Date',
+  var doc = { addEventListener: function (ev, fn) { listeners[ev] = fn; }, querySelectorAll: function (s) { return s === '.si-emb-l' ? letters : []; } };
+  var qsF = function (s) { return s === '.brand-page.si' ? {} : s === '.si-emb-cyl' ? cyl : null; };
+  var K = new Function('window', 'document', 'qs',
     clientVar_('SI_EMB_START_', ';') + clientVar_('SI_EMB_LETTERS_', ';') +
-    '\nvar siAudio_ = null, siRevealT0_ = 0, siBoomed_ = true;\n' + srcs.join('\n') + '\nfunction siEmbKnocks_(){}\n' +
+    '\nvar siAudio_ = null, siEmbGen_ = 0, siSoundDue_ = false;\n' + srcs.join('\n') + '\nfunction siEmbKnocks_(){}\n' +
     "['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ document.addEventListener(ev, siGesture_, true); });\n" +
     'return { reveal: siEmbReveal_, ctx: function () { return siAudio_; } };'
-  )(win, doc, function () { return {}; }, { now: function () { return now; } });
+  )(win, doc, qsF);
+  var out = { target: { closest: function () { return null; } } };
   // cold load: no touch yet, nothing may play
   K.reveal(false);
-  check(made === 1 && K.ctx().state === 'suspended' && starts.length === 0, 'cold load on a phone: the context waits, no sound and no error');
-  // touched 3.6 s in: letters 1-2 have landed (2.7 s, 3.45 s); the other five play at their own time
-  now += 3600; inGesture = true; listeners.touchend(); inGesture = false;
+  check(made === 1 && K.ctx().state === 'suspended' && coins.length === 0, 'cold load on a phone: the context waits, no sound and no error');
+  // touched 3.6 s in: letters 1-2 have landed (2.45 s, 3.2 s); the other five sound at their own time
+  animMs = 3600; inGesture = true; listeners.touchend(out); inGesture = false;
   check(K.ctx().state === 'running' && silent === 1, 'the first touch resumes the context and plays the silent unlock buffer (iOS)');
-  check(starts.length === 5 && Math.abs(starts[0] - 0.6) < 1e-6 && Math.abs(starts[4] - 3.6) < 1e-6, 'the letters still to land sound at their own moment: ' + starts.map(function (t) { return t.toFixed(2); }).join(', '));
-  listeners.click();
-  check(starts.length === 5, 'a second touch plays nothing twice');
+  check(coins.length === 5 && Math.abs(coins[0] - 0.35) < 1e-6 && Math.abs(coins[4] - 3.35) < 1e-6, 'the letters still to land sound at their own moment: ' + coins.map(function (t) { return t.toFixed(2); }).join(', '));
+  listeners.click(out);
+  check(coins.length === 5, 'a second touch plays nothing twice');
+  // a tap on the emblem itself is left to the emblem's replay
+  K.reveal(false); var before = coins.length;
+  listeners.click({ target: { closest: function (s) { return s === '.si-emblem' ? {} : null; } } });
+  check(coins.length === before, 'the gesture listener leaves a tap on the emblem to its own replay');
   // tapping the emblem replays the whole reveal with sound
-  starts = []; inGesture = true; K.reveal(true); inGesture = false;
-  check(starts.length === 7, 'tapping the emblem replays all seven letters');
+  coins = []; animMs = 0; inGesture = true; K.reveal(true); inGesture = false;
+  check(coins.length === 7, 'tapping the emblem replays all seven letters');
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { check(typeof listeners[ev] === 'function', 'a ' + ev + ' anywhere on the sign-in page unlocks the sound'); });
 })();
-
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

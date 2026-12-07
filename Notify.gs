@@ -30,6 +30,8 @@ var NM_ = {
       resolved_confirm: { s: 'Dispute settled: handover of {amount} SAR accepted', h: 'The dispute was settled', l: '{by} settled the dispute and accepted the handover at {amount} SAR.', b: 'View the request', t: 'good' },
       resolved_reject: { s: 'Dispute settled: handover of {amount} SAR rejected', h: 'The handover was rejected', l: '{by} rejected the handover of {amount} SAR. Its cash went back to {from} to be handed over again.', b: 'View the request', t: 'bad' },
       shortfall: { s: 'Received short: {short} SAR missing on {no}', h: 'A handover was received short', l: '{to} received {amount} SAR of the {declared} SAR {from} declared.', b: 'Open the request', t: 'warn' },
+      receipt_mismatch: { s: 'Deposit receipt does not match: {amount} SAR from {from}', h: 'A deposit receipt does not match', l: '{from} banked {amount} SAR, but the receipt he uploaded does not match what he entered. The deposit is recorded; check the receipt.', b: 'Open the deposit', t: 'warn' },
+      receipt_unread: { s: 'Deposit receipt unclear: {amount} SAR from {from}', h: 'A deposit receipt could not be read', l: '{from} banked {amount} SAR, but the receipt he uploaded could not be read. The deposit is recorded; check the receipt.', b: 'Open the deposit', t: 'warn' },
       overage: { s: 'Received over: {short} SAR more on {no}', h: 'A handover was received with more cash', l: '{to} received {amount} SAR where {from} declared {declared} SAR.', b: 'Open the request', t: 'warn' },
       large_info: { s: 'Large handover received: {amount} SAR', h: 'A large handover was received', l: '{to} received {amount} SAR from {from}, above the {limit} SAR limit. Finance or an administrator gives it a second sign-off; nothing is needed from you.', b: 'View the request', t: 'info' },
       large: { s: 'Second sign-off needed: {amount} SAR', h: 'A large handover needs a second sign-off', l: '{to} received {amount} SAR from {from}, above the {limit} SAR limit. It has moved on; a second sign-off from finance or an administrator is still required.', b: 'Give the second sign-off', t: 'action' },
@@ -70,6 +72,8 @@ var NM_ = {
       resolved_confirm: { s: 'حُسم الاعتراض: قُبل التسليم بمبلغ {amount} ريال', h: 'حُسم الاعتراض', l: 'حسم {by} الاعتراض وقبل التسليم بمبلغ {amount} ريال.', b: 'عرض الطلب', t: 'good' },
       resolved_reject: { s: 'حُسم الاعتراض: رُفض التسليم بمبلغ {amount} ريال', h: 'رُفض التسليم', l: 'رفض {by} التسليم بمبلغ {amount} ريال، وعادت النقدية إلى {from} ليسلّمها من جديد.', b: 'عرض الطلب', t: 'bad' },
       shortfall: { s: 'استلام ناقص: ينقص {short} ريال في {no}', h: 'استُلم تسليم بنقص', l: 'استلم {to} مبلغ {amount} ريال من أصل {declared} ريال أعلنها {from}.', b: 'فتح الطلب', t: 'warn' },
+      receipt_mismatch: { s: 'إيصال إيداع غير مطابق: {amount} ريال من {from}', h: 'إيصال إيداع لا يطابق المُدخل', l: 'أودع {from} مبلغ {amount} ريال، لكن الإيصال المرفوع لا يطابق ما أدخله. سُجّل الإيداع؛ يُرجى مراجعة الإيصال.', b: 'فتح الإيداع', t: 'warn' },
+      receipt_unread: { s: 'إيصال إيداع غير واضح: {amount} ريال من {from}', h: 'تعذّرت قراءة إيصال إيداع', l: 'أودع {from} مبلغ {amount} ريال، لكن تعذّرت قراءة الإيصال المرفوع. سُجّل الإيداع؛ يُرجى مراجعة الإيصال.', b: 'فتح الإيداع', t: 'warn' },
       overage: { s: 'استلام بزيادة: {short} ريال زيادة في {no}', h: 'استُلم تسليم بزيادة', l: 'استلم {to} مبلغ {amount} ريال بينما أعلن {from} مبلغ {declared} ريال.', b: 'فتح الطلب', t: 'warn' },
       large_info: { s: 'استُلم تسليم كبير: {amount} ريال', h: 'استُلم تسليم كبير', l: 'استلم {to} مبلغ {amount} ريال من {from}، وهو فوق حد {limit} ريال. تعطيه المالية أو الإدارة موافقة ثانية، ولا شيء مطلوب منك.', b: 'عرض الطلب', t: 'info' },
       large: { s: 'مطلوب موافقة ثانية: {amount} ريال', h: 'تسليم كبير يحتاج موافقة ثانية', l: 'استلم {to} مبلغ {amount} ريال من {from}، وهو فوق حد {limit} ريال. انتقل المبلغ للمرحلة التالية، ويبقى مطلوباً توقيع ثانٍ من المالية أو الإدارة.', b: 'إعطاء الموافقة الثانية', t: 'action' },
@@ -110,6 +114,8 @@ var NM_ = {
       resolved_confirm: { s: 'اعتراض طے: {amount} ریال کی حوالگی قبول', h: 'اعتراض طے ہو گیا', l: '{by} نے اعتراض طے کر کے {amount} ریال پر حوالگی قبول کر لی۔', b: 'درخواست دیکھیں', t: 'good' },
       resolved_reject: { s: 'اعتراض طے: {amount} ریال کی حوالگی مسترد', h: 'حوالگی مسترد ہو گئی', l: '{by} نے {amount} ریال کی حوالگی مسترد کر دی۔ نقدی دوبارہ حوالگی کے لیے {from} کے پاس واپس گئی۔', b: 'درخواست دیکھیں', t: 'bad' },
       shortfall: { s: 'کم وصولی: {no} میں {short} ریال کم', h: 'ایک حوالگی کم وصول ہوئی', l: '{to} کو {from} کے اعلان کردہ {declared} ریال میں سے {amount} ریال ملے۔', b: 'درخواست کھولیں', t: 'warn' },
+      receipt_mismatch: { s: 'جمع کی رسید مطابق نہیں: {from} سے {amount} ریال', h: 'جمع کی رسید درج شدہ سے مطابق نہیں', l: '{from} نے {amount} ریال جمع کیے، لیکن اپلوڈ کی گئی رسید درج شدہ معلومات سے مطابق نہیں۔ جمع درج ہو گیا ہے؛ رسید چیک کریں۔', b: 'جمع کھولیں', t: 'warn' },
+      receipt_unread: { s: 'جمع کی رسید واضح نہیں: {from} سے {amount} ریال', h: 'جمع کی رسید پڑھی نہ جا سکی', l: '{from} نے {amount} ریال جمع کیے، لیکن اپلوڈ کی گئی رسید پڑھی نہ جا سکی۔ جمع درج ہو گیا ہے؛ رسید چیک کریں۔', b: 'جمع کھولیں', t: 'warn' },
       overage: { s: 'زیادہ وصولی: {no} میں {short} ریال زیادہ', h: 'ایک حوالگی زیادہ وصول ہوئی', l: '{to} کو {amount} ریال ملے جبکہ {from} نے {declared} ریال کا اعلان کیا تھا۔', b: 'درخواست کھولیں', t: 'warn' },
       large_info: { s: 'بڑی حوالگی وصول ہوئی: {amount} ریال', h: 'ایک بڑی حوالگی وصول ہوئی', l: '{to} کو {from} سے {amount} ریال ملے، جو {limit} ریال کی حد سے زیادہ ہے۔ فنانس یا ایڈمن دوسری منظوری دیں گے؛ آپ سے کچھ درکار نہیں۔', b: 'درخواست دیکھیں', t: 'info' },
       large: { s: 'دوسری منظوری درکار: {amount} ریال', h: 'بڑی حوالگی کو دوسری منظوری درکار ہے', l: '{to} کو {from} سے {amount} ریال ملے، جو {limit} ریال کی حد سے زیادہ ہے۔ رقم آگے جا چکی ہے؛ فنانس یا ایڈمن کی دوسری منظوری ابھی باقی ہے۔', b: 'دوسری منظوری دیں', t: 'action' },
@@ -225,6 +231,8 @@ function nmRiskMail_(u, item, reporter) { try { nmRiskMailIn_(u, item, reporter)
 // statement and transactions: those are what the app itself does not show them.
 var NM_FULL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
 function nmHandoffMailIn_(u, ev, h, x) {
+  // blind counting: the notice of a handover to receive does not name its amount (2026-12-06)
+  if ((ev === 'confirm_receipt' || ev === 'collector_receive') && blindReceipt_() && h && h.status === 'pending') h = blindCopy_(h);
   if (!h || !nmReach_(u)) return;
   x = x || {};
   var lang = userLang_(u), c = NM_[lang] || NM_.en, E = c.ev[ev]; if (!E) return;
@@ -259,7 +267,7 @@ function nmHandoffMailIn_(u, ev, h, x) {
   var got = h.status === 'confirmed' || h.status === 'completed';
   var link = nmLink_(x.open || 'view', h.id);
   nmSend_(u, c, lang, {
-    subject: fill_(E.s, vars), tone: E.t, head: fill_(E.h, vars), lead: fill_(E.l, vars), name: firstName_(u.name),
+    ev: ev, subject: fill_(E.s, vars), tone: E.t, head: fill_(E.h, vars), lead: fill_(E.l, vars), name: firstName_(u.name),
     amount: Number(h.amount), amountNote: got ? c.amountGot : c.amountTo, chips: chips,
     route: { from: nmName_(h.fromUserId), fromRole: nmRole_(h.fromUserId, lang), to: toName, toRole: h.toUserId ? nmRole_(h.toUserId, lang) : '' },
     facts: facts, notes: notes, calc: full ? nmCalc_(h.breakdown, c) : null, carries: carries, stages: st, button: E.b, link: link
@@ -325,6 +333,8 @@ function nmStockShortMailIn_(u, g, it, by) {
 function nmSend_(u, c, lang, o) {
   if (u.email) { try { sendMail_(u.email, o.subject, nmText_(c, o), nmHtml_(c, lang, o)); } catch (e) { /* email is best-effort */ } }
   try { pushTo_(u.id, { title: o.subject, body: o.head, open: o.link, lang: lang, dir: c.dir }); } catch (e) { /* so is push */ }
+  // and on WhatsApp to the roles chosen in Admin › Settings › WhatsApp (WhatsApp.gs, 2026-12-06)
+  try { waNotice_(u, o); } catch (e) { /* best-effort too */ }
 }
 
 function nmText_(c, o) {

@@ -938,6 +938,34 @@ discipline already consistent everywhere user/admin-entered text renders
 (names, notes, dispute reasons, audit log, CSV-import preview) — no gaps
 found, nothing to fix there.
 
+## Live backend: the Jeddah server, since 2026-12-03
+
+**Read this before the Apps Script deploy notes below: they describe the old backend.** On 2026-12-03 Google's
+web-app front end kept losing replies (executions finished in 1-11 s, the reply never arrived; a new deployment
+address hung too), and the owner had the backend moved the same day.
+
+- **API**: `https://207-127-101-146.sslip.io`, an Oracle Always Free Ampere VM in Jeddah (Ubuntu 24.04). Caddy
+  (HTTPS) in front of systemd `bestgas-api`, which runs branch `supabase-backend` from `/opt/bestgas/app`: the same
+  .gs files, unchanged, executed by `server/server.mjs` over Postgres. SSH: `ssh -i ~/.ssh/bestgas-api.key ubuntu@207.127.101.146`.
+- **Database**: Supabase project `asawyvzleyhrkruelqdn` (Frankfurt; PDPL cross-border is the owner's call).
+- **Bridge**: Apps Script project "Best Gas Bridge" (clasp folder `bestgas-cash-collection/bridge-deploy`): mail,
+  slips in the same Drive folder, translation, and the nightly 02:00 copy of every table into a new Google Sheet.
+- **A backend change** now goes to the server: commit to `supabase-backend` (merge main's .gs changes into it), then on
+  the VM `cd /opt/bestgas/app && git pull --ff-only && node tools/build-edge-bundle.js && sudo systemctl restart
+  bestgas-api`. `clasp push` to the old script changes nothing live any more.
+- **The old Apps Script deployment (@194) is frozen**: `apps-script/Moved.js`, loaded last, answers every request
+  `server_moved` and turns the three timed jobs into no-ops. Rollback: delete Moved.js, `clasp push`, `clasp deploy -i
+  <id>`, point `DEFAULT_API_URL` back. Rows written on the new server after the switch then need the bridge's backup
+  restored to the Sheet first.
+- **Client**: `DEFAULT_API_URL` is the new server; a device that saved the old Google address in `bgc_apiUrl` is sent
+  to the new one (`OLD_API_URL_`). The uptime workflow checks the new server.
+- **Secrets** (`APP_SECRET` = the live SECRET, the database password, `BRIDGE_SECRET`) were typed by the owner into
+  two local windows, `bestgas-cash-collection/server-settings.ps1` and `bridge-settings.ps1`, which write them over SSH.
+  **Trap:** Windows PowerShell 5.1 strips double quotes from native arguments and pipes a BOM and a trailing CR; a
+  quoted awk once emptied the server's .env. Remote commands sent from PowerShell use no double quotes and strip BOM/CR.
+  Passwords are HMAC'd with SECRET, so a wrong APP_SECRET refuses every correct password; server-settings.ps1 checks
+  the pasted value against the live SECRET's SHA-256 fingerprint before saving.
+
 ## Deploying — live since 2026-09-10
 
 Deployed. Script project id `1IvXuVjao9KsxrXDgT8Z51QOpgTnUSWSNVWT08G5KFMMXLwz9_9IQEukD`,
@@ -2483,3 +2511,83 @@ The owner: "a lot of white and empty spaces while need more details … not only
   (`crpSplitDays_`, id `<request id>@<day>`; `colOpenDoc_` strips the suffix). Found on 1 Dec: HAC-2026-002017
   carried 4 lines of 30 Nov (4,575.00 sales, 1,360.00 net), so Collection reports showed 890,220.90 against the
   Dashboard's 885,645.90. The Collections screen still counts a request on its latest day (its sf note says so).
+
+## Month vs month, the yesterday default, Entries filter, folded Home list, products in Comparison (2026-12-03, the owner)
+- `sdPrev_`: a whole month (or whole months) compares with the same number of whole months before; the 1st to day N compares with the previous month's 1st to day N; anything else with the equal-length period before.
+- `openPeriod_(today)`: every screen opens on yesterday; on a Sunday on Thursday to Saturday (`sun: true`). Used by the Dashboard, Collections, Collection reports, Comparison, Inventory, P&L, Sales report, Home and its glance (`hg_titleWk`).
+- Entries: the filter bar (`ENT_LF_`) sits inside the "My entries" header card, opens on `openPeriod_`, and drives the quick look, the analysis and the list. Open on wide screens, folded on phones.
+- Home hero: the waiting rows start folded (`PEND_HERO_OPEN_`), one button shows or hides them.
+- Comparison: "Sales by product" (`cmpProducts_`, pure, tested): quantity, cash + card sales and credit sales per product per period, with the change, under the same filters; its own export sheet.
+- Fixed: `cmpDraw_` used an undeclared `sentence` (the screen threw once it had data, since 2026-12-02).
+
+## Sales report: Peaks and patterns (2026-12-03, the owner)
+- New tab `patterns` (`rpPatternsCard_`, maths in pure `rpPatterns_`, tested): per day of the filtered period (sales, net or units), read by weekday (average per day with entries, share, index, how many weeks each weekday was the peak), week by week (Sunday to Saturday, peak and weakest cell), month by month (peak date, top 3 dates, weakest day), dates of the month 1–31 as a heat map (★ months it peaked), versus (days 1–10 / 11–20 / 21–end, weekdays Sun–Thu vs weekend Fri–Sat), the 10 best and weakest days, and each product's busiest weekday. Exports one sheet per view.
+
+## Sidebar favourites and the heat maps (2026-12-03, the owner)
+
+- **Favourites.** A star on every sidebar item (shown on hover, always on touch, hidden on the
+  narrow tablet rail) pins the screen to a Favourites group at the top of the menu
+  (`favStar_`, `sbFavPaint_`, `favWire_`; the star click is caught in the capture phase so the
+  item does not open). The phone's More sheet has the same stars, and the bottom tabs take the
+  favourites first. Saved per person on the device only: `localStorage bgc_fav_<userId>`.
+  `favToggleList_` is pure and tested.
+- **Heat maps** (Sales report → By time → Heat maps, `rpHeatCard_`, state `RP_HM_`): views
+  calendar (weekday × week, company), by weekday (average day), week by week (totals plus a
+  trend: later weeks against earlier), date of the month; rows city, area, branch or product;
+  metric sales, net, units, transactions; amounts or each row against its own average (index,
+  100 = the row's average, red below, green above). Every cell is `eqTotals_` of its entries.
+  Findings on top, worked out from the same figures: strongest/weakest weekday, the hottest
+  branch × weekday, the top fifth's share, branches peaking on another day, steadiest and most
+  volatile branch, rising and falling (second half of the period against the first), unusual
+  days (`heatOdd_`: |z| ≥ 2 against the same weekday, four or more of it) and branches with
+  missing days. `heatMatrix_` and `heatOdd_` are pure and tested. Excel/PDF: findings plus the
+  map shown.
+
+## WhatsApp: alerts and the chatbot (2026-12-06, the owner)
+
+The owner's words: "enable the text message to the collector also create chatbot so every user can chat with it directly any information he need about his data only". The provider is Meta WhatsApp Cloud API, called directly. It stays dormant until Admin › Settings › WhatsApp is filled in. The owner's guide is `docs/whatsapp-setup.md`.
+
+- **Where the code lives:** `WhatsApp.gs`. The settings save is `actionAdminSetWhatsApp_` in Collection.gs, next to the older `waNotifyCollector_`.
+- **Script properties:**
+  - `WA_TOKEN`, `WA_PHONE_ID`, `WA_LANG`, `WA_APP_SECRET`
+  - `WA_NOTICE_TEMPLATE` (default `bgc_notice`)
+  - `WA_NOTICE_ROLES` (comma list, `*` for everyone, `none` for no one; default `collector`)
+  - `WA_BOT` (`off` disables the chatbot)
+  - `WA_VERIFY_TOKEN` (made once)
+  - The token and the app secret are write-only: `waAdminView_` never returns them.
+- **Alerts (part 1):**
+  - `nmSend_` (Notify.gs), the one sender for every alert, also calls `waNotice_`.
+  - `waNotice_` sends the 3-field template (first name, the alert's subject, the `?open=` link) to a person with a phone whose role is chosen.
+  - The same person and link go out once in 10 minutes. The send runs after the cash lock, and the audit records `whatsapp_notice_sent` or `whatsapp_notice_failed`.
+  - `collector_receive` is skipped, because `waNotifyCollector_` already sends it on its own 5-field template.
+- **The webhook:**
+  - Live URL: `https://207-127-101-146.sslip.io/whatsapp`. On branch `supabase-backend`, `server/server.mjs` routes it.
+  - GET is Meta's check: `doGet` with `hub.*` → `waVerifyGet_`, which returns the challenge only if the verify token matches.
+  - POST: `doPost` with `parameter.wa === '1'` plus the `x-hub-signature-256` header → `waWebhook_`. `/exec` never sets `wa`.
+  - It always answers `{ok:true}`, because Meta retries anything else for days.
+  - Without `WA_APP_SECRET`, or with a bad HMAC, nothing is handled and the audit records `whatsapp_bad_signature`.
+  - A message to another `phone_number_id` is ignored.
+- **Who is asking:**
+  - The sender is the one active user whose `phone` matches through `waNumber_`.
+  - A number on two accounts gets silence and the audit records `whatsapp_shared_number`.
+  - An unknown number gets silence and the audit records `whatsapp_unknown_number`, with the number masked.
+  - Each Meta message id is answered once (6 h cache).
+  - 20 messages per person per 10 minutes, then one "slow down" reply, then silence.
+- **What it answers:** `waAnswer_` handles digits 1 to 4 (Arabic-Indic digits too) and keywords:
+  - 1: what waits for me
+  - 2: my cash
+  - 3: sales today
+  - 4: sales yesterday
+  - anything else: the menu
+- **Scope comes from the existing actions, never from new code:**
+  - The answers call `actionMyPendingActions_`, `actionDashboard_` and `actionSalesReport_` with the sender's own user object, after `resetExecMemo_()` and `setActiveArea_(user, null)`.
+  - If a role may not read sales, the reply is "not part of your role".
+  - Tests check that two branch managers, two collectors and two area managers never see each other's branch names or amounts.
+- **Admin card** (`waSettingsCard_`, index.html):
+  - phone number ID, token, app secret, language;
+  - alert template name and role checkboxes;
+  - the older 5-field template;
+  - the chatbot switch;
+  - webhook URL and verify token, each with a copy button;
+  - "Send me a test" (`adminTestWhatsApp`, sent to the admin's own phone).
+- **Follow-up, not built:** identity is the phone number alone, the same trust WhatsApp gives it. A stronger pairing (a one-time code shown in the app) would protect against a recycled number.

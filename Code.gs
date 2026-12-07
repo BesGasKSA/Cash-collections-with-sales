@@ -294,18 +294,30 @@ function readSheet(name) {
   var t0 = Date.now();
   try { return readSheetInner_(name); } finally { rsNote_(name, t0, exec_().rsSrc); }
 }
+// Reads a cached sheet in either form: plain JSON, or the compact 'C1' form a short-lived build wrote (2026-12-03)
+function rowsDecode_(str) {
+  if (str.charCodeAt(0) !== 67 || str.charCodeAt(1) !== 49) return JSON.parse(str);
+  var o = JSON.parse(str.slice(2)), keys = o.k, src = o.r, rows = new Array(src.length);
+  for (var i = 0; i < src.length; i++) {
+    var a = src[i], r = {};
+    for (var j = 0; j < a.length; j += 2) r[keys[a[j]]] = a[j + 1];
+    rows[i] = r;
+  }
+  return rows;
+}
+
 function readSheetInner_(name) {
   var ex = exec_(); ex.rsSrc = 'm';
   if (ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, name)) version_(name);
   // Memoized as a string and re-parsed per call, so callers still get their
   // own fresh objects exactly as before (several mutate what they read).
-  if (ex.rows[name] !== undefined) return JSON.parse(ex.rows[name]);
+  if (ex.rows[name] !== undefined) return rowsDecode_(ex.rows[name]);
 
   var cacheKey = name + '@' + version_(name);
   var cache = CacheService.getScriptCache();
   var cached = null;
   try { cached = cacheGetBig_(cache, cacheKey); } catch (e) { cached = null; }
-  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return JSON.parse(cached); }
+  if (cached) { ex.rows[name] = cached; ex.rsSrc = 'c'; return rowsDecode_(cached); }
   ex.rsSrc = 's';
 
   var sh = sheet_(name);
@@ -695,6 +707,12 @@ function heldThresholdHours_() {
 // admin/finance sign-off (see actionConfirmHandoff_ / escalateLargeAmount_
 // in Collection.gs). 0 = disabled — a live system shouldn't suddenly start
 // flagging existing large handoffs just because this code shipped.
+// Receipt controls (2026-12-06). receiptDiffLimit: SAR; a receipt that differs from the declared amount by more
+// than this waits for admin or finance before it lands (0 = no approval needed, a reason is still asked).
+// blindReceipt: the receiver does not see the declared amount of a handover waiting for him; he types what he
+// counted and only then sees whether it matched. Both off by default, so nothing changes until Settings say so.
+function receiptDiffLimit_() { var c = config_(); return typeof c.receiptDiffLimit === 'number' && c.receiptDiffLimit > 0 ? c.receiptDiffLimit : 0; }
+function blindReceipt_() { return config_().blindReceipt === true; }
 function secondApprovalThreshold_() {
   var c = config_();
   return typeof c.secondApprovalThreshold === 'number' ? c.secondApprovalThreshold : 0;
@@ -907,6 +925,12 @@ function userStatus_(u) {
 // ---------- Web app entry points ----------
 
 function doGet(e) {
+  // Meta's one-time webhook check (WhatsApp.gs, 2026-12-06): answers the challenge, nothing else
+  if (e && e.parameter && e.parameter['hub.mode'] != null) return waVerifyGet_(e.parameter);
+  // The clients' 4-minute warm-up ping must answer at once (outage 2026-12-03): each ping ran the jobs below,
+  // took over a minute, and with every open device pinging, Google's 30 runs-at-once limit was full, so real
+  // requests queued and the app hung. The jobs run only on an explicit ?jobs=1 (the one-time ones also run from route_).
+  if (!e || !e.parameter || e.parameter.jobs !== '1') return json_({ ok: true, service: 'bestgas-cash-collection' });
   // The warm-up ping also runs the one-time data jobs, so they finish on the
   // deploy's own check rather than on a person's first tap.
   try { resetExecMemo_(); runOneTimeMigrations_(); }
@@ -925,6 +949,8 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  // a WhatsApp webhook call: only the live server's /whatsapp route sets this (WhatsApp.gs checks Meta's signature)
+  if (e && e.parameter && e.parameter.wa === '1') return waWebhook_(e);
   var req;
   try {
     req = JSON.parse(e.postData.contents);
@@ -1053,6 +1079,32 @@ function withMeta_(result, req, user) {
 // Where a request's time goes (2026-11-06, speed): the server's own milliseconds per stage ride back as _ms.
 var ROUTE_MS_ = null;
 function msMark_(k) { if (ROUTE_MS_) ROUTE_MS_[k] = Date.now() - ROUTE_MS_.t0; }
+// The cities Best Gas serves, for the bubbles on the sign-in page, so a new branch or a new city
+// shows there by itself (the owner, 2026-12-03). Public (the page has no session yet), so it answers
+// only what the page shows anyway: each city's name in ar/en/ur and its number of active branches.
+// Kept for ten minutes in the script cache.
+function actionSignInCities_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('signInCities');
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var tr = Object.create(null);
+  readSheet(SHEETS.TRANSLATIONS).forEach(function (r) { if (r && r.src) tr[String(r.src).trim()] = r; });
+  var by = Object.create(null), order = [];
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) {
+    if (!l || l.active === false) return;
+    var c = String(l.city || '').trim();
+    if (!c) return;
+    if (!by[c]) { by[c] = 0; order.push(c); }
+    by[c]++;
+  });
+  var cities = order.map(function (c) {
+    var r = tr[c] || {};
+    return { ar: c, en: String(r.en || c), ur: String(r.ur || c), n: by[c] };
+  }).sort(function (a, b) { return b.n - a.n || (a.ar < b.ar ? -1 : 1); });
+  var res = { ok: true, cities: cities, total: cities.reduce(function (s, c) { return s + c.n; }, 0) };
+  try { cache.put('signInCities', JSON.stringify(res), 600); } catch (e) { /* no cache: fine */ }
+  return res;
+}
+
 function route_(req) {
   resetExecMemo_();
   ROUTE_MS_ = { t0: Date.now() };
@@ -1064,6 +1116,8 @@ function route_(req) {
   // invitation accept page -- the person has no account password yet
   if (action === 'inviteInfo') return actionInviteInfo_(req);
   if (action === 'acceptInvite') return actionAcceptInvite_(req);
+  // the sign-in page's city bubbles: cities and active branch counts only, nothing else (the owner, 2026-12-03)
+  if (action === 'signInCities') return actionSignInCities_();
 
   // every other action requires a session
   var session = requireAuth_(req);
@@ -1097,6 +1151,7 @@ function route_(req) {
     // reference data
     listDashboard: function () { return actionDashboard_(req, user); },
     myPendingActions: function () { return actionMyPendingActions_(req, user); },
+    redFlags: function () { return actionRedFlags_(req, user); },
     getJourney: function () { return actionGetJourney_(req, user); },
     getDashboardAll: function () { return actionDashboardAll_(req, user); },
     listMeta: function () { return actionMeta_(req, user); },
@@ -1132,6 +1187,7 @@ function route_(req) {
     mailHealth: function () { return actionMailHealth_(req, user); },
     adminSendTestMail: function () { return actionAdminSendTestMail_(req, user); },
     adminSetWhatsApp: function () { return actionAdminSetWhatsApp_(req, user); },
+    adminTestWhatsApp: function () { return actionAdminTestWhatsApp_(req, user); },
     addInventoryMove: function () { return actionAddInventoryMove_(req, user); },
     // a count is submitted and posts only once approved (2026-11-04); the old name submits too
     recordStockCount: function () { return actionStockCountSubmit_(req, user); },
@@ -1203,6 +1259,7 @@ function route_(req) {
     missingEntryBranches: function () { return actionMissingEntryBranches_(req, user); },
     runMissingEntriesCheck: function () { return actionRunMissingEntriesCheck_(req, user); },
     adminInstallStaleTrigger: function () { return actionAdminInstallStaleTrigger_(req, user); },
+    approveReceiptDiff: function () { return withCashLock_(function () { return actionApproveReceiptDiff_(req, user); }); },
     acknowledgeSecondApproval: function () { return withCashLock_(function () { return actionAcknowledgeSecondApproval_(req, user); }); },
     adminCorrectReceipt: function () { return withCashLock_(function () { return actionAdminCorrectReceipt_(req, user); }); },
 
