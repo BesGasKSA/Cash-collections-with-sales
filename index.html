@@ -6631,7 +6631,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-07 13:10 · cad60c0';
+var BUILD_ID = '2026-12-07 13:13 · 8694ced';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -8746,18 +8746,43 @@ var SI_EMB_LETTERS_ = ['B', 'E', 'S', 'T', 'G', 'A', 'S'];
 // The letter sound, synthesised with Web Audio (no sound files): a gold coin
 // stamp (2026-12-03, the owner picked it from seven, then asked for one single
 // sound per letter): one clean metal tone (2093 Hz, falling a touch) per letter
-// as it lands, nothing layered under it. The last letter is a little louder. Browsers only let a page make sound after the
-// user has touched it, so on a cold load this is often silent; tapping the
-// emblem replays the whole reveal with sound.
+// as it lands, nothing layered under it. The last letter is a little louder.
+// Phones (2026-12-03, the owner: "no sound on iOS or Android"): a phone never lets a page
+// make sound before it is touched, and the letters land in the first seven seconds, before
+// anyone touches anything, so the reveal was always silent there. Now the first touch, tap
+// or key anywhere on the sign-in page unlocks the sound (resume + a silent buffer, which iOS
+// Safari and the home-screen app need inside the gesture) and plays the letters still to
+// land, each at its own moment; tapping the emblem replays the whole reveal with sound.
 var siAudio_ = null;
 var siEmbGen_ = 0;   // only the latest reveal plays: a page-load reveal still waiting for audio must not play on top of a tap's
+var siSoundDue_ = false;   // a reveal is running whose sound has not played yet
+function siAudioCtx_(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!siAudio_ || siAudio_.state === 'closed') { try { siAudio_ = new AC(); } catch (e) { return null; } }
+  return siAudio_;
+}
+// only ever called from inside a user gesture
+function siAudioUnlock_(){
+  var ac = siAudioCtx_(); if (!ac) return null;
+  try {
+    if (ac.state !== 'running') { var p = ac.resume(); if (p && p.catch) p.catch(function(){}); }
+    var b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+  } catch (e) {}
+  return ac;
+}
+function siGesture_(ev){
+  if (!siSoundDue_ || !qs('.brand-page.si')) return;
+  var t = ev && ev.target;
+  if (t && t.closest && t.closest('.si-emblem')) return;   // a tap on the emblem replays the reveal itself
+  siAudioUnlock_(); siEmbBooms_(false);
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ try { document.addEventListener(ev, siGesture_, true); } catch (e) {} });
 function siEmbBooms_(fromTap){
   var gen = ++siEmbGen_;
   try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!siAudio_) siAudio_ = new AC();
-    var ac = siAudio_;
+    var ac = siAudioCtx_();
+    if (!ac) return;
     var comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.001; comp.release.value = 0.1;
     var master = ac.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(ac.destination);
     function tone(f0, f1, t, peak, dur, fall){
@@ -8786,6 +8811,7 @@ function siEmbBooms_(fromTap){
     // every hit late.
     function go(){
       if (gen !== siEmbGen_) return;
+      siSoundDue_ = false;
       var lat = (ac.outputLatency || 0) + (ac.baseLatency || 0), now = ac.currentTime;
       var cyl = qs('.si-emb-cyl'), sp = cyl && cyl.getAnimations ? cyl.getAnimations().filter(function(a){ return a.animationName === 'siEmbSpin'; })[0] : null;
       var hitWait = SI_EMB_LAND_ * 1000 - (sp && sp.currentTime != null ? sp.currentTime : 0);
@@ -8814,6 +8840,8 @@ function siEmbKnocks_(){
 }
 function siEmbReveal_(fromTap){
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  siSoundDue_ = true;
+  if (fromTap) siAudioUnlock_();
   siEmbKnocks_(); siEmbBooms_(fromTap);
 }
 // tapping the emblem plays the reveal again, with sound

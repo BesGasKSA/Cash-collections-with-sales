@@ -9464,5 +9464,62 @@ console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
   var dd = rc.receiptParse_('Date 2026-12-07 Amount 1,250.35');
   check(dd.dates[0] === '2026-12-07' && dd.amounts.indexOf(2026) < 0 && dd.amounts.indexOf(1250.35) >= 0, 'receipt: a date is not read as an amount');
 })();
+console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays the letters still to land (2026-12-03) ---');
+(function () {
+  var names = ['siAudioCtx_', 'siAudioUnlock_', 'siGesture_', 'siEmbBooms_', 'siEmbReveal_'];
+  var srcs = names.map(clientFn_);
+  check(srcs.every(Boolean), 'the sign-in sound functions exist');
+  if (!srcs.every(Boolean)) return;
+  // a phone browser: the context starts suspended and only a resume inside a gesture runs it
+  var made = 0, inGesture = false, coins = [], silent = 0;
+  function FakeAC() {
+    made++; var self = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {};
+    this.resume = function () { if (inGesture) self.state = 'running'; return { then: function (ok) { if (self.state === 'running') ok(); return this; }, catch: function () { return this; } }; };
+    function node(kind) {
+      var n = { f0: 0, connect: function () {}, stop: function () {},
+        start: function (t) { if (kind === 'osc' && n.f0 === 2093) coins.push(t); if (kind === 'buf' && n.buffer && n.buffer.length === 1) silent++; },
+        gain: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
+        frequency: { value: 0, setValueAtTime: function (f) { n.f0 = f; }, exponentialRampToValueAtTime: function () {} },
+        Q: { value: 0 }, threshold: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } };
+      return n;
+    }
+    this.createBuffer = function (ch, len) { return { length: len, getChannelData: function () { return new Float32Array(len); } }; };
+    this.createBufferSource = function () { return node('buf'); };
+    this.createOscillator = function () { return node('osc'); };
+    ['createGain', 'createBiquadFilter', 'createDynamicsCompressor'].forEach(function (k) { self[k] = function () { return node(); }; });
+  }
+  // the letters' running animations, read from one fake clock (ms since the reveal drew)
+  var animMs = 0, listeners = {};
+  function anim(name) { return { animationName: name, get currentTime() { return animMs; } }; }
+  var letters = [0, 1, 2, 3, 4, 5, 6].map(function () { return { getAnimations: function () { return [anim('siEmbLetter')]; } }; });
+  var cyl = { getAnimations: function () { return [anim('siEmbSpin')]; } };
+  var win = { AudioContext: FakeAC, matchMedia: function () { return { matches: false }; } };
+  var doc = { addEventListener: function (ev, fn) { listeners[ev] = fn; }, querySelectorAll: function (s) { return s === '.si-emb-l' ? letters : []; } };
+  var qsF = function (s) { return s === '.brand-page.si' ? {} : s === '.si-emb-cyl' ? cyl : null; };
+  var K = new Function('window', 'document', 'qs',
+    clientVar_('SI_EMB_START_', ';') + clientVar_('SI_EMB_LETTERS_', ';') +
+    '\nvar siAudio_ = null, siEmbGen_ = 0, siSoundDue_ = false;\n' + srcs.join('\n') + '\nfunction siEmbKnocks_(){}\n' +
+    "['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ document.addEventListener(ev, siGesture_, true); });\n" +
+    'return { reveal: siEmbReveal_, ctx: function () { return siAudio_; } };'
+  )(win, doc, qsF);
+  var out = { target: { closest: function () { return null; } } };
+  // cold load: no touch yet, nothing may play
+  K.reveal(false);
+  check(made === 1 && K.ctx().state === 'suspended' && coins.length === 0, 'cold load on a phone: the context waits, no sound and no error');
+  // touched 3.6 s in: letters 1-2 have landed (2.45 s, 3.2 s); the other five sound at their own time
+  animMs = 3600; inGesture = true; listeners.touchend(out); inGesture = false;
+  check(K.ctx().state === 'running' && silent === 1, 'the first touch resumes the context and plays the silent unlock buffer (iOS)');
+  check(coins.length === 5 && Math.abs(coins[0] - 0.35) < 1e-6 && Math.abs(coins[4] - 3.35) < 1e-6, 'the letters still to land sound at their own moment: ' + coins.map(function (t) { return t.toFixed(2); }).join(', '));
+  listeners.click(out);
+  check(coins.length === 5, 'a second touch plays nothing twice');
+  // a tap on the emblem itself is left to the emblem's replay
+  K.reveal(false); var before = coins.length;
+  listeners.click({ target: { closest: function (s) { return s === '.si-emblem' ? {} : null; } } });
+  check(coins.length === before, 'the gesture listener leaves a tap on the emblem to its own replay');
+  // tapping the emblem replays the whole reveal with sound
+  coins = []; animMs = 0; inGesture = true; K.reveal(true); inGesture = false;
+  check(coins.length === 7, 'tapping the emblem replays all seven letters');
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { check(typeof listeners[ev] === 'function', 'a ' + ev + ' anywhere on the sign-in page unlocks the sound'); });
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
