@@ -6625,6 +6625,15 @@
   html body input.dep-short{border-color:var(--danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 22%,transparent);}
   html body input.dep-over{border-color:var(--warn);}
   html body input.dep-ok{border-color:var(--ok);}
+  /* One strong header row on every table (2026-12-07, the owner: "table header in every where").
+     Deep green with white bold text and a gold rule, so it reads apart from the green group rows.
+     !important because many tables set their own pale header with higher specificity. */
+  :root body table thead th{background:#22382A !important;color:#fff !important;font-weight:800 !important;border-bottom:2px solid var(--gold,#E0B54A) !important;}
+  :root body table thead th *{color:inherit;}
+  :root body table thead th small,:root body table thead th .muted{color:rgba(255,255,255,.8) !important;}
+  :root body table thead th[data-key]:hover{color:var(--gold,#E0B54A) !important;}
+  :root body table thead tr:first-child th:first-child{border-start-start-radius:10px;}
+  :root body table thead tr:first-child th:last-child{border-start-end-radius:10px;}
 </style>
 </head>
 <body>
@@ -19254,6 +19263,17 @@ function fileToB64_(file, cb){
 var TESS_URL_ = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js';
 var TESS_SRI_ = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
 var RC_MON_ = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+var RC_MON_AR_ = [['يناير', 1], ['فبراير', 2], ['مارس', 3], ['ابريل', 4], ['أبريل', 4], ['إبريل', 4], ['مايو', 5], ['يونيو', 6], ['يوليو', 7], ['اغسطس', 8], ['أغسطس', 8], ['سبتمبر', 9], ['اكتوبر', 10], ['أكتوبر', 10], ['نوفمبر', 11], ['ديسمبر', 12]];
+// letters a camera reading puts in place of digits (O for 0, l/I/| for 1, S for 5, B for 8, Z for 2), fixed only
+// inside a run that is mostly digits, so words are never touched (2026-12-07, the owner: "OCR 1000% sensitivity")
+function rcFixDigits_(s){
+  return String(s).replace(/[0-9OoIl|SBZ][0-9OoIl|SBZ.,]*[0-9OoIl|SBZ]/g, function(tk){
+    var d = (tk.match(/\d/g) || []).length, l = (tk.match(/[OoIl|SBZ]/g) || []).length;
+    // fixed when it has a digit and either more digits than letters or the shape of an amount (2,4OO.OO)
+    if (d < 1 || (l > d && !/\d[.,]\d/.test(tk.replace(/[OoIl|SBZ]/g, '0')))) return tk;
+    return tk.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  });
+}
 // Arabic-Indic and Persian digits as 0-9, the Arabic decimal and thousands marks as . and ,
 function rcDigits_(v){
   return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 0x660); })
@@ -19276,17 +19296,24 @@ function rcNum_(tk){
 }
 // what a receipt's text holds: its amounts and its dates (a date's digits are not read as amounts)
 function receiptParse_(text){
-  var s = rcDigits_(text), plain = s, dates = [], amounts = [], m;
+  var raw = rcDigits_(text), s = rcFixDigits_(raw), plain = s, dates = [], amounts = [], m;
   function take(re, f){ re.lastIndex = 0; while ((m = re.exec(s))) { var iso = f(m); if (iso) { dates.push(iso); plain = plain.split(m[0]).join(' '); } } }
   take(/(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/g, function(x){ return rcIso_(x[1], x[2], x[3]); });
   take(/(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{4})/g, function(x){ return rcIso_(x[3], x[2], x[1]); });
   take(/(\d{1,2})[\s\-]*([A-Za-z]{3})[A-Za-z]*\.?[\s\-,]*(\d{4})/g, function(x){ var mo = RC_MON_[x[2].toLowerCase()]; return mo ? rcIso_(x[3], mo, x[1]) : null; });
+  take(/([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/g, function(x){ var mo = RC_MON_[x[1].toLowerCase()]; return mo ? rcIso_(x[3], mo, x[2]) : null; });
+  RC_MON_AR_.forEach(function(p){ take(new RegExp('(\\d{1,2})\\s*' + p[0] + '\\s*(\\d{4})', 'g'), function(x){ return rcIso_(x[2], p[1], x[1]); }); });
+  take(/(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{2})(?!\d)/g, function(x){ return rcIso_('20' + x[3], x[2], x[1]); });
+  take(/(20\d{2})(\d{2})(\d{2})(?!\d)/g, function(x){ return rcIso_(x[1], x[2], x[3]); });
   plain = plain.replace(/\d{1,2}:\d{2}(:\d{2})?/g, ' ');
-  (plain.match(/\d[\d,.]*\d|\d/g) || []).forEach(function(tk){ var v = rcNum_(tk); if (v != null && v > 0 && v < 1e9) amounts.push(v); });
-  return { text: s, amounts: amounts, dates: dates };
+  function grab(str){ (str.match(/\d[\d,.]*\d|\d/g) || []).forEach(function(tk){ var v = rcNum_(tk); if (v != null && v > 0 && v < 1e9 && amounts.indexOf(v) < 0) amounts.push(v); }); }
+  grab(plain);
+  // the same figures with the spaces a reading puts inside a number closed up: 2 400.00, 2,400 . 00
+  grab(plain.replace(/(\d)\s*([.,])\s*(\d{2})(?!\d)/g, '$1$2$3').replace(/(\d{1,3})\s(?=\d{3}(?:[.,]\d{2})?(?!\d))/g, '$1,'));
+  return { text: raw === s ? s : raw + '\n' + s, amounts: amounts, dates: dates };
 }
 // a reference as letters and digits only; O read for 0 and I/L for 1 are the same character
-function rcRefNorm_(v){ return rcDigits_(v).toUpperCase().replace(/O/g, '0').replace(/[IL|]/g, '1').replace(/[^A-Z0-9]/g, ''); }
+function rcRefNorm_(v){ return rcDigits_(v).toUpperCase().replace(/O/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^A-Z0-9]/g, ''); }
 function rcAddDays_(iso, n){ var t0 = Date.parse(iso + 'T00:00:00Z'); return isNaN(t0) ? iso : new Date(t0 + n * 86400000).toISOString().slice(0, 10); }
 // the receipt set beside what was typed. status: match, mismatch, unread (cannot be read), pending (no amount typed yet)
 function receiptCheck_(p, ty){
@@ -19295,6 +19322,8 @@ function receiptCheck_(p, ty){
   var r = { status: 'unread', readAmount: null, readReference: null, readDate: null, amountOk: null, referenceOk: null, dateOk: null };
   if (amt > 0 && p.amounts.length) {
     var hit = p.amounts.filter(function(a){ return Math.abs(a - amt) < 0.005; });
+    // a reading that lost the decimal point (2,400.50 read as 240050) is the same amount
+    if (!hit.length && amt >= 10) hit = p.amounts.filter(function(a){ return Math.abs(a - Math.round(amt * 100)) < 0.005; }).map(function(){ return amt; });
     if (hit.length) { r.amountOk = true; r.readAmount = hit[0]; }
     else {
       r.amountOk = false;
@@ -19327,12 +19356,69 @@ function receiptOcr_(src, lang){
     return window.Tesseract.recognize(src, lang);
   }).then(function(r){ return String((r && r.data && r.data.text) || ''); });
 }
-// English first (most receipts print Latin digits); Arabic too when that alone does not match
+// The photo made easy to read (2026-12-07): 2400 px on its long side (small photos are enlarged), grey,
+// contrast stretched from its own darkest to lightest 1%, and turned by rot degrees.
+function rcPrep_(src, rot){
+  return new Promise(function(res, rej){
+    var im = new Image();
+    im.onerror = function(){ rej(new Error('img')); };
+    im.onload = function(){
+      try {
+        var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+        var k = Math.min(2.5, 2400 / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+        var side = rot === 90 || rot === 270, c = document.createElement('canvas');
+        c.width = side ? ch : cw; c.height = side ? cw : ch;
+        var g = c.getContext('2d', { willReadFrequently: true });
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.translate(c.width / 2, c.height / 2); g.rotate((rot || 0) * Math.PI / 180);
+        g.imageSmoothingQuality = 'high'; g.drawImage(im, -cw / 2, -ch / 2, cw, ch);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        var d = g.getImageData(0, 0, c.width, c.height), px = d.data, hist = new Array(256).fill(0), n = px.length / 4, i, y;
+        for (i = 0; i < px.length; i += 4) { y = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]); px[i] = y; hist[y]++; }
+        var lo = 0, hi = 255, acc = 0;
+        for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.01) { lo = i; break; } }
+        acc = 0; for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc > n * 0.01) { hi = i; break; } }
+        var span = Math.max(1, hi - lo);
+        for (i = 0; i < px.length; i += 4) { y = Math.max(0, Math.min(255, Math.round((px[i] - lo) * 255 / span))); px[i] = px[i + 1] = px[i + 2] = y; px[i + 3] = 255; }
+        g.putImageData(d, 0, 0);
+        res(c);
+      } catch (e) { rej(e); }
+    };
+    im.src = src;
+  });
+}
+// Read the slip in up to six passes, stopping at the first that matches what was typed: the cleaned photo in
+// English, the photo as taken, the cleaned photo in Arabic, then, when no amount at all was found, the photo
+// turned each way (a slip shot sideways or upside down). All readings are kept together, and when time is up
+// what was read so far is used rather than nothing (2026-12-07, the owner: "OCR 1000% sensitivity").
 function receiptRead_(src, typedFn){
-  return rcTimeout_(receiptOcr_(src, 'eng').then(function(a){
-    if (receiptCheck_(receiptParse_(a), typedFn()).status === 'match') return a;
-    return receiptOcr_(src, 'ara').then(function(b){ return a + '\n' + b; }, function(){ return a; });
-  }), 60000);
+  var acc = [], prep = null;
+  function all(){ return acc.join('\n'); }
+  function done(){ try { return receiptCheck_(receiptParse_(all()), typedFn()).status === 'match'; } catch (e) { return false; } }
+  function clean(){ return prep || (prep = rcPrep_(src, 0).catch(function(){ return src; })); }
+  function noAmount(){ return !receiptParse_(all()).amounts.length; }
+  function pass(img, lang, only){
+    return function(){
+      if (done() || (only && !only())) return null;
+      return img().then(function(c){ return receiptOcr_(c, lang); }).then(function(tx){ if (tx) acc.push(tx); }, function(){});
+    };
+  }
+  var steps = [
+    pass(clean, 'eng'),
+    pass(function(){ return Promise.resolve(src); }, 'eng'),
+    pass(clean, 'ara'),
+    pass(function(){ return rcPrep_(src, 90); }, 'eng', noAmount),
+    pass(function(){ return rcPrep_(src, 270); }, 'eng', noAmount),
+    pass(function(){ return rcPrep_(src, 180); }, 'eng', noAmount)
+  ];
+  return new Promise(function(res, rej){
+    var over = false;
+    var tm = setTimeout(function(){ over = true; if (acc.length) res(all()); else rej(new Error('timeout')); }, 90000);
+    steps.reduce(function(p, f){ return p.then(function(){ return over ? null : f(); }); }, Promise.resolve()).then(function(){
+      if (over) return; clearTimeout(tm);
+      if (acc.length) res(all()); else rej(new Error('no_text'));
+    });
+  });
 }
 function rcTable_(r, ty){
   function mk(ok){ return ok === true ? '<span class="rc-ok" title="✓">'+icon_('check')+'</span>' : ok === false ? '<span class="rc-bad" title="✗">'+icon_('close')+'</span>' : '<span class="muted">–</span>'; }
@@ -19427,7 +19513,7 @@ function depAssist_(o){
     if (!key) { st.key = null; st.text = null; st.res = null; st.busy = false; st.fail = false; st.pdf = false; st.wait = null; paint_(); return; }
     if (key === st.key) return;
     st.key = key; st.text = null; st.res = null; st.fail = false; st.pdf = o.slip.pdf();
-    var src = o.slip.src();
+    var src = o.slip.ocrSrc ? o.slip.ocrSrc() : o.slip.src();
     if (st.pdf || !src) { st.busy = false; st.wait = null; if (!st.pdf) st.fail = true; recheck_(); return; }
     st.busy = true; paint_();
     st.wait = receiptRead_(src, typed_).then(function(txt){ if (st.key === key) st.text = txt; }, function(){ if (st.key === key) st.fail = true; })
@@ -19522,7 +19608,9 @@ function slipField_(opts){
     cur.id = null; cur.busy = true;
     var isPdf = /^application\/pdf$/i.test(file.type || '') || /\.pdf$/i.test(file.name || '');
     var isImg = /^image\//i.test(file.type || '') || /\.(jpe?g|png|gif|webp|hei[cf])$/i.test(file.name || '');
-    cur.src = null; cur.pdf = isPdf;
+    cur.src = null; cur.pdf = isPdf; ocrDrop_();
+    // the reader gets the photo at full resolution, not the 1600 px copy that is uploaded (2026-12-07)
+    if (isImg && !isPdf) { try { cur.ocr = URL.createObjectURL(file); } catch (e) { cur.ocr = null; } }
     qs('.slipf-name', node).textContent = file.name || t('handoff_slip');
     img.hidden = true; img.removeAttribute('src'); qs('.slipf-pdf', node).hidden = !isPdf;
     function fail(k){ if (my !== token) return; cur.busy = false; cur.id = null; paint('err', t(k)); emit(); }
@@ -19546,15 +19634,16 @@ function slipField_(opts){
       send(o && o.base64, o && o.name, 'image/jpeg');
     });
   }
+  function ocrDrop_(){ if (cur.ocr) { try { URL.revokeObjectURL(cur.ocr); } catch (e) {} } cur.ocr = null; }
   function reset(){
-    token++; cur.id = null; cur.busy = false; cur.src = null; cur.pdf = false;
+    token++; cur.id = null; cur.busy = false; cur.src = null; cur.pdf = false; ocrDrop_();
     img.removeAttribute('src'); img.hidden = true; qs('.slipf-name', node).textContent = '';
     paint('empty'); emit();
   }
   // a slip uploaded before the screen was redrawn (a kept draft): its id still stands
   function restore(id){
     if (!id) { reset(); return; }
-    token++; cur.id = id; cur.busy = false; cur.src = null; cur.pdf = false;
+    token++; cur.id = id; cur.busy = false; cur.src = null; cur.pdf = false; ocrDrop_();
     qs('.slipf-name', node).textContent = t('handoff_slip'); qs('.slipf-pdf', node).hidden = true; img.hidden = true;
     paint('ok', t('slip_ready')); emit();
   }
@@ -19571,6 +19660,7 @@ function slipField_(opts){
     busy: function(){ return cur.busy; },
     // the uploaded picture (a data URL) and whether it was a PDF: what the receipt check reads (2026-12-07)
     src: function(){ return cur.id ? cur.src || null : null; },
+    ocrSrc: function(){ return cur.id ? cur.ocr || cur.src || null : null; },
     pdf: function(){ return !!(cur.id && cur.pdf); },
     reset: reset, restore: restore,
     // the slip is what is missing: outline it and bring it into view

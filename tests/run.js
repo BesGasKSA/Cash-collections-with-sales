@@ -9439,7 +9439,9 @@ console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---')
 console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
 (function () {
   var rc = vm.createContext({ RC_MON_: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 } });
-  ['rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
+  var arMon = (/var RC_MON_AR_ = (\[.*?\]\]);/.exec(clientHtml) || [])[1];
+  check(!!arMon, 'receipt: the Arabic month names exist'); vm.runInContext('var RC_MON_AR_ = ' + (arMon || '[]') + ';', rc);
+  ['rcFixDigits_', 'rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
     var src = clientFn_(n); check(!!src, 'receipt: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, rc);
   });
   function chk(text, amount, ref, day) { return rc.receiptCheck_(rc.receiptParse_(text), { amount: amount, ref: ref, day: day || '2026-12-07' }); }
@@ -9461,6 +9463,21 @@ console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
   check(chk('BANK RECEIPT ref FT2634100917 thank you for banking', 342410.42, 'FT2634100917').status === 'unread', 'receipt: a receipt with no amount on it is unclear');
   check(chk(good, 0, 'FT2634100917').status === 'pending', 'receipt: before an amount is typed there is no verdict');
   check(chk('Deposit 07-Dec-2026 SAR 5,000.00 REF 88123', 5000, '88123').status === 'match', 'receipt: a month-name date and a whole amount match');
+  // sensitivity (2026-12-07, the owner: "OCR 1000% sensitivity"): what a phone camera gets wrong still reads right
+  check(chk('Date 07/12/2026 Amount SAR 2,4OO.OO Ref FT2634100917', 2400, 'FT2634100917').status === 'match', 'receipt: O read for 0 inside an amount still matches');
+  check(chk('Date 07/12/2026 Amount SAR l,25O.35 Ref FT2634100917', 1250.35, 'FT2634100917').status === 'match', 'receipt: l read for 1 inside an amount still matches');
+  check(chk('Date 07/12/2026 Amount SAR 2 400.00 Ref FT2634100917', 2400, 'FT2634100917').status === 'match', 'receipt: a space for the thousands comma still matches');
+  check(chk('Date 07/12/2026 Amount SAR 2,400 . 50 Ref FT2634100917', 2400.5, 'FT2634100917').status === 'match', 'receipt: spaces around the decimal point still match');
+  check(chk('Date 07/12/2026 Amount SAR 240050 Ref FT2634100917', 2400.5, 'FT2634100917').status === 'match', 'receipt: a lost decimal point still matches');
+  check(chk('Date 07/12/26 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: a two-digit year is read');
+  check(chk('Date 20261207 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: a date printed with no separators is read');
+  check(chk('Dec 7, 2026 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: month-first dates are read');
+  check(chk('٧ ديسمبر ٢٠٢٦ المبلغ ٥٬٠٠٠٫٠٠ المرجع 88123', 5000, '88123').status === 'match', 'receipt: an Arabic month name is read');
+  check(chk('Date 07/12/2026 Amount 5,000.00 Ref FT263S1OO9l7', 5000, 'FT2635100917').status === 'match', 'receipt: S, O and l read in a reference still match');
+  // and it stays strict: a real difference is still caught
+  check(chk('Date 07/12/2026 Amount SAR 2,3OO.OO Ref FT2634100917', 2400, 'FT2634100917').status === 'mismatch', 'receipt: a different amount with misread letters is still a mismatch');
+  check(chk('Date 07/12/2026 Amount SAR 2,400.00 Ref FT2634100917', 2400, 'FT2634100918').status === 'mismatch', 'receipt: one digit off in the reference is still a mismatch');
+  check(rc.rcFixDigits_('SOBS Bank BOX 12') === 'SOBS Bank BOX 12', 'receipt: words are never turned into digits');
   var dd = rc.receiptParse_('Date 2026-12-07 Amount 1,250.35');
   check(dd.dates[0] === '2026-12-07' && dd.amounts.indexOf(2026) < 0 && dd.amounts.indexOf(1250.35) >= 0, 'receipt: a date is not read as an amount');
 })();
