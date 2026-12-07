@@ -247,10 +247,13 @@ const JOBS = {
   missingEntries: () => runGs('missingEntriesDaily_', {}, 'cron:missingEntries', 'write'),
   purchasesDigest: () => runGs('purchasesDigestDaily_', {}, 'cron:purchasesDigest', 'write'),
   staleHandoffs: () => runGs('checkStaleHandoffs_', {}, 'cron:staleHandoffs', 'write'),
+  waReport: () => runGs('waDailyReportsDaily_', {}, 'cron:waReport', 'write'),
+  waRemind: () => runGs('waRemindersDaily_', {}, 'cron:waRemind', 'write'),
   hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
 };
 const SCHEDULE = [   // [Riyadh hour, minute, job]
-  [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs']
+  [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs'],
+  [8, 0, 'waRemind'], [21, 0, 'waReport']   // WhatsApp; each does nothing until switched on in Admin
 ];
 let lastTick = '';
 function tick() {
