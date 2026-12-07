@@ -1713,7 +1713,10 @@ function runOnce_(flag, fn) {
 function installDailyTriggers() {
   var want = [
     { fn: 'purchasesDigestDaily_', hour: 23 },
-    { fn: 'missingEntriesDaily_', hour: 7 }
+    { fn: 'missingEntriesDaily_', hour: 7 },
+    // WhatsApp (2026-12-07): each does nothing until switched on in Admin › Settings › WhatsApp
+    { fn: 'waRemindersDaily_', hour: 8 },
+    { fn: 'waDailyReportsDaily_', hour: 21 }
   ];
   var have = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   var made = [];
@@ -1723,7 +1726,7 @@ function installDailyTriggers() {
     made.push(w.fn + ' ' + w.hour + ':00');
   });
   logAudit_('daily_triggers_installed', 'system', made.length ? made.join(', ') : 'already there');
-  console.log(made.length ? 'Created: ' + made.join(', ') : 'Both triggers were already there.');
+  console.log(made.length ? 'Created: ' + made.join(', ') : 'All the daily triggers were already there.');
   return made;
 }
 

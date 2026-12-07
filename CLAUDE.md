@@ -2590,4 +2590,17 @@ The owner's words: "enable the text message to the collector also create chatbot
   - the chatbot switch;
   - webhook URL and verify token, each with a copy button;
   - "Send me a test" (`adminTestWhatsApp`, sent to the admin's own phone).
-- **Follow-up, not built:** identity is the phone number alone, the same trust WhatsApp gives it. A stronger pairing (a one-time code shown in the app) would protect against a recycled number.
+- **Pairing:** built 2026-12-07, optional (see below).
+
+## WhatsApp: daily report, morning reminder, STOP, pairing (2026-12-07, the owner)
+
+The owner asked for "automate send reports to every user and send reminders to every user". All in `WhatsApp.gs`, all off until an admin ticks it in the same settings card.
+
+- **Jobs:** `waDailyReportsDaily_` (21:00 Riyadh) and `waRemindersDaily_` (08:00), both through `waRunDaily_(kind, opt)`. On the Jeddah server they are rows in `server/server.mjs` `SCHEDULE` (branch `supabase-backend`); on Apps Script `installDailyTriggers` adds them. Once a day: `WA_REPORT_DAY` / `WA_REMIND_DAY` is claimed before sending, so a restart or a second tick sends nothing.
+- **Who:** active users with a phone (`waNumber_`), role in `WA_REPORT_ROLES` (default `*`), not opted out, paired when pairing is on (`waRecipients_`). A number on two accounts gets nothing. A report with nothing in it, or a reminder with nothing waiting, is skipped.
+- **What:** `waFigures_(user, day)` calls the chatbot's scoped reads with that user (`actionDashboard_`, `actionSalesReport_` where the role may read it, `actionMyPendingActions_`); `waSummaryParts_` makes the one-line summary (template fields refuse new lines). Templates `WA_REPORT_TEMPLATE` (`bgc_daily_report`: name, date, summary, link) and `WA_REMIND_TEMPLATE` (`bgc_reminder`: name, count, oldest, link). Template names are checked against `[a-z0-9_]`.
+- **Chatbot:** 5 / "report" / تقرير gives today's report as text. STOP / إيقاف / بند and START / تشغيل / شروع (the whole message, so a sentence never switches it) write `WA_OPTOUT` (user ids); `waNotice_`, `waNotifyCollector_` and the jobs honour it.
+- **Pairing** (`WA_PAIRING`): `waPairCode` (any signed-in user) caches a 6-digit code for 15 minutes; the person sends it from the number on their account; `WA_PAIRED {userId: number}` holds it while the phone stays the same. Unpaired senders get only the "send your code" line. `waPairStatus` (read) drives the "Link WhatsApp" section (`waPairSec_`) in the profile sheet and the phone drawer, shown only while pairing is on.
+- **Admin:** report/reminder/pairing switches, template names, report roles, last run days and opt-out count in `waAdminView_`; `adminTestWhatsAppDaily {kind}` sends the admin's own report or reminder now.
+- **Tests:** `tests/run.js` "whatsapp" section: off by default, per-person isolation in the report (two collectors, two branch managers), shared/disabled numbers skipped, once a day, reminders only with something waiting, STOP stops report and alert but not the chatbot, START, the admin test, pairing (wrong code, someone else's code, Arabic digits, once only, reports only to paired, a changed phone unpairs).
+- **Not verified in a browser:** the settings card additions and the Link WhatsApp section (this session could not add a mock-server entry to the shared launch.json). The "client parses" test compiles them.

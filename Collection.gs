@@ -2370,8 +2370,20 @@ function actionAdminSetWhatsApp_(req, user) {
   }
   var botChanged = typeof d.bot === 'boolean';
   if (botChanged) setScriptProp_('WA_BOT', d.bot ? 'on' : 'off');
+  // daily report, morning reminder, pairing (2026-12-07): switches, template names, who gets them
+  var dailyChanged = false;
+  [['report', 'WA_REPORT'], ['remind', 'WA_REMIND'], ['pairing', 'WA_PAIRING']].forEach(function (k) {
+    if (typeof d[k[0]] === 'boolean') { setScriptProp_(k[1], d[k[0]] ? 'on' : 'off'); dailyChanged = true; }
+  });
+  [['reportTpl', 'WA_REPORT_TEMPLATE'], ['remindTpl', 'WA_REMIND_TEMPLATE']].forEach(function (k) {
+    if (d[k[0]] != null && /^[a-z0-9_]{1,512}$/.test(String(d[k[0]]).trim())) { setScriptProp_(k[1], String(d[k[0]]).trim()); dailyChanged = true; }
+  });
+  if (Array.isArray(d.reportRoles)) {
+    var rr = d.reportRoles.map(function (r) { return String(r); }).filter(function (r) { return r === '*' || validRole_(r); });
+    setScriptProp_('WA_REPORT_ROLES', rr.join(',') || 'none'); dailyChanged = true;
+  }
   if (d.clear === true) ['WA_TOKEN', 'WA_PHONE_ID', 'WA_TEMPLATE', 'WA_APP_SECRET'].forEach(function (k) { setScriptProp_(k, ''); });
-  var changed = d.clear === true || rolesChanged || botChanged || ['token', 'phoneId', 'template', 'lang', 'appSecret', 'notice'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
+  var changed = d.clear === true || rolesChanged || botChanged || dailyChanged || ['token', 'phoneId', 'template', 'lang', 'appSecret', 'notice'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
   if (changed) logAudit_('admin_set_whatsapp', user.id, d.clear === true ? 'cleared' : 'set');
   return waAdminView_();
 }
@@ -2417,7 +2429,7 @@ function waNotifyCollector_(h) {
     ].filter(function (x) { return x !== null; }).join('\n');
     var out = { phone: col.phone || null, name: col.name, text: text, sent: false };
     var cfg = waConfig_();
-    if (col.phone && cfg.token && cfg.phoneId && cfg.template) {
+    if (col.phone && cfg.token && cfg.phoneId && cfg.template && !waOptedOut_(col.id)) {
       var res;
       try { res = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/' + encodeURIComponent(cfg.phoneId) + '/messages', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
