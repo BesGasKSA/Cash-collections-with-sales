@@ -9538,5 +9538,50 @@ console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays
   check(coins.length === 7, 'tapping the emblem replays all seven letters');
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { check(typeof listeners[ev] === 'function', 'a ' + ev + ' anywhere on the sign-in page unlocks the sound'); });
 })();
+// ---- a transaction's page shows its own part of each handover and deposit (2026-12-07) ----
+// The owner saw DAY-2026-001476 (sales 24,487.64) with "deposited by the collector 342,410.42": the whole
+// deposit, which carries many transactions. txShares_ follows each row as the server's cohortWalk_ does.
+(function () {
+  console.log('\n-- a transaction page shows its own share of the deposit --');
+  var xctx = vm.createContext({ t: function (k) { return k; }, money: function (n) { return Number(n || 0).toFixed(2); }, esc: function (s) { return String(s); },
+    vatRateClient_: function () { return 0.15; }, state: { meta: { locations: [] } } });
+  vm.runInContext(['COHORT_ST_', 'COHORT_DED_', 'COHORT_ADD_'].map(function (n) { return clientVar_(n, '];'); }).join('\n') + '\n' + ['vatRateFor_', 'entryAmt_', 'cohortCents_', 'cohortAlloc_', 'txShares_', 'txShareHtml_', 'txJrAmount_'].map(clientFn_).join('\n'), xctx);
+  check(typeof xctx.txShares_ === 'function' && typeof xctx.txJrAmount_ === 'function', 'tx share: the client functions load');
+  // two transactions, one branch hop received 100 short, one deposit of what was left
+  var H = {
+    h1: { id: 'h1', kind: 'location_to_cluster', status: 'confirmed', amount: 900, originalAmount: 1000, consumedBy: 'h2', createdAt: '2026-11-13T18:00:00Z', confirmedAt: '2026-11-13T19:00:00Z' },
+    h2: { id: 'h2', kind: 'cluster_to_collector', status: 'confirmed', amount: 900, consumedBy: 'd1', createdAt: '2026-11-14T08:00:00Z', confirmedAt: '2026-11-14T10:00:00Z' },
+    d1: { id: 'd1', kind: 'deposit', status: 'completed', amount: 900, createdAt: '2026-11-15T09:00:00Z', confirmedAt: '2026-11-15T09:00:00Z' }
+  };
+  function hOf(id) { return H[id] || null; }
+  var a = { id: 'a', date: '2026-11-13', sourceType: 'store', cashSales: 600, consumedBy: 'h1' }, b = { id: 'b', date: '2026-11-13', sourceType: 'store', cashSales: 400, consumedBy: 'h1' };
+  var A = xctx.txShares_([a], hOf), B = xctx.txShares_([b], hOf);
+  check(A.sent.h1 === 600 && A.got.h1 === 540, 'tx share: into the short hop 600, out of it 540 (' + A.sent.h1 + ' / ' + A.got.h1 + ')');
+  check(A.got.d1 === 540 && B.got.d1 === 360, 'tx share: the deposit holds 540 of this one and 360 of the other (' + A.got.d1 + ', ' + B.got.d1 + ')');
+  check(Math.round((A.got.d1 + B.got.d1) * 100) === 90000, 'tx share: the two shares add up to the whole deposit');
+  check(xctx.txShares_([Object.assign({}, a, { voided: true })], hOf).got.d1 == null, 'tx share: a cancelled row carries nothing');
+  var vd = { d1: Object.assign({}, H.d1, { status: 'voided' }), h1: H.h1, h2: H.h2 };
+  check(xctx.txShares_([a], function (id) { return vd[id]; }).got.d1 == null, 'tx share: a cancelled deposit holds nothing of it');
+  var html = xctx.txShareHtml_(540, 900, 'tx_ofDeposit');
+  check(html.indexOf('540.00') === 0 && html.indexOf('tx_ofDeposit') > 0, 'tx share: the share comes first, the whole deposit named beside it');
+  check(xctx.txShareHtml_(900, 900).indexOf('tx_') < 0, 'tx share: no "of the whole" note when the transaction is the whole handover');
+  // the journey's steps carry no handover id: matched by time and amount
+  var fn = xctx.txJrAmount_([H.h1, H.h2, H.d1], A);
+  var dep = fn({ k: 'deposited', at: H.d1.confirmedAt, amount: 900 }), sent = fn({ k: 'branch_sent', at: H.h1.createdAt, amount: 1000 }), rec = fn({ k: 'received', at: H.h1.confirmedAt, amount: 900 });
+  check(dep && dep.mine === 540 && dep.whole === 900 && dep.dep, 'tx share: journey deposit step shows 540 of 900');
+  check(sent && sent.mine === 600 && rec && rec.mine === 540, 'tx share: journey sent 600, received 540');
+  check(fn({ k: 'received', at: H.h1.confirmedAt, amount: 777 }) === null, 'tx share: a step whose amount is not the handover\'s is left as the server sent it');
+  // against the server's own cohort, on the whole test company: each banked entry's share = its deposited cents
+  var res = call({ action: 'getDashboardAll', token: adminTok });
+  var R = res.report, HH = {}; (res.handoffs.handoffs || []).forEach(function (h) { HH[h.id] = h; });
+  var alloc = xctx.cohortAlloc_(R.entries, R.cohort.byEntry), n = 0, bad = 0;
+  R.entries.forEach(function (e) {
+    var x = R.cohort.byEntry[e.id]; if (!x || x.s !== 'deposited') return;
+    var S = xctx.txShares_([e], function (id) { return HH[id] || null; }), got = 0;
+    Object.keys(S.got).forEach(function (id) { if (HH[id] && HH[id].kind === 'deposit') got = S.got[id]; });
+    n++; if (Math.abs(Math.round(got * 100) - alloc.byId[e.id].c) > 1) bad++;
+  });
+  check(n > 0 && bad === 0, 'tx share: every banked entry\'s share equals the server cohort\'s deposited figure (' + n + ' entries, ' + bad + ' off)');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
