@@ -2404,10 +2404,10 @@ function waNotifyCollector_(h) {
     function chat(u) { return u && u.phone ? L('wa.me/' + u.phone) : null; }
     var text = [
       R + '*شركة الناقل الأفضل للغاز*',
-      R + '*طلب تحصيل بانتظار استلامك*',
+      R + (h.kind === 'collector_to_collector' ? '*تحويل نقدية من محصل بانتظار استلامك*' : '*طلب تحصيل بانتظار استلامك*'),
       '',
       R + 'السلام عليكم ورحمة الله، ' + col.name,
-      R + 'اعتمد نائب مدير العمليات طلب التحصيل التالي، ونرجو منك استلامه:',
+      R + (h.kind === 'collector_to_collector' ? 'حوّل إليك المحصل ' + (sender ? sender.name : '') + ' المبلغ التالي، ونرجو منك استلامه:' : 'اعتمد نائب مدير العمليات طلب التحصيل التالي، ونرجو منك استلامه:'),
       '',
       R + '🔢 رقم المعاملة: ' + L(no || '-'),
       day ? R + '📅 التاريخ: ' + L(day) : null,
@@ -2415,8 +2415,8 @@ function waNotifyCollector_(h) {
       area ? R + '📍 المنطقة: ' + area.name : null,
       bm ? R + '👤 مدير الفرع: ' + bm.name : null,
       chat(bm) ? R + '📞 واتساب مدير الفرع: ' + chat(bm) : null,
-      sender ? R + '👤 المرسل (مدير المنطقة): ' + sender.name : null,
-      chat(sender) ? R + '📞 واتساب مدير المنطقة: ' + chat(sender) : null,
+      sender ? R + (h.kind === 'collector_to_collector' ? '👤 المرسل (المحصل): ' : '👤 المرسل (مدير المنطقة): ') + sender.name : null,
+      chat(sender) ? R + (h.kind === 'collector_to_collector' ? '📞 واتساب المحصل المرسل: ' : '📞 واتساب مدير المنطقة: ') + chat(sender) : null,
       dep ? R + '✅ اعتمده: ' + dep.name : null,
       '',
       R + '💰 *المبلغ المطلوب استلامه: ' + L(amount) + ' ريال*',
@@ -4306,7 +4306,7 @@ function actionSalesReport_(req, user) {
   var byProductMap = {};
   entries.forEach(function (e) {
     var key = e.productId || '__unspecified__';
-    if (!byProductMap[key]) byProductMap[key] = { productId: e.productId || null, cashAmount: 0, posAmount: 0, creditAmount: 0, qty: 0, cylindersOut: 0, cylindersIn: 0 };
+    if (!byProductMap[key]) byProductMap[key] = { productId: e.productId || null, cashAmount: 0, posAmount: 0, creditAmount: 0, qty: 0, units: 0, cylindersOut: 0, cylindersIn: 0 };
     var bucket = byProductMap[key];
     // Any entry can carry a cash portion, a card/bank portion, and a credit
     // portion at once now (store/car/pos all support posSales/creditSales),
@@ -4317,6 +4317,7 @@ function actionSalesReport_(req, user) {
     bucket.cylindersOut += Number(e.cylindersOut || 0);
     bucket.cylindersIn += Number(e.cylindersIn || 0);
     bucket.qty += 1;
+    bucket.units += Number(e.qty || 0) || 0;
   });
   var productRows = Object.keys(byProductMap).map(function (key) {
     var bucket = byProductMap[key];
@@ -4324,7 +4325,7 @@ function actionSalesReport_(req, user) {
     return {
       productId: bucket.productId, name: p ? p.name : null,
       cashAmount: bucket.cashAmount, posAmount: bucket.posAmount, creditAmount: bucket.creditAmount,
-      total: bucket.cashAmount + bucket.posAmount, entryCount: bucket.qty,
+      total: bucket.cashAmount + bucket.posAmount, entryCount: bucket.qty, units: bucket.units,
       cylindersOut: bucket.cylindersOut, cylindersIn: bucket.cylindersIn,
       cylinderBalance: bucket.cylindersOut - bucket.cylindersIn
     };

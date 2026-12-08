@@ -346,56 +346,77 @@ function waSalesDay_(user, day) {
   var plus = [['other', n('otherCash')], ['creditDel', n('creditDeliveryFees')], ['channelDel', n('channelDeliveryFees')]];
   var lessT = less.reduce(function (s, x) { return s + x[1]; }, 0), plusT = plus.reduce(function (s, x) { return s + x[1]; }, 0);
   // sales + additions = full total; - deductions = net to collect; - the موازنات = the cash left (= netCashOwed)
-  return { gross: cash + pos, cash: cash, pos: pos, credit: n('creditSales'), net: n('netCashOwed'), less: less, plus: plus, dep: dep,
+  var products = (rep.byProduct || []).filter(function (p) { return p.productId && Number(p.units || 0) > 0; })
+    .map(function (p) { return { name: waTrName_(p.name || '', userLang_(user)), units: Number(p.units) }; })
+    .sort(function (a, b) { return b.units - a.units; });
+  return { products: products, gross: cash + pos, cash: cash, pos: pos, credit: n('creditSales'), net: n('netCashOwed'), less: less, plus: plus, dep: dep,
     lessT: lessT, plusT: plusT, full: cash + pos + plusT, toCollect: n('netCashOwed') + dep,
     branches: (rep.byLocation || []).map(function (r) { var x = r.totals || {}; return { name: r.name || '', v: tot(x) + Number(x.posSales || 0) }; })
       .sort(function (a, b) { return b.v - a.v; }) };
 }
 // The ledger's own words (ar/en/ur), kept apart from waT_ so the long string lines stay readable
 var WA_LG_ = {
-  ar: { fullT: 'إجمالي المبيعات كاملة', toCollect: 'صافي المطلوب تحصيله', cashLeft: 'الكاش المتبقي', otherLess: 'خصومات أخرى', todayH: 'اليوم حتى الآن', amounts: 'المبالغ بالريال', less: 'الخصومات', plus: 'الإضافات', lessT: 'إجمالي الخصومات', plusT: 'إجمالي الإضافات', branches: 'الفروع', entered: 'أدخلت', top: 'الأعلى مبيعاً',
+  ar: { s1: 'أولاً: المبيعات', s2: 'ثانياً: الخصومات', s3: 'ثالثاً: الإيداعات', qtyH: 'الكميات المباعة', qtyT: 'إجمالي الكميات', unit: 'وحدة', none: 'لا يوجد', fullT: 'إجمالي المبيعات كاملة', toCollect: 'صافي المطلوب تحصيله', cashLeft: 'الكاش المتبقي', otherLess: 'خصومات أخرى', todayH: 'اليوم حتى الآن', amounts: 'المبالغ بالريال', less: 'الخصومات', plus: 'الإضافات', lessT: 'إجمالي الخصومات', plusT: 'إجمالي الإضافات', branches: 'الفروع', entered: 'أدخلت', top: 'الأعلى مبيعاً',
     dep: 'إيداعات الموازنات', credit: 'مبيعات آجلة', transfers: 'تحويلات بنكية', expenses: 'مصروفات', discounts: 'خصومات للعملاء', delivery: 'رسوم توصيل (بعد الضريبة)',
     creditCom: 'عمولات عملاء الآجل', channelCom: 'عمولات القنوات', creditDelUnpaid: 'توصيل الآجل غير المحصّل', other: 'تحصيلات أخرى', creditDel: 'رسوم توصيل الآجل', channelDel: 'رسوم توصيل القنوات' },
-  en: { fullT: 'Total sales in full', toCollect: 'Net to collect', cashLeft: 'Cash remaining', otherLess: 'Other deductions', todayH: 'Today so far', amounts: 'Amounts in SAR', less: 'Deductions', plus: 'Additions', lessT: 'Total deductions', plusT: 'Total additions', branches: 'Branches', entered: 'entered', top: 'Top branches',
+  en: { s1: 'Step 1: Sales', s2: 'Step 2: Deductions', s3: 'Step 3: Deposits', qtyH: 'Quantities sold', qtyT: 'Total quantity', unit: 'units', none: 'None', fullT: 'Total sales in full', toCollect: 'Net to collect', cashLeft: 'Cash remaining', otherLess: 'Other deductions', todayH: 'Today so far', amounts: 'Amounts in SAR', less: 'Deductions', plus: 'Additions', lessT: 'Total deductions', plusT: 'Total additions', branches: 'Branches', entered: 'entered', top: 'Top branches',
     dep: 'POS deposits', credit: 'Credit sales', transfers: 'Bank transfers', expenses: 'Expenses', discounts: 'Customer discounts', delivery: 'Delivery fees (net of VAT)',
     creditCom: 'Credit customer commissions', channelCom: 'Channel commissions', creditDelUnpaid: 'Credit delivery not collected', other: 'Other collections', creditDel: 'Credit delivery fees', channelDel: 'Channel delivery fees' },
-  ur: { fullT: 'مکمل کل فروخت', toCollect: 'خالص قابل وصول', cashLeft: 'باقی نقدی', otherLess: 'دیگر کٹوتیاں', todayH: 'آج اب تک', amounts: 'رقم ریال میں', less: 'کٹوتیاں', plus: 'اضافے', lessT: 'کل کٹوتیاں', plusT: 'کل اضافے', branches: 'برانچیں', entered: 'نے اندراج کیا', top: 'سب سے زیادہ فروخت',
+  ur: { s1: 'پہلا: فروخت', s2: 'دوسرا: کٹوتیاں', s3: 'تیسرا: جمع', qtyH: 'فروخت شدہ مقدار', qtyT: 'کل مقدار', unit: 'یونٹ', none: 'کوئی نہیں', fullT: 'مکمل کل فروخت', toCollect: 'خالص قابل وصول', cashLeft: 'باقی نقدی', otherLess: 'دیگر کٹوتیاں', todayH: 'آج اب تک', amounts: 'رقم ریال میں', less: 'کٹوتیاں', plus: 'اضافے', lessT: 'کل کٹوتیاں', plusT: 'کل اضافے', branches: 'برانچیں', entered: 'نے اندراج کیا', top: 'سب سے زیادہ فروخت',
     dep: 'موازنہ جمع', credit: 'ادھار فروخت', transfers: 'بینک ٹرانسفر', expenses: 'اخراجات', discounts: 'گاہکوں کی رعایت', delivery: 'ڈیلیوری فیس (VAT کے بعد)',
     creditCom: 'ادھار گاہکوں کا کمیشن', channelCom: 'چینل کمیشن', creditDelUnpaid: 'ادھار ڈیلیوری وصول نہیں', other: 'دیگر وصولیاں', creditDel: 'ادھار ڈیلیوری فیس', channelDel: 'چینل ڈیلیوری فیس' }
 };
 // The sales report as WhatsApp reads best: bold headings, one figure per line, a blank line between blocks
+// A master-data name in the reader's language (the translations sheet, keyed by the name as typed)
+function waTrName_(name, lang) {
+  try {
+    var k = String(name || '').trim(); if (!k) return k;
+    var rows = readSheet(SHEETS.TRANSLATIONS);
+    for (var i = 0; i < rows.length; i++) if (rows[i] && String(rows[i].src || '').trim() === k) return String(rows[i][lang] || '').trim() || k;
+  } catch (e) {}
+  return name;
+}
 function waLedgerLines_(sd, T, lang, head, chg, branchLine) {
   var G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, out = [];
   var rows = function (list) { return list.filter(function (x) { return Math.abs(x[1]) > 0.004; }); };
-  out.push('*' + head + '*', '_' + G.amounts + '_', '');
-  var less = rows(sd.less), plus = rows(sd.plus), LINE = '━━━━━━━━━━━━';
-  var step = function (icon, label, v, sar) { out.push(icon + ' *' + label + '*', '*' + m(v) + (sar ? ' ' + T.sar : '') + '*'); };
+  out.push('*' + head + '*', '_' + G.amounts + '_');
+  var less = rows(sd.less), plus = rows(sd.plus), LINE = '━━━━━━━━━━━━━━';
+  // a result: its name, then its figure on a line of its own, bold
+  var result = function (icon, label, v, sar) { out.push('', icon + ' *' + label + '*', '      *' + m(v) + (sar ? ' ' + T.sar : '') + '*'); };
+  var item = function (x) { out.push('      ▫️ ' + G[x[0]] + ':  ' + m(x[1])); };
   // 1. sales, then each addition, to the full total
-  out.push('💰 *' + T.gross + ':* ' + m(sd.gross) + (chg ? '  ' + chg : ''));
-  if (plus.length) {
-    out.push('', '➕ *' + G.plus + '*');
-    plus.forEach(function (x) { out.push('▫️ ' + G[x[0]] + ': ' + m(x[1])); });
-  }
-  out.push(LINE);
-  step('🧾', G.fullT, sd.full);
+  out.push('', LINE, '*' + G.s1 + '*', LINE, '', '💰 ' + T.gross + ':  *' + m(sd.gross) + '*' + (chg ? '\n      _' + chg + '_' : ''));
+  if (plus.length) { out.push('', '➕ ' + G.plus + ':'); plus.forEach(item); result('🧾', G.fullT, sd.full); }
   // 2. the deductions, to the net to collect
-  if (less.length) {
-    out.push('', '➖ *' + G.less + '*');
-    less.forEach(function (x) { out.push('▫️ ' + G[x[0]] + ': ' + m(x[1])); });
-    out.push('*' + G.lessT + ': ' + m(sd.lessT) + '*');
-  }
-  out.push(LINE);
-  step('📥', G.toCollect, sd.toCollect);
+  out.push('', LINE, '*' + G.s2 + '*', LINE, '');
+  if (less.length) { out.push('➖ ' + G.less + ':'); less.forEach(item); out.push('', '*' + G.lessT + ':  ' + m(sd.lessT) + '*'); }
+  else out.push('➖ ' + G.less + ':  ' + G.none);
+  result('📥', G.toCollect, sd.toCollect);
   // 3. the موازنات already banked, to the cash left
-  out.push('', '🏦 *' + G.dep + ':* ' + m(sd.dep));
-  out.push(LINE);
-  step('✅', G.cashLeft, sd.net, true);
+  out.push('', LINE, '*' + G.s3 + '*', LINE, '', '🏦 *' + G.dep + ':* ' + m(sd.dep));
+  result('✅', G.cashLeft, sd.net, true);
+  // the units sold, below the money
+  if (sd.products && sd.products.length) {
+    out.push('', LINE, '📦 *' + G.qtyH + '*', LINE, '');
+    sd.products.forEach(function (p) { out.push('▫️ ' + p.name + ':  *' + waQty_(p.units) + '*'); });
+    out.push('', '*' + G.qtyT + ':  ' + waQty_(sd.products.reduce(function (t, p) { return t + p.units; }, 0)) + ' ' + G.unit + '*');
+  }
+  out.push('', LINE);
   if (branchLine) out.push('', '🏪 *' + G.branches + ':* ' + branchLine);
   if (sd.branches.length > 1) {
     out.push('', '🏆 *' + G.top + '*');
     sd.branches.slice(0, 5).forEach(function (r, i) { out.push((i + 1) + '. ' + r.name + ' — ' + m(r.v)); });
   }
   return out;
+}
+function waQty_(v) { v = Math.round(Number(v || 0) * 100) / 100; return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+// The picture card's equation, top to bottom: sales (+ additions = full total) - deductions = net to collect
+// - the موازنات = cash remaining. [op, label, value]; op '' for the first line.
+function waEqRows_(sd, G, T) {
+  var m = waMoney_, r = [['', T.gross, m(sd.gross)]];
+  if (sd.plusT > 0.004) r.push(['+', G.plusT, m(sd.plusT)], ['=', G.fullT, m(sd.full)]);
+  r.push(['-', G.lessT, m(sd.lessT)], ['=', G.toCollect, m(sd.toCollect)], ['-', G.dep, m(sd.dep)], ['=', G.cashLeft, m(sd.net)]);
+  return r;
 }
 function waPrevDay_(day) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 // "▲ 12.5% vs the day before"; nothing when the day before had no sales
@@ -410,9 +431,10 @@ function waChange_(now, before, T) {
 function waAnswer_(user, intent, out) {
   var lang = userLang_(user), T = waT_(lang), lines = [];
   out = out || {};
-  var card = function (title, day, big, unit, bigLabel, rows, bar) {
+  var card = function (title, day, big, unit, bigLabel, rows, bar, eq) {
     out.spec = { lang: lang, title: waHeadPlain_(title), sub: T.cardSub + ' · ' + waDayShort_(day), big: big, unit: unit || '', bigLabel: bigLabel || '',
       rows: rows.filter(Boolean).slice(0, 4), bar: typeof bar === 'number' && isFinite(bar) ? bar : null };
+    if (eq) out.spec.eq = eq;
   };
   var link = DEFAULT_APP_URL;
   resetExecMemo_();
@@ -472,7 +494,8 @@ function waAnswer_(user, intent, out) {
         if (f.held > 0.004) lines.push('▫️ ' + T.sHeld + ': *' + waMoney_(f.held) + '*');
       } else waSummaryParts_(f, T).forEach(function (x) { lines.push('▫️ ' + x); });
       if (waEmpty_(f)) lines.push(T.reportNone);
-      if (f.company) card(T.btn.report, todayRiyadh_(), f.yd && f.salesY > 0.004 ? waMoney_(f.yd.full) : waMoney_(f.salesY || 0), T.sar, f.yd && f.salesY > 0.004 ? (WA_LG_[lang] || WA_LG_.en).fullT + ' (' + T.sSalesY + ')' : T.sSalesY, f.yd && f.salesY > 0.004 ? [
+      if (f.company && f.yd && f.salesY > 0.004) card(T.btn.report + ' · ' + T.sSalesY, todayRiyadh_(), waMoney_(f.yd.net), T.sar, (WA_LG_[lang] || WA_LG_.en).cashLeft, [[(WA_LG_[lang] || WA_LG_.en).cashLeft, waMoney_(f.yd.net)]], null, waEqRows_(f.yd, WA_LG_[lang] || WA_LG_.en, T));
+      else if (f.company) card(T.btn.report, todayRiyadh_(), f.yd && f.salesY > 0.004 ? waMoney_(f.yd.full) : waMoney_(f.salesY || 0), T.sar, f.yd && f.salesY > 0.004 ? (WA_LG_[lang] || WA_LG_.en).fullT + ' (' + T.sSalesY + ')' : T.sSalesY, f.yd && f.salesY > 0.004 ? [
         [(WA_LG_[lang] || WA_LG_.en).lessT, waMoney_(f.yd.lessT)], [(WA_LG_[lang] || WA_LG_.en).toCollect, waMoney_(f.yd.toCollect)],
         [(WA_LG_[lang] || WA_LG_.en).dep, waMoney_(f.yd.dep)], [(WA_LG_[lang] || WA_LG_.en).cashLeft, waMoney_(f.yd.net)]] : [
         f.sales != null ? [T.sSalesSoFar, waMoney_(f.sales)] : null,
@@ -502,9 +525,7 @@ function waAnswer_(user, intent, out) {
         var bl = missing != null ? sd.branches.length + ' ' + T.of + ' ' + (sd.branches.length + missing) + ' ' + G.entered : String(sd.branches.length);
         waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
-        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.full), T.sar, G.fullT + (chg ? '  ' + chg : ''), [
-          [G.lessT, waMoney_(sd.lessT)], [G.toCollect, waMoney_(sd.toCollect)], [G.dep, waMoney_(sd.dep)],
-          [G.cashLeft, waMoney_(sd.net)]], null);
+        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
