@@ -9082,7 +9082,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var menu = hook('966500000005', 'hello');
   var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
   check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
-    mrows.length === 6 && mrows[5].id === 'i:monthly:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
+    mrows.length === 7 && mrows[5].id === 'i:monthly:en' && mrows[6].id === 'i:full:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
     'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
   // the reply follows the language the message is written in (the owner, 2026-12-08)
@@ -9090,7 +9090,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/مبيعات اليوم/.test(enAr.text) && !/Sales today/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
   check(/1,234\.50/.test(hook('966500000005', 'رصيدي').text) && /نقديتك/.test(hook('966500000005', 'رصيدي').text), 'whatsapp: and asks in Arabic get the figures in Arabic');
   check(/Sales today/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
-  check(/مبيعات اليوم/.test(hook('966500000010', '9').text), 'whatsapp: a bare digit keeps the account\'s language');
+  check(/مبيعات اليوم/.test(hook('966500000010', '0').text), 'whatsapp: a bare digit keeps the account\'s language');
   check(ctx.waMsgLang_('ٹھیک ہے', { language: 'en' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'ur' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'en' }) === 'ar', 'whatsapp: Urdu letters mean Urdu; Arabic script from an Urdu account stays Urdu');
 
   // the designed replies (the owner, 2026-12-08): an answer comes with three buttons; a tap answers in its own language
@@ -9107,7 +9107,9 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var cardOf = function (link) {
     var m = /^https:\/\/cards\.example\/wa-card\/([A-Za-z0-9_-]+)\.([0-9a-f]{32})\.png$/.exec(link || '');
     if (!m || crypto.createHmac('sha256', CARD_KEY).update(m[1]).digest('hex').slice(0, 32) !== m[2]) return null;
-    return JSON.parse(Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+    var raw = Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (raw[0] === 0x1f && raw[1] === 0x8b) raw = require('zlib').gunzipSync(raw);
+    return JSON.parse(raw.toString('utf8'));
   };
   ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
   check(!((hook('966500000005', '2').replies[0] || {}).interactive || {}).header, 'whatsapp: no signing key, no picture');
@@ -9118,7 +9120,25 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
   var arc = hook('966500000005', 'رصيدي'), arl = (((arc.replies[0] || {}).interactive || {}).header || { image: {} }).image.link;
   check((cardOf(arl) || { s: {} }).s.lang === 'ar' && /نقديتك/.test((cardOf(arl) || { s: {} }).s.title), 'whatsapp: an Arabic question gets an Arabic card');
+  // the full report (2026-12-08): one picture, its spec gzipped in the link, its summary the caption
+  var fr = hook('966500000005', '7'), fi = (fr.replies[0] || {}).image || {}, fspec = cardOf(fi.link) || { s: {} };
+  var fkinds = (fspec.s.b || []).map(function (b) { return b.k; });
+  check((fr.replies[0] || {}).type === 'image' && fspec.s.page === 1 && fspec.s.lang === 'en' && fkinds[0] === 'tiles' && fkinds.indexOf('list') >= 0 && /Full report/.test(fi.caption || '') && (fi.caption || '').length <= 1024,
+    'whatsapp full report: 7 sends one signed picture with its blocks and the summary as the caption (' + fkinds.join(',') + ' | ' + flat(fi.caption || '') + ')');
+  var flink = /wa-card\/([A-Za-z0-9_-]+)\./.exec(fi.link || '');
+  check(!!flink && Buffer.from(flink[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64')[0] === 0x1f, 'whatsapp full report: the page spec travels gzipped');
+  check(JSON.stringify(fspec).indexOf('9,876') < 0, 'whatsapp full report: only the person\'s own figures');
+  var fper = (fspec.s.b || []).filter(function (b) { return b.k === 'periods'; })[0];
+  check(!fper || (fper.items.length <= 3 && fper.items.every(function (it) { return it.l && it.d && typeof it.v === 'number' && Array.isArray(it.rows); })), 'whatsapp full report: last week, month and quarter, when there are sales, each with its figures');
+  var lp = ctx.waLastPeriods_('2026-12-07', 'en');
+  check(lp[0].from === '2026-11-29' && lp[0].to === '2026-12-05' && lp[0].pFrom === '2026-11-22' && lp[1].from === '2026-11-01' && lp[1].to === '2026-11-30' && lp[1].pFrom === '2026-10-01' &&
+    lp[2].from === '2026-07-01' && lp[2].to === '2026-09-30' && lp[2].pTo === '2026-06-30' && lp[2].name === 'Q3 2026', 'whatsapp full report: the last full week (Sunday to Saturday), month and quarter, each with the one before (' + JSON.stringify(lp) + ')');
+  var frAr = hook('966500000005', 'التقرير الكامل'), fiAr = (frAr.replies[0] || {}).image || {};
+  check((cardOf(fiAr.link) || { s: {} }).s.lang === 'ar' && /التقرير الكامل/.test(fiAr.caption || ''), 'whatsapp full report: asked in Arabic, an Arabic page');
+  check(ctx.waIntent_('send me the full report') === 'full' && ctx.waIntent_('صورة') === 'full' && ctx.waIntent_('مکمل رپورٹ') === 'full', 'whatsapp full report: asked for by name in three languages');
   ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
+  var frT = hook('966500000005', 'full report');
+  check(frT.replies.length === 1 && frT.replies[0].type === 'text' && /could not be sent/.test(frT.text) && /Full report/.test(frT.text), 'whatsapp full report: no picture address, the summary goes as text (' + flat(frT.text) + ')');
   // Meta refuses the designed reply: the plain text still goes
   D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
   var fb = hook('966500000005', '2');
@@ -9249,7 +9269,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
   // the menu is a list (2026-12-08): its fifth row is the report
   var mnu = hook('966500000004', 'menu').replies[0], mRows = mnu && mnu.interactive && mnu.interactive.action.sections[0].rows || [];
-  check(mRows.length === 6 && /^i:report:/.test(mRows[4].id) && /^i:monthly:/.test(mRows[5].id), 'whatsapp bot: the menu lists the report as 5 and monthly sales as 6');
+  check(mRows.length === 7 && /^i:report:/.test(mRows[4].id) && /^i:monthly:/.test(mRows[5].id) && /^i:full:/.test(mRows[6].id), 'whatsapp bot: the menu lists the report as 5, monthly sales as 6 and the full report as 7');
 
   // STOP and START
   var st1 = hook('966500000005', 'STOP');

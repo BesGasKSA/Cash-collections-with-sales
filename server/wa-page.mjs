@@ -8,7 +8,8 @@
 //   { k:'cols',  t, n?, p?, items:[[label, value, partial?, sub?]] }   columns over time
 //   { k:'bars',  t, n?, q?, items:[[label, value]] }        a ranking, largest first (q: quantities)
 //   { k:'stack', t, parts:[[key, label, value]], rows:[[label, value]] }  one bar split by stage
-//   { k:'list',  t, items:[[label, value]] }
+//   { k:'periods', t, n?, cur, prev, none, items:[{l, d, v, pv, c|null, rows:[[label, value]]}] }  last week / month / quarter
+//   { k:'list',  t, items:[[label, value, note?]] }
 //
 // Chart rules (the dataviz skill): one hue for a single series, its darkest step only on the highlighted
 // mark; no dual axis; a value label on the peak and the last column only, every column of a short series;
@@ -247,6 +248,59 @@ export function pageSvg(spec) {
         out += num(E, cy + 9, last ? 25 : 22, INK, aE, cut(r[1], 18), last ? 800 : 700);
         ly += RR;
       });
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'periods') {
+      // last week, last month, last quarter side by side: the total large, its change on the period before,
+      // the two totals as a pair of bars (this one dark, the one before light: same hue, labelled), then rows
+      const items = (b.items || []).slice(0, 3), n = items.length;
+      if (!n) continue;
+      const [hh, hs] = head(y, b.t, b.n);
+      const nRows = Math.max(...items.map((it) => (it.rows || []).length)), RR = 40;
+      const top = y + hh + 6, colH = 34 + 26 + 56 + 34 + 86 + RR * nRows;
+      const h = hh + 6 + colH + 56;
+      out += card(y, h) + hs;
+      const gap = 28, cw = (X1 - X0 - gap * (n - 1)) / n;
+      const isAr = (v) => /[؀-ۿ]/.test(String(v));
+      items.forEach((it, i) => {
+        const L = rtl ? X1 - (i + 1) * cw - i * gap : X0 + i * (cw + gap), R = L + cw;
+        const cs = rtl ? R : L, ce = rtl ? L : R, inS = (dd) => rtl ? cs - dd : cs + dd;
+        if (i) { const vx = rtl ? R + gap / 2 : L - gap / 2; out += rect(vx, top, 1, colH, RULE); }
+        let cy = top + 26;
+        out += tx(cs, cy, 22, INK, aS, cut(it.l, 22), 700); cy += 26;
+        out += tx(cs, cy, 17, MUTED, aS, cut(it.d, 26)); cy += 50;
+        const v = fmtN(it.v), size = Math.min(40, Math.floor((cw - 8) / Math.max(1, numW(v, 1))));
+        out += num(cs, cy, size, INK, aS, v, 800); cy += 32;
+        if (it.c == null) out += tx(cs, cy, 17, MUTED, aS, cut(b.none, 24));
+        else {
+          const up = it.c >= 0, col = up ? TONE.up : TONE.down, tcx = inS(8), tcy = cy - 6;
+          out += `<path d="M${tcx - 8},${up ? tcy + 5 : tcy - 5} L${tcx + 8},${up ? tcy + 5 : tcy - 5} L${tcx},${up ? tcy - 8 : tcy + 8} Z" fill="${col}"/>`;
+          out += num(inS(24), cy, 19, col, aS, Math.abs(it.c).toFixed(1) + '%', 700);
+        }
+        cy += 22;
+        // the pair of bars, this period and the one before, on one scale
+        const mx = Math.max(it.v, it.pv, 1), bw = cw - 92;
+        [[it.v, BAR_HI], [it.pv, BAR_LT]].forEach(([val, fill], k) => {
+          const w = Math.max(val > 0 ? 3 : 0, bw * val / mx), by = cy + k * 22;
+          out += rect(rtl ? cs - w : cs, by, w, 14, fill, 3);
+          out += num(rtl ? cs - w - 8 : cs + w + 8, by + 12, 15, k ? MUTED : INK, aS, fmtK(val), k ? 500 : 700);
+        });
+        cy += 80;
+        (it.rows || []).forEach((r, k) => {
+          const ry = cy + k * RR;
+          if (k) out += rect(L, ry - 27, cw, 1, RULE);
+          out += tx(cs, ry, 16, MUTED, aS, cut(r[0], 18));
+          out += isAr(r[1]) ? tx(ce, ry, 17, INK, aE, cut(r[1], 16), 700) : num(ce, ry, 17, INK, aE, cut(r[1], 16), 700);
+        });
+      });
+      // the legend for the bar pair
+      const ly = top + colH + 30;
+      const sw = (x, fill) => rect(rtl ? x - 16 : x, ly - 13, 16, 16, fill, 3);
+      const w1 = Array.from(clean(b.cur || '')).length * 9 + 40;
+      out += sw(S, BAR_HI) + tx(rtl ? S - 24 : S + 24, ly, 17, MUTED, aS, cut(b.cur, 20));
+      out += sw(rtl ? S - w1 - 16 : S + w1 + 16, BAR_LT) + tx(rtl ? S - w1 - 40 : S + w1 + 40, ly, 17, MUTED, aS, cut(b.prev, 24));
       y += h + 22;
       continue;
     }
