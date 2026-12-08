@@ -14,8 +14,68 @@ const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', 'Tahoma', '
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cut = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-// spec: { lang, title, sub, big, unit, bigLabel, rows: [[label, value], ...], bar: 0..1 | null }
+// The equation card (the owner, 2026-12-08: "the order and the equation, very clear and easy to read"):
+// one line per step, top to bottom, its sign in a coloured circle; every '=' line is a subtotal on a tinted
+// band, the last one (the cash remaining) a dark band with the figure large. spec.eq: [[op, label, value]].
+function eqSvg(spec) {
+  const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr';
+  const eq = (spec.eq || []).slice(0, 8), RH = 56, LAST = 84, TOP = 96;
+  const H2 = TOP + RH * (eq.length - 1) + LAST + 20;
+  const INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#D5E8E1', BAND = '#E1F5EE';
+  const SIGN = { '+': '#1D9E75', '-': '#B3261E', '=': '#0B3B30' };
+  const S0 = rtl ? W - 56 : 56;                       // the sign's centre
+  const LX = rtl ? W - 92 : 92;                       // the label's start edge
+  const VX = rtl ? 52 : W - 52;                       // the figure's end edge
+  const la = rtl ? 'end' : 'start', va = rtl ? 'start' : 'end';
+  const t = (x, y, size, fill, anchor, body, weight) =>
+    `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}>${esc(body)}</text>`;
+  const num = (x, y, size, fill, body, weight) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${va}" direction="ltr" font-weight="${weight || 700}">${esc(body)}</text>`;
+  // the signs are drawn, not typed: every font has a rectangle
+  const sign = (op, cy, bg, fg) => {
+    let s = `<circle cx="${S0}" cy="${cy}" r="16" fill="${bg}"/>`;
+    if (op === '+' || op === '-') s += `<rect x="${S0 - 8}" y="${cy - 1.75}" width="16" height="3.5" rx="1.5" fill="${fg}"/>`;
+    if (op === '+') s += `<rect x="${S0 - 1.75}" y="${cy - 8}" width="3.5" height="16" rx="1.5" fill="${fg}"/>`;
+    if (op === '=') s += `<rect x="${S0 - 8}" y="${cy - 5.5}" width="16" height="3.5" rx="1.5" fill="${fg}"/><rect x="${S0 - 8}" y="${cy + 2}" width="16" height="3.5" rx="1.5" fill="${fg}"/>`;
+    if (!op) s += `<circle cx="${S0}" cy="${cy}" r="5" fill="${fg}"/>`;
+    return s;
+  };
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H2}" viewBox="0 0 ${W} ${H2}" font-family="${FONTS.join(', ')}">`;
+  out += `<rect width="${W}" height="${H2}" fill="${C.bg}"/>`;
+  out += `<rect x="${rtl ? W - 32 - 46 : 32}" y="22" width="46" height="46" rx="23" fill="${C.brand}"/>`;
+  out += `<text x="${rtl ? W - 32 - 23 : 55}" y="52" font-size="17" font-weight="700" fill="${C.bg}" text-anchor="middle">BG</text>`;
+  const tx = rtl ? W - 32 - 62 : 32 + 62;
+  out += t(tx, 44, 27, C.text, la, cut(spec.title, 34), 700);
+  out += t(tx, 70, 17, C.soft, la, cut(String(spec.sub || 'Best Gas').replace(/\s*·\s*/g, '   ').replace(/\//g, '.'), 48));
+  // the table
+  out += `<rect x="24" y="${TOP - 8}" width="${W - 48}" height="${H2 - TOP - 12}" rx="16" fill="#FFFFFF"/>`;
+  eq.forEach((r, i) => {
+    const [op, label, value] = r, last = i === eq.length - 1;
+    if (last) {
+      const y0 = TOP - 8 + RH * i;
+      out += `<rect x="24" y="${y0}" width="${W - 48}" height="${LAST}" rx="16" fill="${C.panel}"/><rect x="24" y="${y0}" width="${W - 48}" height="16" fill="${C.panel}"/>`;
+      const cy = y0 + LAST / 2;
+      out += sign(op, cy, '#FFFFFF', C.panel);
+      out += t(LX, cy + 9, 25, C.text, la, cut(label, 30), 700);
+      const v = cut(value, 16), w = Array.from(v).reduce((a, ch) => a + (/[.,]/.test(ch) ? 0.3 : 0.62), 0) * 36;
+      out += num(VX, cy + 13, 36, C.text, v, 800);
+      // the currency beside the figure, on the side away from the edge
+      if (spec.unit) out += `<text x="${rtl ? VX + w + 10 : VX - w - 10}" y="${cy + 12}" font-size="19" fill="${C.soft}" text-anchor="${va}" direction="${dir}">${esc(spec.unit)}</text>`;
+      return;
+    }
+    const y0 = TOP - 8 + RH * i, cy = y0 + RH / 2, sub = op === '=';
+    if (sub) out += `<rect x="36" y="${y0 + 5}" width="${W - 72}" height="${RH - 10}" rx="10" fill="${BAND}"/>`;
+    else if (i < eq.length - 2 && eq[i + 1][0] !== '=') out += `<rect x="44" y="${y0 + RH}" width="${W - 88}" height="1" fill="${RULE}"/>`;
+    out += sign(op, cy, sub ? INK : (SIGN[op] || MUTED), '#FFFFFF');
+    out += t(LX, cy + 7, sub ? 21 : 20, sub ? INK : MUTED, la, cut(label, 34), sub ? 700 : 500);
+    out += num(VX, cy + 8, sub ? 24 : 22, op === '-' ? '#B3261E' : INK, cut(value, 16), sub ? 800 : 700);
+  });
+  out += '</svg>';
+  return out;
+}
+
+// spec: { lang, title, sub, big, unit, bigLabel, rows: [[label, value], ...], bar: 0..1 | null, eq? }
 export function cardSvg(spec) {
+  if (Array.isArray(spec.eq) && spec.eq.length) return eqSvg(spec);
   const rtl = spec.lang === 'ar' || spec.lang === 'ur';
   const dir = rtl ? 'rtl' : 'ltr';
   const S = rtl ? W - 48 : 48, E = rtl ? 48 : W - 48;           // start and end edge of the reading direction
