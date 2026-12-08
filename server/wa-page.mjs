@@ -30,8 +30,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 // the VM's fonts have no emoji, no '·' and no '/': emoji go, '·' becomes spaces, '/' a dot; WhatsApp bold marks go
 const clean = (s) => String(s == null ? '' : s)
   .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{25B2}\u{25BC}\u{25AB}]/gu, '')
-  .replace(/\s*·\s*/g, '   ').replace(/\//g, '.').replace(/[*_]/g, '').trim();
-const cut = (s, n) => { const a = Array.from(clean(s)); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
+  .replace(/\s*·\s*/g, '   ').replace(/\//g, '.').replace(/[*_]/g, '')
+  // nor brackets or the ellipsis (boxes on the VM): a bracketed note becomes a dash
+  .replace(/\s*[(（]\s*/g, ' - ').replace(/\s*[)）]/g, '').replace(/…/g, '...').trim();
+const cut = (s, n) => { const a = Array.from(clean(s)); return a.length > n ? a.slice(0, n - 2).join('').trim() + '..' : a.join(''); };
 const fmtN = (n, q) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: q ? 2 : 0 });
 const fmtK = (n) => {
   n = Number(n || 0); const a = Math.abs(n);
