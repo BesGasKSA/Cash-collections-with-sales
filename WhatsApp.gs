@@ -261,7 +261,7 @@ var WA_T_ = {
     reportH: '🧾 تقريرك ليوم {day}:', reportNone: 'لا حركة تخصك اليوم.', sHeld: 'معك', sToRec: 'بانتظار استلامك', sGot: 'استلمت اليوم', sDep: 'أودعت اليوم', sSales: 'مبيعات اليوم', sPending: 'بنود تنتظرك', sOldest: 'أقدمها', sSalesY: 'مبيعات أمس', sSalesSoFar: 'مبيعات اليوم حتى الآن', sOut: 'نقد لم يُودَع بعد', sMissing: 'فروع بلا إدخال أمس',
     pending0: '✅ لا شيء ينتظرك الآن.', pendingH: '📋 ما ينتظرك الآن:',
     cashH: '💰 نقديتك:', heldNow: 'معك الآن (مستلَم ولم يُسلَّم بعد)', toReceive: 'بانتظار استلامك', gotToday: 'استلمته اليوم', depToday: 'أودعته اليوم', disputes: 'خلافات مفتوحة تخصك', notDep: 'غير مودَع في الشركة كلها',
-    salesH: '📊 مبيعات {day} ({scope}):', salesNone: 'لا مبيعات مسجلة لـ {day} ({scope}).', gross: 'إجمالي المبيعات', cashS: 'نقداً', card: 'شبكة/بطاقة', credit: 'آجل', net: 'صافي النقد المستحق', top: 'أعلى الفروع',
+    salesH: '📊 مبيعات {day} ({scope}):', salesNone: 'لا مبيعات مسجلة لـ {day} ({scope}).', gross: 'إجمالي المبيعات', cashS: 'نقداً', card: 'مبيعات إيداع الشبكة', vsPrev: 'عن اليوم السابق', branchesIn: 'الفروع التي أدخلت', of: 'من', topOne: 'الأعلى:', credit: 'آجل', net: 'صافي النقد المستحق', top: 'أعلى الفروع',
     today: 'اليوم', yday: 'أمس', scopeAll: 'كل الفروع', scopeArea: 'فروع منطقتك', scopeBranch: 'فرعك',
     noSales: 'تقارير المبيعات ليست ضمن صلاحيات دورك. يمكنك سؤالي عمّا ينتظرك أو عن نقديتك.',
     sar: 'ريال', more: '\nللتفاصيل افتح التطبيق: {link}', slow: 'رسائل كثيرة خلال وقت قصير. حاول بعد دقائق.',
@@ -276,7 +276,7 @@ var WA_T_ = {
     reportH: '🧾 Your report for {day}:', reportNone: 'Nothing involving you today.', sHeld: 'Holding', sToRec: 'To receive', sGot: 'Received today', sDep: 'Deposited today', sSales: 'Sales today', sPending: 'Items waiting', sOldest: 'oldest', sSalesY: 'Sales yesterday', sSalesSoFar: 'Sales today so far', sOut: 'Cash not yet deposited', sMissing: 'Branches with no entries yesterday',
     pending0: '✅ Nothing is waiting for you right now.', pendingH: '📋 Waiting for you now:',
     cashH: '💰 Your cash:', heldNow: 'Holding now (received, not passed on)', toReceive: 'Waiting for you to receive', gotToday: 'Received today', depToday: 'Deposited today', disputes: 'Open disputes involving you', notDep: 'Not deposited, whole company',
-    salesH: '📊 Sales {day} ({scope}):', salesNone: 'No sales recorded {day} ({scope}).', gross: 'Total sales', cashS: 'Cash', card: 'Card', credit: 'Credit', net: 'Net cash owed', top: 'Top branches',
+    salesH: '📊 Sales {day} ({scope}):', salesNone: 'No sales recorded {day} ({scope}).', gross: 'Total sales', cashS: 'Cash', card: 'POS deposit sales', vsPrev: 'vs the day before', branchesIn: 'Branches reporting', of: 'of', topOne: 'Top:', credit: 'Credit', net: 'Net cash owed', top: 'Top branches',
     today: 'today', yday: 'yesterday', scopeAll: 'all branches', scopeArea: 'your area', scopeBranch: 'your branch',
     noSales: 'Sales reports are not part of your role. You can ask me what is waiting for you or about your cash.',
     sar: 'SAR', more: '\nDetails in the app: {link}', slow: 'Too many messages in a short time. Please try again in a few minutes.',
@@ -291,7 +291,7 @@ var WA_T_ = {
     reportH: '🧾 {day} کی آپ کی رپورٹ:', reportNone: 'آج آپ سے متعلق کچھ نہیں۔', sHeld: 'آپ کے پاس', sToRec: 'وصول کرنی ہے', sGot: 'آج وصول', sDep: 'آج جمع', sSales: 'آج کی فروخت', sPending: 'باقی کام', sOldest: 'سب سے پرانا', sSalesY: 'کل کی فروخت', sSalesSoFar: 'آج اب تک کی فروخت', sOut: 'ابھی جمع نہیں ہوئی نقدی', sMissing: 'کل بغیر اندراج کی برانچیں',
     pending0: '✅ اس وقت آپ کے لیے کچھ باقی نہیں۔', pendingH: '📋 آپ کے لیے باقی:',
     cashH: '💰 آپ کی نقدی:', heldNow: 'اس وقت آپ کے پاس', toReceive: 'وصول کرنی ہے', gotToday: 'آج وصول کی', depToday: 'آج جمع کرائی', disputes: 'آپ سے متعلق کھلے تنازعات', notDep: 'پوری کمپنی میں جمع نہیں ہوئی',
-    salesH: '📊 فروخت {day} ({scope}):', salesNone: '{day} کوئی فروخت درج نہیں ({scope})۔', gross: 'کل فروخت', cashS: 'نقد', card: 'کارڈ', credit: 'ادھار', net: 'واجب الادا خالص نقدی', top: 'سب سے زیادہ برانچیں',
+    salesH: '📊 فروخت {day} ({scope}):', salesNone: '{day} کوئی فروخت درج نہیں ({scope})۔', gross: 'کل فروخت', cashS: 'نقد', card: 'POS جمع شدہ فروخت', vsPrev: 'پچھلے دن سے', branchesIn: 'رپورٹ کرنے والی برانچیں', of: 'میں سے', topOne: 'سب سے زیادہ:', credit: 'ادھار', net: 'واجب الادا خالص نقدی', top: 'سب سے زیادہ برانچیں',
     today: 'آج', yday: 'کل', scopeAll: 'تمام برانچیں', scopeArea: 'آپ کا علاقہ', scopeBranch: 'آپ کی برانچ',
     noSales: 'فروخت کی رپورٹ آپ کے کردار میں شامل نہیں۔ آپ باقی کام یا اپنی نقدی کے بارے میں پوچھ سکتے ہیں۔',
     sar: 'ریال', more: '\nتفصیل ایپ میں: {link}', slow: 'کم وقت میں بہت پیغامات۔ چند منٹ بعد کوشش کریں۔',
@@ -336,6 +336,23 @@ function waIntent_(text) {
 }
 
 function waMoney_(n) { return nmMoney_(Number(n || 0)); }
+// one day's sales as this user may read them, or null (a role without sales reports)
+function waSalesDay_(user, day) {
+  var rep = actionSalesReport_({ dateFrom: day, dateTo: day }, user);
+  if (!rep || !rep.ok) return null;
+  var tot = function (x) { return Number(x.storeCash || 0) + Number(x.carCash || 0) + Number(x.posCash || 0); };
+  var tt = rep.totals || {}, cash = tot(tt), pos = Number(tt.posSales || 0);
+  return { gross: cash + pos, cash: cash, pos: pos, credit: Number(tt.creditSales || 0), net: Number(tt.netCashOwed || 0),
+    branches: (rep.byLocation || []).map(function (r) { var x = r.totals || {}; return { name: r.name || '', v: tot(x) + Number(x.posSales || 0) }; })
+      .sort(function (a, b) { return b.v - a.v; }) };
+}
+function waPrevDay_(day) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+// "▲ 12.5% vs the day before"; nothing when the day before had no sales
+function waChange_(now, before, T) {
+  if (!(before > 0.004)) return '';
+  var p = (now - before) / before * 100;
+  return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1) + '% ' + T.vsPrev;
+}
 
 // The answer, built only from the app's own scoped reads, called with this user. `out`, when given, gets
 // `spec`: the same figures for the picture card (server/wa-card.mjs).
@@ -407,27 +424,34 @@ function waAnswer_(user, intent, out) {
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
-      var rep = actionSalesReport_({ dateFrom: day, dateTo: day }, user);
-      if (!rep || !rep.ok) return T.noSales;
+      var sd = waSalesDay_(user, day);
+      if (!sd) return T.noSales;
       var scope = isCompanyWide_(user.role) ? T.scopeAll : user.role === 'cluster_manager' ? T.scopeArea : T.scopeBranch;
-      var tt = rep.totals || {}, cashS = Number(tt.storeCash || 0) + Number(tt.carCash || 0) + Number(tt.posCash || 0), gross = cashS + Number(tt.posSales || 0);
       var dayWord = intent === 'today' ? T.today : T.yday;
-      if (!(rep.byLocation || []).length) lines.push(fill_(T.salesNone, { day: dayWord, scope: scope }));
+      if (!sd.branches.length) lines.push(fill_(T.salesNone, { day: dayWord, scope: scope }));
       else {
+        // laid out as a short management report (the owner, 2026-12-08): the total and its change,
+        // how it was paid, the cash owed, how many branches reported, the leading branches
+        var prev = null; try { prev = waSalesDay_(user, waPrevDay_(day)); } catch (eP) { prev = null; }
+        var chg = waChange_(sd.gross, prev && prev.gross, T), pct = function (v) { return sd.gross > 0.004 ? ' (' + Math.round(v / sd.gross * 100) + '%)' : ''; };
         lines.push(fill_(T.salesH, { day: dayWord + ' ' + day, scope: scope }));
-        lines.push('• ' + T.gross + ': ' + waMoney_(gross) + ' ' + T.sar);
-        lines.push('• ' + T.cashS + ': ' + waMoney_(cashS) + ' ' + T.sar);
-        lines.push('• ' + T.card + ': ' + waMoney_(tt.posSales) + ' ' + T.sar);
-        if (Number(tt.creditSales || 0) > 0.004) lines.push('• ' + T.credit + ': ' + waMoney_(tt.creditSales) + ' ' + T.sar);
-        lines.push('• ' + T.net + ': ' + waMoney_(tt.netCashOwed) + ' ' + T.sar);
-        var rows = (rep.byLocation || []).slice().map(function (r) { var x = r.totals || {}; return { name: r.name || '', v: Number(x.storeCash || 0) + Number(x.carCash || 0) + Number(x.posCash || 0) + Number(x.posSales || 0) }; })
-          .sort(function (a, b) { return b.v - a.v; });
-        if (rows.length > 1) { lines.push('', T.top + ':'); rows.slice(0, 5).forEach(function (r) { lines.push('• ' + r.name + ': ' + waMoney_(r.v)); }); }
-        // the bar: the cash share of the day's sales
-        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(gross), T.sar, T.gross, [
-          [T.cashS, waMoney_(cashS)], [T.card, waMoney_(tt.posSales)],
-          Number(tt.creditSales || 0) > 0.004 ? [T.credit, waMoney_(tt.creditSales)] : null,
-          [T.net, waMoney_(tt.netCashOwed)]], gross > 0.004 ? cashS / gross : null);
+        lines.push('━━━━━━━━━━━━');
+        lines.push('*' + T.gross + ': ' + waMoney_(sd.gross) + ' ' + T.sar + '*' + (chg ? '\n' + chg : ''));
+        lines.push('• ' + T.cashS + ': ' + waMoney_(sd.cash) + ' ' + T.sar + pct(sd.cash));
+        lines.push('• ' + T.card + ': ' + waMoney_(sd.pos) + ' ' + T.sar + pct(sd.pos));
+        if (sd.credit > 0.004) lines.push('• ' + T.credit + ': ' + waMoney_(sd.credit) + ' ' + T.sar);
+        lines.push('• ' + T.net + ': ' + waMoney_(sd.net) + ' ' + T.sar);
+        var missing = null;
+        if (isCompanyWide_(user.role)) { try { missing = missingEntryRows_(day).length; } catch (eM) { missing = null; } }
+        lines.push('• ' + T.branchesIn + ': ' + sd.branches.length + (missing != null ? ' ' + T.of + ' ' + (sd.branches.length + missing) : ''));
+        if (sd.branches.length > 1) {
+          lines.push('', '🏆 ' + T.top + ':');
+          sd.branches.slice(0, 5).forEach(function (r, i) { lines.push((i + 1) + '. ' + r.name + ' — ' + waMoney_(r.v)); });
+        }
+        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.gross), T.sar, T.gross + (chg ? '  ' + chg : ''), [
+          [T.cashS, waMoney_(sd.cash)], [T.card, waMoney_(sd.pos)],
+          sd.credit > 0.004 ? [T.credit, waMoney_(sd.credit)] : null,
+          [T.net, waMoney_(sd.net)]], sd.gross > 0.004 ? sd.cash / sd.gross : null);
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
@@ -543,7 +567,14 @@ function waFigures_(user, day) {
   // (the owner, 2026-12-08)
   if (isCompanyWide_(user.role)) {
     f.company = true;
-    try { f.salesY = salesOf(yesterdayRiyadh_()); } catch (eY) { f.salesY = null; }
+    try {
+      var y = waSalesDay_(user, yesterdayRiyadh_());
+      if (y) {
+        f.salesY = y.gross; f.yd = y;
+        var yp = waSalesDay_(user, waPrevDay_(yesterdayRiyadh_()));
+        f.salesYPrev = yp ? yp.gross : null;
+      }
+    } catch (eY) { f.salesY = null; }
     f.outstanding = d.companyOutstanding != null ? Number(d.companyOutstanding || 0) : null;
     try { f.missingY = missingEntryRows_(yesterdayRiyadh_()).length; } catch (eM) { f.missingY = null; }
   }
@@ -561,7 +592,16 @@ function waSummaryParts_(f, T) {
   var out = [], m = function (n) { return waMoney_(n) + ' ' + T.sar; };
   if (f.company) {
     // the company first; a zero is said, so the report is never blank
-    if (f.salesY != null) out.push(T.sSalesY + ' ' + m(f.salesY));
+    if (f.salesY != null) {
+      var chg = waChange_(f.salesY, f.salesYPrev, T);
+      out.push(T.sSalesY + ' ' + m(f.salesY) + (chg ? ' (' + chg + ')' : ''));
+      if (f.yd && f.salesY > 0.004) {
+        out.push(T.cashS + ' ' + m(f.yd.cash), T.card + ' ' + m(f.yd.pos));
+        if (f.yd.credit > 0.004) out.push(T.credit + ' ' + m(f.yd.credit));
+        out.push(T.net + ' ' + m(f.yd.net));
+        if (f.yd.branches.length) out.push(T.topOne + ' ' + f.yd.branches[0].name + ' ' + m(f.yd.branches[0].v));
+      }
+    }
     if (f.sales != null) out.push(T.sSalesSoFar + ' ' + m(f.sales));
     if (f.outstanding != null) out.push(T.sOut + ' ' + m(f.outstanding));
     if (f.missingY != null) out.push(T.sMissing + ' ' + f.missingY);
@@ -599,14 +639,23 @@ function waRunDaily_(kind, opt) {
   var people = opt.only ? readSheet(SHEETS.USERS).filter(function (u) { return opt.only.indexOf(u.id) >= 0 && waNumber_(u.phone); }) : waRecipients_(c);
   people.forEach(function (u) {
     try {
-      var T = waT_(userLang_(u)), f = waFigures_(u, day), r;
+      // the figures are worded in the template's language: an Arabic template never carries English lines
+      var tl = /^(ar|en|ur)/.exec(String(c.lang || 'ar')), tLang = tl ? tl[1] : 'ar';
+      var T = waT_(tLang), f = waFigures_(waAsLang_(u, tLang), day), r;
       if (kind === 'report') {
         if (waEmpty_(f) && !opt.only) { res.skipped++; return; }
         var line = waSummaryParts_(f, T).join(' · ') || T.reportNone;
         r = waSendTemplate_(u.phone, c.reportTpl, c.lang, [firstName_(u.name), day, line, DEFAULT_APP_URL]);
       } else {
-        if (!f.pendingN && !opt.only) { res.skipped++; return; }
-        r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(f.pendingN), f.oldest || '-', DEFAULT_APP_URL]);
+        // a collector is reminded while he holds cash or has cash to receive, even when no other item waits
+        // on him (the owner, 2026-12-08: "ensure he sends reminders to the collectors")
+        var n = f.pendingN, what = f.oldest || '-';
+        if (!n && u.role === 'collector' && (f.held > 0.004 || f.toRecN)) {
+          n = f.toRecN || 1;
+          what = f.toRecN ? T.sToRec + ' ' + waMoney_(f.toRecAmt) + ' ' + T.sar : T.sHeld + ' ' + waMoney_(f.held) + ' ' + T.sar;
+        }
+        if (!n && !opt.only) { res.skipped++; return; }
+        r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(n), what, DEFAULT_APP_URL]);
       }
       if (r.ok) res.sent++; else { res.failed++; logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + (r.code || '') + ' ' + (r.error || '')); }
     } catch (e) { res.failed++; try { logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + String(e && e.message || e).slice(0, 200)); } catch (eA) {} }
