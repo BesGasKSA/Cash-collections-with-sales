@@ -9024,12 +9024,21 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   function hook(from, text, opt) {
     opt = opt || {};
     var body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp',
-      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [{ from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
+      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [opt.tap
+        ? { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: opt.tap, title: 'x' } } }
+        : { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
     var sig = 'sha256=' + crypto.createHmac('sha256', opt.secret || SECRET).update(body).digest('hex');
     D.urlFetch.log.length = 0; ctx.resetExecMemo_();
     var r = ctx.doPost({ postData: { contents: body, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'X-Hub-Signature-256': opt.sig != null ? opt.sig : sig } });
     var out = sent();
-    return { res: JSON.parse(r._text), replies: out, text: out.map(function (m) { return m.text ? m.text.body : ''; }).join('\n'), to: out.map(function (m) { return m.to; }) };
+    // a designed reply reads as its body, its buttons and its list rows
+    var words = function (m) {
+      if (m.text) return m.text.body;
+      var it = m.interactive; if (!it) return '';
+      return [it.body && it.body.text].concat(((it.action || {}).buttons || []).map(function (b) { return b.reply.title; }),
+        (((it.action || {}).sections || [])[0] || { rows: [] }).rows.map(function (r) { return r.title + ' ' + r.description; })).join('\n');
+    };
+    return { res: JSON.parse(r._text), replies: out, text: out.map(words).join('\n'), to: out.map(function (m) { return m.to; }) };
   }
   function flat(s) { return String(s).replace(/\n/g, ' | ').slice(0, 300); }
 
@@ -9070,8 +9079,44 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
 
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
-  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && /1 - /.test(menu.text) && /4 - /.test(menu.text), 'whatsapp: anything else gets the menu, to the sender only (' + flat(menu.text) + ')');
+  var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
+  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
+    mrows.length === 5 && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
+    'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+  // the reply follows the language the message is written in (the owner, 2026-12-08)
+  var enAr = hook('966500000005', 'مرحبا');
+  check(/مبيعات اليوم/.test(enAr.text) && !/Sales today/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
+  check(/1,234\.50/.test(hook('966500000005', 'رصيدي').text) && /نقديتك/.test(hook('966500000005', 'رصيدي').text), 'whatsapp: and asks in Arabic get the figures in Arabic');
+  check(/Sales today/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
+  check(/مبيعات اليوم/.test(hook('966500000010', '9').text), 'whatsapp: a bare digit keeps the account\'s language');
+  check(ctx.waMsgLang_('ٹھیک ہے', { language: 'en' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'ur' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'en' }) === 'ar', 'whatsapp: Urdu letters mean Urdu; Arabic script from an Urdu account stays Urdu');
+
+  // the designed replies (the owner, 2026-12-08): an answer comes with three buttons; a tap answers in its own language
+  var cb = hook('966500000005', '2'), cbi = (cb.replies[0] || {}).interactive || {};
+  check(cbi.type === 'button' && cbi.action.buttons.length === 3 && cbi.action.buttons.every(function (b) { return b.reply.title.length <= 20 && /^i:[a-z]+:en$/.test(b.reply.id); }) &&
+    cbi.action.buttons[2].reply.id === 'i:help:en' && !cbi.header && cbi.body.text.length <= 1024, 'whatsapp: an answer carries three buttons and, with no card address set, no picture (' + JSON.stringify(cbi).slice(0, 200) + ')');
+  var tapAr = hook('966500000005', null, { tap: 'i:cash:ar' });
+  check(/نقديتك/.test(tapAr.text) && /1,234\.50/.test(tapAr.text) && /مبيعات اليوم|تقرير اليوم|ما ينتظرني/.test(tapAr.text), 'whatsapp: a tapped Arabic button answers in Arabic with Arabic buttons (' + flat(tapAr.text) + ')');
+  var tapMenu = hook('966500000005', null, { tap: 'i:help:en' });
+  check(/Wa/.test(tapMenu.text) && (tapMenu.replies[0].interactive || {}).type === 'list', 'whatsapp: the Menu button brings the list back');
+  check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'list', 'whatsapp: an id that is not ours gets the menu');
+  // the picture card: kept 15 minutes under a random id, read by the server's /wa-card route
+  ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
+  var pc = hook('966500000005', '2'), ph = ((pc.replies[0] || {}).interactive || {}).header || {};
+  var pm = /^https:\/\/cards\.example\/wa-card\/([0-9a-f]{32})\.png$/.exec(ph.image && ph.image.link || '');
+  var spec = pm ? JSON.parse(ctx.doGet({ parameter: { waCard: pm[1] } })._text) : {};
+  check(ph.type === 'image' && pm && spec.ok && spec.spec.unit === 'SAR' && spec.spec.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
+    'whatsapp: with a card address the answer opens with its picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
+  check(JSON.parse(ctx.doGet({ parameter: { waCard: new Array(33).join('a') } })._text).ok === false && JSON.parse(ctx.doGet({ parameter: { waCard: '../x' } })._text).ok === false, 'whatsapp: an unknown or malformed card id gives nothing');
+  var arc = hook('966500000005', 'رصيدي'), arId = /([0-9a-f]{32})\.png/.exec(JSON.stringify(arc.replies));
+  check(arId && JSON.parse(ctx.doGet({ parameter: { waCard: arId[1] } })._text).spec.lang === 'ar', 'whatsapp: an Arabic question gets an Arabic card');
+  ctx.setScriptProp_('WA_CARD_URL', '');
+  // Meta refuses the designed reply: the plain text still goes
+  D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
+  var fb = hook('966500000005', '2');
+  check(fb.replies.length === 2 && fb.replies[1].type === 'text' && /1,234\.50/.test(fb.replies[1].text.body), 'whatsapp: when Meta refuses the buttons the plain answer is sent instead');
+  okResponder();
 
   // collectors: their own cash, never the other's
   var x = hook('966500000005', '2');
@@ -9209,6 +9254,10 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
   var td = call({ action: 'adminTestWhatsAppDaily', token: adminTok, data: {}, kind: 'report' });
   check(td.ok && td.sent && sent().length === 1 && sent()[0].to === '966500000009' && sent()[0].template.name === 'bgc_daily_report', 'whatsapp report: the admin gets his own report now (' + JSON.stringify(td) + ')');
+  // the admin holds no cash: his report carries the company's figures, never "nothing involving you" (the owner, 2026-12-08)
+  var tdLine = sent()[0] ? sent()[0].template.components[0].parameters[2].text : '';
+  check(/9,998\.00/.test(tdLine) && /(مبيعات أمس|Sales yesterday)/.test(tdLine) && /(لم يُودَع|not yet deposited)/.test(tdLine) && /(بلا إدخال|no entries)/.test(tdLine),
+    'whatsapp report: the admin\'s report has the company sales, cash not deposited and branches with no entries (' + tdLine + ')');
   check(call({ action: 'adminTestWhatsAppDaily', token: tok('waColX'), kind: 'report' }).ok === false, 'whatsapp report: only an admin asks for the test');
 
   // pairing
@@ -9439,7 +9488,9 @@ console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---')
 console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
 (function () {
   var rc = vm.createContext({ RC_MON_: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 } });
-  ['rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
+  var arMon = (/var RC_MON_AR_ = (\[.*?\]\]);/.exec(clientHtml) || [])[1];
+  check(!!arMon, 'receipt: the Arabic month names exist'); vm.runInContext('var RC_MON_AR_ = ' + (arMon || '[]') + ';', rc);
+  ['rcFixDigits_', 'rcDigits_', 'rcIso_', 'rcNum_', 'receiptParse_', 'rcRefNorm_', 'rcAddDays_', 'receiptCheck_'].forEach(function (n) {
     var src = clientFn_(n); check(!!src, 'receipt: the screen function ' + n + ' exists'); if (src) vm.runInContext(src, rc);
   });
   function chk(text, amount, ref, day) { return rc.receiptCheck_(rc.receiptParse_(text), { amount: amount, ref: ref, day: day || '2026-12-07' }); }
@@ -9461,8 +9512,125 @@ console.log('\n--- deposit: reading a receipt on the phone (2026-12-07) ---');
   check(chk('BANK RECEIPT ref FT2634100917 thank you for banking', 342410.42, 'FT2634100917').status === 'unread', 'receipt: a receipt with no amount on it is unclear');
   check(chk(good, 0, 'FT2634100917').status === 'pending', 'receipt: before an amount is typed there is no verdict');
   check(chk('Deposit 07-Dec-2026 SAR 5,000.00 REF 88123', 5000, '88123').status === 'match', 'receipt: a month-name date and a whole amount match');
+  // sensitivity (2026-12-07, the owner: "OCR 1000% sensitivity"): what a phone camera gets wrong still reads right
+  check(chk('Date 07/12/2026 Amount SAR 2,4OO.OO Ref FT2634100917', 2400, 'FT2634100917').status === 'match', 'receipt: O read for 0 inside an amount still matches');
+  check(chk('Date 07/12/2026 Amount SAR l,25O.35 Ref FT2634100917', 1250.35, 'FT2634100917').status === 'match', 'receipt: l read for 1 inside an amount still matches');
+  check(chk('Date 07/12/2026 Amount SAR 2 400.00 Ref FT2634100917', 2400, 'FT2634100917').status === 'match', 'receipt: a space for the thousands comma still matches');
+  check(chk('Date 07/12/2026 Amount SAR 2,400 . 50 Ref FT2634100917', 2400.5, 'FT2634100917').status === 'match', 'receipt: spaces around the decimal point still match');
+  check(chk('Date 07/12/2026 Amount SAR 240050 Ref FT2634100917', 2400.5, 'FT2634100917').status === 'match', 'receipt: a lost decimal point still matches');
+  check(chk('Date 07/12/26 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: a two-digit year is read');
+  check(chk('Date 20261207 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: a date printed with no separators is read');
+  check(chk('Dec 7, 2026 Amount 5,000.00 Ref 88123', 5000, '88123').dateOk === true, 'receipt: month-first dates are read');
+  check(chk('٧ ديسمبر ٢٠٢٦ المبلغ ٥٬٠٠٠٫٠٠ المرجع 88123', 5000, '88123').status === 'match', 'receipt: an Arabic month name is read');
+  check(chk('Date 07/12/2026 Amount 5,000.00 Ref FT263S1OO9l7', 5000, 'FT2635100917').status === 'match', 'receipt: S, O and l read in a reference still match');
+  // and it stays strict: a real difference is still caught
+  check(chk('Date 07/12/2026 Amount SAR 2,3OO.OO Ref FT2634100917', 2400, 'FT2634100917').status === 'mismatch', 'receipt: a different amount with misread letters is still a mismatch');
+  check(chk('Date 07/12/2026 Amount SAR 2,400.00 Ref FT2634100917', 2400, 'FT2634100918').status === 'mismatch', 'receipt: one digit off in the reference is still a mismatch');
+  check(rc.rcFixDigits_('SOBS Bank BOX 12') === 'SOBS Bank BOX 12', 'receipt: words are never turned into digits');
   var dd = rc.receiptParse_('Date 2026-12-07 Amount 1,250.35');
   check(dd.dates[0] === '2026-12-07' && dd.amounts.indexOf(2026) < 0 && dd.amounts.indexOf(1250.35) >= 0, 'receipt: a date is not read as an amount');
+})();
+console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays the letters still to land (2026-12-03) ---');
+(function () {
+  var names = ['siAudioCtx_', 'siAudioUnlock_', 'siGesture_', 'siEmbBooms_', 'siEmbReveal_'];
+  var srcs = names.map(clientFn_);
+  check(srcs.every(Boolean), 'the sign-in sound functions exist');
+  if (!srcs.every(Boolean)) return;
+  // a phone browser: the context starts suspended and only a resume inside a gesture runs it
+  var made = 0, inGesture = false, coins = [], silent = 0;
+  function FakeAC() {
+    made++; var self = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {};
+    this.resume = function () { if (inGesture) self.state = 'running'; return { then: function (ok) { if (self.state === 'running') ok(); return this; }, catch: function () { return this; } }; };
+    function node(kind) {
+      var n = { f0: 0, connect: function () {}, stop: function () {},
+        start: function (t) { if (kind === 'osc' && n.f0 === 2093) coins.push(t); if (kind === 'buf' && n.buffer && n.buffer.length === 1) silent++; },
+        gain: { value: 0, setValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} },
+        frequency: { value: 0, setValueAtTime: function (f) { n.f0 = f; }, exponentialRampToValueAtTime: function () {} },
+        Q: { value: 0 }, threshold: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } };
+      return n;
+    }
+    this.createBuffer = function (ch, len) { return { length: len, getChannelData: function () { return new Float32Array(len); } }; };
+    this.createBufferSource = function () { return node('buf'); };
+    this.createOscillator = function () { return node('osc'); };
+    ['createGain', 'createBiquadFilter', 'createDynamicsCompressor'].forEach(function (k) { self[k] = function () { return node(); }; });
+  }
+  // the letters' running animations, read from one fake clock (ms since the reveal drew)
+  var animMs = 0, listeners = {};
+  function anim(name) { return { animationName: name, get currentTime() { return animMs; } }; }
+  var letters = [0, 1, 2, 3, 4, 5, 6].map(function () { return { getAnimations: function () { return [anim('siEmbLetter')]; } }; });
+  var cyl = { getAnimations: function () { return [anim('siEmbSpin')]; } };
+  var win = { AudioContext: FakeAC, matchMedia: function () { return { matches: false }; } };
+  var doc = { addEventListener: function (ev, fn) { listeners[ev] = fn; }, querySelectorAll: function (s) { return s === '.si-emb-l' ? letters : []; } };
+  var qsF = function (s) { return s === '.brand-page.si' ? {} : s === '.si-emb-cyl' ? cyl : null; };
+  var K = new Function('window', 'document', 'qs',
+    clientVar_('SI_EMB_START_', ';') + clientVar_('SI_EMB_LETTERS_', ';') +
+    '\nvar siAudio_ = null, siEmbGen_ = 0, siSoundDue_ = false;\n' + srcs.join('\n') + '\nfunction siEmbKnocks_(){}\n' +
+    "['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ document.addEventListener(ev, siGesture_, true); });\n" +
+    'return { reveal: siEmbReveal_, ctx: function () { return siAudio_; } };'
+  )(win, doc, qsF);
+  var out = { target: { closest: function () { return null; } } };
+  // cold load: no touch yet, nothing may play
+  K.reveal(false);
+  check(made === 1 && K.ctx().state === 'suspended' && coins.length === 0, 'cold load on a phone: the context waits, no sound and no error');
+  // touched 3.6 s in: letters 1-2 have landed (2.45 s, 3.2 s); the other five sound at their own time
+  animMs = 3600; inGesture = true; listeners.touchend(out); inGesture = false;
+  check(K.ctx().state === 'running' && silent === 1, 'the first touch resumes the context and plays the silent unlock buffer (iOS)');
+  check(coins.length === 5 && Math.abs(coins[0] - 0.35) < 1e-6 && Math.abs(coins[4] - 3.35) < 1e-6, 'the letters still to land sound at their own moment: ' + coins.map(function (t) { return t.toFixed(2); }).join(', '));
+  listeners.click(out);
+  check(coins.length === 5, 'a second touch plays nothing twice');
+  // a tap on the emblem itself is left to the emblem's replay
+  K.reveal(false); var before = coins.length;
+  listeners.click({ target: { closest: function (s) { return s === '.si-emblem' ? {} : null; } } });
+  check(coins.length === before, 'the gesture listener leaves a tap on the emblem to its own replay');
+  // tapping the emblem replays the whole reveal with sound
+  coins = []; animMs = 0; inGesture = true; K.reveal(true); inGesture = false;
+  check(coins.length === 7, 'tapping the emblem replays all seven letters');
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { check(typeof listeners[ev] === 'function', 'a ' + ev + ' anywhere on the sign-in page unlocks the sound'); });
+})();
+// ---- a transaction's page shows its own part of each handover and deposit (2026-12-07) ----
+// The owner saw DAY-2026-001476 (sales 24,487.64) with "deposited by the collector 342,410.42": the whole
+// deposit, which carries many transactions. txShares_ follows each row as the server's cohortWalk_ does.
+(function () {
+  console.log('\n-- a transaction page shows its own share of the deposit --');
+  var xctx = vm.createContext({ t: function (k) { return k; }, money: function (n) { return Number(n || 0).toFixed(2); }, esc: function (s) { return String(s); },
+    vatRateClient_: function () { return 0.15; }, state: { meta: { locations: [] } } });
+  vm.runInContext(['COHORT_ST_', 'COHORT_DED_', 'COHORT_ADD_'].map(function (n) { return clientVar_(n, '];'); }).join('\n') + '\n' + ['vatRateFor_', 'entryAmt_', 'cohortCents_', 'cohortAlloc_', 'txShares_', 'txShareHtml_', 'txJrAmount_'].map(clientFn_).join('\n'), xctx);
+  check(typeof xctx.txShares_ === 'function' && typeof xctx.txJrAmount_ === 'function', 'tx share: the client functions load');
+  // two transactions, one branch hop received 100 short, one deposit of what was left
+  var H = {
+    h1: { id: 'h1', kind: 'location_to_cluster', status: 'confirmed', amount: 900, originalAmount: 1000, consumedBy: 'h2', createdAt: '2026-11-13T18:00:00Z', confirmedAt: '2026-11-13T19:00:00Z' },
+    h2: { id: 'h2', kind: 'cluster_to_collector', status: 'confirmed', amount: 900, consumedBy: 'd1', createdAt: '2026-11-14T08:00:00Z', confirmedAt: '2026-11-14T10:00:00Z' },
+    d1: { id: 'd1', kind: 'deposit', status: 'completed', amount: 900, createdAt: '2026-11-15T09:00:00Z', confirmedAt: '2026-11-15T09:00:00Z' }
+  };
+  function hOf(id) { return H[id] || null; }
+  var a = { id: 'a', date: '2026-11-13', sourceType: 'store', cashSales: 600, consumedBy: 'h1' }, b = { id: 'b', date: '2026-11-13', sourceType: 'store', cashSales: 400, consumedBy: 'h1' };
+  var A = xctx.txShares_([a], hOf), B = xctx.txShares_([b], hOf);
+  check(A.sent.h1 === 600 && A.got.h1 === 540, 'tx share: into the short hop 600, out of it 540 (' + A.sent.h1 + ' / ' + A.got.h1 + ')');
+  check(A.got.d1 === 540 && B.got.d1 === 360, 'tx share: the deposit holds 540 of this one and 360 of the other (' + A.got.d1 + ', ' + B.got.d1 + ')');
+  check(Math.round((A.got.d1 + B.got.d1) * 100) === 90000, 'tx share: the two shares add up to the whole deposit');
+  check(xctx.txShares_([Object.assign({}, a, { voided: true })], hOf).got.d1 == null, 'tx share: a cancelled row carries nothing');
+  var vd = { d1: Object.assign({}, H.d1, { status: 'voided' }), h1: H.h1, h2: H.h2 };
+  check(xctx.txShares_([a], function (id) { return vd[id]; }).got.d1 == null, 'tx share: a cancelled deposit holds nothing of it');
+  var html = xctx.txShareHtml_(540, 900, 'tx_ofDeposit');
+  check(html.indexOf('540.00') === 0 && html.indexOf('tx_ofDeposit') > 0, 'tx share: the share comes first, the whole deposit named beside it');
+  check(xctx.txShareHtml_(900, 900).indexOf('tx_') < 0, 'tx share: no "of the whole" note when the transaction is the whole handover');
+  // the journey's steps carry no handover id: matched by time and amount
+  var fn = xctx.txJrAmount_([H.h1, H.h2, H.d1], A);
+  var dep = fn({ k: 'deposited', at: H.d1.confirmedAt, amount: 900 }), sent = fn({ k: 'branch_sent', at: H.h1.createdAt, amount: 1000 }), rec = fn({ k: 'received', at: H.h1.confirmedAt, amount: 900 });
+  check(dep && dep.mine === 540 && dep.whole === 900 && dep.dep, 'tx share: journey deposit step shows 540 of 900');
+  check(sent && sent.mine === 600 && rec && rec.mine === 540, 'tx share: journey sent 600, received 540');
+  check(fn({ k: 'received', at: H.h1.confirmedAt, amount: 777 }) === null, 'tx share: a step whose amount is not the handover\'s is left as the server sent it');
+  // against the server's own cohort, on the whole test company: each banked entry's share = its deposited cents
+  var res = call({ action: 'getDashboardAll', token: adminTok });
+  var R = res.report, HH = {}; (res.handoffs.handoffs || []).forEach(function (h) { HH[h.id] = h; });
+  var alloc = xctx.cohortAlloc_(R.entries, R.cohort.byEntry), n = 0, bad = 0;
+  R.entries.forEach(function (e) {
+    var x = R.cohort.byEntry[e.id]; if (!x || x.s !== 'deposited') return;
+    var S = xctx.txShares_([e], function (id) { return HH[id] || null; }), got = 0;
+    Object.keys(S.got).forEach(function (id) { if (HH[id] && HH[id].kind === 'deposit') got = S.got[id]; });
+    n++; if (Math.abs(Math.round(got * 100) - alloc.byId[e.id].c) > 1) bad++;
+  });
+  check(n > 0 && bad === 0, 'tx share: every banked entry\'s share equals the server cohort\'s deposited figure (' + n + ' entries, ' + bad + ' off)');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
