@@ -1062,7 +1062,165 @@ function waAnswer_(user, intent, out, text) {
     if (/^[a-z_]+$/.test(msg)) return T.noSales;
     throw err;
   }
+  // every answer but the menu ends with the outlook and recommendations, just above the app link
+  if (WA_VISION_INTENTS_.indexOf(intent) >= 0 && lines.length) {
+    try {
+      var vp = intent === 'report' || intent === 'cash' || intent === 'pending' ? null : waPlace_(user, text);
+      var vis = waVision_(user, lang, vp, intent === 'report' ? f : null);
+      if (vis && vis.lines.length) {
+        var tail = lines.pop();
+        if (lines.length && lines[lines.length - 1] !== '') lines.push('');
+        vis.lines.forEach(function (x) { lines.push(x); });
+        lines.push('', tail);
+      }
+    } catch (eV) { if (eV && eV.replay) throw eV; }
+  }
   return lines.join('\n');
+}
+var WA_VISION_INTENTS_ = ['pending', 'cash', 'report', 'collect', 'full', 'monthly', 'compare', 'today', 'yday'];
+
+// ---------- Outlook and recommendations from the history (the owner, 2026-12-08) ----------
+// "always a small vision and recommendations, based on historical data, in Arabic and English": every menu answer,
+// the daily report and the assistant end with them. Arabic for an Arabic reader, English for everyone else (an Urdu
+// reader too). Built from the last five weeks the person may see; never an error, at worst nothing.
+var WA_V_ = {
+  ar: { h: '🔭 *نظرة سريعة*', r: '💡 *توصيات*',
+    wkUp: 'المبيعات في صعود: آخر 7 أيام {a} ريال مقابل {b} قبلها ({p})',
+    wkDown: 'المبيعات في تراجع: آخر 7 أيام {a} ريال مقابل {b} قبلها ({p})',
+    wkFlat: 'المبيعات مستقرة: آخر 7 أيام {a} ريال ({p})',
+    today: 'المتوقع اليوم ({wd}): نحو {v} ريال حسب متوسط هذا اليوم',
+    month: 'الشهر حتى أمس {mtd} ريال، والمتوقع لنهايته نحو {fc} ريال',
+    noHist: 'لا يوجد سجل مبيعات كافٍ للتوقع بعد',
+    rMissing: 'تابع {n} فرع لم تُدخل شيئاً أمس: {names}',
+    rHeld: 'لديك {v} ريال نقداً: سلّمها أو أودعها اليوم',
+    rPending: 'أنهِ المهام المعلّقة ({n})، أقدمها: {what}',
+    rDrop: 'راجع فرع {b}: انخفضت مبيعاته {p} هذا الأسبوع عن الذي قبله',
+    rRise: 'فرع {b} ارتفعت مبيعاته {p} هذا الأسبوع: اعرف السبب وكرّره في الفروع الأخرى',
+    rOut: 'النقد غير المودع {v} ريال يعادل {d} أيام مبيعات: سرّع الإيداع',
+    rZero: '{n} أيام بلا مبيعات في آخر أسبوع: تأكد أن كل الأيام أُدخلت',
+    rHigh: 'غداً {wd} من أقوى الأيام ({p} عن المتوسط): جهّز المخزون والسيارات',
+    rLow: 'غداً {wd} من أضعف الأيام ({p} عن المتوسط): وقت مناسب للصيانة والجرد',
+    rOk: 'الأداء ضمن المعتاد: حافظ على الإدخال اليومي والإيداع في وقته' },
+  en: { h: '🔭 *Outlook*', r: '💡 *Recommendations*',
+    wkUp: 'Sales are rising: last 7 days {a} SAR against {b} the week before ({p})',
+    wkDown: 'Sales are falling: last 7 days {a} SAR against {b} the week before ({p})',
+    wkFlat: 'Sales are steady: last 7 days {a} SAR ({p})',
+    today: 'Expected today ({wd}): about {v} SAR, the average for this weekday',
+    month: 'Month to yesterday {mtd} SAR; month end forecast about {fc} SAR',
+    noHist: 'Not enough sales history for a forecast yet',
+    rMissing: 'Follow up {n} branch(es) that entered nothing yesterday: {names}',
+    rHeld: 'You hold {v} SAR in cash: hand it over or bank it today',
+    rPending: 'Clear your pending items ({n}), oldest first: {what}',
+    rDrop: 'Check branch {b}: sales down {p} this week against last week',
+    rRise: 'Branch {b} is up {p} this week: find out why and repeat it elsewhere',
+    rOut: 'Cash not deposited, {v} SAR, is {d} days of sales: speed up deposits',
+    rZero: '{n} day(s) with no sales in the last week: make sure every day was entered',
+    rHigh: 'Tomorrow, {wd}, is one of the strongest days ({p} above average): prepare stock and cars',
+    rLow: 'Tomorrow, {wd}, is one of the weakest days ({p} below average): a good day for maintenance and counts',
+    rOk: 'Performance is within the usual range: keep entering every day and depositing on time' }
+};
+var WA_V_WD_ = {
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+};
+function waVisionLang_(lang) { return lang === 'ar' ? 'ar' : 'en'; }
+// {lines, short, data} or null. f: waFigures_'s result when the caller has it (cash, pending), else worked out here.
+function waVision_(user, lang, place, f) {
+  var L = waVisionLang_(lang), V = WA_V_[L], WD = WA_V_WD_[L], m = waMoney_;
+  var y = yesterdayRiyadh_(), today = todayRiyadh_(), outl = [], recs = [];
+  var data = { language: L, asOf: today, place: place ? place.name : 'all I may see', currency: 'SAR' };
+  var guard = function (fn) { try { return fn(); } catch (e) { if (e && e.replay) throw e; return null; } };
+  var pctAbs = function (x) { return Math.round(Math.abs(x) * 1000) / 10 + '%'; };
+  var sumOf = function (a) { return a.reduce(function (s, x) { return s + x[1]; }, 0); };
+  var wdOf = function (d) { return new Date(d + 'T12:00:00Z').getUTCDay(); };
+  var trend = null, branchMove = null, zeroDays = 0, tomorrow = null, avgDay = 0;
+  var sd = guard(function () { return waSalesRange_(user, waAddDays_(y, -34), y, place); });
+  if (sd) {
+    var bd = Object.create(null);
+    (sd.rep.byDate || []).forEach(function (r) { var d = String(r.date).slice(0, 10); bd[d] = (bd[d] || 0) + Number(r.total || 0); });
+    var days = [];
+    for (var i = 34; i >= 0; i--) { var dd = waAddDays_(y, -i); days.push([dd, bd[dd] || 0]); }
+    var active = days.filter(function (x) { return x[1] > 0.004; });
+    if (active.length >= 7) {
+      var last7 = days.slice(-7), a7 = sumOf(last7), b7 = sumOf(days.slice(-14, -7));
+      var ch = b7 > 0.004 ? (a7 - b7) / b7 : null;
+      trend = { last7Days: waAiR2_(a7), previous7Days: waAiR2_(b7), changePct: ch == null ? null : Math.round(ch * 1000) / 10 };
+      var pS = ch == null ? '—' : (ch >= 0 ? '▲' : '▼') + pctAbs(ch);
+      outl.push(fill_(ch != null && ch > 0.05 ? V.wkUp : ch != null && ch < -0.05 ? V.wkDown : V.wkFlat, { a: m(a7), b: m(b7), p: pS }));
+      avgDay = sumOf(active) / active.length;
+      var avgWd = function (w) { var xs = active.filter(function (x) { return wdOf(x[0]) === w; }); return xs.length ? sumOf(xs) / xs.length : null; };
+      var te = avgWd(wdOf(today));
+      if (te != null) { outl.push(fill_(V.today, { wd: WD[wdOf(today)], v: m(te) })); data.expectedToday = waAiR2_(te); }
+      // the month: what is in up to yesterday, plus the last week's daily pace for every day left (today included)
+      var ms = today.slice(0, 8) + '01', mtd = sumOf(days.filter(function (x) { return x[0] >= ms; }));
+      var dim = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate();
+      var fc = mtd + (a7 / 7) * (dim - Number(today.slice(8, 10)) + 1);
+      outl.push(fill_(V.month, { mtd: m(mtd), fc: m(fc) }));
+      data.monthToYesterday = waAiR2_(mtd); data.monthEndForecast = waAiR2_(fc);
+      var tw = wdOf(waAddDays_(today, 1)), ta = avgWd(tw);
+      if (ta != null && avgDay > 0.004) tomorrow = { weekday: WD[tw], dev: (ta - avgDay) / avgDay };
+      zeroDays = last7.filter(function (x) { return x[1] <= 0.004; }).length;
+      // the branch that moved most, week on week (two more reports, only when there is more than one branch)
+      if (sd.branches.length > 1) guard(function () {
+        var A = waSalesRange_(user, waAddDays_(y, -6), y, place), B = waSalesRange_(user, waAddDays_(y, -13), waAddDays_(y, -7), place);
+        if (!A || !B) return;
+        var now = Object.create(null), was = Object.create(null), names = Object.create(null);
+        A.branches.forEach(function (b) { now[b.name] = b.v; names[b.name] = 1; });
+        B.branches.forEach(function (b) { was[b.name] = b.v; names[b.name] = 1; });
+        var drop = null, rise = null;
+        Object.keys(names).forEach(function (n) {
+          var a = now[n] || 0, b = was[n] || 0;
+          if (b < 0.005) return;
+          var c = (a - b) / b;
+          if (c < -0.15 && (!drop || c < drop.c)) drop = { n: n, c: c };
+          if (c > 0.15 && (!rise || c > rise.c)) rise = { n: n, c: c };
+        });
+        branchMove = { drop: drop, rise: rise };
+      });
+    } else outl.push(V.noHist);
+  }
+  if (trend) data.weekTrend = trend;
+  // cash and what waits on the person
+  var held = f ? Number(f.held || 0) : null, pendingN = f ? Number(f.pendingN || 0) : null, oldest = f ? f.oldest || '' : '', outstanding = f ? f.outstanding : null;
+  if (!f) {
+    guard(function () { var d = actionDashboard_({}, user) || {}; held = Number(d.heldAmount || 0); outstanding = d.companyOutstanding != null ? Number(d.companyOutstanding || 0) : null; });
+    guard(function () {
+      var pa = actionMyPendingActions_({}, user) || {}, K = waT_(L).kinds, oldAt = null; pendingN = 0;
+      (pa.items || []).forEach(function (it) {
+        pendingN += Number(it.count || 0);
+        var at = it.since ? new Date(it.since).getTime() : NaN;
+        if (!oldest || (!isNaN(at) && (oldAt == null || at < oldAt))) { oldest = K[it.kind] || it.kind; if (!isNaN(at)) oldAt = at; }
+      });
+    });
+  }
+  // branches that entered nothing yesterday, for those who run branches
+  var missing = null;
+  if (!place && (isCompanyWide_(user.role) || user.role === 'cluster_manager' || user.role === 'store_manager')) {
+    missing = guard(function () { var r = actionMissingEntryBranches_({ date: y }, user); return r && r.ok ? r.branches || [] : null; });
+  }
+  // the recommendations, most urgent first, three at most
+  if (missing && missing.length) recs.push(fill_(V.rMissing, { n: missing.length, names: missing.slice(0, 3).map(function (b) { return waTrName_(b.name || '', L); }).join(L === 'ar' ? '، ' : ', ') + (missing.length > 3 ? '…' : '') }));
+  if (held > 0.004) recs.push(fill_(V.rHeld, { v: m(held) }));
+  if (pendingN > 0) recs.push(fill_(V.rPending, { n: pendingN, what: oldest || '-' }));
+  if (branchMove && branchMove.drop) recs.push(fill_(V.rDrop, { b: waTrName_(branchMove.drop.n, L), p: pctAbs(branchMove.drop.c) }));
+  if (outstanding != null && avgDay > 0.004 && outstanding / avgDay >= 2) recs.push(fill_(V.rOut, { v: m(outstanding), d: Math.round(outstanding / avgDay * 10) / 10 }));
+  if (zeroDays > 0) recs.push(fill_(V.rZero, { n: zeroDays }));
+  if (branchMove && branchMove.rise) recs.push(fill_(V.rRise, { b: waTrName_(branchMove.rise.n, L), p: pctAbs(branchMove.rise.c) }));
+  if (tomorrow && tomorrow.dev > 0.15) recs.push(fill_(V.rHigh, { wd: tomorrow.weekday, p: '+' + pctAbs(tomorrow.dev) }));
+  else if (tomorrow && tomorrow.dev < -0.15) recs.push(fill_(V.rLow, { wd: tomorrow.weekday, p: '-' + pctAbs(tomorrow.dev) }));
+  recs = recs.slice(0, 3);
+  if (!recs.length) recs.push(V.rOk);
+  data.cashHeld = held == null ? undefined : waAiR2_(held);
+  data.pendingItems = pendingN == null ? undefined : pendingN;
+  if (outstanding != null) data.companyNotDeposited = waAiR2_(outstanding);
+  if (missing) data.branchesWithNoEntryYesterday = missing.length;
+  if (branchMove) data.branchWeekOnWeek = { biggestDrop: branchMove.drop ? [waTrName_(branchMove.drop.n, L), Math.round(branchMove.drop.c * 1000) / 10] : null, biggestRise: branchMove.rise ? [waTrName_(branchMove.rise.n, L), Math.round(branchMove.rise.c * 1000) / 10] : null };
+  if (tomorrow) data.tomorrowVsAveragePct = { weekday: tomorrow.weekday, pct: Math.round(tomorrow.dev * 1000) / 10 };
+  data.outlook = outl.slice(); data.recommendations = recs.slice();
+  var lines = [];
+  if (outl.length) { lines.push(V.h); outl.forEach(function (x) { lines.push('▫️ ' + x); }); lines.push(''); }
+  lines.push(V.r); recs.forEach(function (x, k) { lines.push((k + 1) + '. ' + x); });
+  return { lines: lines, short: recs[0], data: data };
 }
 
 // ---------- Admin ----------
@@ -1242,6 +1400,8 @@ function waRunDaily_(kind, opt) {
       if (kind === 'report') {
         if (waEmpty_(f) && !opt.only) { res.skipped++; return; }
         var line = waSummaryParts_(f, T).join(' · ') || T.reportNone;
+        // and the first recommendation from the history (a template parameter holds no line break)
+        try { var vis = waVision_(waAsLang_(u, tLang), tLang, null, f); if (vis && vis.short) line += ' · 💡 ' + vis.short; } catch (eV) { if (eV && eV.replay) throw eV; }
         r = waSendTemplate_(u.phone, c.reportTpl, c.lang, [firstName_(u.name), day, line, DEFAULT_APP_URL]);
       } else {
         // a collector is reminded while he holds cash or has cash to receive, even when no other item waits
@@ -1357,7 +1517,9 @@ var WA_AI_TOOLS_ = [
       unit: { type: 'string', description: 'What the values are in, in the reply language: SAR, units, ...' },
       items: { type: 'array', description: 'bars: at most 15 [label, value] pairs, largest first. columns: at most 31 [label, value] pairs in time order, labels short (e.g. "07.12" or "Nov").', items: { type: 'array', items: {} } },
       note: { type: 'string', description: 'Optional one-line note under the chart, e.g. the total or the average' }
-    }, required: ['kind', 'title', 'items'] } }
+    }, required: ['kind', 'title', 'items'] } },
+  { name: 'outlook', description: 'A short outlook and recommendations from the last five weeks of history, as this person may see it: the last 7 days against the 7 before, the expected sales today (average of the same weekday), the month-end forecast, how tomorrow\'s weekday usually compares, the branch with the biggest week-on-week drop or rise, cash held, pending items, cash not deposited and branches that entered nothing yesterday. Includes ready-made outlook and recommendation lines. Use it to ground the outlook and recommendations every answer ends with.',
+    input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ } } }
 ];
 
 function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
@@ -1526,6 +1688,10 @@ function waAiTool_(user, name, inp, ctx) {
       ctx.charts++;
       return { data: { sent: true, note: 'The chart is on its way to the person. Do not describe it point by point; refer to it in a word.' } };
     }
+    if (name === 'outlook') {
+      var vo = waVision_(user, ctx && ctx.lang || lang, place, null);
+      return vo ? { data: vo.data } : { error: 'no_data' };
+    }
     return { error: 'unknown_tool' };
   } catch (e) {
     var msg = String(e && e.message || e);
@@ -1544,7 +1710,8 @@ function waAiSystem_(user, lang) {
     'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.',
     'Think like a sharp finance analyst. Gather what you need in as few rounds as possible: call several tools at once when they do not depend on each other. When a period is asked for, also fetch the period of the same length just before it and compare, unless the person asked for one figure only. Look for what is unusual: a branch far above or below the rest, a day with no sales, a weekday pattern (daily_sales gives averages by weekday), stock below zero, cash held too long, a thin margin. Name the cause when the data shows it, and say when it does not.',
     'Charts: when a ranking of several items or a trend over days reads better as a picture, call send_chart once (bars for a ranking up to 15 items, columns for a series up to 31 points) with figures taken exactly from tool results. The picture reaches the person before your text, so the text refers to it briefly instead of repeating every number.',
-    'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.'
+    'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.',
+    'Always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
   ].join('\n');
 }
 
