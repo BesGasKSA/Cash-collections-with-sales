@@ -9234,6 +9234,41 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var ay = hook('966500000003', '4');
   check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
 
+  // the outlook and recommendations every answer ends with (the owner, 2026-12-08: Arabic and English only)
+  check(/💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n1\. /.test(ay.text) && ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http'), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link (' + flat(ay.text).slice(-300) + ')');
+  check(!/💡/.test(menu.text), 'whatsapp outlook: the menu carries none');
+  (function () {
+    // five weeks of history with a rising last week, Alpha down by half week on week, Bravo up
+    var realRange = ctx.waSalesRange_, Y = ctx.yesterdayRiyadh_();
+    ctx.waSalesRange_ = function (u, from, to) {
+      var span = ctx.waDays_(from, to);
+      if (span === 7) return to === Y ? { rep: { byDate: [] }, branches: [{ name: 'Alpha', v: 500 }, { name: 'Bravo', v: 900 }] } : { rep: { byDate: [] }, branches: [{ name: 'Alpha', v: 1000 }, { name: 'Bravo', v: 700 }] };
+      var bd = []; for (var i = 0; i < span; i++) { var d = ctx.waAddDays_(from, i); bd.push({ date: d, total: ctx.waDays_(d, to) <= 7 ? 1300 : 1000 }); }
+      return { rep: { byDate: bd }, branches: [{ name: 'Alpha', v: 1 }, { name: 'Bravo', v: 2 }] };
+    };
+    try {
+      // a collector: no "branches with no entry" line, so the order below is the history's alone
+      var adm = U('waColX');
+      var ve = ctx.waVision_(adm, 'en', null, { held: 200, pendingN: 0, oldest: '', outstanding: null });
+      var vt = ve ? ve.lines.join('\n') : '';
+      check(/🔭 \*Outlook\*/.test(vt) && /Sales are rising: last 7 days 9,100\.00 SAR against 7,000\.00/.test(vt) && /▲30%/.test(vt) && /Month to yesterday/.test(vt) && /Expected today/.test(vt),
+        'whatsapp outlook: the week\'s trend, today\'s expectation and the month-end forecast come from the history (' + flat(vt) + ')');
+      check(/1\. You hold 200\.00 SAR/.test(vt) && /Check branch Alpha: sales down 50%/.test(vt) && ve.lines.filter(function (l) { return /^\d\. /.test(l); }).length <= 3,
+        'whatsapp outlook: recommendations, most urgent first, three at most (' + flat(vt) + ')');
+      check(ve.short === 'You hold 200.00 SAR in cash: hand it over or bank it today', 'whatsapp outlook: the short form is the first recommendation (for the daily report)');
+      var va = ctx.waVision_(adm, 'ar', null, { held: 0, pendingN: 0 }), vat = va ? va.lines.join('\n') : '';
+      check(/🔭 \*نظرة سريعة\*/.test(vat) && /المبيعات في صعود/.test(vat) && /💡 \*توصيات\*/.test(vat) && /راجع فرع Alpha/.test(vat), 'whatsapp outlook: in Arabic for an Arabic reader (' + flat(vat) + ')');
+      var vu = ctx.waVision_(adm, 'ur', null, { held: 0, pendingN: 0 });
+      check(vu && /Outlook/.test(vu.lines.join('\n')), 'whatsapp outlook: an Urdu reader gets it in English');
+      var vd = ctx.waAiTool_(adm, 'outlook', {}, { lang: 'en' });
+      check(vd.data && vd.data.weekTrend && vd.data.weekTrend.changePct === 30 && vd.data.recommendations.length >= 1 && vd.data.branchWeekOnWeek.biggestDrop[0] === 'Alpha', 'whatsapp outlook: the assistant has it as a tool (' + JSON.stringify(vd).slice(0, 200) + ')');
+      check(/Always end the answer with a short outlook/.test(ctx.waAiSystem_(adm, 'en')) && /نظرة سريعة/.test(ctx.waAiSystem_(adm, 'ar')), 'whatsapp outlook: the assistant is told to end every answer with it');
+    } finally { ctx.waSalesRange_ = realRange; }
+    // no history at all: it says so, and still recommends
+    var vn = ctx.waVision_({ id: 'nobody', role: 'collector', name: 'N' }, 'en', null, { held: 0, pendingN: 0 });
+    check(vn && /💡 \*Recommendations\*/.test(vn.lines.join('\n')) && /1\. /.test(vn.lines.join('\n')), 'whatsapp outlook: with nothing to read it still recommends (' + flat(vn ? vn.lines.join('\n') : '') + ')');
+  })();
+
   // area managers: their area only
   var ma = hook('966500000001', '3');
   check(/1,333\.00/.test(ma.text) && ma.text.indexOf('8,665') < 0 && ma.text.indexOf('Bravo') < 0, 'whatsapp: area manager A sees his area, not area B (' + flat(ma.text) + ')');
