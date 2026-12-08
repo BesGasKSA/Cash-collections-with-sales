@@ -9262,6 +9262,16 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
       check(!o.spec || (o.page && o.page.page === 1 && o.page.b.length >= 1 && o.page.b[0].k === 'tiles'), 'whatsapp: the ' + k + ' answer carries a full page');
     });
   })();
+  (function () {
+    // the assistant looks things up, and an action waits for the person's tap
+    var ad = ctx.readSheetRO_(ctx.SHEETS.USERS).filter(function (x) { return x.role === 'admin'; })[0];
+    var sr = ctx.waAiTool_(ad, 'search', { q: 'HC' }, {});
+    check(sr.data && Array.isArray(sr.data.results) && sr.data.results.every(function (r) { return !('email' in r) && !('score' in r); }), 'whatsapp assistant: search returns hits without contact details');
+    var hv = ctx.waAiTool_(ad, 'handovers', { status: 'all' }, {});
+    check(hv.data && Array.isArray(hv.data.handovers), 'whatsapp assistant: handovers lists what the person may see');
+    check(ctx.waAiTool_(ad, 'propose_action', { action: 'confirm_receipt', handoff_id: 'no-such' }, { from: '1', lang: 'en' }).error === 'not_found', 'whatsapp assistant: an action on an unknown handover is refused');
+    check(/expired/.test(ctx.waActDo_({ id: 'nobody-' + Date.now() }, true, 'en')), 'whatsapp assistant: a tap with nothing prepared does nothing');
+  })();
   (function () { var s = ctx.waStatus_(); check(s.ok && typeof s.aiOn === 'boolean' && !Object.keys(s).some(function (k) { return typeof s[k] === 'string'; }), 'whatsapp: the start-up status carries booleans only'); })();
   (function () {
     // five weeks of history with a rising last week, Alpha down by half week on week, Bravo up
