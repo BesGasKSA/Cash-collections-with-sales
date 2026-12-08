@@ -42,7 +42,9 @@ function waProps_() {
     report: p.WA_REPORT === 'on', reportTpl: p.WA_REPORT_TEMPLATE || WA_REPORT_DEFAULT_,
     remind: p.WA_REMIND === 'on', remindTpl: p.WA_REMIND_TEMPLATE || WA_REMIND_DEFAULT_,
     reportRoles: String(p.WA_REPORT_ROLES || '*').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-    pairing: p.WA_PAIRING === 'on'
+    pairing: p.WA_PAIRING === 'on',
+    // 2026-12-08: the assistant (free questions answered by Claude), off until the admin turns it on and types a key
+    ai: p.WA_AI === 'on', aiKey: p.WA_AI_KEY || ''
   };
 }
 function waCanSend_(c) { c = c || waProps_(); return !!(c.token && c.phoneId); }
@@ -150,6 +152,7 @@ function waWebhook_(e) {
   } catch (err) {
     try { logAudit_('whatsapp_webhook_error', 'system', String(err && err.message || err).slice(0, 300)); } catch (e2) {}
   }
+  if (WA_AI_JOBS_ && WA_AI_JOBS_.length) out.ai = WA_AI_JOBS_;
   return json_(out);
 }
 
@@ -196,6 +199,11 @@ function waHandleMessage_(m, c) {
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
     reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else if (waAiWanted_(c, intent, text, tap)) {
+    // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
+    intent = 'ai';
+    (WA_AI_JOBS_ = WA_AI_JOBS_ || []).push({ userId: user.id, from: String(m.from), text: String(text).slice(0, 1500), lang: lang });
+    reply = waAiT_(lang).wait;
   } else reply = waAnswer_(who, intent, card, tap ? '' : text);
   // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
@@ -234,7 +242,7 @@ function waSendMenu_(to, user, body) {
   var lang = userLang_(user), T = waT_(lang);
   var rows = waMenuFor_(user).map(function (k) { return { id: waBtnId_(k, lang), title: waCut_(T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
-    interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + T.stopHint, 1024) },
+    interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + T.stopHint, 1024) },
       action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
 }
 // the card's address: the figures themselves, signed, drawn by the server (server/wa-card.mjs) when Meta
@@ -757,7 +765,9 @@ function waAnswer_(user, intent, out, text) {
     } else {
       lines.push(fill_(T.hi, { name: firstName_(user.name) }));
       waMenuFor_(user).forEach(function (k, i) { lines.push((i + 1) + ' - ' + T.menu[k]); });
-      lines.push('', T.placeHint, '', T.stopHint);
+      lines.push('', T.placeHint);
+      if (waAiOn_()) lines.push('', waAiT_(lang).hint);
+      lines.push('', T.stopHint);
     }
   } catch (err) {
     // a refusal from a scoped action (forbidden, and the like) is not an error to show
@@ -777,7 +787,7 @@ function waAdminView_() {
     phoneId: c.phoneId, lang: c.lang, template: scriptProps_().WA_TEMPLATE || '', notice: c.notice || WA_NOTICE_DEFAULT_,
     roles: c.roles, bot: c.bot, verifyToken: waVerifyToken_(), chatReady: !!(c.token && c.phoneId && c.appSecret && c.bot),
     report: c.report, reportTpl: c.reportTpl, remind: c.remind, remindTpl: c.remindTpl, reportRoles: c.reportRoles, pairing: c.pairing,
-    reportAt: '21:00', remindAt: '08:00', optedOut: waOptOutList_().length, lastReport: scriptProps_().WA_REPORT_DAY || '', lastRemind: scriptProps_().WA_REMIND_DAY || ''
+    reportAt: '21:00', remindAt: '08:00', ai: c.ai, aiKeySet: !!c.aiKey, optedOut: waOptOutList_().length, lastReport: scriptProps_().WA_REPORT_DAY || '', lastRemind: scriptProps_().WA_REMIND_DAY || ''
   };
 }
 // Admin › Settings › WhatsApp: sends the notice template to the admin's own phone.
@@ -975,4 +985,201 @@ function actionAdminTestWhatsAppDaily_(req, user) {
   var r = waRunDaily_(kind, { only: [user.id], force: true });
   logAudit_('admin_test_whatsapp_' + kind, user.id, r.sent ? 'sent' : 'failed');
   return { ok: true, sent: r.sent > 0, kind: kind };
+}
+
+// ---------- The assistant: free questions answered from the asker's own data (the owner, 2026-12-08) ----------
+// A question the menu does not cover goes to Claude in two steps, because a model call takes many seconds and
+// the webhook runs under the app's write lock: the webhook only answers "one moment" and leaves a job in its
+// result (WA_AI_JOBS_); the server then runs waAiAnswer_ in read mode, which asks Claude, lets it call the
+// tools below as that person (every tool is an action the app already scopes to its caller), sends the answer
+// and writes nothing. waAiAudit_ then writes the one audit row. The key is typed by the admin in
+// Admin > Settings > WhatsApp (WA_AI_KEY) and never leaves the server.
+var WA_AI_URL_ = 'https://api.anthropic.com/v1/messages';
+var WA_AI_MODEL_ = 'claude-opus-5-5';
+var WA_AI_ROUNDS_ = 4;          // model calls per question; the replay budget of one server run is 12
+var WA_AI_MEMORY_SEC_ = 1800;   // the conversation is remembered for half an hour
+var WA_AI_JOBS_ = null;
+var WA_AI_T_ = {
+  ar: { wait: '🔎 لحظة، أبحث في بيانات النظام وأجهّز لك الرد…', fail: 'تعذّر تجهيز الرد الآن. جرّب مرة أخرى بعد قليل، أو أرسل 0 للقائمة.',
+    hint: '💬 أو اسألني أي سؤال عن بياناتك بكلماتك، مثل: «كيف كانت مبيعات الرياض هذا الأسبوع مقارنة بالأسبوع الماضي؟»' },
+  en: { wait: '🔎 One moment, I am looking through the system and preparing your answer…', fail: 'I could not prepare the answer just now. Please try again shortly, or send 0 for the menu.',
+    hint: '💬 Or ask me anything about your data in your own words, e.g. "How did Riyadh sell this week against last week?"' },
+  ur: { wait: '🔎 ایک لمحہ، میں سسٹم میں دیکھ کر آپ کا جواب تیار کر رہا ہوں…', fail: 'ابھی جواب تیار نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا مینو کے لیے 0 بھیجیں۔',
+    hint: '💬 یا اپنے ڈیٹا کے بارے میں اپنے الفاظ میں کچھ بھی پوچھیں، جیسے: «اس ہفتے ریاض کی فروخت پچھلے ہفتے کے مقابلے میں کیسی رہی؟»' }
+};
+function waAiT_(lang) { return WA_AI_T_[lang] || WA_AI_T_.en; }
+function waAiOn_(c) { c = c || waProps_(); return !!(c.ai && c.aiKey && waCanSend_(c)); }
+
+// Does this message go to the assistant? Free text the menu did not understand (not a greeting), or a
+// longer question even when it names a menu word ("compare Riyadh's sales this week with last week").
+function waAiWanted_(c, intent, text, tap) {
+  if (tap || !waAiOn_(c)) return false;
+  var s = String(text || '').trim();
+  if (s.length < 4 || /^[\s0-9٠-٩۰-۹]+$/.test(s)) return false;
+  if (intent === 'stop' || intent === 'start') return false;
+  if (intent === 'help') return !/^(hi|hello|hey|menu|help|السلام عليكم|سلام|مرحبا|اهلا|أهلا|هلا|القائمة|قائمة|مساعدة|ہیلو|مینو|مدد)[\s!.؟?]*$/i.test(s);
+  return s.split(/\s+/).length >= 5;
+}
+
+var WA_AI_PLACE_ = { type: 'string', description: 'Optional city or branch name exactly as the person wrote it (any language). Leave out for everything the person may see.' };
+var WA_AI_TOOLS_ = [
+  { name: 'sales_report', description: 'Sales and the cash-owed ledger for a date range, as this person may see them (their branch, their area, or the whole company). Returns gross sales, cash, card (POS), credit, every deduction and addition, what was deposited at source, the net cash owed, units sold per product and sales per branch. Call it twice to compare two periods.',
+    input_schema: { type: 'object', properties: { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD, at most 366 days after date_from' }, place: WA_AI_PLACE_ }, required: ['date_from', 'date_to'] } },
+  { name: 'collections', description: 'Cash collection requests (area manager to collector) made in a date range: total sent, deposited at the bank, remaining, where the remaining cash sits by stage, plus every request not banked yet by collector and by branch.',
+    input_schema: { type: 'object', properties: { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD' }, place: WA_AI_PLACE_ }, required: ['date_from', 'date_to'] } },
+  { name: 'my_cash', description: 'This person\'s own cash right now: cash held, handovers waiting for them to receive, disputes, and (for company-wide roles) the cash not deposited yet across the company.',
+    input_schema: { type: 'object', properties: {} } },
+  { name: 'pending_actions', description: 'What is waiting on this person in the app right now (handovers to confirm, requests to approve, deposits due and the like), with counts and amounts.',
+    input_schema: { type: 'object', properties: {} } },
+  { name: 'branches_without_entries', description: 'Active branches that entered nothing on a given day. Company-wide roles, area managers (their area) and branch managers (their branch) only.',
+    input_schema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['date'] } }
+];
+
+function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
+function waAiRange_(inp) {
+  var f = waAiDay_(inp.date_from), t = waAiDay_(inp.date_to);
+  if (!f || !t) throw new Error('bad_date');
+  if (f > t) { var x = f; f = t; t = x; }
+  if ((new Date(t + 'T12:00:00Z') - new Date(f + 'T12:00:00Z')) / 86400000 > 366) throw new Error('range_too_long');
+  return { from: f, to: t };
+}
+function waAiR2_(n) { return Math.round(Number(n || 0) * 100) / 100; }
+// One tool call as this person: {data} or {error}
+function waAiTool_(user, name, inp) {
+  inp = inp || {};
+  var lang = userLang_(user), T = waT_(lang);
+  resetExecMemo_();
+  setActiveArea_(user, null);
+  try {
+    var place = inp.place ? waPlace_(user, String(inp.place).slice(0, 120)) : null;
+    if (inp.place && !place) return { error: 'place_not_found: no city or branch called "' + String(inp.place).slice(0, 60) + '"' };
+    if (name === 'sales_report') {
+      var r = waAiRange_(inp), sd = waSalesRange_(user, r.from, r.to, place);
+      if (!sd) return { error: 'not_allowed: sales reports are not part of this person\'s role' };
+      var nz = function (list) { var o = {}; list.forEach(function (x) { if (Math.abs(x[1]) > 0.004) o[x[0]] = waAiR2_(x[1]); }); return o; };
+      return { data: { period: r, place: place ? place.name : 'all I may see', currency: 'SAR',
+        grossSales: waAiR2_(sd.gross), cashSales: waAiR2_(sd.cash), cardSales: waAiR2_(sd.pos), creditSales: waAiR2_(sd.credit),
+        additions: nz(sd.plus), deductions: nz(sd.less), fullTotal: waAiR2_(sd.full), netToCollect: waAiR2_(sd.toCollect),
+        depositedAtSource: waAiR2_(sd.dep), cashLeftToHandOver: waAiR2_(sd.net),
+        branchesWithSales: sd.branches.length,
+        unitsByProduct: sd.products.slice(0, 30).map(function (p) { return [p.name, p.units]; }),
+        salesByBranch: sd.branches.slice(0, 30).map(function (b) { return [waTrName_(b.name, lang), waAiR2_(b.v)]; }) } };
+    }
+    if (name === 'collections') {
+      var r2 = waAiRange_(inp), cl = waCollectLines_(user, T, lang, { from: r2.from, to: r2.to, label: '' }, place);
+      if (!cl) return { error: 'not_allowed' };
+      return { data: { period: r2, place: place ? place.name : 'all I may see', currency: 'SAR', sent: waAiR2_(cl.total), deposited: waAiR2_(cl.dep),
+        remaining: waAiR2_(cl.rem), allOpenAnyDay: waAiR2_(cl.open), detail: cl.lines.join('\n').replace(/━+/g, '').slice(0, 3000) } };
+    }
+    if (name === 'my_cash') {
+      var d = actionDashboard_({}, user), toRec = (d.pendingForMe || []).filter(function (h) { return h.toUserId === user.id; });
+      return { data: { currency: 'SAR', cashHeldNow: waAiR2_(d.heldAmount), waitingToReceive: { count: toRec.length, amount: waAiR2_(toRec.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0)) },
+        openDisputes: (d.disputedInvolvingMe || []).length, companyNotDepositedYet: d.companyOutstanding != null ? waAiR2_(d.companyOutstanding) : undefined } };
+    }
+    if (name === 'pending_actions') {
+      var pa = actionMyPendingActions_({}, user), by = {};
+      ((pa && pa.items) || []).forEach(function (it) {
+        var k = T.kinds[it.kind] || it.kind; by[k] = by[k] || { count: 0, amount: 0 };
+        by[k].count += Number(it.count || 0); by[k].amount = waAiR2_(by[k].amount + Number(it.amount || 0));
+      });
+      return { data: { currency: 'SAR', waiting: by } };
+    }
+    if (name === 'branches_without_entries') {
+      var day = waAiDay_(inp.date);
+      if (!day) return { error: 'bad_date' };
+      var res = actionMissingEntryBranches_({ date: day }, user);
+      if (!res || !res.ok) return { error: 'not_allowed' };
+      return { data: { date: day, count: (res.rows || res.branches || []).length, branches: (res.rows || res.branches || []).slice(0, 40).map(function (b) { return waTrName_(b.name || b.locationName || '', lang); }) } };
+    }
+    return { error: 'unknown_tool' };
+  } catch (e) {
+    var msg = String(e && e.message || e);
+    if (e && e.replay) throw e;   // the server engine's own signal: never swallowed
+    return { error: /^[a-z_]+$/.test(msg) ? msg : 'failed' };
+  }
+}
+
+function waAiSystem_(user, lang) {
+  var langName = { ar: 'Arabic', en: 'English', ur: 'Urdu' }[lang] || 'English';
+  return [
+    'You are the WhatsApp assistant of Best Gas (الناقل الأفضل للغاز), a Saudi LPG distributor, inside its cash-collection system.',
+    'You are talking with ' + (user.name || 'a user') + ', role: ' + (user.role || '') + '. Today in Riyadh is ' + todayRiyadh_() + ', yesterday was ' + yesterdayRiyadh_() + '. Weeks run Sunday to Saturday; when the person says "this week" or "last week" without dates, use the last 7 days ending yesterday and the 7 days before.',
+    'Answer only from what the tools return. The tools already limit the data to what this person may see; if a tool says not_allowed, say plainly that it is outside their role. Never guess or invent a figure, a branch or a name. If the question is not about the system\'s data, say briefly what you can help with.',
+    'Reply in ' + langName + ', the language the person wrote in. Write for WhatsApp: *bold* for headings and key figures, short lines, a few fitting emoji, no markdown tables, no # headings, no links. Amounts in SAR with thousands separators and two decimals.',
+    'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.'
+  ].join('\n');
+}
+
+// The server runs this in read mode after the webhook: no sheet writes here.
+function waAiAnswer_(job) {
+  var out = { ok: false, userId: job && job.userId || '', lang: job && job.lang || 'en', calls: 0, tools: [], inTok: 0, outTok: 0 };
+  var c = waProps_();
+  if (!job || !job.userId || !job.from || !waAiOn_(c)) { out.error = 'off'; return out; }
+  var user = null;
+  readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id === job.userId && u.active !== false) user = u; });
+  if (!user || waNumber_(user.phone) !== waNumber_(job.from)) { out.error = 'no_user'; return out; }
+  var lang = WA_AI_T_[job.lang] ? job.lang : userLang_(user), who = waAsLang_(user, lang);
+  var cache = null, memKey = 'waai_' + user.id, hist = [];
+  try { cache = CacheService.getScriptCache(); hist = JSON.parse((cache && cache.get(memKey)) || '[]'); } catch (eM) { hist = []; }
+  if (!Array.isArray(hist)) hist = [];
+  var question = String(job.text || '').slice(0, 1500);
+  var msgs = hist.concat([{ role: 'user', content: question }]), sys = waAiSystem_(who, lang), reply = '';
+  for (var round = 0; round < WA_AI_ROUNDS_; round++) {
+    var body = { model: WA_AI_MODEL_, max_tokens: 4000, system: sys, messages: msgs, tools: WA_AI_TOOLS_,
+      tool_choice: { type: round === WA_AI_ROUNDS_ - 1 ? 'none' : 'auto' }, output_config: { effort: 'low' }, fallbacks: 'default' };
+    var res, j = null, code = 0;
+    try {
+      res = UrlFetchApp.fetch(WA_AI_URL_, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-api-key': c.aiKey, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+        payload: JSON.stringify(body) });
+      code = res.getResponseCode();
+      j = JSON.parse(res.getContentText());
+    } catch (eF) { if (eF && eF.replay) throw eF; out.error = 'fetch_failed'; break; }
+    if (code !== 200 || !j) { out.error = 'api ' + code + ' ' + String(j && j.error && (j.error.type || j.error.message) || '').slice(0, 80); break; }
+    out.calls++;
+    if (j.usage) { out.inTok += Number(j.usage.input_tokens || 0); out.outTok += Number(j.usage.output_tokens || 0); }
+    var content = Array.isArray(j.content) ? j.content : [];
+    var text = content.filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
+    if (j.stop_reason === 'tool_use') {
+      msgs.push({ role: 'assistant', content: content });
+      var results = content.filter(function (b) { return b && b.type === 'tool_use'; }).map(function (b) {
+        out.tools.push(b.name);
+        var r = waAiTool_(who, b.name, b.input);
+        return r.error ? { type: 'tool_result', tool_use_id: b.id, content: r.error, is_error: true }
+          : { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r.data).slice(0, 24000) };
+      });
+      msgs.push({ role: 'user', content: results });
+      continue;
+    }
+    if (j.stop_reason === 'refusal') out.error = 'refusal';
+    reply = text;
+    break;
+  }
+  if (!reply) reply = waAiT_(lang).fail;
+  // WhatsApp takes 4,096 characters a message: two parts at most, split on a line
+  var parts = [], rest = reply;
+  while (rest.length > 3900 && parts.length < 1) { var cut = rest.lastIndexOf('\n', 3900); if (cut < 1000) cut = 3900; parts.push(rest.slice(0, cut)); rest = rest.slice(cut).replace(/^\n+/, ''); }
+  parts.push(rest.slice(0, 3900));
+  var sent = parts.map(function (p) { return waSendText_(job.from, p); });
+  out.ok = !out.error && sent.every(function (s) { return s.ok; });
+  if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
+  out.chars = reply.length;
+  if (cache && !out.error) {
+    try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: question }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-6)), WA_AI_MEMORY_SEC_); } catch (eP) {}
+  }
+  return out;
+}
+// The server's write run after an answer: the audit row (who, which tools, the size, never the text)
+function waAiAudit_(o) {
+  o = o || {};
+  try {
+    logAudit_('whatsapp_ai', String(o.userId || 'system'), (o.ok ? 'answered' : 'failed') + ' ' + (o.lang || '') + ' calls ' + Number(o.calls || 0) +
+      ' tools ' + ((o.tools || []).join(',') || '-') + ' tokens ' + Number(o.inTok || 0) + '/' + Number(o.outTok || 0) + (o.error ? ' (' + String(o.error).slice(0, 120) + ')' : ''));
+  } catch (e) {}
+  return { ok: true };
+}
+// The server's last resort when the read run itself failed: tell the person, once
+function waAiFail_(job) {
+  if (job && job.from && waCanSend_()) waSendText_(job.from, waAiT_(job.lang).fail);
+  return waAiAudit_({ userId: job && job.userId, lang: job && job.lang, error: job && job.error || 'run_failed' });
 }
