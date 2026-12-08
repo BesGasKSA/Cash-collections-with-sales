@@ -9249,7 +9249,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
   // the menu is a list (2026-12-08): its fifth row is the report
   var mnu = hook('966500000004', 'menu').replies[0], mRows = mnu && mnu.interactive && mnu.interactive.action.sections[0].rows || [];
-  check(mRows.length === 5 && /^i:report:/.test(mRows[4].id), 'whatsapp bot: the menu lists the report as 5');
+  check(mRows.length === 6 && /^i:report:/.test(mRows[4].id) && /^i:monthly:/.test(mRows[5].id), 'whatsapp bot: the menu lists the report as 5 and monthly sales as 6');
 
   // STOP and START
   var st1 = hook('966500000005', 'STOP');
