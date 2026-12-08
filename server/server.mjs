@@ -212,6 +212,7 @@ const server = http.createServer(async (req, res) => {
     const cardM = req.method === 'GET' && /^\/wa-card\/([0-9a-f]{32})\.png$/.exec(url.pathname);
     if (cardM) {
       const png = await waCard(cardM[1]);
+      console.log(new Date().toISOString(), 'wa-card', png ? 'served ' + png.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
       if (!png) return send(req, res, 404, '{"ok":false}');
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'private, max-age=900', 'X-Content-Type-Options': 'nosniff' });
       return res.end(png);
@@ -224,6 +225,12 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST') {
         const text = await readBody(req);
         const sig = String(req.headers['x-hub-signature-256'] || '');
+        // Meta reports a message it could not deliver only in a later status call: log its error code and title
+        // (no number, no text), so a refused reply is visible
+        try {
+          for (const en of JSON.parse(text).entry || []) for (const ch of en.changes || []) for (const st of (ch.value && ch.value.statuses) || [])
+            if (st.status === 'failed') console.error(new Date().toISOString(), 'whatsapp delivery failed', (st.errors || []).map((x) => x.code + ' ' + (x.title || '') + ' ' + ((x.error_data && x.error_data.details) || '')).join('; ').slice(0, 300));
+        } catch (eS) { /* not JSON: the .gs code ignores it too */ }
         // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
         try { await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write'); }
         catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
