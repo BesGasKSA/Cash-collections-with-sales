@@ -3,6 +3,9 @@
 // turned into a PNG by resvg. Arabic and Urdu need a font with those letters: the VM has fonts-noto-core
 // (apt), a Windows machine its own Tahoma / Segoe UI.
 import { Resvg } from '@resvg/resvg-js';
+import fs from 'node:fs';
+// resvg's own system-font scan finds nothing on the VM (no fontconfig); name the font folders
+const FONT_DIRS = ['/usr/share/fonts', '/usr/local/share/fonts'].filter((d) => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
 
 const W = 800, H = 418;
 const C = { bg: '#085041', panel: '#0F6E56', line: '#1D9E75', soft: '#9FE1CB', text: '#FFFFFF', bar: '#5DCAA5', brand: '#E1F5EE' };
@@ -72,6 +75,6 @@ export function cardSvg(spec) {
 }
 
 export function cardPng(spec) {
-  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, defaultFontFamily: 'Noto Sans Arabic' }, background: C.bg });
+  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: C.bg });
   return r.render().asPng();
 }
