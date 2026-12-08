@@ -9139,6 +9139,9 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
   var frT = hook('966500000005', 'full report');
   check(frT.replies.length === 1 && frT.replies[0].type === 'text' && /could not be sent/.test(frT.text) && /Full report/.test(frT.text), 'whatsapp full report: no picture address, the summary goes as text (' + flat(frT.text) + ')');
+  // the full-report checks above sent X several extra messages: give him back his ten-minute allowance
+  // (20 a person), so the STOP/START checks below are not answered "too many messages"
+  ctx.CacheService.getScriptCache().remove('war_waColX');
   // Meta refuses the designed reply: the plain text still goes
   D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
   var fb = hook('966500000005', '2');
