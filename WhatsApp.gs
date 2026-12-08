@@ -1075,7 +1075,19 @@ function waAnswer_(user, intent, out, text) {
       }
     } catch (eV) { if (eV && eV.replay) throw eV; }
   }
-  return lines.join('\n');
+  return waDir_(lines.join('\n'), lang);
+}
+// WhatsApp sets each line's direction from its first letter; a line that opens with spaces, an emoji, a figure
+// or a * takes the phone's own direction, so an English report on an Arabic phone came out right-aligned with
+// its colons on the wrong side (the owner, 2026-12-08). An invisible mark at the start of every line fixes it:
+// left-to-right for English, right-to-left for Arabic and Urdu.
+var WA_LRM_ = '‎';
+function waDir_(text, lang) {
+  var mk = lang === 'ar' || lang === 'ur' ? WA_RLM_ : WA_LRM_;
+  return String(text == null ? '' : text).split('\n').map(function (l) {
+    l = l.replace(/^[‎‏]+/, '');
+    return l.trim() ? mk + l : l;
+  }).join('\n');
 }
 var WA_VISION_INTENTS_ = ['pending', 'cash', 'report', 'collect', 'full', 'monthly', 'compare', 'today', 'yday'];
 
@@ -1766,6 +1778,7 @@ function waAiAnswer_(job) {
     break;
   }
   if (!reply) reply = waAiT_(lang).fail;
+  reply = waDir_(reply, lang);
   // WhatsApp takes 4,096 characters a message: two parts at most, split on a line
   var parts = [], rest = reply;
   while (rest.length > 3000 && parts.length < 1) { var cut = rest.lastIndexOf('\n', 3000); if (cut < 1000) cut = 3000; parts.push(rest.slice(0, cut)); rest = rest.slice(cut).replace(/^\n+/, ''); }
