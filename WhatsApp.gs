@@ -1556,6 +1556,11 @@ function actionAdminTestWhatsAppDaily_(req, user) {
 var WA_AI_URL_ = 'https://api.anthropic.com/v1/messages';
 var WA_AI_MODEL_ = 'claude-opus-5-5';
 var WA_AI_ROUNDS_ = 7;          // model calls per question; the server gives this run 40 replays (server.mjs)
+// web search and fetch (Anthropic server tools); a request refused for them is sent again without
+var WA_AI_WEB_ = [
+  { type: 'web_search_20260209', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country: 'SA', city: 'Riyadh', timezone: 'Asia/Riyadh' } },
+  { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3 }
+];
 var WA_AI_MEMORY_SEC_ = 3600;   // the conversation is remembered for an hour
 var WA_AI_MEMORY_N_ = 10;       // the last five questions and answers
 var WA_AI_JOBS_ = null;
@@ -1616,7 +1621,117 @@ function waStatus_() {
 }
 
 var WA_AI_PLACE_ = { type: 'string', description: 'Optional city or branch name exactly as the person wrote it (any language). Leave out for everything the person may see.' };
-var WA_AI_TOOLS_ = [
+// ---------- Every other read-only report, as assistant tools (2026-12-09, the owner: "add all the tools") ----------
+// Each entry: the action it calls (the same one the app's screen calls, with the same role checks), how the tool's
+// input becomes the request, and optionally the list to sort. The answer goes through waAiShrink_.
+var WA_AI_PERIOD_ = { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD' } };
+var WA_AI_READS_ = {
+  red_flags: { f: function (r, u) { return actionRedFlags_(r, u); }, d: 'Red flags: for every person (collectors first in importance) the money still pending with them: cash held and not passed on or banked, handovers waiting for them to receive, entries not handed over, each with how long it has waited and red/amber against the alert thresholds. Company-wide roles see everyone, an area manager his area, anyone else themselves.', p: {} },
+  customer_balances: { f: function (r, u) { return actionCustomerBalances_(r, u); }, d: 'Credit customers: what each owes (credit sales and fees), what they paid in cash and by bank, the balance, last sale and last payment, invoices. Company-wide roles only. Sorted by balance, largest first.', p: {}, sort: ['balances', 'balance'] },
+  customer_statement: { f: function (r, u) { return actionCustomerStatement_(r, u); }, d: 'One credit customer\'s statement over a period: opening balance, every sale, fee and payment with running balance, closing balance. Give the customer name or number as written.', p: { customer: { type: 'string' }, date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to }, req: ['customer'] },
+  customer_payments: { f: function (r, u) { return actionListCustomerPayments_(r, u); }, d: 'Payments received from credit customers (cash or bank), optionally for one customer.', p: { customer: { type: 'string' } } },
+  invoices: { f: function (r, u) { return actionListInvoices_(r, u); }, d: 'Customer invoices issued, optionally for one customer.', p: { customer: { type: 'string' } } },
+  stock_counts: { f: function (r, u) { return actionListStockCounts_(r, u); }, d: 'Physical stock counts: each count with its branch, day, status in the approval chain (area manager, operations, finance), lines and the differences found (gain or loss).', p: { date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to, place: 'WA_AI_PLACE_' } },
+  purchases_status: { f: function (r, u) { return actionPurchaseDayStatus_(r, u); }, d: 'Whether a branch recorded its purchases (gas refills, cylinders) for a day: entered, none, put off or missing, and any older day put off past its time.', p: { date: { type: 'string', description: 'YYYY-MM-DD, default yesterday' }, place: 'WA_AI_PLACE_' }, req: ['place'] },
+  bank_reconciliation: { f: function (r, u) { return actionReconciliationSummary_(r, u); }, d: 'Bank reconciliation: deposits matched to the bank statement, deposits not yet seen at the bank, bank lines with no deposit behind them.', p: {} },
+  risk_register: { f: function (r, u) { return actionListRiskItems_(r, u); }, d: 'The risk and complaints register: safety concerns, customer complaints and other issues with severity, status and dates. status: open, in_progress, resolved or leave out for all.', p: { status: { type: 'string' } }, list: 'items' },
+  shortfalls: { f: function (r, u) { return actionShortfallByEntrant_(r, u); }, d: 'Cash shortfalls and overages found when handovers were received, attributed to the person who entered the cash, for a period and place.', p: { date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to, place: 'WA_AI_PLACE_' } },
+  held_cash_trend: { f: function (r, u) { return actionHeldCashTrend_(r, u); }, d: 'Cash held in the chain (received but not passed on or banked) day by day over a period, with who holds it.', p: { date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to, place: 'WA_AI_PLACE_' } },
+  compare_periods: { f: function (r, u) { return actionDashboardComparison_(r, u); }, d: 'A period against the period of the same length before it, company-wide or for a place: sales, cash, deposits, per branch, with changes.', p: { date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to, place: 'WA_AI_PLACE_' } },
+  data_health: { f: function (r, u) { return actionDataHealthCheck_(r, u); }, d: 'The system\'s data health check: broken links, stuck handovers, stock below zero, batches below zero and other inconsistencies, by kind. Admin and finance.', p: {} },
+  cost_report: { f: function (r, u) { return actionCostReport_(r, u); }, d: 'Operating costs month by month (salaries, rent, fuel, maintenance, depreciation, head office and every cost type) by car, store, branch, area and city, plus expenses paid from the takings and commissions. Admin, finance and the accountant. Months as YYYY-MM, at most 36.', p: { month_from: { type: 'string', description: 'YYYY-MM' }, month_to: { type: 'string', description: 'YYYY-MM' } } },
+  audit_log: { f: function (r, u) { return actionListAudit_(r, u); }, d: 'The audit trail: who did what and when in the system (sign-ins, entries, handovers, approvals, settings changes, cancellations). Filter by period and a word.', p: { date_from: WA_AI_PERIOD_.date_from, date_to: WA_AI_PERIOD_.date_to, q: { type: 'string' } } },
+  area_batches: { f: function (r, u) { return actionListAreaBulkBatches_(r, u); }, d: 'Area managers\' uploaded day batches and where each stands with the deputy (pending, approved, rejected with the reason, resubmitted).', p: { status: { type: 'string' } } }
+};
+function waAiReadDefs_() {
+  return Object.keys(WA_AI_READS_).map(function (k) {
+    var t = WA_AI_READS_[k], props = {};
+    Object.keys(t.p).forEach(function (pk) { props[pk] = t.p[pk] === 'WA_AI_PLACE_' ? WA_AI_PLACE_ : t.p[pk]; });
+    return { name: k, description: t.d, input_schema: { type: 'object', properties: props, required: t.req || [] } };
+  });
+}
+// a credit customer by name or number, as the person wrote it
+function waAiCustomer_(q) {
+  q = String(q || '').trim();
+  if (!q) return null;
+  var n = normalizeName_(q), hit = null, part = null;
+  readSheetRO_(SHEETS.CUSTOMERS).forEach(function (c) {
+    if (!c || !c.id || hit) return;
+    var cn = normalizeName_(c.name || '');
+    if (String(c.code || '').toUpperCase() === q.toUpperCase() || cn === n) hit = c;
+    else if (!part && n.length >= 3 && cn.indexOf(n) >= 0) part = c;
+  });
+  return hit || part;
+}
+// a report's answer made small enough for the model: lists cut to 30, no contact details, ids given their names
+function waAiShrink_(v, nm, depth) {
+  depth = depth || 0;
+  if (v == null) return v;
+  if (typeof v === 'number') return Math.round(v * 100) / 100;
+  if (typeof v === 'string') return v.length > 200 ? v.slice(0, 200) + '…' : v;
+  if (typeof v !== 'object') return v;
+  if (depth > 4) return Array.isArray(v) ? '[' + v.length + ' items]' : '{…}';
+  if (Array.isArray(v)) {
+    var a = v.slice(0, 30).map(function (x) { return waAiShrink_(x, nm, depth + 1); });
+    if (v.length > 30) a.push('… and ' + (v.length - 30) + ' more');
+    return a;
+  }
+  var o = {};
+  Object.keys(v).forEach(function (k) {
+    if (/email|iqama|phone|password|salt|token|hash|secret|base64|fileId|photo/i.test(k)) return;
+    var x = v[k];
+    if (x == null || x === '') return;
+    o[k] = waAiShrink_(x, nm, depth + 1);
+    if (typeof x === 'string' && x) {
+      if (/(^u|U)serId$|^(from|to|entered|created|confirmed|uploaded|voided|decided)(By|UserId)$/.test(k) && nm.users[x]) o[k.replace(/(Id|By)$/, '') + 'Name'] = nm.users[x];
+      else if (k === 'locationId' && nm.locs[x]) o.branch = nm.locs[x];
+      else if (k === 'clusterId' && nm.areas[x]) o.area = nm.areas[x];
+      else if (k === 'customerId' && nm.custs[x]) o.customer = nm.custs[x];
+    }
+  });
+  return o;
+}
+function waAiNameMaps_(lang) {
+  var m = { users: Object.create(null), locs: Object.create(null), areas: Object.create(null), custs: Object.create(null) };
+  readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id) m.users[u.id] = u.name || ''; });
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) { if (l && l.id) m.locs[l.id] = waTrName_(l.name || '', lang); });
+  readSheetRO_(SHEETS.CLUSTERS).forEach(function (c) { if (c && c.id) m.areas[c.id] = waTrName_(c.name || '', lang); });
+  readSheetRO_(SHEETS.CUSTOMERS).forEach(function (c) { if (c && c.id) m.custs[c.id] = c.name || ''; });
+  return m;
+}
+function waAiRead_(user, name, inp, place, lang) {
+  var t = WA_AI_READS_[name], req = {};
+  if (inp.date_from) req.dateFrom = String(inp.date_from).slice(0, 10);
+  if (inp.date_to) req.dateTo = String(inp.date_to).slice(0, 10);
+  if (inp.month_from) req.monthFrom = String(inp.month_from).slice(0, 7);
+  if (inp.month_to) req.monthTo = String(inp.month_to).slice(0, 7);
+  if (inp.status) req.status = String(inp.status).slice(0, 30);
+  if (inp.q) req.q = String(inp.q).slice(0, 80);
+  if (name === 'purchases_status') req.date = waAiDay_(inp.date) || yesterdayRiyadh_();
+  if (name === 'audit_log') req.limit = 60;
+  if (name === 'cost_report' && !req.monthFrom) { req.monthTo = req.monthTo || todayRiyadh_().slice(0, 7); req.monthFrom = req.monthTo; }
+  if (place) {
+    if (place.locationId) req.locationId = place.locationId;
+    else if (place.clusterId) req.clusterId = place.clusterId;
+    else if (place.city) req.city = place.city;
+    if (t.p.place === undefined) return { error: 'this report is not filtered by place; ask without one' };
+  }
+  if (inp.customer) {
+    var cu = waAiCustomer_(inp.customer);
+    if (!cu) return { error: 'customer_not_found: no customer called "' + String(inp.customer).slice(0, 60) + '"' };
+    req.customerId = cu.id;
+  }
+  var r = t.f(req, user);
+  if (!r) return { error: 'unavailable' };
+  if (r.ok === false) return { error: String(r.error || 'failed') };
+  if (t.sort && Array.isArray(r[t.sort[0]])) {
+    var sk = t.sort[1];
+    r[t.sort[0]] = r[t.sort[0]].slice().sort(function (a, b) { return Number(b && b[sk] || 0) - Number(a && a[sk] || 0); });
+  }
+  delete r.ok;
+  return { data: waAiShrink_(r, waAiNameMaps_(lang)) };
+}
+var WA_AI_TOOLS_ = waAiReadDefs_().concat([
   { name: 'sales_report', description: 'Sales and the cash-owed ledger for a date range, as this person may see them (their branch, their area, or the whole company). Returns gross sales, cash, card (POS), credit, every deduction and addition, what was deposited at source, the net cash owed, units sold per product and sales per branch. Call it twice to compare two periods.',
     input_schema: { type: 'object', properties: { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD, at most 366 days after date_from' }, place: WA_AI_PLACE_ }, required: ['date_from', 'date_to'] } },
   { name: 'collections', description: 'Cash collection requests (area manager to collector) made in a date range: total sent, deposited at the bank, remaining, where the remaining cash sits by stage, plus every request not banked yet by collector and by branch.',
@@ -1657,7 +1772,7 @@ var WA_AI_TOOLS_ = [
     input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ }, required: ['place'] } },
   { name: 'propose_action', description: 'Prepare an action in the app for this person and send them Confirm / Cancel buttons; nothing happens until they tap Confirm. confirm_receipt: they received the cash of a handover sent to them (amount = what they counted; required when the system asks for blind counting, otherwise optional and the declared amount is used). approve_request: the deputy (or admin standing in) approves an area manager\'s collection request waiting for the deputy. Only for handovers where handovers says can_confirm or can_approve. After calling it, tell the person in one or two lines to tap Confirm; never say the action is done.',
     input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['confirm_receipt', 'approve_request'] }, handoff_id: { type: 'string', description: 'id or number from handovers' }, amount: { type: 'number', description: 'SAR counted, for confirm_receipt' } }, required: ['action', 'handoff_id'] } }
-];
+]);
 
 function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
 function waAiRange_(inp) {
@@ -1744,6 +1859,7 @@ function waAiTool_(user, name, inp, ctx) {
   try {
     var place = inp.place ? waPlace_(user, String(inp.place).slice(0, 120)) : null;
     if (inp.place && !place) return { error: 'place_not_found: no city or branch called "' + String(inp.place).slice(0, 60) + '"' };
+    if (WA_AI_READS_[name]) return waAiRead_(user, name, inp, place, lang);
     if (name === 'sales_report') {
       var r = waAiRange_(inp), sd = waSalesRange_(user, r.from, r.to, place);
       if (!sd) return { error: 'not_allowed: sales reports are not part of this person\'s role' };
@@ -2004,6 +2120,8 @@ function waAiSystem_(user, lang) {
     'Think like a sharp finance analyst. Gather what you need in as few rounds as possible: call several tools at once when they do not depend on each other. When a period is asked for, also fetch the period of the same length just before it and compare, unless the person asked for one figure only. Look for what is unusual: a branch far above or below the rest, a day with no sales, a weekday pattern (daily_sales gives averages by weekday), stock below zero, cash held too long, a thin margin. Name the cause when the data shows it, and say when it does not.',
     'Charts: when a ranking of several items or a trend over days reads better as a picture, call send_chart once (bars for a ranking up to 15 items, columns for a series up to 31 points) with figures taken exactly from tool results. The picture reaches the person before your text, so the text refers to it briefly instead of repeating every number.',
     'You can also look anything up and act. search finds a number, customer, branch or person; track follows one entry or handover to the bank; handovers lists what is open and what waits on this person; who_runs names the people of a branch or area. When the person wants to confirm a receipt or approve a request, check it with handovers, then call propose_action: the person gets Confirm / Cancel buttons and nothing happens until they tap. Never say an action is done. Anything else that changes data (entries, deposits, disputes, returns) is done in the app; say so briefly.',
+    'More reports: red_flags (money pending per person), customer_balances, customer_statement, customer_payments, invoices, stock_counts, purchases_status, bank_reconciliation, risk_register, shortfalls, held_cash_trend, compare_periods, data_health, cost_report, audit_log, area_batches. Pick the one that answers the question; several at once when useful.',
+    'The web: web_search and web_fetch reach the internet for what the system does not hold: LPG and fuel prices, Saudi regulations (SASO, civil defence, ZATCA VAT), news, weather in a city, exchange rates, holidays and prayer-time effects on trading, a supplier or competitor. Never put the company\'s figures, customers, employees or any personal data in a search or a fetched address. Say briefly where an outside fact comes from (the site name), and keep it apart from the system\'s own figures.',
     'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.',
     'When you used propose_action, skip the outlook and recommendations. Otherwise always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
   ].join('\n');
@@ -2028,8 +2146,9 @@ function waAiAnswer_(job) {
   var asked = job.voice ? '[' + WA_AI_VOICE_TAG_ + '] ' + question : question;
   var msgs = hist.concat([{ role: 'user', content: asked }]), sys = waAiSystem_(who, lang), reply = '';
   var toolCtx = { from: job.from, lang: lang, charts: 0 };   // shared by every tool call of this answer: one chart at most
+  var noWeb = false;
   for (var round = 0; round < WA_AI_ROUNDS_; round++) {
-    var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: WA_AI_TOOLS_,
+    var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: noWeb ? WA_AI_TOOLS_ : WA_AI_TOOLS_.concat(WA_AI_WEB_),
       tool_choice: { type: round === WA_AI_ROUNDS_ - 1 ? 'none' : 'auto' }, output_config: { effort: 'medium' }, fallbacks: 'default' };
     var res, j = null, code = 0;
     try {
@@ -2039,11 +2158,13 @@ function waAiAnswer_(job) {
       code = res.getResponseCode();
       j = JSON.parse(res.getContentText());
     } catch (eF) { if (eF && eF.replay) throw eF; out.error = 'fetch_failed'; break; }
+    if (code === 400 && !noWeb && /web|server_tool|user_location|max_uses|tools/i.test(JSON.stringify(j && j.error || ''))) { noWeb = true; round--; continue; }
     if (code !== 200 || !j) { out.error = 'api ' + code + ' ' + String(j && j.error && (j.error.type || j.error.message) || '').slice(0, 80); break; }
     out.calls++;
     if (j.usage) { out.inTok += Number(j.usage.input_tokens || 0); out.outTok += Number(j.usage.output_tokens || 0); }
     var content = Array.isArray(j.content) ? j.content : [];
     var text = content.filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
+    if (j.stop_reason === 'pause_turn') { msgs.push({ role: 'assistant', content: content }); continue; }
     if (j.stop_reason === 'tool_use') {
       msgs.push({ role: 'assistant', content: content });
       var results = content.filter(function (b) { return b && b.type === 'tool_use'; }).map(function (b) {
