@@ -1171,7 +1171,7 @@ function route_(req) {
     listEntries: function () { return actionListEntries_(req, user); },
 
     // handoffs
-    createHandoff: function () { return dryRun_(req) ? actionCreateHandoff_(req, user) : withCashLock_(function () { healLinks_(); return actionCreateHandoff_(req, user); }); },
+    createHandoff: function () { if (dryRun_(req)) return actionCreateHandoff_(req, user); var r = withCashLock_(function () { healLinks_(); return actionCreateHandoff_(req, user); }); if (r && r.ok && r.handoff && r.handoff.kind === 'collector_to_collector' && r.handoff.status === 'pending') r.wa = waNotifyCollector_(r.handoff); return r; },
     confirmHandoff: function () { return withCashLock_(function () { return actionConfirmHandoff_(req, user); }); },
     confirmHandoffMany: function () { return withCashLock_(function () { return actionConfirmHandoffMany_(req, user); }); },
     disputeHandoff: function () { return withCashLock_(function () { return actionDisputeHandoff_(req, user); }); },
