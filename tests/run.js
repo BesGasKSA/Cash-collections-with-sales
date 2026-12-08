@@ -9025,7 +9025,9 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   function hook(from, text, opt) {
     opt = opt || {};
     var body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp',
-      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [opt.tap
+      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [opt.audio
+        ? { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'audio', audio: { id: opt.audio, mime_type: 'audio/ogg; codecs=opus', voice: true } }
+        : opt.tap
         ? { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: opt.tap, title: 'x' } } }
         : { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
     var sig = 'sha256=' + crypto.createHmac('sha256', opt.secret || SECRET).update(body).digest('hex');
@@ -9173,6 +9175,31 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     check(mem.length === 2 && mem[0].content === 'which branch sells most?', 'whatsapp ai: the question and answer are remembered for the next message');
     for (var q = 0; q < 6; q++) { bodies.length = 0; ctx.resetExecMemo_(); ctx.waAiAnswer_({ userId: 'waColX', from: '966500000005', text: 'q' + q, lang: 'en' }); }
     check(JSON.parse(cache.get('waai_waColX') || '[]').length === ctx.WA_AI_MEMORY_N_, 'whatsapp ai: memory keeps the last ' + ctx.WA_AI_MEMORY_N_ + ' messages');
+    // ---- voice notes (2026-12-08): queued at the webhook, transcribed on the server, answered in the language spoken
+    ctx.WA_AI_JOBS_ = null;
+    var vOff = hook('966500000005', null, { audio: 'MEDIA1' });
+    check(!vOff.res.ai && /not switched on/.test(vOff.text) && ctx.waVoiceCreds_().ok === false, 'whatsapp voice: without the OpenAI key a voice note is asked to be typed, nothing queued (' + flat(vOff.text) + ')');
+    var stV = call({ action: 'adminSetWhatsApp', token: adminTok, data: { sttKey: 'sk-openai-test' } });
+    check(stV.ok && stV.sttKeySet === true && JSON.stringify(stV).indexOf('sk-openai-test') < 0, 'whatsapp voice: the admin saves the OpenAI key, and it is never sent back');
+    ctx.WA_AI_JOBS_ = null;
+    var vOn = hook('966500000005', null, { audio: 'MEDIA2' }), vj = (vOn.res.ai || [])[0] || {};
+    check(/Got your voice message/.test(vOn.text) && vj.voice === true && vj.audioId === 'MEDIA2' && vj.mime === 'audio/ogg; codecs=opus' && vj.text === '' && vj.userId === 'waColX',
+      'whatsapp voice: a voice note gets "listening" and one queued job carrying the media id (' + JSON.stringify(vOn.res.ai) + ')');
+    var vc = ctx.waVoiceCreds_();
+    check(vc.ok && vc.token === 'EAAG-secret-token' && vc.key === 'sk-openai-test' && vc.graph === 'https://graph.facebook.com/v21.0/', 'whatsapp voice: the server gets the keys it needs to fetch and transcribe');
+    check(typeof ctx.route_ === 'function' && JSON.stringify(call({ action: 'waVoiceCreds_', token: adminTok })).indexOf('sk-openai-test') < 0, 'whatsapp voice: the keys cannot be asked for through the API');
+    bodies.length = 0; cache.remove('waai_waColX'); ctx.resetExecMemo_();
+    var vAns = ctx.waAiAnswer_({ userId: 'waColX', from: '966500000005', text: 'كم مبيعات اليوم؟', lang: 'en', voice: true, audioId: 'MEDIA2' });
+    var vq = (((bodies[0] || {}).messages || [])[0] || {}).content || '';
+    check(vAns.ok && vAns.lang === 'ar' && vAns.voice === true && /voice note, transcribed/.test(vq) && /كم مبيعات اليوم/.test(vq) && /Reply in Arabic/.test(JSON.stringify((bodies[0] || {}).system || '')),
+      'whatsapp voice: the transcript is marked as a voice note and answered in the language spoken, Arabic for an English account (' + vAns.lang + ' | ' + vq.slice(0, 80) + ')');
+    check(ctx.waAiAnswer_({ userId: 'waColX', from: '966500000005', text: '  ', voice: true }).error === 'empty_voice', 'whatsapp voice: an empty transcript is not sent to Claude');
+    D.urlFetch.log.length = 0;
+    ctx.waAiFail_({ userId: 'waColX', from: '966500000005', lang: 'en', voice: true, error: 'stt_whisper-1_400' });
+    check(sent().some(function (m) { return m.text && /could not make out the voice message/.test(m.text.body); }), 'whatsapp voice: a failed transcription tells the person in words about the voice note');
+    check(call({ action: 'adminSetWhatsApp', token: adminTok, data: { clear: true } }).sttKeySet === false || ctx.scriptProps_().WA_STT_KEY === '', 'whatsapp voice: turning WhatsApp off clears the OpenAI key too');
+    call({ action: 'adminSetWhatsApp', token: adminTok, data: { token: 'EAAG-secret-token', phoneId: 'PHONE123', appSecret: SECRET, lang: 'ar' } });
+    ctx.WA_AI_JOBS_ = null; cache.remove('war_waColX');
     cache.remove('waai_waColX'); ctx.setScriptProp_('WA_AI', ''); ctx.setScriptProp_('WA_AI_KEY', '');
     okResponder();
   })();

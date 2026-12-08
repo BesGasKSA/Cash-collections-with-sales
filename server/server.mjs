@@ -142,9 +142,51 @@ async function runGs(entry, e, action, mode, maxAttempts) {
 // The WhatsApp assistant: the webhook only queues a question (it holds the write lock); each one is answered
 // here afterwards, one at a time, in read mode (Claude may take a minute), then audited in write mode.
 let waAiChain = Promise.resolve();
+
+// A voice note (2026-12-08): the .gs fetch path carries text only, so the audio is fetched from Meta and
+// transcribed by OpenAI here. The keys come from the script properties through waVoiceCreds_ (read mode).
+const WA_VOICE_MAX_BYTES = 20 * 1024 * 1024;       // OpenAI's own limit is 25 MB; a WhatsApp voice note is far smaller
+const WA_STT_MODELS = ['gpt-4o-transcribe', 'whisper-1'];
+async function waTranscribe(job) {
+  const cr = await runGs('waVoiceCreds_', null, 'waVoice', 'read');
+  if (!cr || !cr.ok) throw new Error('voice_off');
+  const meta = await fetch(cr.graph + encodeURIComponent(job.audioId), { headers: { Authorization: 'Bearer ' + cr.token }, signal: AbortSignal.timeout(30000) });
+  if (!meta.ok) throw new Error('media_meta_' + meta.status);
+  const mj = await meta.json();
+  if (!mj || !mj.url) throw new Error('media_no_url');
+  if (Number(mj.file_size) > WA_VOICE_MAX_BYTES) throw new Error('voice_too_big');
+  const media = await fetch(mj.url, { headers: { Authorization: 'Bearer ' + cr.token }, signal: AbortSignal.timeout(60000) });
+  if (!media.ok) throw new Error('media_get_' + media.status);
+  const bytes = Buffer.from(await media.arrayBuffer());
+  if (!bytes.length || bytes.length > WA_VOICE_MAX_BYTES) throw new Error('voice_size');
+  const mime = String(mj.mime_type || job.mime || 'audio/ogg').split(';')[0].trim();
+  const ext = /mpeg|mp3/.test(mime) ? 'mp3' : /mp4|m4a|aac/.test(mime) ? 'm4a' : /wav/.test(mime) ? 'wav' : /webm/.test(mime) ? 'webm' : 'ogg';
+  let last = '';
+  for (const model of WA_STT_MODELS) {
+    const fd = new FormData();
+    fd.append('file', new Blob([bytes], { type: mime }), 'voice.' + ext);
+    fd.append('model', model);
+    fd.append('response_format', 'json');
+    const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + cr.key }, body: fd, signal: AbortSignal.timeout(120000) });
+    if (r.ok) { const j = await r.json(); return String(j && j.text || '').trim().slice(0, 1500); }
+    last = 'stt_' + model + '_' + r.status;
+    if (r.status === 401 || r.status === 429) break;   // a wrong key or no credit: the other model fails the same way
+  }
+  throw new Error(last || 'stt_failed');
+}
+
 function waAiQueue(job) {
   waAiChain = waAiChain.then(async () => {
     try {
+      if (job && job.voice && job.audioId) {
+        try { job = Object.assign({}, job, { text: await waTranscribe(job) }); }
+        catch (eV) { job = Object.assign({}, job, { text: '', sttError: String(eV && eV.message || eV).slice(0, 120) }); }
+        if (!job.text) {
+          await runGs('waAiFail_', Object.assign({}, job, { error: job.sttError || 'empty_voice' }), 'waAiFail', 'write');
+          if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'waAi voice', job.sttError || 'empty');
+          return;
+        }
+      }
       const res = await runGs('waAiAnswer_', job, 'waAi', 'read', 40)   // up to 7 model calls plus the tables and the chart: each new fetch is one replay;
       await runGs('waAiAudit_', res, 'waAiAudit', 'write');
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'waAi', res && res.ok, res && res.calls, res && res.error || '');
