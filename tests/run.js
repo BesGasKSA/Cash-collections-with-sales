@@ -9082,7 +9082,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var menu = hook('966500000005', 'hello');
   var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
   check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
-    mrows.length === 5 && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
+    mrows.length === 6 && mrows[5].id === 'i:monthly:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
     'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
   // the reply follows the language the message is written in (the owner, 2026-12-08)
@@ -9155,6 +9155,12 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // the admin sees the company
   var ad = hook('966500000009', '3');
   check(/9,998\.00/.test(ad.text) && ad.text.indexOf('Alpha') >= 0 && ad.text.indexOf('Bravo') >= 0, 'whatsapp: the admin sees every branch (' + flat(ad.text) + ')');
+  // sales month by month (the owner, 2026-12-08): menu row 6, a number of months, the same ledger as the day reports
+  var mo = hook('966500000009', '6');
+  check(/Sales month by month|المبيعات شهراً بشهر/.test(mo.text) && (/last 12 months|آخر 12 شهراً/.test(mo.text)), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
+  check(ctx.waIntent_('monthly sales 6') === 'monthly' && ctx.waIntent_('compare month') === 'compare' && ctx.waMonthsAsked_('مبيعات شهرية ٦') === 6, 'whatsapp: monthly words and a number of months');
+  var msp = ctx.waMonthSpans_(3);
+  check(msp.length === 3 && msp[2].to === ctx.yesterdayRiyadh_() && msp[0].from.slice(8) === '01', 'whatsapp: the months end yesterday, each from its 1st');
 
   // Meta sends a message again when the answer is slow: one reply
   var d1 = hook('966500000004', '2', { id: 'wamid.same' }), d2 = hook('966500000004', '2', { id: 'wamid.same' });
