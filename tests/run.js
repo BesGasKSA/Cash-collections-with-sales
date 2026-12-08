@@ -9235,7 +9235,9 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
 
   // the outlook and recommendations every answer ends with (the owner, 2026-12-08: Arabic and English only)
-  check(/💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n1\. /.test(ay.text) && ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http'), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link (' + flat(ay.text).slice(-300) + ')');
+  check(/💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n[‎‏]?1\. /.test(ay.text) && ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http'), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link (' + flat(ay.text).slice(-300) + ')');
+  // every line opens with a direction mark: LTR for English, RTL for Arabic/Urdu (the owner, 2026-12-08: English came out right-aligned)
+  check(ctx.waDir_('a\n  ▫️ b\n\n*c*', 'en') === '‎a\n‎  ▫️ b\n\n‎*c*' && ctx.waDir_('‎x', 'ar') === '‏x' && ctx.waDir_('x', 'ur') === '‏x', 'whatsapp: each line carries its language\'s direction mark');
   check(!/💡/.test(menu.text), 'whatsapp outlook: the menu carries none');
   (function () {
     // five weeks of history with a rising last week, Alpha down by half week on week, Bravo up
