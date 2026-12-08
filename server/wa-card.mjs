@@ -29,7 +29,7 @@ export function cardSvg(spec) {
   // reads the figure first (right), the unit to its left; English the figure, then the unit. The
   // figure's width is estimated from its characters (bold digits about 0.6 em). Rows carry no unit:
   // the big figure names it.
-  const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.28 : 0.56), 0) * size;
+  const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.3 : 0.62), 0) * size;
   const tm = (x, y, size, fill, edge, num, unit, weight) => {
     const w = weight ? ` font-weight="${weight}"` : '';
     let s = `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${edge}" direction="ltr"${w}>${esc(num)}</text>`;
@@ -40,37 +40,44 @@ export function cardSvg(spec) {
     }
     return s;
   };
+  // Layout (the owner, 2026-12-08: "clearer"): a green header with the title, a panel with the big figure,
+  // then a white table of the rows, dark text on white, the last row (the result) on a tinted band.
+  const INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#D5E8E1', BAND = '#E1F5EE';
   let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONTS.join(', ')}">`;
   out += `<rect width="${W}" height="${H}" fill="${C.bg}"/>`;
-  out += `<circle cx="${rtl ? 70 : W - 70}" cy="60" r="120" fill="${C.panel}" opacity="0.55"/>`;
   // brand mark and the title
-  out += `<rect x="${rtl ? W - 48 - 44 : 48}" y="34" width="44" height="44" rx="22" fill="${C.brand}"/>`;
-  out += `<text x="${rtl ? W - 48 - 22 : 70}" y="63" font-size="17" font-weight="700" fill="${C.bg}" text-anchor="middle">BG</text>`;
-  const tx = rtl ? W - 48 - 60 : 48 + 60;
-  out += t(tx, 52, 26, C.text, anchorStart, cut(spec.title, 34), 700);
+  out += `<rect x="${rtl ? W - 32 - 46 : 32}" y="22" width="46" height="46" rx="23" fill="${C.brand}"/>`;
+  out += `<text x="${rtl ? W - 32 - 23 : 55}" y="52" font-size="17" font-weight="700" fill="${C.bg}" text-anchor="middle">BG</text>`;
+  const tx = rtl ? W - 32 - 62 : 32 + 62;
+  out += t(tx, 44, 27, C.text, anchorStart, cut(spec.title, 34), 700);
   // the VM's Noto Arabic has no '·' or '/': plain spaces and dots, which every font draws
-  out += t(tx, 78, 17, C.soft, anchorStart, cut(String(spec.sub || 'Best Gas').replace(/\s*·\s*/g, '   ').replace(/\//g, '.'), 48));
-  // the big figure
+  out += t(tx, 68, 17, C.soft, anchorStart, cut(String(spec.sub || 'Best Gas').replace(/\s*·\s*/g, '   ').replace(/\//g, '.'), 48));
+  const PS = rtl ? W - 52 : 52, PE = rtl ? 52 : W - 52;
+  // the big figure on its own panel, its label above it
+  let y = 84;
   if (spec.big != null && spec.big !== '') {
-    out += tm(S, 168, 58, C.text, rtl ? 'end' : 'start', cut(spec.big, 16), spec.unit, 700);
-    if (spec.bigLabel) out += t(S, 200, 19, C.soft, anchorStart, cut(spec.bigLabel, 46));
+    out += `<rect x="24" y="${y}" width="${W - 48}" height="104" rx="16" fill="${C.panel}"/>`;
+    if (spec.bigLabel) out += t(PS, y + 30, 19, C.soft, anchorStart, cut(spec.bigLabel, 52));
+    out += tm(PS, y + 86, 50, C.text, rtl ? 'end' : 'start', cut(spec.big, 16), spec.unit, 700);
+    if (typeof spec.bar === 'number' && spec.bar >= 0) {
+      const f = Math.max(0, Math.min(1, spec.bar)), full = 180, w = Math.round(full * f), bx = rtl ? 52 : W - 52 - full;
+      out += `<rect x="${bx}" y="${y + 74}" width="${full}" height="10" rx="5" fill="${C.bg}"/>`;
+      if (w > 0) out += `<rect x="${rtl ? bx + full - w : bx}" y="${y + 74}" width="${w}" height="10" rx="5" fill="${C.bar}"/>`;
+    }
+    y += 116;
   }
-  // a progress bar (share of what is done), drawn from the start edge
-  let y = 226;
-  if (typeof spec.bar === 'number' && spec.bar >= 0) {
-    const f = Math.max(0, Math.min(1, spec.bar)), full = W - 96, w = Math.round(full * f);
-    out += `<rect x="48" y="${y}" width="${full}" height="10" rx="5" fill="${C.panel}"/>`;
-    if (w > 0) out += `<rect x="${rtl ? 48 + full - w : 48}" y="${y}" width="${w}" height="10" rx="5" fill="${C.bar}"/>`;
-    y += 30;
-  } else y += 10;
-  // the rows: label at the start edge, figure at the end edge, a hairline between
-  const step = Math.min(42, Math.floor((H - 28 - y) / Math.max(1, rows.length)));
-  rows.forEach((r, i) => {
-    const ry = y + step * i + 26;
-    out += t(S, ry, 20, C.soft, anchorStart, cut(r[0], 34));
-    out += tm(E, ry, 21, C.text, rtl ? 'start' : 'end', cut(r[1], 16), '', 700);
-    if (i < rows.length - 1) out += `<rect x="48" y="${ry + 13}" width="${W - 96}" height="1" fill="${C.line}" opacity="0.6"/>`;
-  });
+  // the rows: a white table, label at the start edge, figure at the end edge
+  if (rows.length) {
+    const th = H - 16 - y, step = Math.floor(th / rows.length);
+    out += `<rect x="24" y="${y}" width="${W - 48}" height="${th}" rx="16" fill="#FFFFFF"/>`;
+    rows.forEach((r, i) => {
+      const top = y + step * i, ry = top + Math.round(step / 2) + 8, last = i === rows.length - 1 && rows.length > 1;
+      if (last) out += `<rect x="24" y="${top}" width="${W - 48}" height="${y + th - top}" rx="16" fill="${BAND}"/><rect x="24" y="${top}" width="${W - 48}" height="16" fill="${BAND}"/>`;
+      else if (i < rows.length - 1) out += `<rect x="44" y="${top + step}" width="${W - 88}" height="1" fill="${RULE}"/>`;
+      out += t(PS, ry, last ? 21 : 20, last ? INK : MUTED, anchorStart, cut(r[0], 36), last ? 700 : null);
+      out += tm(PE, ry, last ? 24 : 22, INK, rtl ? 'start' : 'end', cut(r[1], 16), '', 700);
+    });
+  }
   out += '</svg>';
   return out;
 }
