@@ -55,9 +55,35 @@ function waVerifyToken_() {
   return v;
 }
 
+// Arabic and Urdu read right to left. WhatsApp sets each line's direction from its first letter, so a line
+// that opens with a figure, an emoji, a * or a Latin name was drawn left to right inside an Arabic message.
+// A right-to-left mark (U+200F) at the start of every line of a text that holds Arabic script fixes that;
+// the text is cut again to its limit, since each mark is one more character.
+var WA_RLM_ = '\u200F';
+function waRtl_(s, max) {
+  if (typeof s !== 'string' || !/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s)) return s;
+  var out = s.split('\n').map(function (l) { return l.charAt(0) === WA_RLM_ ? l : WA_RLM_ + l; }).join('\n');
+  return max && out.length > max ? out.slice(0, max - 1) + '\u2026' : out;
+}
+function waRtlPayload_(p) {
+  try {
+    if (p.text && p.text.body) p.text.body = waRtl_(p.text.body, 4096);
+    var it = p.interactive;
+    if (it) {
+      if (it.body && it.body.text) it.body.text = waRtl_(it.body.text, 1024);
+      if (it.footer && it.footer.text) it.footer.text = waRtl_(it.footer.text, 60);
+      if (it.header && it.header.type === 'text' && it.header.text) it.header.text = waRtl_(it.header.text, 60);
+    }
+    var cs = p.template && p.template.components;
+    if (cs) cs.forEach(function (c) { (c.parameters || []).forEach(function (x) { if (x.type === 'text' && x.text) x.text = waRtl_(x.text, 1024); }); });
+  } catch (e) { /* never stop a message over its direction */ }
+  return p;
+}
+
 // One POST to the Cloud API. Never throws: {ok, code, error}.
 function waPost_(payload) {
   var c = waProps_();
+  payload = waRtlPayload_(payload);
   if (!waCanSend_(c)) return { ok: false, error: 'not_configured' };
   var res;
   try {
@@ -1158,8 +1184,8 @@ function waAiAnswer_(job) {
   if (!reply) reply = waAiT_(lang).fail;
   // WhatsApp takes 4,096 characters a message: two parts at most, split on a line
   var parts = [], rest = reply;
-  while (rest.length > 3900 && parts.length < 1) { var cut = rest.lastIndexOf('\n', 3900); if (cut < 1000) cut = 3900; parts.push(rest.slice(0, cut)); rest = rest.slice(cut).replace(/^\n+/, ''); }
-  parts.push(rest.slice(0, 3900));
+  while (rest.length > 3000 && parts.length < 1) { var cut = rest.lastIndexOf('\n', 3000); if (cut < 1000) cut = 3000; parts.push(rest.slice(0, cut)); rest = rest.slice(cut).replace(/^\n+/, ''); }
+  parts.push(rest.slice(0, 3000));
   var sent = parts.map(function (p) { return waSendText_(job.from, p); });
   out.ok = !out.error && sent.every(function (s) { return s.ok; });
   if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
