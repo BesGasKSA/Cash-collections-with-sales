@@ -9271,6 +9271,15 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     check(hv.data && Array.isArray(hv.data.handovers), 'whatsapp assistant: handovers lists what the person may see');
     check(ctx.waAiTool_(ad, 'propose_action', { action: 'confirm_receipt', handoff_id: 'no-such' }, { from: '1', lang: 'en' }).error === 'not_found', 'whatsapp assistant: an action on an unknown handover is refused');
     check(/expired/.test(ctx.waActDo_({ id: 'nobody-' + Date.now() }, true, 'en')), 'whatsapp assistant: a tap with nothing prepared does nothing');
+    var bad = Object.keys(ctx.WA_AI_READS_).filter(function (k) {
+      var inp = k === 'customer_statement' ? { customer: 'zzz-none' } : k === 'purchases_status' ? { place: 'zzz-none' } : {};
+      var r = ctx.waAiTool_(ad, k, inp, {});
+      return !(r && (r.data || /not_found/.test(String(r.error || ''))));
+    });
+    check(!bad.length, 'whatsapp assistant: every report tool answers an admin (' + bad.join(', ') + ')');
+    var drv = ctx.readSheetRO_(ctx.SHEETS.USERS).filter(function (x) { return x.role === 'driver'; })[0];
+    if (drv) check(ctx.waAiTool_(drv, 'customer_balances', {}, {}).error, 'whatsapp assistant: a driver gets no customer balances');
+    check(JSON.stringify(ctx.WA_AI_WEB_).indexOf('web_search') > 0, 'whatsapp assistant: web search is offered');
   })();
   (function () { var s = ctx.waStatus_(); check(s.ok && typeof s.aiOn === 'boolean' && !Object.keys(s).some(function (k) { return typeof s[k] === 'string'; }), 'whatsapp: the start-up status carries booleans only'); })();
   (function () {
