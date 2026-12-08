@@ -231,21 +231,15 @@ function waSendMenu_(to, user, body) {
     interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + T.stopHint, 1024) },
       action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
 }
-// the card's address: the figures kept 15 minutes under a random id, drawn by the server (server/wa-card.mjs)
-// when Meta fetches <WA_CARD_URL>/<id>.png. No WA_CARD_URL (Apps Script, the tests' default): no picture.
+// the card's address: the figures themselves, signed, drawn by the server (server/wa-card.mjs) when Meta
+// fetches <WA_CARD_URL>/<data>.<sig>.png. The first version kept them in the cache under an id, and the
+// request that draws the picture did not see them: Meta got a 404 and dropped the whole reply (131053,
+// 2026-12-08). The server sets WA_CARD_URL and WA_CARD_KEY; without both (Apps Script) no picture.
 function waCardUrl_(spec) {
-  var base = String(scriptProps_().WA_CARD_URL || '').replace(/\/+$/, '');
-  if (!/^https:\/\//.test(base)) return '';
-  var id = Utilities.getUuid().replace(/-/g, '').toLowerCase();
-  try { CacheService.getScriptCache().put('wac_' + id, JSON.stringify(spec), 900); } catch (e) { return ''; }
-  return base + '/' + id + '.png';
-}
-function waCardSpec_(id) {
-  id = String(id || '');
-  if (!/^[0-9a-f]{32}$/.test(id)) return { ok: false };
-  var s = null;
-  try { s = CacheService.getScriptCache().get('wac_' + id); } catch (e) { s = null; }
-  return s ? { ok: true, spec: JSON.parse(s) } : { ok: false };
+  var p = scriptProps_(), base = String(p.WA_CARD_URL || '').replace(/\/+$/, ''), key = String(p.WA_CARD_KEY || '');
+  if (!/^https:\/\//.test(base) || key.length < 16) return '';
+  var data = Utilities.base64EncodeWebSafe(JSON.stringify({ s: spec, t: Date.now() })).replace(/=+$/, '');
+  return base + '/' + data + '.' + waHex_(Utilities.computeHmacSha256Signature(data, key)).slice(0, 32) + '.png';
 }
 function waDayShort_(day) { var p = String(day || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(day || ''); }
 function waHeadPlain_(s) { return String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/[:：]\s*$/, '').trim(); }

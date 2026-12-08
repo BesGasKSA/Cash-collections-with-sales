@@ -9101,17 +9101,23 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var tapMenu = hook('966500000005', null, { tap: 'i:help:en' });
   check(/Wa/.test(tapMenu.text) && (tapMenu.replies[0].interactive || {}).type === 'list', 'whatsapp: the Menu button brings the list back');
   check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'list', 'whatsapp: an id that is not ours gets the menu');
-  // the picture card: kept 15 minutes under a random id, read by the server's /wa-card route
+  // the picture card: the link carries the figures, signed with WA_CARD_KEY (the server checks it, server.mjs)
+  var CARD_KEY = 'card-key-for-tests-0123456789';
+  var cardOf = function (link) {
+    var m = /^https:\/\/cards\.example\/wa-card\/([A-Za-z0-9_-]+)\.([0-9a-f]{32})\.png$/.exec(link || '');
+    if (!m || crypto.createHmac('sha256', CARD_KEY).update(m[1]).digest('hex').slice(0, 32) !== m[2]) return null;
+    return JSON.parse(Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  };
   ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
+  check(!((hook('966500000005', '2').replies[0] || {}).interactive || {}).header, 'whatsapp: no signing key, no picture');
+  ctx.setScriptProp_('WA_CARD_KEY', CARD_KEY);
   var pc = hook('966500000005', '2'), ph = ((pc.replies[0] || {}).interactive || {}).header || {};
-  var pm = /^https:\/\/cards\.example\/wa-card\/([0-9a-f]{32})\.png$/.exec(ph.image && ph.image.link || '');
-  var spec = pm ? JSON.parse(ctx.doGet({ parameter: { waCard: pm[1] } })._text) : {};
-  check(ph.type === 'image' && pm && spec.ok && spec.spec.unit === 'SAR' && spec.spec.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
-    'whatsapp: with a card address the answer opens with its picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
-  check(JSON.parse(ctx.doGet({ parameter: { waCard: new Array(33).join('a') } })._text).ok === false && JSON.parse(ctx.doGet({ parameter: { waCard: '../x' } })._text).ok === false, 'whatsapp: an unknown or malformed card id gives nothing');
-  var arc = hook('966500000005', 'رصيدي'), arId = /([0-9a-f]{32})\.png/.exec(JSON.stringify(arc.replies));
-  check(arId && JSON.parse(ctx.doGet({ parameter: { waCard: arId[1] } })._text).spec.lang === 'ar', 'whatsapp: an Arabic question gets an Arabic card');
-  ctx.setScriptProp_('WA_CARD_URL', '');
+  var spec = cardOf(ph.image && ph.image.link) || {};
+  check(ph.type === 'image' && spec.s && spec.t > 0 && spec.s.unit === 'SAR' && spec.s.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
+    'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
+  var arc = hook('966500000005', 'رصيدي'), arl = (((arc.replies[0] || {}).interactive || {}).header || { image: {} }).image.link;
+  check((cardOf(arl) || { s: {} }).s.lang === 'ar' && /نقديتك/.test((cardOf(arl) || { s: {} }).s.title), 'whatsapp: an Arabic question gets an Arabic card');
+  ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
   // Meta refuses the designed reply: the plain text still goes
   D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
   var fb = hook('966500000005', '2');

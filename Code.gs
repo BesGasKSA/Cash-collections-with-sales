@@ -934,8 +934,6 @@ function userStatus_(u) {
 function doGet(e) {
   // Meta's one-time webhook check (WhatsApp.gs, 2026-12-06): answers the challenge, nothing else
   if (e && e.parameter && e.parameter['hub.mode'] != null) return waVerifyGet_(e.parameter);
-  // the chatbot's picture card (WhatsApp.gs waCardUrl_): the figures kept for 15 minutes under a random id
-  if (e && e.parameter && e.parameter.waCard != null) return json_(waCardSpec_(e.parameter.waCard));
   // The clients' 4-minute warm-up ping must answer at once (outage 2026-12-03): each ping ran the jobs below,
   // took over a minute, and with every open device pinging, Google's 30 runs-at-once limit was full, so real
   // requests queued and the app hung. The jobs run only on an explicit ?jobs=1 (the one-time ones also run from route_).
