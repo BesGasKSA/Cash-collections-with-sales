@@ -29,7 +29,7 @@ export function cardSvg(spec) {
   // reads the figure first (right), the unit to its left; English the figure, then the unit. The
   // figure's width is estimated from its characters (bold digits about 0.6 em). Rows carry no unit:
   // the big figure names it.
-  const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.3 : 0.6), 0) * size;
+  const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.28 : 0.56), 0) * size;
   const tm = (x, y, size, fill, edge, num, unit, weight) => {
     const w = weight ? ` font-weight="${weight}"` : '';
     let s = `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${edge}" direction="ltr"${w}>${esc(num)}</text>`;
@@ -48,7 +48,8 @@ export function cardSvg(spec) {
   out += `<text x="${rtl ? W - 48 - 22 : 70}" y="63" font-size="17" font-weight="700" fill="${C.bg}" text-anchor="middle">BG</text>`;
   const tx = rtl ? W - 48 - 60 : 48 + 60;
   out += t(tx, 52, 26, C.text, anchorStart, cut(spec.title, 34), 700);
-  out += t(tx, 78, 17, C.soft, anchorStart, cut(spec.sub || 'Best Gas', 48));
+  // the VM's Noto Arabic has no '·' or '/': plain spaces and dots, which every font draws
+  out += t(tx, 78, 17, C.soft, anchorStart, cut(String(spec.sub || 'Best Gas').replace(/\s*·\s*/g, '   ').replace(/\//g, '.'), 48));
   // the big figure
   if (spec.big != null && spec.big !== '') {
     out += tm(S, 168, 58, C.text, rtl ? 'end' : 'start', cut(spec.big, 16), spec.unit, 700);
