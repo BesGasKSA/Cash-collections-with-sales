@@ -256,6 +256,12 @@ function waHandleMessage_(m, c) {
   var r = null, rich = '';
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply); rich = 'list'; }
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
+  else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
+    // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
+    var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
+    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; }
+    else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
+  }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
   if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
   logAudit_('whatsapp_bot', user.id, intent + offNote + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
@@ -941,6 +947,45 @@ function waFullPage_(user, T, lang) {
   if (perL.length) sumL.push('') && perL.forEach(function (x) { sumL.push(x); });
   return { spec: spec, lines: sumL };
 }
+// Every menu answer as a full tall picture (the owner, 2026-12-09: "all lists fully png, sales and collections and
+// all"): the answer's own key figures as tiles, its equation, then the charts its branch of waAnswer_ added
+// (out.extra), drawn by server/wa-page.mjs from the same live reads as the text.
+function waAnswerPage_(spec, extra, T) {
+  if (!spec) return null;
+  var tiles = [[spec.bigLabel || spec.title, String(spec.big) + (spec.unit ? ' ' + spec.unit : ''), '', '']];
+  (spec.rows || []).forEach(function (r) { if (r && !(r[0] === spec.bigLabel && r[1] === spec.big)) tiles.push([r[0], String(r[1]), '', '']); });
+  var B = [{ k: 'tiles', items: tiles.slice(0, 6) }];
+  if (spec.eq && spec.eq.length) B.push({ k: 'eq', t: T.fEq, rows: spec.eq });
+  (extra || []).forEach(function (b) { if (b && b.items ? b.items.length : b) B.push(b); });
+  var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  return { page: 1, lang: spec.lang, title: spec.title, sub: spec.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
+}
+// the leading branches and products of a sales read, and its days when it spans more than one
+var WA_PG_ = { ar: { top: 'الفروع حسب المبيعات', prod: 'الأصناف المباعة (وحدات)', days: 'المبيعات يوماً بيوم' },
+  en: { top: 'Branches by sales', prod: 'Products sold (units)', days: 'Sales day by day' },
+  ur: { top: 'فروخت کے لحاظ سے برانچیں', prod: 'فروخت شدہ اشیاء (یونٹ)', days: 'روزانہ فروخت' } };
+function waSalesBlocks_(sd, T, lang) {
+  var P = WA_PG_[lang] || WA_PG_.en, R = function (n) { return Math.round(Number(n || 0)); }, B = [];
+  if (sd && sd.rep && sd.rep.byDate && sd.rep.byDate.length > 1) {
+    B.push({ k: 'cols', t: P.days, items: sd.rep.byDate.slice().sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : 1; })
+      .map(function (r) { var d = String(r.date).slice(0, 10); return [d.slice(8, 10) + '.' + d.slice(5, 7), R(r.total)]; }) });
+  }
+  var br = ((sd && sd.branches) || []).filter(function (b) { return b.v > 0.004; }).slice(0, 12);
+  if (br.length > 1) B.push({ k: 'bars', t: P.top, items: br.map(function (b) { return [waTrName_(b.name, lang), R(b.v)]; }) });
+  if (sd && sd.products && sd.products.length) B.push({ k: 'bars', t: P.prod, q: 1, items: sd.products.slice(0, 10).map(function (p) { return [p.name, waAiR2_(p.units)]; }) });
+  return B;
+}
+function waCollectBlocks_(col, T) {
+  var R = function (n) { return Math.round(Number(n || 0)); }, m = waMoney_, B = [];
+  if (!col) return B;
+  if (col.total > 0.004) {
+    var parts = [['dep', T.cDep, R(col.dep)]].concat((col.stages || []).map(function (x) { return [x[0][0], x[0][1], R(x[2])]; })).filter(function (x) { return x[2] > 0; });
+    B.push({ k: 'stack', t: T.fCol, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
+  }
+  if (col.byCol && col.byCol.length) B.push({ k: 'bars', t: T.fColBy, n: T.cAllOpen + '  ' + m(col.open), items: col.byCol.map(function (x) { return [x[0], R(x[1])]; }) });
+  if (col.byLoc && col.byLoc.length > 1) B.push({ k: 'bars', t: T.fBrRem, items: col.byLoc.map(function (x) { return [x[0], R(x[1])]; }) });
+  return B;
+}
 
 // The answer, built only from the app's own scoped reads, called with this user. `out`, when given, gets
 // `spec`: the same figures for the picture card (server/wa-card.mjs).
@@ -970,6 +1015,7 @@ function waAnswer_(user, intent, out, text) {
       var nAll = order.reduce(function (s2, k) { return s2 + by[k].count; }, 0);
       card(T.pendingH, todayRiyadh_(), String(nAll), '', order.length ? T.sPending : waHeadPlain_(T.pending0),
         order.slice(0, 4).map(function (k) { return [T.kinds[k] || k, String(by[k].count)]; }));
+      out.extra = [{ k: 'list', t: T.fPend, items: order.length ? order.map(function (k) { var x = by[k]; return [T.kinds[k] || k, String(x.count), x.amount > 0.004 ? waMoney_(x.amount) + ' ' + T.sar : '']; }) : [[T.fNoPend, '']] }];
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'cash') {
       var d = actionDashboard_({}, user), today = todayRiyadh_();
@@ -994,6 +1040,7 @@ function waAnswer_(user, intent, out, text) {
         (user.role === 'collector' || depToday) ? [T.depToday, waMoney_(depToday)] : null,
         (d.disputedInvolvingMe || []).length ? [T.disputes, String(d.disputedInvolvingMe.length)] : null,
         d.companyOutstanding != null ? [T.notDep, waMoney_(d.companyOutstanding)] : null]);
+      try { out.extra = waCollectBlocks_(waCollectLines_(user, T, lang, waPeriod_('', T), null), T); } catch (eX) { out.extra = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'report') {
       var f = waFigures_(user, todayRiyadh_());
@@ -1023,6 +1070,7 @@ function waAnswer_(user, intent, out, text) {
         [T.sGot, waMoney_(f.got)], f.dep > 0.004 || user.role === 'collector' ? [T.sDep, waMoney_(f.dep)] : null,
         f.sales != null ? [T.sSales, waMoney_(f.sales)] : null,
         f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
+      try { out.extra = (f.company && f.yd ? waSalesBlocks_(f.yd, T, lang) : []).concat(waCollectBlocks_(waCollectLines_(user, T, lang, waPeriod_('', T), null), T)); } catch (eX) { out.extra = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'collect') {
       var pc = waPeriod_(text, T), plc = waPlace_(user, text), cl = waCollectLines_(user, T, lang, pc, plc);
@@ -1031,6 +1079,7 @@ function waAnswer_(user, intent, out, text) {
       card(T.colH + (plc ? ' · ' + plc.name : ''), pc.to, waMoney_(cl.rem), T.sar, T.cRem, [
         [T.cSent, waMoney_(cl.total)], [T.cDep, waMoney_(cl.dep)], [T.cRem, waMoney_(cl.rem)], [T.cAllOpen, waMoney_(cl.open)]],
         cl.total > 0.004 ? cl.dep / cl.total : null);
+      out.extra = waCollectBlocks_(cl, T);
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'full') {
       var fp = waFullPage_(user, T, lang);
@@ -1043,6 +1092,9 @@ function waAnswer_(user, intent, out, text) {
       ml.lines.forEach(function (x) { lines.push(x); });
       card(T.mH + (mpl ? ' · ' + mpl.name : ''), yesterdayRiyadh_(), waMoney_(ml.gross), T.sar, T.gross + ' · ' + T.mTotal,
         ml.rows.slice(-4).reverse().map(function (r) { return [waMonthName_(r.s.ym, lang), waMoney_(r.gross)]; }));
+      var mnm = WA_MONTHS_[lang] || WA_MONTHS_.en;
+      out.extra = [{ k: 'cols', t: T.fMonths, n: T.fTotal + '  ' + waMoney_(ml.gross), p: ml.rows.some(function (r) { return r.s.partial; }) ? T.fPartial : '',
+        items: ml.rows.map(function (r) { return [mnm[Number(r.s.ym.slice(5, 7)) - 1], Math.round(r.gross), r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) }];
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'compare') {
       var pp = waPeriod_(text, T), plp = waPlace_(user, text), cm = waCompareLines_(user, T, lang, pp, plp);
@@ -1053,6 +1105,8 @@ function waAnswer_(user, intent, out, text) {
         [T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross)], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross)],
         [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net)],
         [GC.qtyT + ' · ' + T.xNow, waQty_(cm.a.products.reduce(function (s, x) { return s + x.units; }, 0))]]);
+      out.extra = [{ k: 'tiles', items: [[T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross), '', ''], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross), '', ''],
+        [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waMoney_(cm.b.net), '', '']] }].concat(waSalesBlocks_(cm.a, T, lang));
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
@@ -1076,6 +1130,7 @@ function waAnswer_(user, intent, out, text) {
         waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: rng ? dayWord : dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
         card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
+        out.extra = waSalesBlocks_(sd, T, lang);
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
@@ -1104,6 +1159,7 @@ function waAnswer_(user, intent, out, text) {
       }
     } catch (eV) { if (eV && eV.replay) throw eV; }
   }
+  if (intent !== 'full' && out.spec && !out.page) { try { out.page = waAnswerPage_(out.spec, out.extra, T); } catch (eP) { out.page = null; } }
   return waDir_(lines.join('\n'), lang);
 }
 // WhatsApp sets each line's direction from its first letter; a line that opens with spaces, an emoji, a figure
@@ -1454,6 +1510,16 @@ function waRunDaily_(kind, opt) {
         }
         if (!n && !opt.only) { res.skipped++; return; }
         r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(n), what, DEFAULT_APP_URL]);
+      }
+      // then the full picture (the owner, 2026-12-09: "the reminder and the alarm for the collector with fully png"):
+      // the collector his collections, anyone else what waits on him, the daily report the full page. Meta takes a
+      // picture only inside the 24-hour window, so a refusal here is expected and only counted, never a failure.
+      if (r.ok) {
+        try {
+          var pu = waAsLang_(u, tLang), po = {}, pk = kind === 'report' ? 'full' : u.role === 'collector' ? 'collect' : 'pending';
+          var ptxt = waAnswer_(pu, pk, po, ''), pspec = po.page;
+          if (pspec) { var pr = waSendPage_(u.phone, tLang, waCut_(String(ptxt).split('\n')[0].replace(/\*/g, ''), 200), pspec); if (pr && pr.ok) res.pages = (res.pages || 0) + 1; }
+        } catch (eP) { if (eP && eP.replay) throw eP; }
       }
       if (r.ok) res.sent++; else { res.failed++; logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + (r.code || '') + ' ' + (r.error || '')); }
     } catch (e) { res.failed++; try { logAudit_('whatsapp_' + kind + '_failed', 'system', u.id + ' ' + String(e && e.message || e).slice(0, 200)); } catch (eA) {} }
