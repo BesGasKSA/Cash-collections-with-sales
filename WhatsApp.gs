@@ -236,9 +236,10 @@ function waHandleMessage_(m, c) {
         audioId: String(m.audio.id).slice(0, 200), mime: String(m.audio.mime_type || '').slice(0, 100) });
       reply = waAiT_(lang).listen;
     } else { intent = 'voice_off'; reply = waAiT_(lang).noVoice; }
-  } else if (intent === 'help' && !tap && String(text || '').trim().split(/\s+/).length <= 3 && waPlace_(who, text)) {
-    // only a city or branch name ("الرياض", "فرع النسيم"): that place's sales, yesterday against the day before
-    intent = 'yday';
+  } else if (!tap && ((intent === 'help' && String(text || '').trim().split(/\s+/).length <= 3) || intent === 'report' || intent === 'cash') && waPlace_(who, text)) {
+    // a city, area or branch alone ("الرياض", "فرع النسيم"), or a report or cash asked for one: the report and
+    // the cash answers are about the person, so a place turns them into that place's sales or collections
+    intent = intent === 'cash' ? 'collect' : 'yday';
     reply = waAnswer_(who, intent, card, text);
   } else if (waAiWanted_(c, intent, text, tap)) {
     // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
@@ -500,6 +501,7 @@ function waSalesRange_(user, from, to, place) {
   var q = { dateFrom: from, dateTo: to };
   if (place && place.city) q.city = place.city;
   if (place && place.locationId) q.locationId = place.locationId;
+  if (place && place.clusterId) q.clusterId = place.clusterId;
   var rep = actionSalesReport_(q, user);
   if (!rep || !rep.ok) return null;
   var tot = function (x) { return Number(x.storeCash || 0) + Number(x.carCash || 0) + Number(x.posCash || 0); };
@@ -591,17 +593,26 @@ function waEqRows_(sd, G, T) {
 function waPlace_(user, text) {
   var raw = String(text || '');
   if (!raw || /^\s*[0-9٠-٩۰-۹]+\s*$/.test(raw)) return null;
-  var norm = function (x) { return ' ' + String(normalizeName_(x) || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '; };
+  // each word loses the Arabic article and its joined prepositions ("بالرياض", "للنسيم", "والخبر" = "رياض",
+  // "نسيم", "خبر"), and a record's name loses the words branch/area/city ("فرع النسيم" is found by "النسيم")
+  var bare = function (w) { return w.length > 4 ? w.replace(/^(?:و|ف)?(?:بال|لل|كال|ال)/, '') : w; };
+  var norm = function (x) {
+    return ' ' + String(normalizeName_(x) || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(bare).join(' ') + ' ';
+  };
+  var TYPE_W_ = / (?:فرع|منطقه|منطقة|مدينه|مدينة|branch|area|region|city|برانچ|علاقہ|شہر) /g;
   var t = norm(raw), tr = Object.create(null), best = null;
   try { readSheetRO_(SHEETS.TRANSLATIONS).forEach(function (r) { if (r && r.src) tr[String(r.src).trim()] = r; }); } catch (e) {}
   var names = function (n) { var r = tr[String(n || '').trim()], a = [n]; if (r) ['ar', 'en', 'ur'].forEach(function (k) { if (r[k]) a.push(r[k]); }); return a; };
-  var wantBranch = /فرع|branch|برانچ/i.test(raw);
+  var wantBranch = /فرع|branch|برانچ/i.test(raw), wantArea = /منطق|area|region|علاقہ/i.test(raw);
+  var rank = function (c) { return c.locationId ? (wantBranch ? 2 : 0) : c.clusterId ? (wantArea ? 2 : 0) : 1; };
   var consider = function (cand, n) {
-    var k = norm(n).trim(); if (k.length < 3) return;
-    var hit = t.indexOf(' ' + k + ' ') >= 0 || (k.length >= 4 && t.indexOf(k) >= 0);
-    if (!hit) return;
-    var better = !best || k.length > best.len || (k.length === best.len && wantBranch && cand.locationId && !best.locationId);
-    if (better) best = { len: k.length, city: cand.city || null, locationId: cand.locationId || null, name: cand.name };
+    [norm(n), norm(n).replace(TYPE_W_, ' ')].forEach(function (v) {
+      var k = v.trim(); if (k.length < 3) return;
+      var hit = t.indexOf(' ' + k + ' ') >= 0 || (k.length >= 5 && t.indexOf(k) >= 0);
+      if (!hit) return;
+      var better = !best || k.length > best.len || (k.length === best.len && rank(cand) > rank(best));
+      if (better) best = { len: k.length, city: cand.city || null, locationId: cand.locationId || null, clusterId: cand.clusterId || null, name: cand.name };
+    });
   };
   var cities = Object.create(null);
   readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) {
@@ -610,7 +621,12 @@ function waPlace_(user, text) {
     if (l.city) cities[l.city] = 1;
   });
   Object.keys(cities).forEach(function (c) { names(c).forEach(function (n) { consider({ city: c, name: c }, n); }); });
-  return best ? { city: best.city, locationId: best.locationId, name: waTrName_(best.name, userLang_(user)) } : null;
+  try {
+    readSheetRO_(SHEETS.CLUSTERS).forEach(function (a) {
+      if (a && a.id && a.name) names(a.name).forEach(function (n) { consider({ clusterId: a.id, name: a.name }, n); });
+    });
+  } catch (eA) {}
+  return best ? { city: best.city, locationId: best.locationId, clusterId: best.clusterId, name: waTrName_(best.name, userLang_(user)) } : null;
 }
 function waAddDays_(day, n) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 // The period a message asks for, and the one it is compared with: a day (yesterday by default, or today so far),
@@ -757,7 +773,9 @@ function waCollectLines_(user, T, lang, p, place) {
   var inPlace = function (r) {
     if (!place) return true;
     if (place.locationId) return r.locationId === place.locationId;
-    var l = locs[r.locationId]; return !!(l && l.city === place.city);
+    var l = locs[r.locationId];
+    if (place.clusterId) return !!(l && l.clusterId === place.clusterId);
+    return !!(l && l.city === place.city);
   };
   var live = (res.requests || []).filter(function (r) { return r.stage !== 'rejected' && inPlace(r); });
   var dayOf = function (r) { return String(r.handoffDate || r.createdAt || '').slice(0, 10); };
@@ -1039,20 +1057,23 @@ function waAnswer_(user, intent, out, text) {
     } else if (intent === 'today' || intent === 'yday') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
       var place = waPlace_(user, text);
-      var sd = waSalesDay_(user, day, place);
+      // "sales of Riyadh this week / this month": the range, against the one before (it used to be today only)
+      var rng = /week|month|أسبوع|اسبوع|شهر|ہفتہ|ہفتے|مہینہ|مہینے/i.test(String(text || '')) ? waPeriod_(text, T) : null;
+      if (rng) day = rng.to;
+      var sd = rng ? waSalesRange_(user, rng.from, rng.to, place) : waSalesDay_(user, day, place);
       if (!sd) return T.noSales;
       var scope = place ? '📍 ' + place.name : isCompanyWide_(user.role) ? T.scopeAll : user.role === 'cluster_manager' ? T.scopeArea : T.scopeBranch;
-      var dayWord = intent === 'today' ? T.today : T.yday;
+      var dayWord = rng ? waPeriodText_(rng) : intent === 'today' ? T.today : T.yday;
       if (!sd.branches.length) lines.push(fill_(T.salesNone, { day: dayWord, scope: scope }));
       else {
         // laid out as a short management report (the owner, 2026-12-08): the total and its change,
         // how it was paid, the cash owed, how many branches reported, the leading branches
-        var prev = null; try { prev = waSalesDay_(user, waPrevDay_(day), place); } catch (eP) { prev = null; }
+        var prev = null; try { prev = rng ? waSalesRange_(user, rng.pFrom, rng.pTo, place) : waSalesDay_(user, waPrevDay_(day), place); } catch (eP) { prev = null; }
         var chg = waChange_(sd.gross, prev && prev.gross, T), G = WA_LG_[lang] || WA_LG_.en;
         var missing = null;
-        if (isCompanyWide_(user.role) && !place) { try { missing = missingEntryRows_(day).length; } catch (eM) { missing = null; } }
+        if (isCompanyWide_(user.role) && !place && !rng) { try { missing = missingEntryRows_(day).length; } catch (eM) { missing = null; } }
         var bl = missing != null ? sd.branches.length + ' ' + T.of + ' ' + (sd.branches.length + missing) + ' ' + G.entered : String(sd.branches.length);
-        waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
+        waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: rng ? dayWord : dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
         card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
       }
