@@ -250,7 +250,7 @@ function waBtnId_(intent, lang) { return 'i:' + intent + ':' + lang; }
 // two other questions and the menu
 function waButtons_(lang, intent) {
   var T = waT_(lang), ks = WA_NEXT_.filter(function (k) { return k !== intent; }).slice(0, 2).concat(['help']);
-  return ks.map(function (k) { return { type: 'reply', reply: { id: waBtnId_(k, lang), title: waCut_(T.btn[k], 20) } }; });
+  return ks.map(function (k) { return { type: 'reply', reply: { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 20) } }; });
 }
 function waSendAnswer_(to, lang, intent, body, spec) {
   var url = spec ? waCardUrl_(spec) : '';
@@ -264,9 +264,19 @@ function waSendAnswer_(to, lang, intent, body, spec) {
   if (url) it.header = { type: 'image', image: { link: url } };
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive', interactive: it });
 }
+// an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
+// right-to-left mark keeps an Arabic or Urdu title reading from the right after the icon
+var WA_ICONS_ = { pending: '\u23F3', cash: '\uD83D\uDCB5', today: '\uD83D\uDCC8', yday: '\uD83D\uDCC5', report: '\uD83D\uDCCA',
+  help: '\uD83D\uDCCB', collect: '\uD83C\uDFE6', compare: '\u2696\uFE0F' };
+function waIconTitle_(k, title, max) {
+  var ic = WA_ICONS_[k], t = String(title == null ? '' : title);
+  if (!ic) return waCut_(t, max);
+  var rtl = /[\u0600-\u06FF]/.test(t) ? WA_RLM_ : '';
+  return rtl + ic + ' ' + waCut_(t, max - ic.length - 1 - rtl.length);
+}
 function waSendMenu_(to, user, body) {
   var lang = userLang_(user), T = waT_(lang);
-  var rows = waMenuFor_(user).map(function (k) { return { id: waBtnId_(k, lang), title: waCut_(T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
+  var rows = waMenuFor_(user).map(function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
     interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + T.stopHint, 1024) },
       action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
