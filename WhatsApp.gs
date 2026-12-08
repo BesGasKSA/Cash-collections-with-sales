@@ -68,6 +68,7 @@ function waRtl_(s, max) {
 function waRtlPayload_(p) {
   try {
     if (p.text && p.text.body) p.text.body = waRtl_(p.text.body, 4096);
+    if (p.image && p.image.caption) p.image.caption = waRtl_(p.image.caption, 1024);
     var it = p.interactive;
     if (it) {
       if (it.body && it.body.text) it.body.text = waRtl_(it.body.text, 1024);
@@ -235,8 +236,9 @@ function waHandleMessage_(m, c) {
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
   var r = null, rich = '';
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply); rich = 'list'; }
+  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
-  if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, reply); }
+  if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
   logAudit_('whatsapp_bot', user.id, intent + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
 }
@@ -264,10 +266,18 @@ function waSendAnswer_(to, lang, intent, body, spec) {
   if (url) it.header = { type: 'image', image: { link: url } };
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive', interactive: it });
 }
+// the full report: one tall picture with its summary as the caption. No picture address (Apps Script, the
+// tests): null, and the summary goes as text.
+function waSendPage_(to, lang, body, spec) {
+  var url = waCardUrl_(spec);
+  if (!url) return null;
+  var cap = String(body || '') + '\n\n' + waT_(lang).fCap;
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
+}
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
 // right-to-left mark keeps an Arabic or Urdu title reading from the right after the icon
 var WA_ICONS_ = { pending: '\u23F3', cash: '\uD83D\uDCB5', today: '\uD83D\uDCC8', yday: '\uD83D\uDCC5', report: '\uD83D\uDCCA',
-  help: '\uD83D\uDCCB', collect: '\uD83C\uDFE6', compare: '\u2696\uFE0F', monthly: '\uD83D\uDDD3\uFE0F' };
+  help: '\uD83D\uDCCB', full: '\uD83D\uDDBC\uFE0F', collect: '\uD83C\uDFE6', compare: '\u2696\uFE0F', monthly: '\uD83D\uDDD3\uFE0F' };
 function waIconTitle_(k, title, max) {
   var ic = WA_ICONS_[k], t = String(title == null ? '' : title);
   if (!ic) return waCut_(t, max);
@@ -288,7 +298,10 @@ function waSendMenu_(to, user, body) {
 function waCardUrl_(spec) {
   var p = scriptProps_(), base = String(p.WA_CARD_URL || '').replace(/\/+$/, ''), key = String(p.WA_CARD_KEY || '');
   if (!/^https:\/\//.test(base) || key.length < 16) return '';
-  var data = Utilities.base64EncodeWebSafe(JSON.stringify({ s: spec, t: Date.now() })).replace(/=+$/, '');
+  var json = JSON.stringify({ s: spec, t: Date.now() }), bytes = null;
+  // a full page runs to a few kilobytes of figures: gzipped, the server sees the gzip header and unpacks it
+  if (spec && spec.page && typeof Utilities.gzip === 'function') { try { bytes = Utilities.gzip(Utilities.newBlob(json)).getBytes(); } catch (eZ) { bytes = null; } }
+  var data = Utilities.base64EncodeWebSafe(bytes || json).replace(/=+$/, '');
   return base + '/' + data + '.' + waHex_(Utilities.computeHmacSha256Signature(data, key)).slice(0, 32) + '.png';
 }
 function waDayShort_(day) { var p = String(day || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(day || ''); }
@@ -361,7 +374,7 @@ function waAsLang_(user, lang) {
   o.language = lang; o.languageChosen = true;
   return o;
 }
-var WA_MENU_ = ['pending', 'cash', 'today', 'yday', 'report', 'monthly'];
+var WA_MENU_ = ['pending', 'cash', 'today', 'yday', 'report', 'monthly', 'full'];
 // the CEO and the system admin (and the other company-wide roles) also get the collection report and the
 // comparison (the owner, 2026-12-08); anyone may ask for them by name, each answer scoped like its screen
 var WA_MENU_ALL_ = WA_MENU_.concat(['collect', 'compare']);
@@ -408,15 +421,43 @@ var WA_X_ = {
   });
 })();
 
+// The full report's words (the owner, 2026-12-08: "full page report with all dashboards and charts")
+var WA_F_ = {
+  ar: { btn: 'التقرير الكامل', menu: 'صورة واحدة فيها كل الأرقام والرسوم البيانية', fH: 'التقرير الكامل', fEq: 'معادلة نقدية أمس', fTrend: 'المبيعات آخر 30 يوماً',
+    fMonths: 'المبيعات شهراً بشهر', fTop: 'الفروع الأعلى مبيعاً أمس', fProd: 'الأصناف الأكثر بيعاً أمس (وحدات)', fCol: 'التحصيل أمس', fColBy: 'النقد غير المودَع حسب المحصل',
+    fBrRem: 'النقد غير المودَع حسب الفرع', fPend: 'ما ينتظرك', fNoPend: 'لا شيء ينتظرك الآن', fAvg: 'متوسط اليوم', fTotal: 'الإجمالي', fBest: 'أعلى شهر',
+    fCap: '🖼️ افتح الصورة لترى التقرير كاملاً.', fNoPic: 'تعذّر إرسال الصورة الآن، وهذا ملخصها:', fAsOf: 'حتى الساعة {time} بتوقيت الرياض', fHeld: 'معك الآن', fBranches: 'الفروع التي أدخلت أمس',
+    fMiss: 'بلا إدخال', fPartial: 'الشهر الحالي حتى أمس', fNone: 'لا بيانات لعرضها.' },
+  en: { btn: 'Full report', menu: 'One picture with every figure and chart', fH: 'Full report', fEq: 'Yesterday\'s cash equation', fTrend: 'Sales, last 30 days',
+    fMonths: 'Sales month by month', fTop: 'Top branches yesterday', fProd: 'Top products yesterday (units)', fCol: 'Collections yesterday', fColBy: 'Cash not banked, by collector',
+    fBrRem: 'Cash not banked, by branch', fPend: 'Waiting on you', fNoPend: 'Nothing is waiting on you', fAvg: 'Daily average', fTotal: 'Total', fBest: 'Best month',
+    fCap: '🖼️ Open the picture to see the full report.', fNoPic: 'The picture could not be sent just now. Its summary:', fAsOf: 'As of {time}, Riyadh time', fHeld: 'With you now', fBranches: 'Branches that entered yesterday',
+    fMiss: 'did not enter', fPartial: 'This month to yesterday', fNone: 'Nothing to show.' },
+  ur: { btn: 'مکمل رپورٹ', menu: 'ایک تصویر میں تمام اعداد اور چارٹ', fH: 'مکمل رپورٹ', fEq: 'کل کی نقدی کا حساب', fTrend: 'پچھلے 30 دن کی فروخت',
+    fMonths: 'مہینہ وار فروخت', fTop: 'کل سب سے زیادہ فروخت والی برانچیں', fProd: 'کل سب سے زیادہ بکنے والی اشیاء (یونٹ)', fCol: 'کل کی وصولی', fColBy: 'بینک میں جمع نہ ہونے والی نقدی، کلیکٹر کے حساب سے',
+    fBrRem: 'بینک میں جمع نہ ہونے والی نقدی، برانچ کے حساب سے', fPend: 'آپ کے منتظر', fNoPend: 'ابھی آپ کا کچھ منتظر نہیں', fAvg: 'روزانہ اوسط', fTotal: 'کل', fBest: 'بہترین مہینہ',
+    fCap: '🖼️ مکمل رپورٹ دیکھنے کے لیے تصویر کھولیں۔', fNoPic: 'ابھی تصویر نہیں بھیجی جا سکی۔ اس کا خلاصہ:', fAsOf: 'ریاض کے وقت {time} تک', fHeld: 'ابھی آپ کے پاس', fBranches: 'کل اندراج کرنے والی برانچیں',
+    fMiss: 'اندراج نہیں', fPartial: 'اس مہینے کل تک', fNone: 'دکھانے کو کچھ نہیں۔' }
+};
+(function () {
+  Object.keys(WA_F_).forEach(function (lg) {
+    var T = WA_T_[lg], X = WA_F_[lg];
+    T.btn.full = X.btn; T.menu.full = X.menu;
+    Object.keys(X).forEach(function (k) { if (k !== 'btn' && k !== 'menu') T[k] = X[k]; });
+  });
+})();
+
 // What the person asked, from a digit or a few words in any of the three languages.
 function waIntent_(text) {
   var s = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
     .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
     .replace(/[ً-ْـ]/g, '').toLowerCase().trim();
-  if (/^[1-8]$/.test(s)) return WA_MENU_ALL_[Number(s) - 1];
+  if (/^[1-9]$/.test(s)) return WA_MENU_ALL_[Number(s) - 1];
   // opting out and back in: the whole message is the word, so a sentence never switches it by accident
   if (/^(stop|unsubscribe|ايقاف|إيقاف|توقف|الغاء|إلغاء|بند کریں|بند)$/.test(s)) return 'stop';
   if (/^(start|subscribe|تشغيل|تفعيل|ابدأ|اشتراك|شروع|چالو)$/.test(s)) return 'start';
+  // the whole report as one picture (the owner, 2026-12-08): asked for by name or by asking for a picture
+  if (/full report|full page|whole report|all report|dashboard|picture|image|photo|\bpng\b|screenshot|التقرير الكامل|تقرير كامل|كامل التقرير|التقرير كامل|صورة|صوره|لوحة|داشبورد|مکمل رپورٹ|پوری رپورٹ|تصویر|فوٹو|ڈیش بورڈ/.test(s)) return 'full';
   if (/compar|versus|\bvs\b|مقارن|قارن|موازنہ|مقابلہ/.test(s)) return 'compare';
   if (/collection|collect|تحصيل|التحصيل|محصل|وصولی|کلیکٹر/.test(s)) return 'collect';
   if (/monthly|month by month|by month|months|شهري|شهرية|شهر بشهر|شهرا بشهر|الأشهر|الاشهر|الشهور|ماہانہ|مہینہ وار|مہینے وار/.test(s)) return 'monthly';
@@ -717,7 +758,7 @@ function waCollectLines_(user, T, lang, p, place) {
     }
   }
   // every request not banked yet, whatever its day: the cash still out
-  var open = live.filter(function (r) { return r.stage !== 'deposited' && r.stage !== 'returned'; });
+  var open = live.filter(function (r) { return r.stage !== 'deposited' && r.stage !== 'returned'; }), colL = [], locL = [];
   if (open.length) {
     var byCol = Object.create(null), byLoc = Object.create(null);
     open.forEach(function (r) {
@@ -731,13 +772,15 @@ function waCollectLines_(user, T, lang, p, place) {
     Object.keys(byCol).sort(function (x, y) { return byCol[y].v - byCol[x].v; }).slice(0, 8).forEach(function (k, i) {
       out.push((i + 1) + '. ' + waTrName_(((users[k] || {}).name) || '—', lang) + ':  *' + m(byCol[k].v) + '*  (' + byCol[k].n + ')');
     });
+    colL = Object.keys(byCol).sort(function (x, y) { return byCol[y].v - byCol[x].v; }).slice(0, 8).map(function (k) { return [waTrName_(((users[k] || {}).name) || '—', lang), byCol[k].v]; });
+    locL = Object.keys(byLoc).sort(function (x, y) { return byLoc[y] - byLoc[x]; }).slice(0, 8).map(function (k) { return [waTrName_(k, lang), byLoc[k]]; });
     if (!(place && place.locationId)) {
       out.push('', '🏪 *' + T.cByBranch + '*');
       Object.keys(byLoc).sort(function (x, y) { return byLoc[y] - byLoc[x]; }).slice(0, 5).forEach(function (k, i) { out.push((i + 1) + '. ' + waTrName_(k, lang) + ':  *' + m(byLoc[k]) + '*'); });
     }
   }
   out.push('', LINE);
-  return { lines: out, total: total, dep: dep, rem: rem, open: sum(open, amt), stages: where || [] };
+  return { lines: out, total: total, dep: dep, rem: rem, open: sum(open, amt), stages: where || [], byCol: colL, byLoc: locL };
 }
 function waPrevDay_(day) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 // "▲ 12.5% vs the day before"; nothing when the day before had no sales
@@ -745,6 +788,84 @@ function waChange_(now, before, T) {
   if (!(before > 0.004)) return '';
   var p = (now - before) / before * 100;
   return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1) + '% ' + T.vsPrev;
+}
+
+// The full report as one picture (the owner, 2026-12-08: "full page report full with all dashboards and
+// charts"): key figures, yesterday's cash equation, 30 days and 12 months of sales, the leading branches and
+// products, collections and where the cash is, and what waits on the person. Every block comes from the same
+// scoped reads as the text replies; a block the person may not see (or that is empty) is left out, never an
+// error. Each read runs once. Returns {spec, lines}: the page for server/wa-card.mjs and its summary (the
+// caption, or the text when no picture can be sent).
+function waFullPage_(user, T, lang) {
+  var G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, y = yesterdayRiyadh_(), B = [], tiles = [], sumL = [];
+  var R = function (n) { return Math.round(Number(n || 0)); };
+  var safe = function (f) { try { return f(); } catch (e) { return null; } };
+  var company = isCompanyWide_(user.role);
+  var sd = safe(function () { return waSalesDay_(user, y); });
+  var prev = sd ? safe(function () { return waSalesDay_(user, waPrevDay_(y)); }) : null;
+  var dash = safe(function () { return actionDashboard_({}, user); }) || {};
+  var pa = safe(function () { return actionMyPendingActions_({}, user); }) || {};
+  var missing = company && sd ? safe(function () { return missingEntryRows_(y).length; }) : null;
+  // the key figures
+  if (sd) {
+    var pct = prev && prev.gross > 0.004 ? (sd.gross - prev.gross) / prev.gross * 100 : null;
+    tiles.push([T.sSalesY, m(sd.gross), pct == null ? '' : Math.abs(pct).toFixed(1) + '% ' + T.vsPrev, pct == null ? '' : pct >= 0 ? 'up' : 'down']);
+    tiles.push([G.cashLeft, m(sd.net), '', '']);
+    tiles.push([G.dep, m(sd.dep), '', '']);
+    if (missing != null) tiles.push([T.fBranches, sd.branches.length + ' ' + T.of + ' ' + (sd.branches.length + missing), missing ? missing + ' ' + T.fMiss : '', missing ? 'down' : 'ok']);
+  }
+  if (company && dash.companyOutstanding != null) tiles.push([T.sOut, m(dash.companyOutstanding), '', '']);
+  else if (Number(dash.heldAmount || 0) > 0.004) tiles.push([T.fHeld, m(dash.heldAmount), '', '']);
+  var by = Object.create(null), order = [], pendN = 0;
+  ((pa && pa.items) || []).forEach(function (it) {
+    if (!by[it.kind]) { by[it.kind] = { n: 0, a: 0 }; order.push(it.kind); }
+    by[it.kind].n += Number(it.count || 0); by[it.kind].a += Number(it.amount || 0); pendN += Number(it.count || 0);
+  });
+  tiles.push([T.sPending, String(pendN), '', pendN ? 'warn' : 'ok']);
+  B.push({ k: 'tiles', items: tiles.slice(0, 6) });
+  // yesterday's equation
+  if (sd && sd.gross > 0.004) B.push({ k: 'eq', t: T.fEq, rows: waEqRows_(sd, G, T) });
+  // 30 days, every day shown (a day without sales is a zero)
+  var tr = sd ? safe(function () { return waSalesRange_(user, waAddDays_(y, -29), y); }) : null;
+  if (tr) {
+    var bd = Object.create(null), items = [], tot = 0;
+    (tr.rep.byDate || []).forEach(function (r) { bd[String(r.date).slice(0, 10)] = Number(r.total || 0); });
+    for (var i = 29; i >= 0; i--) { var d = waAddDays_(y, -i); tot += bd[d] || 0; items.push([d.slice(8, 10) + '.' + d.slice(5, 7), R(bd[d])]); }
+    if (tot > 0.004) B.push({ k: 'cols', t: T.fTrend, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30), items: items });
+  }
+  // 12 months; the month in progress is marked
+  var ml = sd ? safe(function () { return waMonthlyLines_(user, T, lang, 12, null); }) : null;
+  if (ml && ml.rows.length) {
+    var mn = WA_MONTHS_[lang] || WA_MONTHS_.en, hasPart = ml.rows.some(function (r) { return r.s.partial; });
+    B.push({ k: 'cols', t: T.fMonths, n: T.fTotal + '  ' + m(ml.gross) + (ml.best ? '      ' + T.fBest + '  ' + waMonthName_(ml.best.s.ym, lang) : ''),
+      p: hasPart ? T.fPartial : '', items: ml.rows.map(function (r) { return [mn[Number(r.s.ym.slice(5, 7)) - 1], R(r.gross), r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) });
+  }
+  // the leading branches and products of yesterday
+  if (sd) {
+    var br = sd.branches.filter(function (b) { return b.v > 0.004; }).slice(0, 10);
+    if (br.length > 1) B.push({ k: 'bars', t: T.fTop, items: br.map(function (b) { return [waTrName_(b.name, lang), R(b.v)]; }) });
+    if (sd.products.length) B.push({ k: 'bars', t: T.fProd, q: 1, items: sd.products.slice(0, 8).map(function (p) { return [p.name, waAiR2_(p.units)]; }) });
+  }
+  // collections: yesterday's requests by stage, then all cash not banked by collector and by branch
+  var col = safe(function () { return waCollectLines_(user, T, lang, waPeriod_('', T), null); });
+  if (col && (col.total > 0.004 || col.open > 0.004)) {
+    if (col.total > 0.004) {
+      var parts = [['dep', T.cDep, R(col.dep)]].concat((col.stages || []).map(function (x) { return [x[0][0], x[0][1], R(x[2])]; }))
+        .filter(function (x) { return x[2] > 0; });
+      B.push({ k: 'stack', t: T.fCol, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
+    }
+    if (col.byCol && col.byCol.length) B.push({ k: 'bars', t: T.fColBy, n: T.cAllOpen + '  ' + m(col.open), items: col.byCol.map(function (x) { return [x[0], R(x[1])]; }) });
+    if (col.byLoc && col.byLoc.length > 1) B.push({ k: 'bars', t: T.fBrRem, items: col.byLoc.map(function (x) { return [x[0], R(x[1])]; }) });
+  }
+  // what waits on the person
+  B.push({ k: 'list', t: T.fPend, items: order.length ? order.map(function (k) { var x = by[k]; return [T.kinds[k] || k, String(x.n), x.a > 0.004 ? m(x.a) + ' ' + T.sar : '']; }) : [[T.fNoPend, '']] });
+  var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  var spec = { page: 1, lang: lang, title: T.fH, sub: T.cardSub + ' · ' + waDayShort_(y), unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
+  // the summary: the caption under the picture, or the text when no picture can be sent
+  sumL.push('*🖼️ ' + T.fH + '*  ·  ' + waDayShort_(y), '');
+  tiles.forEach(function (t) { sumL.push('▫️ ' + t[0] + ':  *' + t[1] + '*' + (t[2] ? '  _' + t[2] + '_' : '')); });
+  if (col && col.total > 0.004) sumL.push('▫️ ' + T.cRem + ':  *' + m(col.rem) + '*');
+  return { spec: spec, lines: sumL };
 }
 
 // The answer, built only from the app's own scoped reads, called with this user. `out`, when given, gets
@@ -837,6 +958,11 @@ function waAnswer_(user, intent, out, text) {
         [T.cSent, waMoney_(cl.total)], [T.cDep, waMoney_(cl.dep)], [T.cRem, waMoney_(cl.rem)], [T.cAllOpen, waMoney_(cl.open)]],
         cl.total > 0.004 ? cl.dep / cl.total : null);
       lines.push(fill_(T.more, { link: link }));
+    } else if (intent === 'full') {
+      var fp = waFullPage_(user, T, lang);
+      out.page = fp.spec;
+      fp.lines.forEach(function (x) { lines.push(x); });
+      lines.push('', fill_(T.more, { link: link }));
     } else if (intent === 'monthly') {
       var mn = waMonthsAsked_(text), mpl = waPlace_(user, text), ml = waMonthlyLines_(user, T, lang, mn, mpl);
       if (!ml) return T.noSales;
@@ -1129,7 +1255,7 @@ function waAiWanted_(c, intent, text, tap) {
   if (tap || !waAiOn_(c)) return false;
   var s = String(text || '').trim();
   if (s.length < 4 || /^[\s0-9٠-٩۰-۹]+$/.test(s)) return false;
-  if (intent === 'stop' || intent === 'start') return false;
+  if (intent === 'stop' || intent === 'start' || intent === 'full') return false;
   if (intent === 'help') return !/^(hi|hello|hey|menu|help|السلام عليكم|سلام|مرحبا|اهلا|أهلا|هلا|القائمة|قائمة|مساعدة|ہیلو|مینو|مدد)[\s!.؟?]*$/i.test(s);
   return s.split(/\s+/).length >= 5;
 }
