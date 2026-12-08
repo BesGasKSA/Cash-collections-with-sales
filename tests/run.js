@@ -9136,6 +9136,8 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var frAr = hook('966500000005', 'التقرير الكامل'), fiAr = (frAr.replies[0] || {}).image || {};
   check((cardOf(fiAr.link) || { s: {} }).s.lang === 'ar' && /التقرير الكامل/.test(fiAr.caption || ''), 'whatsapp full report: asked in Arabic, an Arabic page');
   check(ctx.waIntent_('send me the full report') === 'full' && ctx.waIntent_('صورة') === 'full' && ctx.waIntent_('مکمل رپورٹ') === 'full', 'whatsapp full report: asked for by name in three languages');
+  check(['التقرير الشامل', 'ابي الرسوم البيانية', 'ملخص الأسبوع', 'ملخص الربع', 'الربع الماضي'].every(function (w) { return ctx.waIntent_(w) === 'full'; })
+    && ctx.waIntent_('ملخص الشهر') === 'report' && ctx.waIntent_('ملخص') === 'report', 'whatsapp full report: more Arabic ways of asking, the plain summary unchanged');
   ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
   var frT = hook('966500000005', 'full report');
   check(frT.replies.length === 1 && frT.replies[0].type === 'text' && /could not be sent/.test(frT.text) && /Full report/.test(frT.text), 'whatsapp full report: no picture address, the summary goes as text (' + flat(frT.text) + ')');
