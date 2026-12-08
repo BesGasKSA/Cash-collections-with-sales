@@ -212,7 +212,7 @@ function waHandleMessage_(m, c) {
   var text = m.type === 'text' && m.text ? m.text.body
     : m.type === 'interactive' && m.interactive ? ((m.interactive.button_reply || m.interactive.list_reply || {}).id || '')
     : m.type === 'button' && m.button ? (m.button.payload || m.button.text || '') : '';
-  var intent = waIntent_(text), reply, card = {};
+  var intent = waIntent_(text), reply, card = {}, offNote = '';
   // the reply speaks the language the person wrote in (the owner, 2026-12-08); a bare digit keeps the
   // language of their account, a tapped button the language it was sent in (its id: i:<intent>:<lang>).
   // `who` is a copy used only to word the answer.
@@ -236,11 +236,19 @@ function waHandleMessage_(m, c) {
         audioId: String(m.audio.id).slice(0, 200), mime: String(m.audio.mime_type || '').slice(0, 100) });
       reply = waAiT_(lang).listen;
     } else { intent = 'voice_off'; reply = waAiT_(lang).noVoice; }
+  } else if (intent === 'help' && !tap && String(text || '').trim().split(/\s+/).length <= 3 && waPlace_(who, text)) {
+    // only a city or branch name ("الرياض", "فرع النسيم"): that place's sales, yesterday against the day before
+    intent = 'yday';
+    reply = waAnswer_(who, intent, card, text);
   } else if (waAiWanted_(c, intent, text, tap)) {
     // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
     intent = 'ai';
     (WA_AI_JOBS_ = WA_AI_JOBS_ || []).push({ userId: user.id, from: String(m.from), text: String(text).slice(0, 1500), lang: lang });
     reply = waAiT_(lang).wait;
+  } else if (intent === 'help' && waIsQuestion_(intent, text, tap)) {
+    // a free question while the assistant is off: say so, then the menu (it used to be the menu alone)
+    reply = waAiT_(lang).off + '\n\n' + waAnswer_(who, intent, card, '');
+    offNote = ' ai_off';
   } else reply = waAnswer_(who, intent, card, tap ? '' : text);
   // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
@@ -249,7 +257,7 @@ function waHandleMessage_(m, c) {
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
   if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
-  logAudit_('whatsapp_bot', user.id, intent + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
+  logAudit_('whatsapp_bot', user.id, intent + offNote + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
 }
 
@@ -1466,16 +1474,19 @@ var WA_AI_T_ = {
     hint: '💬 أو اسألني أي سؤال عن بياناتك بكلماتك، مثل: «كيف كانت مبيعات الرياض هذا الأسبوع مقارنة بالأسبوع الماضي؟»',
     listen: '🎧 وصلتني رسالتك الصوتية، أستمع إليها وأجهّز لك الرد…',
     noVoice: 'الرسائل الصوتية غير مفعّلة حالياً. اكتب سؤالك من فضلك، أو أرسل 0 للقائمة.',
+    off: '🤖 المساعد الذكي غير مفعّل حالياً، لذلك لا أستطيع الإجابة عن الأسئلة الحرة. يفعّله المسؤول من الإدارة › الإعدادات › واتساب. إلى ذلك الحين اختر من القائمة، أو اكتب اسم مدينة أو فرع لمبيعاته.',
     voiceFail: 'لم أتمكن من فهم الرسالة الصوتية. جرّب مرة أخرى بصوت أوضح، أو اكتب سؤالك.' },
   en: { wait: '🔎 One moment, I am looking through the system and preparing your answer…', fail: 'I could not prepare the answer just now. Please try again shortly, or send 0 for the menu.',
     hint: '💬 Or ask me anything about your data in your own words, e.g. "How did Riyadh sell this week against last week?"',
     listen: '🎧 Got your voice message, listening and preparing your answer…',
     noVoice: 'Voice messages are not switched on yet. Please type your question, or send 0 for the menu.',
+    off: '🤖 The smart assistant is not switched on yet, so I cannot answer free questions. An admin turns it on in Admin › Settings › WhatsApp. Until then pick from the menu, or send a city or branch name for its sales.',
     voiceFail: 'I could not make out the voice message. Please try again a little clearer, or type your question.' },
   ur: { wait: '🔎 ایک لمحہ، میں سسٹم میں دیکھ کر آپ کا جواب تیار کر رہا ہوں…', fail: 'ابھی جواب تیار نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا مینو کے لیے 0 بھیجیں۔',
     hint: '💬 یا اپنے ڈیٹا کے بارے میں اپنے الفاظ میں کچھ بھی پوچھیں، جیسے: «اس ہفتے ریاض کی فروخت پچھلے ہفتے کے مقابلے میں کیسی رہی؟»',
     listen: '🎧 آپ کا صوتی پیغام مل گیا، سن کر جواب تیار کر رہا ہوں…',
     noVoice: 'صوتی پیغامات ابھی فعال نہیں ہیں۔ براہ کرم اپنا سوال لکھیں، یا مینو کے لیے 0 بھیجیں۔',
+    off: '🤖 اسمارٹ اسسٹنٹ ابھی فعال نہیں ہے، اس لیے میں آزاد سوالوں کا جواب نہیں دے سکتا۔ ایڈمن اسے ایڈمن › سیٹنگز › واٹس ایپ میں فعال کرتا ہے۔ تب تک مینو سے انتخاب کریں، یا کسی شہر یا برانچ کا نام بھیجیں۔',
     voiceFail: 'صوتی پیغام سمجھ نہیں آیا۔ ذرا صاف آواز میں دوبارہ بھیجیں، یا اپنا سوال لکھیں۔' }
 };
 function waAiT_(lang) { return WA_AI_T_[lang] || WA_AI_T_.en; }
@@ -1491,13 +1502,25 @@ function waVoiceCreds_() {
 
 // Does this message go to the assistant? Free text the menu did not understand (not a greeting), or a
 // longer question even when it names a menu word ("compare Riyadh's sales this week with last week").
-function waAiWanted_(c, intent, text, tap) {
-  if (tap || !waAiOn_(c)) return false;
+var WA_GREET_RE_ = /^(hi|hello|hey|menu|help|start|السلام عليكم|سلام|مرحبا|اهلا|أهلا|هلا|القائمة|قائمة|مساعدة|ہیلو|مینو|مدد)[\s!.؟?]*$/i;
+// A real question, whether or not the assistant is on: not a tap, a digit, a greeting or stop/start/full.
+// A menu word alone ("sales", "المبيعات") stays with the menu; three words or more with a menu word
+// ("compare Riyadh with Jeddah") is a question (the owner, 2026-12-08: the assistant never ran).
+function waIsQuestion_(intent, text, tap) {
+  if (tap) return false;
   var s = String(text || '').trim();
   if (s.length < 4 || /^[\s0-9٠-٩۰-۹]+$/.test(s)) return false;
   if (intent === 'stop' || intent === 'start' || intent === 'full') return false;
-  if (intent === 'help') return !/^(hi|hello|hey|menu|help|السلام عليكم|سلام|مرحبا|اهلا|أهلا|هلا|القائمة|قائمة|مساعدة|ہیلو|مینو|مدد)[\s!.؟?]*$/i.test(s);
-  return s.split(/\s+/).length >= 5;
+  if (intent === 'help') return !WA_GREET_RE_.test(s);
+  return s.split(/\s+/).length >= 3;
+}
+function waAiWanted_(c, intent, text, tap) {
+  return waAiOn_(c) && waIsQuestion_(intent, text, tap);
+}
+// What the server logs at start: booleans only, never a key
+function waStatus_() {
+  var c = waProps_();
+  return { ok: true, send: !!waCanSend_(c), bot: !!c.bot, ai: !!c.ai, aiKey: !!c.aiKey, voiceKey: !!c.sttKey, aiOn: waAiOn_(c), voiceOn: waVoiceOn_(c) };
 }
 
 var WA_AI_PLACE_ = { type: 'string', description: 'Optional city or branch name exactly as the person wrote it (any language). Leave out for everything the person may see.' };
