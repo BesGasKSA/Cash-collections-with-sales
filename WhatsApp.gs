@@ -625,6 +625,8 @@ var WA_MONTHS_ = {
 function waMonthName_(ym, lang) { var a = WA_MONTHS_[lang] || WA_MONTHS_.en; return a[Number(String(ym).slice(5, 7)) - 1] + ' ' + String(ym).slice(0, 4); }
 function waMonthsAsked_(text) {
   var s = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  // a bare digit is the menu row (6), never a number of months
+  if (/^\s*\d+\s*$/.test(s)) return 12;
   var mm = /(^|\D)(\d{1,2})(\D|$)/.exec(s), n = mm ? Number(mm[2]) : 12;
   return n >= 2 && n <= 24 ? n : 12;
 }
