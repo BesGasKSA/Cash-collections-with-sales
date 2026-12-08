@@ -100,7 +100,7 @@ function ioFor(conn) {
       }
       if (op.op === 'fetch') {
         return Promise.all(op.reqs.map(async (q) => {
-          const r = await fetch(q.url, { method: q.method || 'GET', headers: q.headers, body: q.body, redirect: 'follow', signal: AbortSignal.timeout(30000) });
+          const r = await fetch(q.url, { method: q.method || 'GET', headers: q.headers, body: q.body, redirect: 'follow', signal: AbortSignal.timeout(q.url.startsWith('https://api.anthropic.com/') ? 120000 : 30000) });
           const headers = {}; r.headers.forEach((v, k) => { headers[k] = v; });
           return { code: r.status, body: await r.text(), headers };
         }));
@@ -137,6 +137,23 @@ async function runGs(entry, e, action, mode) {
   } finally {
     conn.release();
   }
+}
+
+// The WhatsApp assistant: the webhook only queues a question (it holds the write lock); each one is answered
+// here afterwards, one at a time, in read mode (Claude may take a minute), then audited in write mode.
+let waAiChain = Promise.resolve();
+function waAiQueue(job) {
+  waAiChain = waAiChain.then(async () => {
+    try {
+      const res = await runGs('waAiAnswer_', job, 'waAi', 'read');
+      await runGs('waAiAudit_', res, 'waAiAudit', 'write');
+      if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'waAi', res && res.ok, res && res.calls, res && res.error || '');
+    } catch (err) {
+      console.error(new Date().toISOString(), 'waAi', err && err.stack || err);
+      try { await runGs('waAiFail_', Object.assign({}, job, { error: String(err && err.message || err).slice(0, 200) }), 'waAiFail', 'write'); }
+      catch (e2) { console.error(new Date().toISOString(), 'waAiFail', e2 && e2.stack || e2); }
+    }
+  });
 }
 
 // ---------- HTTP ----------
@@ -238,7 +255,11 @@ const server = http.createServer(async (req, res) => {
             if (st.status === 'failed') console.error(new Date().toISOString(), 'whatsapp delivery failed', (st.errors || []).map((x) => x.code + ' ' + (x.title || '') + ' ' + ((x.error_data && x.error_data.details) || '')).join('; ').slice(0, 300));
         } catch (eS) { /* not JSON: the .gs code ignores it too */ }
         // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
-        try { await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write'); }
+        try {
+          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write');
+          let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
+          if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
+        }
         catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
         if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');
         return send(req, res, 200, '{"ok":true}');
