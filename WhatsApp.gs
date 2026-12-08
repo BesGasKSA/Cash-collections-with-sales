@@ -463,7 +463,7 @@ function waIntent_(text) {
   if (/^(stop|unsubscribe|ايقاف|إيقاف|توقف|الغاء|إلغاء|بند کریں|بند)$/.test(s)) return 'stop';
   if (/^(start|subscribe|تشغيل|تفعيل|ابدأ|اشتراك|شروع|چالو)$/.test(s)) return 'start';
   // the whole report as one picture (the owner, 2026-12-08): asked for by name or by asking for a picture
-  if (/full report|full page|whole report|all report|dashboard|picture|image|photo|\bpng\b|screenshot|التقرير الكامل|تقرير كامل|كامل التقرير|التقرير كامل|صورة|صوره|لوحة|داشبورد|مکمل رپورٹ|پوری رپورٹ|تصویر|فوٹو|ڈیش بورڈ/.test(s)) return 'full';
+  if (/full report|full page|whole report|all report|dashboard|picture|image|photo|\bpng\b|screenshot|التقرير الكامل|تقرير كامل|كامل التقرير|التقرير كامل|التقرير الشامل|تقرير شامل|رسوم بيانية|الرسوم البيانية|رسم بياني|ملخص الأسبوع|ملخص الاسبوع|ملخص الربع|الربع الماضي|صورة|صوره|لوحة|داشبورد|مکمل رپورٹ|پوری رپورٹ|تصویر|فوٹو|ڈیش بورڈ/.test(s)) return 'full';
   if (/compar|versus|\bvs\b|مقارن|قارن|موازنہ|مقابلہ/.test(s)) return 'compare';
   if (/collection|collect|تحصيل|التحصيل|محصل|وصولی|کلیکٹر/.test(s)) return 'collect';
   if (/monthly|month by month|by month|months|شهري|شهرية|شهر بشهر|شهرا بشهر|الأشهر|الاشهر|الشهور|ماہانہ|مہینہ وار|مہینے وار/.test(s)) return 'monthly';
