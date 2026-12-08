@@ -219,6 +219,8 @@ function waHandleMessage_(m, c) {
   var lang = m.type === 'text' ? waMsgLang_(text, user) : userLang_(user);
   var tap = /^i:([a-z]+):(ar|en|ur)$/.exec(String(text || ''));
   if (tap) { intent = WA_MENU_ALL_.indexOf(tap[1]) >= 0 || tap[1] === 'help' ? tap[1] : 'help'; lang = tap[2]; }
+  var xact = /^x:(yes|no):(ar|en|ur)$/.exec(String(text || ''));
+  if (xact) lang = xact[2];
   var who = waAsLang_(user, lang);
   if (c.pairing && !waIsPaired_(user)) {
     // pairing on: the number is trusted only after its owner sends the code the app shows them
@@ -228,6 +230,9 @@ function waHandleMessage_(m, c) {
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
     reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else if (xact) {
+    intent = 'action';
+    reply = waActDo_(user, xact[1] === 'yes', lang);
   } else if (m.type === 'audio' && m.audio && m.audio.id) {
     // a voice note: the server downloads and transcribes it, then the assistant answers in the language spoken
     if (waVoiceOn_(c)) {
@@ -1641,7 +1646,17 @@ var WA_AI_TOOLS_ = [
       note: { type: 'string', description: 'Optional one-line note under the chart, e.g. the total or the average' }
     }, required: ['kind', 'title', 'items'] } },
   { name: 'outlook', description: 'A short outlook and recommendations from the last five weeks of history, as this person may see it: the last 7 days against the 7 before, the expected sales today (average of the same weekday), the month-end forecast, how tomorrow\'s weekday usually compares, the branch with the biggest week-on-week drop or rise, cash held, pending items, cash not deposited and branches that entered nothing yesterday. Includes ready-made outlook and recommendation lines. Use it to ground the outlook and recommendations every answer ends with.',
-    input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ } } }
+    input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ } } },
+  { name: 'search', description: 'Search the live system for anything by a word, a name or a number: day entries (transaction numbers), handovers and deposits (HLC/HCL/HCC/DEP numbers, bank references), customers, branches and areas, products, and (admin only) users. Returns up to 8 hits per kind with their ids, numbers, names, amounts, dates and status, as this person may see them. Use it first when the person names a number, a customer or something you cannot place.',
+    input_schema: { type: 'object', properties: { q: { type: 'string', description: 'the word or number, as written' } }, required: ['q'] } },
+  { name: 'track', description: 'The full journey of one day entry, handover/request or area batch: every step from entry to the bank (handed over, received, approved, returned, disputed, deposited, reconciled) with who, when and amounts. Give the id from search or handovers, or a handover number such as HCL-0123.',
+    input_schema: { type: 'object', properties: { type: { type: 'string', enum: ['entry', 'handoff', 'batch'] }, id: { type: 'string' } }, required: ['type', 'id'] } },
+  { name: 'handovers', description: 'Handovers and collection requests of the last 15 days and everything still open, as this person may see them: number, kind, from and to, branch, amount (hidden while this person must count it blind), day, status, and whether it waits on this person (can_confirm: they are the receiver; can_approve: they may approve it as deputy). status "open" (default) or "all".',
+    input_schema: { type: 'object', properties: { status: { type: 'string', enum: ['open', 'all'] }, place: WA_AI_PLACE_ }, required: [] } },
+  { name: 'who_runs', description: 'Who runs a branch or an area: the branch manager, the branch\'s collector and the area manager (names only). For managers, collectors and company-wide roles.',
+    input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ }, required: ['place'] } },
+  { name: 'propose_action', description: 'Prepare an action in the app for this person and send them Confirm / Cancel buttons; nothing happens until they tap Confirm. confirm_receipt: they received the cash of a handover sent to them (amount = what they counted; required when the system asks for blind counting, otherwise optional and the declared amount is used). approve_request: the deputy (or admin standing in) approves an area manager\'s collection request waiting for the deputy. Only for handovers where handovers says can_confirm or can_approve. After calling it, tell the person in one or two lines to tap Confirm; never say the action is done.',
+    input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['confirm_receipt', 'approve_request'] }, handoff_id: { type: 'string', description: 'id or number from handovers' }, amount: { type: 'number', description: 'SAR counted, for confirm_receipt' } }, required: ['action', 'handoff_id'] } }
 ];
 
 function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
@@ -1814,12 +1829,168 @@ function waAiTool_(user, name, inp, ctx) {
       var vo = waVision_(user, ctx && ctx.lang || lang, place, null);
       return vo ? { data: vo.data } : { error: 'no_data' };
     }
+    if (name === 'search') {
+      var q = String(inp.q || '').trim();
+      if (q.length < 2) return { error: 'too_short' };
+      var gs = actionGlobalSearch_({ q: q.slice(0, 120), limit: 8 }, user);
+      if (!gs || !gs.ok) return { error: String(gs && gs.error || 'failed') };
+      return { data: { q: q, counts: gs.counts, results: (gs.results || []).slice(0, 30).map(waAiCompact_) } };
+    }
+    if (name === 'track') {
+      var tk = { entry: 'entryId', handoff: 'handoffId', batch: 'batchId' }[inp.type], tid = String(inp.id || '').trim();
+      if (!tk || !tid) return { error: 'bad_input' };
+      if (inp.type === 'handoff') { var th = waAiHo_(tid); if (th) tid = th.id; }
+      var jq = {}; jq[tk] = tid;
+      var jr = actionGetJourney_(jq, user);
+      if (!jr || !jr.ok) return { error: String(jr && jr.error || 'not_found') };
+      return { data: { subject: jr.subject ? waAiCompact_(jr.subject) : undefined, steps: (jr.steps || []).slice(0, 40).map(waAiCompact_) } };
+    }
+    if (name === 'handovers') {
+      var lh = actionListHandoffs_({ recentDays: 15 }, user);
+      if (!lh || !lh.ok) return { error: String(lh && lh.error || 'not_allowed') };
+      var openSt = ['pending', 'pending_deputy', 'disputed', 'returned'], nm = waAiNames_(), deputyOk = isAreaApprover_(user.role) || user.role === 'admin';
+      var hl = (lh.handoffs || []).filter(function (h) { return inp.status === 'all' || openSt.indexOf(h.status) >= 0; })
+        .filter(function (h) { return !place || !place.locationId || h.locationId === place.locationId; });
+      hl.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+      return { data: { count: hl.length, currency: 'SAR', handovers: hl.slice(0, 25).map(function (h0) {
+        var h = blindFor_(h0, user), loc = h.locationId ? getById_(SHEETS.LOCATIONS, h.locationId) : null;
+        return { id: h.id, number: h.txNo || '', kind: h.kind, status: h.status, day: h.handoffDate || String(h.createdAt || '').slice(0, 10),
+          from: nm[h.fromUserId] || '', to: nm[h.toUserId] || '', branch: loc ? waTrName_(loc.name, lang) : '',
+          amount: h.blind ? 'hidden: the receiver counts it blind' : waAiR2_(h.amount),
+          can_confirm: h.status === 'pending' && h.kind !== 'deposit' && h.toUserId === user.id && h.fromUserId !== user.id && h.createdBy !== user.id,
+          can_approve: h.status === 'pending_deputy' && deputyOk && !deputyHandoffGuard_(h0, user) };
+      }) } };
+    }
+    if (name === 'who_runs') {
+      if (!place) return { error: 'place_required' };
+      if (!isCompanyWide_(user.role) && ['cluster_manager', 'collector', 'admin', 'finance'].indexOf(user.role) < 0) return { error: 'not_allowed' };
+      var nm2 = waAiNames_(), out = { place: place.name };
+      if (place.locationId) {
+        var st = storeOfLocation_(place.locationId), lo = getById_(SHEETS.LOCATIONS, place.locationId), cl = lo && lo.clusterId ? getById_(SHEETS.CLUSTERS, lo.clusterId) : null;
+        out.branchManager = st && nm2[st.storeManagerUserId] || 'not set';
+        out.collector = nm2[branchCollector_(place.locationId)] || 'not set';
+        out.area = cl ? waTrName_(cl.name, lang) : '';
+        out.areaManager = cl && nm2[cl.clusterManagerUserId] || 'not set';
+      } else if (place.clusterId) {
+        var c2 = getById_(SHEETS.CLUSTERS, place.clusterId);
+        out.areaManager = c2 && nm2[c2.clusterManagerUserId] || 'not set';
+        out.branches = readSheetRO_(SHEETS.LOCATIONS).filter(function (l) { return l && l.clusterId === place.clusterId && l.active !== false; }).slice(0, 40).map(function (l) {
+          var s3 = storeOfLocation_(l.id); return { branch: waTrName_(l.name, lang), manager: s3 && nm2[s3.storeManagerUserId] || 'not set', collector: nm2[branchCollector_(l.id)] || 'not set' };
+        });
+      } else return { error: 'branch_or_area_only' };
+      return { data: out };
+    }
+    if (name === 'propose_action') {
+      if (!ctx || !ctx.from) return { error: 'no_chat' };
+      if (ctx.proposed) return { error: 'one_action_per_answer' };
+      var ph = waAiHo_(String(inp.handoff_id || '').trim());
+      if (!ph) return { error: 'not_found' };
+      var act = inp.action, amt = inp.amount == null || inp.amount === '' ? null : Number(inp.amount);
+      if (amt != null && (!isFinite(amt) || amt <= 0)) return { error: 'invalid_amount' };
+      if (act === 'confirm_receipt') {
+        if (ph.status !== 'pending' || ph.kind === 'deposit') return { error: 'not_pending' };
+        if (ph.toUserId !== user.id) return { error: 'receiver_only' };
+        if (ph.fromUserId === user.id || ph.createdBy === user.id) return { error: 'conflict_of_interest' };
+        if (ph.diffRequest) return { error: 'diff_waiting: open the app' };
+        if (amt == null && blindReceipt_()) return { error: 'count_required: ask the person how much cash they counted, then call again with amount' };
+      } else if (act === 'approve_request') {
+        if (!(isAreaApprover_(user.role) || user.role === 'admin')) return { error: 'not_allowed' };
+        var ge = deputyHandoffGuard_(ph, user);
+        if (ge) return { error: ge };
+        amt = null;
+      } else return { error: 'unknown_action' };
+      var al = ctx.lang || lang, AT = waActT_(al), nm3 = waAiNames_();
+      var shown = act === 'confirm_receipt' && ph.blind !== true && !blindReceipt_() ? Number(ph.amount) : null;
+      var body = fill_(AT[act], { no: ph.txNo || '', from: nm3[ph.fromUserId] || '', to: nm3[ph.toUserId] || '',
+        amount: waActSar_(act === 'confirm_receipt' ? (amt != null ? amt : shown) : ph.amount) });
+      if (act === 'confirm_receipt' && amt != null && shown != null && Math.abs(amt - shown) > 0.004) body += '\n' + fill_(AT.differs, { declared: waActSar_(shown) });
+      try { CacheService.getScriptCache().put('waact_' + user.id, JSON.stringify({ act: act, id: ph.id, amount: amt, at: Date.now() }), WA_ACT_TTL_); }
+      catch (eK) { return { error: 'unavailable' }; }
+      var sentA = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(ctx.from), type: 'interactive',
+        interactive: { type: 'button', body: { text: waCut_(waDir_(body + '\n\n' + AT.tap, al), 1024) }, action: { buttons: [
+          { type: 'reply', reply: { id: 'x:yes:' + al, title: waCut_(AT.yes, 20) } }, { type: 'reply', reply: { id: 'x:no:' + al, title: waCut_(AT.no, 20) } }] } } });
+      if (!sentA || !sentA.ok) return { error: 'send_failed: tell the person to do it in the app' };
+      ctx.proposed = true;
+      return { data: { sent: true, note: 'Confirm and Cancel buttons are on the person\'s screen. Nothing is done until they tap Confirm (valid 15 minutes). Keep your text to one or two lines and do not add an outlook.' } };
+    }
     return { error: 'unknown_tool' };
   } catch (e) {
     var msg = String(e && e.message || e);
     if (e && e.replay) throw e;   // the server engine's own signal: never swallowed
     return { error: /^[a-z_]+$/.test(msg) ? msg : 'failed' };
   }
+}
+
+// a tool result row: plain fields only, short strings, never contact details
+function waAiCompact_(o) {
+  var r = {};
+  if (!o || typeof o !== 'object') return o;
+  Object.keys(o).forEach(function (k) {
+    if (/score|email|iqama|phone|password|salt|token|hash/i.test(k)) return;
+    var v = o[k];
+    if (v == null || v === '' || typeof v === 'object') return;
+    r[k] = typeof v === 'string' ? v.slice(0, 160) : v;
+  });
+  return r;
+}
+function waAiNames_() {
+  var m = Object.create(null);
+  readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id) m[u.id] = u.name || ''; });
+  return m;
+}
+// a handover by its id or its number (HCL-0123), case and spaces ignored
+function waAiHo_(ref) {
+  ref = String(ref || '').trim();
+  if (!ref) return null;
+  var h = getById_(SHEETS.HANDOFFS, ref);
+  if (h) return h;
+  var k = ref.toUpperCase().replace(/\s+/g, ''), hit = null;
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (x) { if (!hit && x && String(x.txNo || '').toUpperCase().replace(/\s+/g, '') === k) hit = x; });
+  return hit ? getById_(SHEETS.HANDOFFS, hit.id) || hit : null;
+}
+// ---------- Actions the assistant prepares and the person confirms with a tap (x:yes / x:no) ----------
+var WA_ACT_TTL_ = 900;
+function waActSar_(n) { return waMoney_(n) + ' SAR'; }
+var WA_ACT_T_ = {
+  ar: { confirm_receipt: '✅ *تأكيد استلام*\nالتسليم {no} من {from}\nالمبلغ المستلم: *{amount}*', approve_request: '✅ *اعتماد طلب تحصيل*\nالطلب {no} من {from} إلى {to}\nالمبلغ: *{amount}*',
+    differs: '⚠️ المبلغ المعلن {declared}، وسيسجَّل الفرق.', tap: 'اضغط *تأكيد* للتنفيذ أو *إلغاء*. صالح 15 دقيقة.', yes: 'تأكيد', no: 'إلغاء',
+    done_confirm_receipt: '✅ تم تأكيد الاستلام {no}: {amount}', done_approve_request: '✅ تم اعتماد الطلب {no} وأُبلغ المحصّل.',
+    cancelled: 'تم الإلغاء، لم يتغير شيء.', expired: 'انتهت صلاحية هذا الطلب. اسألني مرة أخرى.', failed: '⚠️ لم يتم التنفيذ: {err}. افتح التطبيق للتفاصيل.' },
+  en: { confirm_receipt: '✅ *Confirm receipt*\nHandover {no} from {from}\nAmount received: *{amount}*', approve_request: '✅ *Approve collection request*\nRequest {no} from {from} to {to}\nAmount: *{amount}*',
+    differs: '⚠️ Declared {declared}; the difference will be recorded.', tap: 'Tap *Confirm* to do it, or *Cancel*. Valid 15 minutes.', yes: 'Confirm', no: 'Cancel',
+    done_confirm_receipt: '✅ Receipt {no} confirmed: {amount}', done_approve_request: '✅ Request {no} approved; the collector has been told.',
+    cancelled: 'Cancelled, nothing changed.', expired: 'This request has expired. Ask me again.', failed: '⚠️ Not done: {err}. Open the app for details.' },
+  ur: { confirm_receipt: '✅ *وصولی کی تصدیق*\nحوالگی {no} از {from}\nوصول شدہ رقم: *{amount}*', approve_request: '✅ *وصولی کی درخواست منظور کریں*\nدرخواست {no} از {from} بنام {to}\nرقم: *{amount}*',
+    differs: '⚠️ اعلان کردہ {declared}؛ فرق درج ہوگا۔', tap: 'کرنے کے لیے *تصدیق* دبائیں یا *منسوخ*۔ 15 منٹ کے لیے۔', yes: 'تصدیق', no: 'منسوخ',
+    done_confirm_receipt: '✅ وصولی {no} کی تصدیق ہو گئی: {amount}', done_approve_request: '✅ درخواست {no} منظور؛ کلیکٹر کو اطلاع دے دی گئی۔',
+    cancelled: 'منسوخ، کچھ نہیں بدلا۔', expired: 'یہ درخواست ختم ہو گئی۔ دوبارہ پوچھیں۔', failed: '⚠️ نہیں ہوا: {err}۔ تفصیل کے لیے ایپ کھولیں۔' }
+};
+function waActT_(lang) { return WA_ACT_T_[lang] || WA_ACT_T_.en; }
+// the webhook (write lock): the person's tap on Confirm or Cancel. Runs the action as them through the same
+// guarded actions the app uses; the prepared action lives 15 minutes in the cache, once.
+function waActDo_(user, yes, lang) {
+  var AT = waActT_(lang), cache = null, raw = null, key = 'waact_' + user.id;
+  try { cache = CacheService.getScriptCache(); raw = cache.get(key); } catch (eC) { raw = null; }
+  var a = null;
+  try { a = raw ? JSON.parse(raw) : null; } catch (eP) { a = null; }
+  if (cache && raw) try { cache.remove(key); } catch (eR) {}
+  if (!a || !a.id || Date.now() - Number(a.at || 0) > WA_ACT_TTL_ * 1000) { logAudit_('whatsapp_action', user.id, 'expired'); return AT.expired; }
+  if (!yes) { logAudit_('whatsapp_action', user.id, a.act + ' ' + a.id + ' cancelled'); return AT.cancelled; }
+  var r;
+  try {
+    if (a.act === 'confirm_receipt') {
+      var cq = { id: a.id };
+      if (a.amount != null) cq.receivedAmount = a.amount;
+      r = withCashLock_(function () { return actionConfirmHandoff_(cq, user); });
+    } else if (a.act === 'approve_request') {
+      r = withCashLock_(function () { return actionDeputyValidateHandoff_({ id: a.id }, user); });
+      if (r && r.ok) try { waNotifyCollector_(r.handoff); } catch (eN) {}
+    } else r = { ok: false, error: 'unknown_action' };
+  } catch (e) { if (e && e.replay) throw e; r = { ok: false, error: /^[a-z_]+$/.test(String(e && e.message)) ? e.message : 'failed' }; }
+  var h = r && r.handoff || getById_(SHEETS.HANDOFFS, a.id) || {};
+  logAudit_('whatsapp_action', user.id, a.act + ' ' + (h.txNo || a.id) + (r && r.ok ? ' ok' : ' ' + (r && r.error || 'failed')));
+  if (!r || !r.ok) return fill_(AT.failed, { err: (typeof errorText_ === 'function' ? errorText_(r && r.error, lang) : '') || (r && r.error) || 'failed' });
+  return fill_(AT['done_' + a.act], { no: h.txNo || '', amount: waActSar_(h.amount) });
 }
 
 function waAiSystem_(user, lang) {
@@ -1832,8 +2003,9 @@ function waAiSystem_(user, lang) {
     'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.',
     'Think like a sharp finance analyst. Gather what you need in as few rounds as possible: call several tools at once when they do not depend on each other. When a period is asked for, also fetch the period of the same length just before it and compare, unless the person asked for one figure only. Look for what is unusual: a branch far above or below the rest, a day with no sales, a weekday pattern (daily_sales gives averages by weekday), stock below zero, cash held too long, a thin margin. Name the cause when the data shows it, and say when it does not.',
     'Charts: when a ranking of several items or a trend over days reads better as a picture, call send_chart once (bars for a ranking up to 15 items, columns for a series up to 31 points) with figures taken exactly from tool results. The picture reaches the person before your text, so the text refers to it briefly instead of repeating every number.',
+    'You can also look anything up and act. search finds a number, customer, branch or person; track follows one entry or handover to the bank; handovers lists what is open and what waits on this person; who_runs names the people of a branch or area. When the person wants to confirm a receipt or approve a request, check it with handovers, then call propose_action: the person gets Confirm / Cancel buttons and nothing happens until they tap. Never say an action is done. Anything else that changes data (entries, deposits, disputes, returns) is done in the app; say so briefly.',
     'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.',
-    'Always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
+    'When you used propose_action, skip the outlook and recommendations. Otherwise always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
   ].join('\n');
 }
 
