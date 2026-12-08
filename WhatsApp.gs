@@ -44,7 +44,9 @@ function waProps_() {
     reportRoles: String(p.WA_REPORT_ROLES || '*').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
     pairing: p.WA_PAIRING === 'on',
     // 2026-12-08: the assistant (free questions answered by Claude), off until the admin turns it on and types a key
-    ai: p.WA_AI === 'on', aiKey: p.WA_AI_KEY || ''
+    ai: p.WA_AI === 'on', aiKey: p.WA_AI_KEY || '',
+    // 2026-12-08: voice notes, transcribed by OpenAI on the server before the assistant answers
+    sttKey: p.WA_STT_KEY || ''
   };
 }
 function waCanSend_(c) { c = c || waProps_(); return !!(c.token && c.phoneId); }
@@ -226,6 +228,14 @@ function waHandleMessage_(m, c) {
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
     reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else if (m.type === 'audio' && m.audio && m.audio.id) {
+    // a voice note: the server downloads and transcribes it, then the assistant answers in the language spoken
+    if (waVoiceOn_(c)) {
+      intent = 'ai_voice';
+      (WA_AI_JOBS_ = WA_AI_JOBS_ || []).push({ userId: user.id, from: String(m.from), text: '', lang: lang, voice: true,
+        audioId: String(m.audio.id).slice(0, 200), mime: String(m.audio.mime_type || '').slice(0, 100) });
+      reply = waAiT_(lang).listen;
+    } else { intent = 'voice_off'; reply = waAiT_(lang).noVoice; }
   } else if (waAiWanted_(c, intent, text, tap)) {
     // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
     intent = 'ai';
@@ -1064,7 +1074,7 @@ function waAdminView_() {
     phoneId: c.phoneId, lang: c.lang, template: scriptProps_().WA_TEMPLATE || '', notice: c.notice || WA_NOTICE_DEFAULT_,
     roles: c.roles, bot: c.bot, verifyToken: waVerifyToken_(), chatReady: !!(c.token && c.phoneId && c.appSecret && c.bot),
     report: c.report, reportTpl: c.reportTpl, remind: c.remind, remindTpl: c.remindTpl, reportRoles: c.reportRoles, pairing: c.pairing,
-    reportAt: '21:00', remindAt: '08:00', ai: c.ai, aiKeySet: !!c.aiKey, optedOut: waOptOutList_().length, lastReport: scriptProps_().WA_REPORT_DAY || '', lastRemind: scriptProps_().WA_REMIND_DAY || ''
+    reportAt: '21:00', remindAt: '08:00', ai: c.ai, aiKeySet: !!c.aiKey, sttKeySet: !!c.sttKey, optedOut: waOptOutList_().length, lastReport: scriptProps_().WA_REPORT_DAY || '', lastRemind: scriptProps_().WA_REMIND_DAY || ''
   };
 }
 // Admin › Settings › WhatsApp: sends the notice template to the admin's own phone.
@@ -1277,16 +1287,35 @@ var WA_AI_ROUNDS_ = 7;          // model calls per question; the server gives th
 var WA_AI_MEMORY_SEC_ = 3600;   // the conversation is remembered for an hour
 var WA_AI_MEMORY_N_ = 10;       // the last five questions and answers
 var WA_AI_JOBS_ = null;
+// put in front of a transcribed voice note, so the assistant reads past small transcription slips
+var WA_AI_VOICE_TAG_ = 'voice note, transcribed automatically; read past small transcription errors';
 var WA_AI_T_ = {
   ar: { wait: '🔎 لحظة، أبحث في بيانات النظام وأجهّز لك الرد…', fail: 'تعذّر تجهيز الرد الآن. جرّب مرة أخرى بعد قليل، أو أرسل 0 للقائمة.',
-    hint: '💬 أو اسألني أي سؤال عن بياناتك بكلماتك، مثل: «كيف كانت مبيعات الرياض هذا الأسبوع مقارنة بالأسبوع الماضي؟»' },
+    hint: '💬 أو اسألني أي سؤال عن بياناتك بكلماتك، مثل: «كيف كانت مبيعات الرياض هذا الأسبوع مقارنة بالأسبوع الماضي؟»',
+    listen: '🎧 وصلتني رسالتك الصوتية، أستمع إليها وأجهّز لك الرد…',
+    noVoice: 'الرسائل الصوتية غير مفعّلة حالياً. اكتب سؤالك من فضلك، أو أرسل 0 للقائمة.',
+    voiceFail: 'لم أتمكن من فهم الرسالة الصوتية. جرّب مرة أخرى بصوت أوضح، أو اكتب سؤالك.' },
   en: { wait: '🔎 One moment, I am looking through the system and preparing your answer…', fail: 'I could not prepare the answer just now. Please try again shortly, or send 0 for the menu.',
-    hint: '💬 Or ask me anything about your data in your own words, e.g. "How did Riyadh sell this week against last week?"' },
+    hint: '💬 Or ask me anything about your data in your own words, e.g. "How did Riyadh sell this week against last week?"',
+    listen: '🎧 Got your voice message, listening and preparing your answer…',
+    noVoice: 'Voice messages are not switched on yet. Please type your question, or send 0 for the menu.',
+    voiceFail: 'I could not make out the voice message. Please try again a little clearer, or type your question.' },
   ur: { wait: '🔎 ایک لمحہ، میں سسٹم میں دیکھ کر آپ کا جواب تیار کر رہا ہوں…', fail: 'ابھی جواب تیار نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا مینو کے لیے 0 بھیجیں۔',
-    hint: '💬 یا اپنے ڈیٹا کے بارے میں اپنے الفاظ میں کچھ بھی پوچھیں، جیسے: «اس ہفتے ریاض کی فروخت پچھلے ہفتے کے مقابلے میں کیسی رہی؟»' }
+    hint: '💬 یا اپنے ڈیٹا کے بارے میں اپنے الفاظ میں کچھ بھی پوچھیں، جیسے: «اس ہفتے ریاض کی فروخت پچھلے ہفتے کے مقابلے میں کیسی رہی؟»',
+    listen: '🎧 آپ کا صوتی پیغام مل گیا، سن کر جواب تیار کر رہا ہوں…',
+    noVoice: 'صوتی پیغامات ابھی فعال نہیں ہیں۔ براہ کرم اپنا سوال لکھیں، یا مینو کے لیے 0 بھیجیں۔',
+    voiceFail: 'صوتی پیغام سمجھ نہیں آیا۔ ذرا صاف آواز میں دوبارہ بھیجیں، یا اپنا سوال لکھیں۔' }
 };
 function waAiT_(lang) { return WA_AI_T_[lang] || WA_AI_T_.en; }
 function waAiOn_(c) { c = c || waProps_(); return !!(c.ai && c.aiKey && waCanSend_(c)); }
+function waVoiceOn_(c) { c = c || waProps_(); return !!(waAiOn_(c) && c.sttKey); }
+// What the server needs to fetch a voice note from Meta and transcribe it. Called only by the server's
+// queue (runGs), never through route_; empty when voice is off.
+function waVoiceCreds_() {
+  var c = waProps_();
+  if (!waVoiceOn_(c)) return { ok: false, error: 'off' };
+  return { ok: true, token: c.token, graph: WA_GRAPH_, key: c.sttKey };
+}
 
 // Does this message go to the assistant? Free text the menu did not understand (not a greeting), or a
 // longer question even when it names a menu word ("compare Riyadh's sales this week with last week").
@@ -1527,12 +1556,16 @@ function waAiAnswer_(job) {
   var user = null;
   readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id === job.userId && u.active !== false) user = u; });
   if (!user || waNumber_(user.phone) !== waNumber_(job.from)) { out.error = 'no_user'; return out; }
-  var lang = WA_AI_T_[job.lang] ? job.lang : userLang_(user), who = waAsLang_(user, lang);
+  var question = String(job.text || '').slice(0, 1500);
+  if (job.voice && !question.trim()) { out.error = 'empty_voice'; return out; }
+  // a voice note answers in the language spoken (the transcript), a typed question in the one detected at the webhook
+  var lang = job.voice ? waMsgLang_(question, user) : WA_AI_T_[job.lang] ? job.lang : userLang_(user), who = waAsLang_(user, lang);
+  out.lang = lang; if (job.voice) out.voice = true;
   var cache = null, memKey = 'waai_' + user.id, hist = [];
   try { cache = CacheService.getScriptCache(); hist = JSON.parse((cache && cache.get(memKey)) || '[]'); } catch (eM) { hist = []; }
   if (!Array.isArray(hist)) hist = [];
-  var question = String(job.text || '').slice(0, 1500);
-  var msgs = hist.concat([{ role: 'user', content: question }]), sys = waAiSystem_(who, lang), reply = '';
+  var asked = job.voice ? '[' + WA_AI_VOICE_TAG_ + '] ' + question : question;
+  var msgs = hist.concat([{ role: 'user', content: asked }]), sys = waAiSystem_(who, lang), reply = '';
   var toolCtx = { from: job.from, lang: lang, charts: 0 };   // shared by every tool call of this answer: one chart at most
   for (var round = 0; round < WA_AI_ROUNDS_; round++) {
     var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: WA_AI_TOOLS_,
@@ -1575,7 +1608,7 @@ function waAiAnswer_(job) {
   if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
   out.chars = reply.length;
   if (cache && !out.error) {
-    try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: question }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-WA_AI_MEMORY_N_)), WA_AI_MEMORY_SEC_); } catch (eP) {}
+    try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: asked }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-WA_AI_MEMORY_N_)), WA_AI_MEMORY_SEC_); } catch (eP) {}
   }
   return out;
 }
@@ -1590,6 +1623,6 @@ function waAiAudit_(o) {
 }
 // The server's last resort when the read run itself failed: tell the person, once
 function waAiFail_(job) {
-  if (job && job.from && waCanSend_()) waSendText_(job.from, waAiT_(job.lang).fail);
+  if (job && job.from && waCanSend_()) waSendText_(job.from, waAiT_(job.lang)[job.voice ? 'voiceFail' : 'fail']);
   return waAiAudit_({ userId: job && job.userId, lang: job && job.lang, error: job && job.error || 'run_failed' });
 }

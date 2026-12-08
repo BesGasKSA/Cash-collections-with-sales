@@ -2359,7 +2359,7 @@ function actionAdminSetWhatsApp_(req, user) {
   if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
   var d = req.data || {};
   // write-only values: a blank box keeps what is saved (WA_TOKEN, WA_APP_SECRET are never sent back)
-  [['token', 'WA_TOKEN'], ['phoneId', 'WA_PHONE_ID'], ['template', 'WA_TEMPLATE'], ['lang', 'WA_LANG'], ['appSecret', 'WA_APP_SECRET'], ['notice', 'WA_NOTICE_TEMPLATE'], ['aiKey', 'WA_AI_KEY']].forEach(function (k) {
+  [['token', 'WA_TOKEN'], ['phoneId', 'WA_PHONE_ID'], ['template', 'WA_TEMPLATE'], ['lang', 'WA_LANG'], ['appSecret', 'WA_APP_SECRET'], ['notice', 'WA_NOTICE_TEMPLATE'], ['aiKey', 'WA_AI_KEY'], ['sttKey', 'WA_STT_KEY']].forEach(function (k) {
     if (d[k[0]] != null && String(d[k[0]]).trim() !== '') setScriptProp_(k[1], String(d[k[0]]).trim().slice(0, 1000));
   });
   // who gets alerts on WhatsApp (2026-12-06): known roles only, or '*' for everyone with a phone
@@ -2382,8 +2382,8 @@ function actionAdminSetWhatsApp_(req, user) {
     var rr = d.reportRoles.map(function (r) { return String(r); }).filter(function (r) { return r === '*' || validRole_(r); });
     setScriptProp_('WA_REPORT_ROLES', rr.join(',') || 'none'); dailyChanged = true;
   }
-  if (d.clear === true) ['WA_TOKEN', 'WA_PHONE_ID', 'WA_TEMPLATE', 'WA_APP_SECRET', 'WA_AI_KEY'].forEach(function (k) { setScriptProp_(k, ''); });
-  var changed = d.clear === true || rolesChanged || botChanged || dailyChanged || ['token', 'phoneId', 'template', 'lang', 'appSecret', 'notice', 'aiKey'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
+  if (d.clear === true) ['WA_TOKEN', 'WA_PHONE_ID', 'WA_TEMPLATE', 'WA_APP_SECRET', 'WA_AI_KEY', 'WA_STT_KEY'].forEach(function (k) { setScriptProp_(k, ''); });
+  var changed = d.clear === true || rolesChanged || botChanged || dailyChanged || ['token', 'phoneId', 'template', 'lang', 'appSecret', 'notice', 'aiKey', 'sttKey'].some(function (k) { return d[k] != null && String(d[k]).trim() !== ''; });
   if (changed) logAudit_('admin_set_whatsapp', user.id, d.clear === true ? 'cleared' : 'set');
   return waAdminView_();
 }
