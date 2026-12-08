@@ -9244,6 +9244,19 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     && !ctx.waIsQuestion_('today', 'المبيعات', null) && !ctx.waIsQuestion_('help', 'مرحبا', null) && !ctx.waIsQuestion_('help', '3', null)
     && !ctx.waIsQuestion_('help', 'what happened yesterday', ['i:help:en']) && !ctx.waIsQuestion_('stop', 'please stop now', null),
     'whatsapp: free questions go to the assistant, menu words, greetings, digits and taps do not');
+  (function () {
+    // a city, area or branch named in a message is found whatever article or preposition it carries
+    var L = ctx.readSheetRO_(ctx.SHEETS.LOCATIONS).filter(function (l) { return l && l.id && l.name && l.city; })[0];
+    var A = ctx.readSheetRO_(ctx.SHEETS.CLUSTERS).filter(function (a) { return a && a.id && a.name && String(a.name).length >= 3; })[0];
+    var u = { id: 'x', role: 'admin', language: 'ar' };
+    if (L) {
+      var pb = ctx.waPlace_(u, 'مبيعات فرع ' + L.name), pc = ctx.waPlace_(u, 'مبيعات ' + L.city);
+      check(pb && pb.locationId === L.id, 'whatsapp filter: "branch <name>" finds the branch');
+      check(pc && (pc.city === L.city || pc.locationId || pc.clusterId), 'whatsapp filter: a city name finds a place');
+    }
+    if (A) { var pa = ctx.waPlace_(u, 'منطقة ' + A.name); check(pa && pa.clusterId === A.id, 'whatsapp filter: "area <name>" finds the area'); }
+    check(ctx.waPlace_(u, 'مبيعات') === null && ctx.waPlace_(u, '3') === null, 'whatsapp filter: a menu word or a digit names no place');
+  })();
   (function () { var s = ctx.waStatus_(); check(s.ok && typeof s.aiOn === 'boolean' && !Object.keys(s).some(function (k) { return typeof s[k] === 'string'; }), 'whatsapp: the start-up status carries booleans only'); })();
   (function () {
     // five weeks of history with a rising last week, Alpha down by half week on week, Bravo up
