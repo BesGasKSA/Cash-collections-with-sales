@@ -9256,6 +9256,11 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     }
     if (A) { var pa = ctx.waPlace_(u, 'منطقة ' + A.name); check(pa && pa.clusterId === A.id, 'whatsapp filter: "area <name>" finds the area'); }
     check(ctx.waPlace_(u, 'مبيعات') === null && ctx.waPlace_(u, '3') === null, 'whatsapp filter: a menu word or a digit names no place');
+    // every menu answer carries a full page picture built from the same reads
+    ['pending', 'cash', 'collect', 'monthly', 'yday'].forEach(function (k) {
+      var o = {}; ctx.waAnswer_(ctx.readSheetRO_(ctx.SHEETS.USERS).filter(function (x) { return x.role === 'admin'; })[0], k, o, '');
+      check(!o.spec || (o.page && o.page.page === 1 && o.page.b.length >= 1 && o.page.b[0].k === 'tiles'), 'whatsapp: the ' + k + ' answer carries a full page');
+    });
   })();
   (function () { var s = ctx.waStatus_(); check(s.ok && typeof s.aiOn === 'boolean' && !Object.keys(s).some(function (k) { return typeof s[k] === 'string'; }), 'whatsapp: the start-up status carries booleans only'); })();
   (function () {
