@@ -15,6 +15,7 @@
 
 import { createHmac, createSign, createHash, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { COMMON, TABLE, SHEET_NAMES } from './statements.js';
 
 export const HEADER = Object.freeze(['id', 'data', 'updatedAt']);
@@ -412,6 +413,9 @@ export function createEngine(cfg) {
     base64Decode: (s) => bytesOf(Buffer.from(String(s), 'base64')),
     formatDate,
     newBlob: blob,
+    // the chatbot's full report link is gzipped (WhatsApp.gs waCardUrl_); Apps Script has both
+    gzip: (b, name) => blob(gzipSync(b && b._buf ? b._buf : toBuf(b.getBytes ? b.getBytes() : b)), 'application/x-gzip', name),
+    ungzip: (b) => blob(gunzipSync(b && b._buf ? b._buf : toBuf(b.getBytes ? b.getBytes() : b))),
     sleep: () => {},
     Charset: { UTF_8: 'UTF-8' }
   };

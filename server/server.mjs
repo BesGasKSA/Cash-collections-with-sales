@@ -197,7 +197,12 @@ async function waCard(data, sig) {
   const want = createHmac('sha256', envProps.WA_CARD_KEY).update(data).digest('hex').slice(0, 32);
   if (!secretOk(sig, want)) return null;
   let o = null;
-  try { o = JSON.parse(Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch (e) { return null; }
+  try {
+    let raw = Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    // the full report page comes gzipped (its figures run to a few kilobytes)
+    if (raw[0] === 0x1f && raw[1] === 0x8b) raw = zlib.gunzipSync(raw, { maxOutputLength: 200000 });
+    o = JSON.parse(raw.toString('utf8'));
+  } catch (e) { return null; }
   if (!o || !o.s || !(now - Number(o.t) < 864e5)) return null;
   waCardMod = waCardMod || await import('./wa-card.mjs');
   const png = Buffer.from(waCardMod.cardPng(o.s));
@@ -232,7 +237,7 @@ const server = http.createServer(async (req, res) => {
     }
     // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
-    const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,3000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
+    const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
     if (cardM) {
       const png = await waCard(cardM[1], cardM[2]);
       console.log(new Date().toISOString(), 'wa-card', png ? 'served ' + png.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));

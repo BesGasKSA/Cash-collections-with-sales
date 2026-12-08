@@ -4,6 +4,7 @@
 // (apt), a Windows machine its own Tahoma / Segoe UI.
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
+import { pageSvg } from './wa-page.mjs';
 // resvg's own system-font scan finds nothing on the VM (no fontconfig); name the font folders
 const FONT_DIRS = ['/usr/share/fonts', '/usr/local/share/fonts'].filter((d) => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
 
@@ -75,6 +76,7 @@ function eqSvg(spec) {
 
 // spec: { lang, title, sub, big, unit, bigLabel, rows: [[label, value], ...], bar: 0..1 | null, eq? }
 export function cardSvg(spec) {
+  if (spec && spec.page) return pageSvg(spec);
   if (Array.isArray(spec.eq) && spec.eq.length) return eqSvg(spec);
   const rtl = spec.lang === 'ar' || spec.lang === 'ur';
   const dir = rtl ? 'rtl' : 'ltr';
@@ -143,6 +145,6 @@ export function cardSvg(spec) {
 }
 
 export function cardPng(spec) {
-  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: C.bg });
+  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: spec && spec.page ? '#EDF4F1' : C.bg });
   return r.render().asPng();
 }

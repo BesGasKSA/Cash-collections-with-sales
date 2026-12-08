@@ -1,0 +1,277 @@
+// The chatbot's full report page (WhatsApp.gs waFullPage_; the owner, 2026-12-08: "full page report full with
+// all dashboards and charts"). One tall SVG, 1080 wide, turned into a PNG by wa-card.mjs: a header, then one
+// white card per block, in the order the builder sends them.
+//
+// Blocks (spec.b):
+//   { k:'tiles', items:[[label, value, note, tone]] }      tone: up | down | warn | ok | ''
+//   { k:'eq',    t, rows:[[op, label, value]] }              op: '' | + | - | =  (the last row is the result)
+//   { k:'cols',  t, n?, p?, items:[[label, value, partial?, sub?]] }   columns over time
+//   { k:'bars',  t, n?, q?, items:[[label, value]] }        a ranking, largest first (q: quantities)
+//   { k:'stack', t, parts:[[key, label, value]], rows:[[label, value]] }  one bar split by stage
+//   { k:'list',  t, items:[[label, value]] }
+//
+// Chart rules (the dataviz skill): one hue for a single series, its darkest step only on the highlighted
+// mark; no dual axis; a value label on the peak and the last column only, every column of a short series;
+// the stacked bar has a 2px gap between parts and a legend with each part's label and amount (two of its
+// colours sit below 3:1 on white, so they are never the only carrier); text is always in the text inks.
+// Time runs from the reading start: right to left in Arabic and Urdu, as the app's own charts do.
+// resvg anchors plainly whatever the direction: 'start' is the left edge, 'end' the right edge.
+
+const PW = 1080, PM = 28, PI = 34;
+const INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#D5E8E1', BAND = '#E1F5EE', PAGE = '#EDF4F1';
+const BRAND = '#085041', PANEL = '#0F6E56', SOFT = '#9FE1CB', BAR = '#1D9E75', BAR_HI = '#085041', BAR_LT = '#A8DCC8';
+const TONE = { up: '#127A52', down: '#B3261E', warn: '#A35F00', ok: '#127A52' };
+// collection stages, fixed order (validated with the dataviz palette check: CVD and normal-vision pass)
+const STAGE = { dep: '#1D9E75', deputy: '#f47230', pending: '#257de0', moving: '#ee7fac', held: '#6a4ce2', disputed: '#c77700' };
+const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', 'Tahoma', 'Segoe UI', 'DejaVu Sans', 'sans-serif'];
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the VM's fonts have no emoji, no '·' and no '/': emoji go, '·' becomes spaces, '/' a dot; WhatsApp bold marks go
+const clean = (s) => String(s == null ? '' : s)
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{25B2}\u{25BC}\u{25AB}]/gu, '')
+  .replace(/\s*·\s*/g, '   ').replace(/\//g, '.').replace(/[*_]/g, '').trim();
+const cut = (s, n) => { const a = Array.from(clean(s)); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
+const fmtN = (n, q) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: q ? 2 : 0 });
+const fmtK = (n) => {
+  n = Number(n || 0); const a = Math.abs(n);
+  if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (a >= 1e3) return (n / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  return String(Math.round(n));
+};
+// a round axis top: 1, 2, 2.5 or 5 times a power of ten
+const niceMax = (v) => {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+};
+// a figure's width, estimated: bold digits about 0.6 em, separators 0.3
+const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.3 : /[0-9]/.test(ch) ? 0.6 : 0.62), 0) * size;
+
+export function pageSvg(spec) {
+  const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr';
+  const X0 = PM + PI, X1 = PW - PM - PI;            // inner edges of a card
+  const S = rtl ? X1 : X0, E = rtl ? X0 : X1;       // reading start and end
+  const aS = rtl ? 'end' : 'start', aE = rtl ? 'start' : 'end';
+  const tx = (x, y, size, fill, anchor, body, weight) =>
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}>${esc(body)}</text>`;
+  const num = (x, y, size, fill, anchor, body, weight) =>
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="ltr" font-weight="${weight || 700}">${esc(body)}</text>`;
+  const rect = (x, y, w, h, fill, rx, extra) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}"${rx ? ` rx="${rx}"` : ''} fill="${fill}"${extra || ''}/>`;
+  // x measured from the reading start: in Arabic the start is the right edge
+  const fromS = (d) => rtl ? X1 - d : X0 + d;
+
+  let out = '', y = 0;
+  // ---- the header ----
+  const HH = 168;
+  out += rect(0, 0, PW, HH, BRAND);
+  const lx = rtl ? PW - PM - 36 : PM + 36;
+  out += `<circle cx="${lx}" cy="70" r="36" fill="#E1F5EE"/>`;
+  out += `<text x="${lx}" y="80" font-size="26" font-weight="700" fill="${BRAND}" text-anchor="middle">BG</text>`;
+  const hx = rtl ? PW - PM - 90 : PM + 90;
+  out += tx(hx, 66, 40, '#FFFFFF', aS, cut(spec.title, 30), 700);
+  out += tx(hx, 104, 22, SOFT, aS, cut(spec.sub, 56));
+  if (spec.foot) out += tx(hx, 138, 18, SOFT, aS, cut(spec.foot, 60));
+  y = HH + 22;
+
+  const head = (y0, t, n) => {
+    let s = tx(S, y0 + 50, 27, INK, aS, cut(t, 44), 700), h = 74;
+    if (n) { s += tx(S, y0 + 84, 19, MUTED, aS, cut(n, 70)); h = 104; }
+    return [h, s];
+  };
+  const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22);
+
+  for (const b of (spec.b || [])) {
+    if (b.k === 'tiles') {
+      const items = (b.items || []).slice(0, 6), cols = items.length === 4 || items.length === 2 ? 2 : Math.min(3, items.length || 1);
+      const gap = 16, tw = (PW - 2 * PM - (cols - 1) * gap) / cols, th = 164;
+      items.forEach((it, i) => {
+        const r = Math.floor(i / cols), c = i % cols;
+        const x = rtl ? PW - PM - (c + 1) * tw - c * gap : PM + c * (tw + gap), ty = y + r * (th + gap);
+        out += rect(x, ty, tw, th, '#FFFFFF', 20);
+        const ts = rtl ? x + tw - 26 : x + 26, label = cut(it[0], Math.floor((tw - 52) / 11));
+        out += tx(ts, ty + 46, 20, MUTED, aS, label);
+        const v = cut(it[1], 18), size = Math.min(42, Math.floor((tw - 52) / Math.max(1, numW(v, 1))));
+        out += /[؀-ۿ]/.test(v) ? tx(ts, ty + 104, Math.min(size, 34), INK, aS, v, 800) : num(ts, ty + 104, size, INK, aS, v, 800);
+        if (it[2]) {
+          const col = TONE[it[3]] || MUTED;
+          let tri = '', nx = ts;
+          if (it[3] === 'up' || it[3] === 'down') {
+            const cx = rtl ? ts - 8 : ts + 8, cy = ty + 136, up = it[3] === 'up';
+            tri = `<path d="M${cx - 8},${up ? cy + 5 : cy - 5} L${cx + 8},${up ? cy + 5 : cy - 5} L${cx},${up ? cy - 8 : cy + 8} Z" fill="${col}"/>`;
+            nx = rtl ? ts - 24 : ts + 24;
+          }
+          out += tri + tx(nx, ty + 143, 18, col, aS, cut(it[2], Math.floor((tw - 76) / 9)), 600);
+        }
+      });
+      y += Math.ceil(items.length / cols) * (th + gap) + 6;
+      continue;
+    }
+
+    if (b.k === 'eq') {
+      const rows = (b.rows || []).slice(0, 9), RH = 60, LAST = 90;
+      const [hh, hs] = head(y, b.t);
+      const h = hh + RH * (rows.length - 1) + LAST + 26;
+      out += card(y, h) + hs;
+      const SIGN = { '+': '#127A52', '-': '#B3261E', '=': INK };
+      const sx = fromS(18), lx2 = fromS(56), vx = E;
+      const sign = (op, cy, bg, fg) => {
+        let s = `<circle cx="${sx}" cy="${cy}" r="17" fill="${bg}"/>`;
+        if (op === '+' || op === '-') s += rect(sx - 8, cy - 1.75, 16, 3.5, fg, 1.5);
+        if (op === '+') s += rect(sx - 1.75, cy - 8, 3.5, 16, fg, 1.5);
+        if (op === '=') s += rect(sx - 8, cy - 5.5, 16, 3.5, fg, 1.5) + rect(sx - 8, cy + 2, 16, 3.5, fg, 1.5);
+        if (!op) s += `<circle cx="${sx}" cy="${cy}" r="5" fill="${fg}"/>`;
+        return s;
+      };
+      let ry = y + hh;
+      rows.forEach((r, i) => {
+        const [op, label, value] = r, last = i === rows.length - 1;
+        if (last) {
+          out += rect(PM + 12, ry + 4, PW - 2 * PM - 24, LAST - 8, PANEL, 16);
+          const cy = ry + LAST / 2;
+          out += sign(op, cy, '#FFFFFF', PANEL);
+          out += tx(lx2, cy + 9, 26, '#FFFFFF', aS, cut(label, 30), 700);
+          const v = cut(value, 18), w = numW(v, 38) * 1.08 + 8;
+          out += num(vx, cy + 13, 38, '#FFFFFF', aE, v, 800);
+          if (spec.unit) out += tx(rtl ? vx + w + 12 : vx - w - 12, cy + 12, 20, SOFT, aE, cut(spec.unit, 8));
+          ry += LAST;
+          return;
+        }
+        const cy = ry + RH / 2, sub = op === '=';
+        if (sub) out += rect(PM + 14, ry + 6, PW - 2 * PM - 28, RH - 12, BAND, 10);
+        else if (i < rows.length - 2 && rows[i + 1][0] !== '=') out += rect(X0, ry + RH, X1 - X0, 1, RULE);
+        out += sign(op, cy, sub ? INK : (SIGN[op] || MUTED), '#FFFFFF');
+        out += tx(lx2, cy + 8, sub ? 22 : 21, sub ? INK : MUTED, aS, cut(label, 36), sub ? 700 : 500);
+        out += num(vx, cy + 9, sub ? 25 : 23, op === '-' ? '#B3261E' : INK, aE, cut(value, 18), sub ? 800 : 700);
+        ry += RH;
+      });
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'cols') {
+      const items = b.items || [], n = items.length;
+      if (!n) continue;
+      const [hh, hs] = head(y, b.t, b.n);
+      const CH = 300, AX = 74, LB = items.some((it) => it[3]) ? 64 : 44, LEG = b.p ? 40 : 0;
+      const h = hh + 30 + CH + LB + LEG + 24;
+      out += card(y, h) + hs;
+      const top = y + hh + 30, base = top + CH;
+      const vals = items.map((it) => Number(it[1] || 0)), step = niceMax(Math.max(...vals, 0) / 4), G = Math.max(1, Math.min(5, Math.ceil(Math.max(...vals, 0) / step))), max = step * G;
+      // the axis labels sit at the reading start, the plot after them
+      const pw = X1 - X0 - AX;
+      for (let g = 0; g <= G; g++) {
+        const gy = base - CH * g / G;
+        out += rect(rtl ? X0 : X0 + AX, gy, pw, g ? 1 : 2, g ? RULE : '#9DB8AE');
+        if (g) out += num(rtl ? X1 : X0 + AX - 10, gy + 6, 16, MUTED, rtl ? 'end' : 'end', fmtK(step * g), 500);
+      }
+      const slot = pw / n, bw = Math.max(6, Math.min(56, slot * 0.66));
+      let peak = 0; vals.forEach((v, i) => { if (v > vals[peak]) peak = i; });
+      const showAll = n <= 12, every = n > 20 ? 5 : n > 12 ? 2 : 1;
+      items.forEach((it, i) => {
+        const v = vals[i], bh = max > 0 ? CH * v / max : 0, part = !!it[2];
+        // in reading order: Arabic starts at the plot's right edge
+        const cx = rtl ? X1 - AX - (i + 0.5) * slot : X0 + AX + (i + 0.5) * slot, bx = cx - bw / 2;
+        const hi = i === peak && v > 0, lastI = i === n - 1;
+        const fill = part ? BAR_LT : hi ? BAR_HI : BAR;
+        if (bh > 0.5) {
+          // a 4px rounded top anchored to the baseline: the rounded rect, its bottom corners squared off
+          out += rect(bx, base - bh, bw, bh, fill, Math.min(4, bw / 2));
+          if (bh > 4) out += rect(bx, base - Math.min(4, bh), bw, Math.min(4, bh), fill);
+          if (part) out += `<rect x="${(bx + 1).toFixed(1)}" y="${(base - bh + 1).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0, bh - 1).toFixed(1)}" rx="3" fill="none" stroke="${BAR}" stroke-width="2" stroke-dasharray="6 4"/>`;
+        }
+        if (v > 0 && (showAll || hi || lastI)) out += num(cx, base - bh - 10, showAll ? 16 : 18, INK, 'middle', fmtK(v), hi || lastI ? 800 : 600);
+        if (i % every === 0 || lastI) {
+          out += tx(cx, base + 28, showAll ? 17 : 16, hi ? INK : MUTED, 'middle', cut(it[0], 10), hi ? 700 : 500);
+          if (it[3] && (i === 0 || String(items[i - 1][3]) !== String(it[3]))) out += num(cx, base + 52, 15, MUTED, 'middle', String(it[3]), 500);
+        }
+      });
+      if (b.p) {
+        const ly = base + LB + 24, sx0 = S;
+        const bxL = rtl ? sx0 - 30 : sx0;
+        out += `<rect x="${bxL}" y="${ly - 16}" width="30" height="20" rx="3" fill="${BAR_LT}" stroke="${BAR}" stroke-width="2" stroke-dasharray="6 4"/>`;
+        out += tx(rtl ? sx0 - 42 : sx0 + 42, ly, 18, MUTED, aS, cut(b.p, 50));
+      }
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'bars') {
+      const items = (b.items || []).slice(0, 12);
+      if (!items.length) continue;
+      const [hh, hs] = head(y, b.t, b.n);
+      const RH = 52, h = hh + 12 + RH * items.length + 18;
+      out += card(y, h) + hs;
+      const LW = 330, VW = 150, max = Math.max(...items.map((it) => Number(it[1] || 0)), 1);
+      const avail = X1 - X0 - LW - VW;
+      items.forEach((it, i) => {
+        const cy = y + hh + 12 + RH * i + RH / 2, v = Number(it[1] || 0), w = Math.max(v > 0 ? 3 : 0, avail * v / max);
+        out += tx(S, cy + 7, 20, INK, aS, cut(it[0], 24), i === 0 ? 700 : 500);
+        const bs = fromS(LW);                       // the bar's start edge
+        const bx = rtl ? bs - w : bs;
+        out += rect(bx, cy - 13, w, 26, i === 0 ? BAR_HI : BAR, 4);
+        const vx = rtl ? bx - 12 : bx + w + 12;
+        out += num(vx, cy + 7, 19, INK, rtl ? 'end' : 'start', fmtN(v, b.q), i === 0 ? 800 : 600);
+        if (i < items.length - 1) out += rect(X0, cy + RH / 2, X1 - X0, 1, RULE);
+      });
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'stack') {
+      const parts = (b.parts || []).filter((p) => Number(p[2]) > 0), rows = b.rows || [];
+      const [hh, hs] = head(y, b.t);
+      const LR = 46, RR = 54, h = hh + 12 + 44 + 26 + LR * parts.length + 12 + RR * rows.length + 22;
+      out += card(y, h) + hs;
+      const tot = parts.reduce((s, p) => s + Number(p[2]), 0) || 1, by = y + hh + 12, full = X1 - X0;
+      let pos = 0;
+      parts.forEach((p, i) => {
+        const w = full * Number(p[2]) / tot, gapL = i ? 1 : 0, gapR = i < parts.length - 1 ? 1 : 0;
+        const x = rtl ? X1 - pos - w + gapR : X0 + pos + gapL;
+        out += rect(x, by, Math.max(1, w - gapL - gapR), 44, STAGE[p[0]] || BAR, 4);
+        pos += w;
+      });
+      let ly = by + 44 + 26;
+      parts.forEach((p) => {
+        const cy = ly + LR / 2, sw = fromS(0);
+        out += rect(rtl ? sw - 18 : sw, cy - 9, 18, 18, STAGE[p[0]] || BAR, 4);
+        out += tx(fromS(30), cy + 7, 20, INK, aS, cut(p[1], 34));
+        out += num(E, cy + 7, 20, INK, aE, fmtN(p[2]) + '   ' + (Number(p[2]) / tot * 100).toFixed(1) + '%', 700);
+        ly += LR;
+      });
+      ly += 12;
+      rows.forEach((r, i) => {
+        const last = i === rows.length - 1, cy = ly + RR / 2;
+        if (last) out += rect(PM + 14, ly + 4, PW - 2 * PM - 28, RR - 8, BAND, 10);
+        else out += rect(X0, ly + RR, X1 - X0, 1, RULE);
+        out += tx(S, cy + 8, 21, last ? INK : MUTED, aS, cut(r[0], 36), last ? 700 : 500);
+        out += num(E, cy + 9, last ? 25 : 22, INK, aE, cut(r[1], 18), last ? 800 : 700);
+        ly += RR;
+      });
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'list') {
+      const items = (b.items || []).slice(0, 12);
+      const [hh, hs] = head(y, b.t);
+      const RH = items.some((it) => it[2]) ? 64 : 54, h = hh + RH * Math.max(1, items.length) + 18;
+      out += card(y, h) + hs;
+      items.forEach((it, i) => {
+        const cy = y + hh + RH * i + RH / 2;
+        out += `<circle cx="${fromS(6)}" cy="${cy}" r="6" fill="${BAR}"/>`;
+        if (it[2]) { out += tx(fromS(24), cy - 2, 21, INK, aS, cut(it[0], 40), 500) + tx(fromS(24), cy + 20, 17, MUTED, aS, cut(it[2], 50)); }
+        else out += tx(fromS(24), cy + 7, 21, INK, aS, cut(it[0], 40), 500);
+        if (it[1] !== '' && it[1] != null) out += num(E, cy + 8, 21, INK, aE, cut(it[1], 26), 700);
+        if (i < items.length - 1) out += rect(X0, cy + RH / 2, X1 - X0, 1, RULE);
+      });
+      y += h + 22;
+      continue;
+    }
+  }
+
+  // the foot
+  out += tx(PW / 2, y + 30, 18, MUTED, 'middle', 'Best Gas');
+  const H = Math.ceil(y + 60);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
+    rect(0, 0, PW, H, PAGE) + out + '</svg>';
+}
