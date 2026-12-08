@@ -18,7 +18,7 @@
 //   PORT (8080), ALLOWED_ORIGINS (comma list), MAIL_OFF=1 (log instead of send: the parallel run)
 import http from 'node:http';
 import zlib from 'node:zlib';
-import { timingSafeEqual, createHash } from 'node:crypto';
+import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import postgres from 'postgres';
 import * as core from '../supabase/functions/api/engine/core.js';
 import { COMMON, TABLE, SHEET_NAMES } from '../supabase/functions/api/engine/statements.js';
@@ -53,6 +53,8 @@ if (env.GRAPH_CLIENT_SECRET) envProps.GRAPH_CLIENT_SECRET = env.GRAPH_CLIENT_SEC
 if (env.TOKEN_SECRET) envProps.TOKEN_SECRET = env.TOKEN_SECRET;
 // where Meta fetches the chatbot's picture card (WhatsApp.gs waCardUrl_; the route GET /wa-card/<id>.png below)
 envProps.WA_CARD_URL = env.WA_CARD_URL || 'https://207-127-101-146.sslip.io/wa-card';
+// the card links' signing key, derived from the app secret: stable across restarts, never sent anywhere
+envProps.WA_CARD_KEY = createHash('sha256').update('wa-card|' + envProps.SECRET).digest('hex');
 const eng = core.createEngine({
   envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET', 'TOKEN_SECRET'],
   bridge: BRIDGE.url ? BRIDGE : null,
@@ -166,20 +168,24 @@ function secretOk(given, want) {
 }
 const contentOf = (r) => (r && typeof r.getContent === 'function') ? r.getContent() : JSON.stringify(r);
 
-// the chatbot's picture card: the figures WhatsApp.gs kept 15 minutes under a random id, drawn once and kept
-// for the same time (Meta may fetch twice). Loaded on first use, so the API starts even without the renderer.
+// the chatbot's picture card: the link carries the figures, signed by WhatsApp.gs waCardUrl_ with
+// WA_CARD_KEY; a link older than a day or with a wrong signature draws nothing. Drawn once and kept 15
+// minutes (Meta may fetch twice). The renderer loads on first use, so the API starts even without it.
 let waCardMod = null;
-const waCards = new Map();   // id -> {png, at}
-async function waCard(id) {
+const waCards = new Map();   // data -> {png, at}
+async function waCard(data, sig) {
   const now = Date.now();
   for (const [k, v] of waCards) if (now - v.at > 900000) waCards.delete(k);
-  if (waCards.has(id)) return waCards.get(id).png;
-  const r = JSON.parse(contentOf(await runGs('doGet', { parameter: { waCard: id } }, 'waCard', 'read')));
-  if (!r || !r.ok || !r.spec) return null;
+  if (waCards.has(data)) return waCards.get(data).png;
+  const want = createHmac('sha256', envProps.WA_CARD_KEY).update(data).digest('hex').slice(0, 32);
+  if (!secretOk(sig, want)) return null;
+  let o = null;
+  try { o = JSON.parse(Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch (e) { return null; }
+  if (!o || !o.s || !(now - Number(o.t) < 864e5)) return null;
   waCardMod = waCardMod || await import('./wa-card.mjs');
-  const png = Buffer.from(waCardMod.cardPng(r.spec));
+  const png = Buffer.from(waCardMod.cardPng(o.s));
   if (waCards.size > 200) waCards.delete(waCards.keys().next().value);
-  waCards.set(id, { png, at: now });
+  waCards.set(data, { png, at: now });
   return png;
 }
 
@@ -209,9 +215,9 @@ const server = http.createServer(async (req, res) => {
     }
     // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
-    const cardM = req.method === 'GET' && /^\/wa-card\/([0-9a-f]{32})\.png$/.exec(url.pathname);
+    const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,3000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
     if (cardM) {
-      const png = await waCard(cardM[1]);
+      const png = await waCard(cardM[1], cardM[2]);
       console.log(new Date().toISOString(), 'wa-card', png ? 'served ' + png.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
       if (!png) return send(req, res, 404, '{"ok":false}');
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'private, max-age=900', 'X-Content-Type-Options': 'nosniff' });
@@ -297,7 +303,8 @@ function tick() {
   const h = now.getUTCHours(), m = now.getUTCMinutes();
   const due = SCHEDULE.filter(([H, M]) => H === h && M === m).map((x) => x[2]);
   if (m === 5) due.push('hourly');
-  for (const j of due) JOBS[j]().then(() => console.log('job ' + j + ' done')).catch((e) => console.error('job ' + j + ' failed', e));
+  // the WhatsApp runs answer {sent, skipped, failed, off, already}: counts only, no names or numbers
+  for (const j of due) JOBS[j]().then((r) => console.log('job ' + j + ' done' + (/^wa/.test(j) && r ? ' ' + JSON.stringify(r).slice(0, 200) : ''))).catch((e) => console.error('job ' + j + ' failed', e));
 }
 setInterval(tick, 20000);
 
