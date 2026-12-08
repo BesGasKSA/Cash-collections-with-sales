@@ -9024,12 +9024,21 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   function hook(from, text, opt) {
     opt = opt || {};
     var body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp',
-      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [{ from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
+      metadata: { phone_number_id: opt.phoneId || 'PHONE123' }, messages: [opt.tap
+        ? { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: opt.tap, title: 'x' } } }
+        : { from: from, id: opt.id || ('wamid.in' + (++seq)), type: 'text', text: { body: text } }] } }] }] });
     var sig = 'sha256=' + crypto.createHmac('sha256', opt.secret || SECRET).update(body).digest('hex');
     D.urlFetch.log.length = 0; ctx.resetExecMemo_();
     var r = ctx.doPost({ postData: { contents: body, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'X-Hub-Signature-256': opt.sig != null ? opt.sig : sig } });
     var out = sent();
-    return { res: JSON.parse(r._text), replies: out, text: out.map(function (m) { return m.text ? m.text.body : ''; }).join('\n'), to: out.map(function (m) { return m.to; }) };
+    // a designed reply reads as its body, its buttons and its list rows
+    var words = function (m) {
+      if (m.text) return m.text.body;
+      var it = m.interactive; if (!it) return '';
+      return [it.body && it.body.text].concat(((it.action || {}).buttons || []).map(function (b) { return b.reply.title; }),
+        (((it.action || {}).sections || [])[0] || { rows: [] }).rows.map(function (r) { return r.title + ' ' + r.description; })).join('\n');
+    };
+    return { res: JSON.parse(r._text), replies: out, text: out.map(words).join('\n'), to: out.map(function (m) { return m.to; }) };
   }
   function flat(s) { return String(s).replace(/\n/g, ' | ').slice(0, 300); }
 
@@ -9070,8 +9079,44 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
 
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
-  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && /1 - /.test(menu.text) && /4 - /.test(menu.text), 'whatsapp: anything else gets the menu, to the sender only (' + flat(menu.text) + ')');
+  var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
+  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
+    mrows.length === 5 && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
+    'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+  // the reply follows the language the message is written in (the owner, 2026-12-08)
+  var enAr = hook('966500000005', 'مرحبا');
+  check(/مبيعات اليوم/.test(enAr.text) && !/Sales today/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
+  check(/1,234\.50/.test(hook('966500000005', 'رصيدي').text) && /نقديتك/.test(hook('966500000005', 'رصيدي').text), 'whatsapp: and asks in Arabic get the figures in Arabic');
+  check(/Sales today/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
+  check(/مبيعات اليوم/.test(hook('966500000010', '9').text), 'whatsapp: a bare digit keeps the account\'s language');
+  check(ctx.waMsgLang_('ٹھیک ہے', { language: 'en' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'ur' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'en' }) === 'ar', 'whatsapp: Urdu letters mean Urdu; Arabic script from an Urdu account stays Urdu');
+
+  // the designed replies (the owner, 2026-12-08): an answer comes with three buttons; a tap answers in its own language
+  var cb = hook('966500000005', '2'), cbi = (cb.replies[0] || {}).interactive || {};
+  check(cbi.type === 'button' && cbi.action.buttons.length === 3 && cbi.action.buttons.every(function (b) { return b.reply.title.length <= 20 && /^i:[a-z]+:en$/.test(b.reply.id); }) &&
+    cbi.action.buttons[2].reply.id === 'i:help:en' && !cbi.header && cbi.body.text.length <= 1024, 'whatsapp: an answer carries three buttons and, with no card address set, no picture (' + JSON.stringify(cbi).slice(0, 200) + ')');
+  var tapAr = hook('966500000005', null, { tap: 'i:cash:ar' });
+  check(/نقديتك/.test(tapAr.text) && /1,234\.50/.test(tapAr.text) && /مبيعات اليوم|تقرير اليوم|ما ينتظرني/.test(tapAr.text), 'whatsapp: a tapped Arabic button answers in Arabic with Arabic buttons (' + flat(tapAr.text) + ')');
+  var tapMenu = hook('966500000005', null, { tap: 'i:help:en' });
+  check(/Wa/.test(tapMenu.text) && (tapMenu.replies[0].interactive || {}).type === 'list', 'whatsapp: the Menu button brings the list back');
+  check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'list', 'whatsapp: an id that is not ours gets the menu');
+  // the picture card: kept 15 minutes under a random id, read by the server's /wa-card route
+  ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
+  var pc = hook('966500000005', '2'), ph = ((pc.replies[0] || {}).interactive || {}).header || {};
+  var pm = /^https:\/\/cards\.example\/wa-card\/([0-9a-f]{32})\.png$/.exec(ph.image && ph.image.link || '');
+  var spec = pm ? JSON.parse(ctx.doGet({ parameter: { waCard: pm[1] } })._text) : {};
+  check(ph.type === 'image' && pm && spec.ok && spec.spec.unit === 'SAR' && spec.spec.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
+    'whatsapp: with a card address the answer opens with its picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
+  check(JSON.parse(ctx.doGet({ parameter: { waCard: new Array(33).join('a') } })._text).ok === false && JSON.parse(ctx.doGet({ parameter: { waCard: '../x' } })._text).ok === false, 'whatsapp: an unknown or malformed card id gives nothing');
+  var arc = hook('966500000005', 'رصيدي'), arId = /([0-9a-f]{32})\.png/.exec(JSON.stringify(arc.replies));
+  check(arId && JSON.parse(ctx.doGet({ parameter: { waCard: arId[1] } })._text).spec.lang === 'ar', 'whatsapp: an Arabic question gets an Arabic card');
+  ctx.setScriptProp_('WA_CARD_URL', '');
+  // Meta refuses the designed reply: the plain text still goes
+  D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
+  var fb = hook('966500000005', '2');
+  check(fb.replies.length === 2 && fb.replies[1].type === 'text' && /1,234\.50/.test(fb.replies[1].text.body), 'whatsapp: when Meta refuses the buttons the plain answer is sent instead');
+  okResponder();
 
   // collectors: their own cash, never the other's
   var x = hook('966500000005', '2');
@@ -9209,6 +9254,10 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
   var td = call({ action: 'adminTestWhatsAppDaily', token: adminTok, data: {}, kind: 'report' });
   check(td.ok && td.sent && sent().length === 1 && sent()[0].to === '966500000009' && sent()[0].template.name === 'bgc_daily_report', 'whatsapp report: the admin gets his own report now (' + JSON.stringify(td) + ')');
+  // the admin holds no cash: his report carries the company's figures, never "nothing involving you" (the owner, 2026-12-08)
+  var tdLine = sent()[0] ? sent()[0].template.components[0].parameters[2].text : '';
+  check(/9,998\.00/.test(tdLine) && /(مبيعات أمس|Sales yesterday)/.test(tdLine) && /(لم يُودَع|not yet deposited)/.test(tdLine) && /(بلا إدخال|no entries)/.test(tdLine),
+    'whatsapp report: the admin\'s report has the company sales, cash not deposited and branches with no entries (' + tdLine + ')');
   check(call({ action: 'adminTestWhatsAppDaily', token: tok('waColX'), kind: 'report' }).ok === false, 'whatsapp report: only an admin asks for the test');
 
   // pairing

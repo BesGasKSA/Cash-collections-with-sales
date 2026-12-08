@@ -180,29 +180,85 @@ function waHandleMessage_(m, c) {
   var text = m.type === 'text' && m.text ? m.text.body
     : m.type === 'interactive' && m.interactive ? ((m.interactive.button_reply || m.interactive.list_reply || {}).id || '')
     : m.type === 'button' && m.button ? (m.button.payload || m.button.text || '') : '';
-  var intent = waIntent_(text), reply;
+  var intent = waIntent_(text), reply, card = {};
+  // the reply speaks the language the person wrote in (the owner, 2026-12-08); a bare digit keeps the
+  // language of their account, a tapped button the language it was sent in (its id: i:<intent>:<lang>).
+  // `who` is a copy used only to word the answer.
+  var lang = m.type === 'text' ? waMsgLang_(text, user) : userLang_(user);
+  var tap = /^i:([a-z]+):(ar|en|ur)$/.exec(String(text || ''));
+  if (tap) { intent = WA_MENU_.indexOf(tap[1]) >= 0 || tap[1] === 'help' ? tap[1] : 'help'; lang = tap[2]; }
+  var who = waAsLang_(user, lang);
   if (c.pairing && !waIsPaired_(user)) {
     // pairing on: the number is trusted only after its owner sends the code the app shows them
     var code = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\D/g, '');
-    if (code.length === 6 && waPairTry_(user, code, m.from)) { intent = 'paired'; reply = waT_(userLang_(user)).paired + '\n\n' + waAnswer_(user, 'help'); }
-    else { intent = 'unpaired'; reply = waT_(userLang_(user)).needPair; }
+    if (code.length === 6 && waPairTry_(user, code, m.from)) { intent = 'paired'; reply = waT_(lang).paired + '\n\n' + waAnswer_(who, 'help'); }
+    else { intent = 'unpaired'; reply = waT_(lang).needPair; }
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
-    reply = waT_(userLang_(user))[intent === 'stop' ? 'stopped' : 'started'];
-  } else reply = waAnswer_(user, intent);
-  var r = waSendText_(m.from, reply);
-  logAudit_('whatsapp_bot', user.id, intent + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
+    reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else reply = waAnswer_(who, intent, card);
+  // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
+  // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
+  var r = null, rich = '';
+  if (intent === 'help') { r = waSendMenu_(m.from, who, reply); rich = 'list'; }
+  else if (WA_MENU_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
+  if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, reply); }
+  logAudit_('whatsapp_bot', user.id, intent + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
 }
+
+// ---------- The designed reply: buttons, a tap list, a picture card ----------
+// Meta's limits: 3 reply buttons, a button title 20 characters, a list's button 20, a row title 24, its
+// description 72, a body 1024.
+var WA_NEXT_ = ['pending', 'cash', 'today', 'report', 'yday'];
+function waCut_(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+function waBtnId_(intent, lang) { return 'i:' + intent + ':' + lang; }
+// two other questions and the menu
+function waButtons_(lang, intent) {
+  var T = waT_(lang), ks = WA_NEXT_.filter(function (k) { return k !== intent; }).slice(0, 2).concat(['help']);
+  return ks.map(function (k) { return { type: 'reply', reply: { id: waBtnId_(k, lang), title: waCut_(T.btn[k], 20) } }; });
+}
+function waSendAnswer_(to, lang, intent, body, spec) {
+  var url = spec ? waCardUrl_(spec) : '';
+  var it = { type: 'button', body: { text: waCut_(body, 1024) }, action: { buttons: waButtons_(lang, intent) } };
+  if (url) it.header = { type: 'image', image: { link: url } };
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive', interactive: it });
+}
+function waSendMenu_(to, user, body) {
+  var lang = userLang_(user), T = waT_(lang);
+  var rows = WA_MENU_.map(function (k) { return { id: waBtnId_(k, lang), title: waCut_(T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
+    interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + T.stopHint, 1024) },
+      action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
+}
+// the card's address: the figures kept 15 minutes under a random id, drawn by the server (server/wa-card.mjs)
+// when Meta fetches <WA_CARD_URL>/<id>.png. No WA_CARD_URL (Apps Script, the tests' default): no picture.
+function waCardUrl_(spec) {
+  var base = String(scriptProps_().WA_CARD_URL || '').replace(/\/+$/, '');
+  if (!/^https:\/\//.test(base)) return '';
+  var id = Utilities.getUuid().replace(/-/g, '').toLowerCase();
+  try { CacheService.getScriptCache().put('wac_' + id, JSON.stringify(spec), 900); } catch (e) { return ''; }
+  return base + '/' + id + '.png';
+}
+function waCardSpec_(id) {
+  id = String(id || '');
+  if (!/^[0-9a-f]{32}$/.test(id)) return { ok: false };
+  var s = null;
+  try { s = CacheService.getScriptCache().get('wac_' + id); } catch (e) { s = null; }
+  return s ? { ok: true, spec: JSON.parse(s) } : { ok: false };
+}
+function waDayShort_(day) { var p = String(day || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(day || ''); }
+function waHeadPlain_(s) { return String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/[:：]\s*$/, '').trim(); }
 
 // ---------- The chatbot's words ----------
 var WA_T_ = {
   ar: {
+    btn: { pending: 'ما ينتظرني', cash: 'نقديتي', today: 'مبيعات اليوم', yday: 'مبيعات أمس', report: 'تقرير اليوم', help: 'القائمة' }, listBtn: 'اختر ما تريد', listTitle: 'القائمة', cardSub: 'الناقل الأفضل للغاز',
     hi: 'أهلاً {name} 👋\nأنا مساعد تحصيل النقدية في شركة الناقل الأفضل للغاز. أرسل رقم ما تريد:',
     menu: { pending: 'ما ينتظرك الآن', cash: 'نقديتي (المستلم، بانتظار الاستلام، الموجود معي)', today: 'مبيعات اليوم', yday: 'مبيعات أمس', report: 'تقرير اليوم', help: 'هذه القائمة' },
     stopHint: 'أرسل «إيقاف» لإيقاف التقارير والتذكيرات، و«تشغيل» لإعادتها.', stopped: '🔕 أوقفنا التقارير والتذكيرات والتنبيهات على واتساب. أرسل «تشغيل» متى شئت لإعادتها.', started: '🔔 أعدنا التقارير والتذكيرات على واتساب.',
     needPair: '🔐 لربط رقمك: افتح التطبيق ← حسابي ← ربط واتساب، ثم أرسل الرمز المكوّن من 6 أرقام هنا.', paired: '✅ تم ربط رقمك بحسابك.',
-    reportH: '🧾 تقريرك ليوم {day}:', reportNone: 'لا حركة تخصك اليوم.', sHeld: 'معك', sToRec: 'بانتظار استلامك', sGot: 'استلمت اليوم', sDep: 'أودعت اليوم', sSales: 'مبيعات اليوم', sPending: 'بنود تنتظرك', sOldest: 'أقدمها',
+    reportH: '🧾 تقريرك ليوم {day}:', reportNone: 'لا حركة تخصك اليوم.', sHeld: 'معك', sToRec: 'بانتظار استلامك', sGot: 'استلمت اليوم', sDep: 'أودعت اليوم', sSales: 'مبيعات اليوم', sPending: 'بنود تنتظرك', sOldest: 'أقدمها', sSalesY: 'مبيعات أمس', sSalesSoFar: 'مبيعات اليوم حتى الآن', sOut: 'نقد لم يُودَع بعد', sMissing: 'فروع بلا إدخال أمس',
     pending0: '✅ لا شيء ينتظرك الآن.', pendingH: '📋 ما ينتظرك الآن:',
     cashH: '💰 نقديتك:', heldNow: 'معك الآن (مستلَم ولم يُسلَّم بعد)', toReceive: 'بانتظار استلامك', gotToday: 'استلمته اليوم', depToday: 'أودعته اليوم', disputes: 'خلافات مفتوحة تخصك', notDep: 'غير مودَع في الشركة كلها',
     salesH: '📊 مبيعات {day} ({scope}):', salesNone: 'لا مبيعات مسجلة لـ {day} ({scope}).', gross: 'إجمالي المبيعات', cashS: 'نقداً', card: 'شبكة/بطاقة', credit: 'آجل', net: 'صافي النقد المستحق', top: 'أعلى الفروع',
@@ -212,11 +268,12 @@ var WA_T_ = {
     kinds: { confirm_receipt: 'استلام نقدية مُرسلة إليك', deputy_validate: 'طلبات تحصيل بانتظار اعتمادك', deputy_batch: 'رفعات مناطق بانتظار اعتمادك', returned_fix: 'طلبات أُعيدت إليك للتصحيح', batch_rejected: 'رفعة رُفضت', send_ready: 'نقدية جاهزة لترسلها', car_handover: 'تسليم سيارة', dispute_open: 'خلافات مفتوحة', second_approval: 'موافقات ثانية', deposit_due: 'نقدية يجب إيداعها في البنك', purchases_due: 'مشتريات اليوم بانتظارك', count_approve: 'جرد بانتظار موافقتك', count_recount: 'جرد مطلوب إعادته', stock_short: 'مبيعات بلا مخزون', risk_high: 'بلاغات عالية الخطورة' }
   },
   en: {
+    btn: { pending: 'Waiting for me', cash: 'My cash', today: 'Sales today', yday: 'Sales yesterday', report: "Today's report", help: 'Menu' }, listBtn: 'Choose', listTitle: 'Menu', cardSub: 'Best Gas',
     hi: 'Hello {name} 👋\nI am the Best Gas cash-collection assistant. Send the number of what you need:',
     menu: { pending: 'What is waiting for me', cash: 'My cash (received, to receive, holding)', today: 'Sales today', yday: 'Sales yesterday', report: 'Today\'s report', help: 'This menu' },
     stopHint: 'Send STOP to stop reports and reminders, START to get them again.', stopped: '🔕 Reports, reminders and alerts on WhatsApp are stopped. Send START any time to get them again.', started: '🔔 Reports and reminders on WhatsApp are back on.',
     needPair: '🔐 To link your number: open the app → My account → Link WhatsApp, then send the 6-digit code here.', paired: '✅ Your number is linked to your account.',
-    reportH: '🧾 Your report for {day}:', reportNone: 'Nothing involving you today.', sHeld: 'Holding', sToRec: 'To receive', sGot: 'Received today', sDep: 'Deposited today', sSales: 'Sales today', sPending: 'Items waiting', sOldest: 'oldest',
+    reportH: '🧾 Your report for {day}:', reportNone: 'Nothing involving you today.', sHeld: 'Holding', sToRec: 'To receive', sGot: 'Received today', sDep: 'Deposited today', sSales: 'Sales today', sPending: 'Items waiting', sOldest: 'oldest', sSalesY: 'Sales yesterday', sSalesSoFar: 'Sales today so far', sOut: 'Cash not yet deposited', sMissing: 'Branches with no entries yesterday',
     pending0: '✅ Nothing is waiting for you right now.', pendingH: '📋 Waiting for you now:',
     cashH: '💰 Your cash:', heldNow: 'Holding now (received, not passed on)', toReceive: 'Waiting for you to receive', gotToday: 'Received today', depToday: 'Deposited today', disputes: 'Open disputes involving you', notDep: 'Not deposited, whole company',
     salesH: '📊 Sales {day} ({scope}):', salesNone: 'No sales recorded {day} ({scope}).', gross: 'Total sales', cashS: 'Cash', card: 'Card', credit: 'Credit', net: 'Net cash owed', top: 'Top branches',
@@ -226,11 +283,12 @@ var WA_T_ = {
     kinds: { confirm_receipt: 'Cash sent to you to receive', deputy_validate: 'Collection requests to approve', deputy_batch: 'Area uploads to approve', returned_fix: 'Requests returned to you to fix', batch_rejected: 'Upload rejected', send_ready: 'Cash ready for you to send', car_handover: 'Car handover', dispute_open: 'Open disputes', second_approval: 'Second approvals', deposit_due: 'Cash to deposit at the bank', purchases_due: 'Today\'s purchases', count_approve: 'Stock counts to approve', count_recount: 'Counts to redo', stock_short: 'Sales without stock', risk_high: 'High-risk reports' }
   },
   ur: {
+    btn: { pending: 'میرے باقی کام', cash: 'میری نقدی', today: 'آج کی فروخت', yday: 'کل کی فروخت', report: 'آج کی رپورٹ', help: 'فہرست' }, listBtn: 'منتخب کریں', listTitle: 'فہرست', cardSub: 'بیسٹ گیس',
     hi: 'السلام علیکم {name} 👋\nمیں بیسٹ گیس کیش کلیکشن اسسٹنٹ ہوں۔ جو چاہیے اس کا نمبر بھیجیں:',
     menu: { pending: 'میرے لیے کیا باقی ہے', cash: 'میری نقدی (وصول، وصول کرنی ہے، میرے پاس)', today: 'آج کی فروخت', yday: 'کل کی فروخت', report: 'آج کی رپورٹ', help: 'یہ فہرست' },
     stopHint: 'رپورٹیں اور یاد دہانیاں بند کرنے کے لیے «بند» بھیجیں، دوبارہ کے لیے «شروع»۔', stopped: '🔕 واٹس ایپ پر رپورٹیں، یاد دہانیاں اور الرٹ بند۔ دوبارہ کے لیے «شروع» بھیجیں۔', started: '🔔 واٹس ایپ پر رپورٹیں اور یاد دہانیاں دوبارہ چالو۔',
     needPair: '🔐 نمبر جوڑنے کے لیے: ایپ کھولیں ← میرا اکاؤنٹ ← واٹس ایپ جوڑیں، پھر 6 ہندسوں کا کوڈ یہاں بھیجیں۔', paired: '✅ آپ کا نمبر آپ کے اکاؤنٹ سے جڑ گیا۔',
-    reportH: '🧾 {day} کی آپ کی رپورٹ:', reportNone: 'آج آپ سے متعلق کچھ نہیں۔', sHeld: 'آپ کے پاس', sToRec: 'وصول کرنی ہے', sGot: 'آج وصول', sDep: 'آج جمع', sSales: 'آج کی فروخت', sPending: 'باقی کام', sOldest: 'سب سے پرانا',
+    reportH: '🧾 {day} کی آپ کی رپورٹ:', reportNone: 'آج آپ سے متعلق کچھ نہیں۔', sHeld: 'آپ کے پاس', sToRec: 'وصول کرنی ہے', sGot: 'آج وصول', sDep: 'آج جمع', sSales: 'آج کی فروخت', sPending: 'باقی کام', sOldest: 'سب سے پرانا', sSalesY: 'کل کی فروخت', sSalesSoFar: 'آج اب تک کی فروخت', sOut: 'ابھی جمع نہیں ہوئی نقدی', sMissing: 'کل بغیر اندراج کی برانچیں',
     pending0: '✅ اس وقت آپ کے لیے کچھ باقی نہیں۔', pendingH: '📋 آپ کے لیے باقی:',
     cashH: '💰 آپ کی نقدی:', heldNow: 'اس وقت آپ کے پاس', toReceive: 'وصول کرنی ہے', gotToday: 'آج وصول کی', depToday: 'آج جمع کرائی', disputes: 'آپ سے متعلق کھلے تنازعات', notDep: 'پوری کمپنی میں جمع نہیں ہوئی',
     salesH: '📊 فروخت {day} ({scope}):', salesNone: '{day} کوئی فروخت درج نہیں ({scope})۔', gross: 'کل فروخت', cashS: 'نقد', card: 'کارڈ', credit: 'ادھار', net: 'واجب الادا خالص نقدی', top: 'سب سے زیادہ برانچیں',
@@ -241,6 +299,23 @@ var WA_T_ = {
   }
 };
 function waT_(lang) { return WA_T_[lang] || WA_T_.en; }
+
+// The language a message is written in: letters only Urdu uses → ur; other Arabic script → ar (ur for an
+// Urdu account, whose words share most letters); Latin letters → en; digits or symbols only → the account's.
+function waMsgLang_(text, user) {
+  var s = String(text || ''), own = userLang_(user);
+  if (/[ٹڈڑںےۓھہ]/.test(s)) return 'ur';
+  if (/[؀-ۿ]/.test(s)) return own === 'ur' ? 'ur' : 'ar';
+  if (/[A-Za-z]/.test(s)) return 'en';
+  return own;
+}
+// a copy of the user that words the answer in `lang`; the account itself is not changed
+function waAsLang_(user, lang) {
+  if (userLang_(user) === lang) return user;
+  var o = {}; safeOwnKeys_(user).forEach(function (k) { o[k] = user[k]; });
+  o.language = lang; o.languageChosen = true;
+  return o;
+}
 var WA_MENU_ = ['pending', 'cash', 'today', 'yday', 'report'];
 
 // What the person asked, from a digit or a few words in any of the three languages.
@@ -262,9 +337,15 @@ function waIntent_(text) {
 
 function waMoney_(n) { return nmMoney_(Number(n || 0)); }
 
-// The answer, built only from the app's own scoped reads, called with this user.
-function waAnswer_(user, intent) {
+// The answer, built only from the app's own scoped reads, called with this user. `out`, when given, gets
+// `spec`: the same figures for the picture card (server/wa-card.mjs).
+function waAnswer_(user, intent, out) {
   var lang = userLang_(user), T = waT_(lang), lines = [];
+  out = out || {};
+  var card = function (title, day, big, unit, bigLabel, rows, bar) {
+    out.spec = { lang: lang, title: waHeadPlain_(title), sub: T.cardSub + ' · ' + waDayShort_(day), big: big, unit: unit || '', bigLabel: bigLabel || '',
+      rows: rows.filter(Boolean).slice(0, 4), bar: typeof bar === 'number' && isFinite(bar) ? bar : null };
+  };
   var link = DEFAULT_APP_URL;
   resetExecMemo_();
   setActiveArea_(user, null);
@@ -280,6 +361,9 @@ function waAnswer_(user, intent) {
         lines.push(T.pendingH);
         order.forEach(function (k) { var x = by[k]; lines.push('• ' + (T.kinds[k] || k) + ': ' + x.count + (x.amount > 0.004 ? ' — ' + waMoney_(x.amount) + ' ' + T.sar : '')); });
       }
+      var nAll = order.reduce(function (s2, k) { return s2 + by[k].count; }, 0);
+      card(T.pendingH, todayRiyadh_(), String(nAll), '', order.length ? T.sPending : waHeadPlain_(T.pending0),
+        order.slice(0, 4).map(function (k) { return [T.kinds[k] || k, String(by[k].count)]; }));
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'cash') {
       var d = actionDashboard_({}, user), today = todayRiyadh_();
@@ -297,12 +381,29 @@ function waAnswer_(user, intent) {
       if (user.role === 'collector' || depToday) lines.push('• ' + T.depToday + ': ' + waMoney_(depToday) + ' ' + T.sar);
       if ((d.disputedInvolvingMe || []).length) lines.push('• ' + T.disputes + ': ' + d.disputedInvolvingMe.length);
       if (d.companyOutstanding != null) lines.push('• ' + T.notDep + ': ' + waMoney_(d.companyOutstanding) + ' ' + T.sar);
+      var toRecAmt = toRec.reduce(function (s2, h) { return s2 + Number(h.amount || 0); }, 0);
+      card(T.cashH, today, waMoney_(d.heldAmount), T.sar, T.heldNow, [
+        [T.toReceive + (toRec.length ? ' (' + toRec.length + ')' : ''), waMoney_(toRecAmt)],
+        [T.gotToday, waMoney_(gotToday)],
+        (user.role === 'collector' || depToday) ? [T.depToday, waMoney_(depToday)] : null,
+        (d.disputedInvolvingMe || []).length ? [T.disputes, String(d.disputedInvolvingMe.length)] : null,
+        d.companyOutstanding != null ? [T.notDep, waMoney_(d.companyOutstanding)] : null]);
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'report') {
       var f = waFigures_(user, todayRiyadh_());
       lines.push(fill_(T.reportH, { day: todayRiyadh_() }));
       waSummaryParts_(f, T).forEach(function (x) { lines.push('• ' + x); });
       if (waEmpty_(f)) lines.push(T.reportNone);
+      if (f.company) card(T.btn.report, todayRiyadh_(), waMoney_(f.salesY || 0), T.sar, T.sSalesY, [
+        f.sales != null ? [T.sSalesSoFar, waMoney_(f.sales)] : null,
+        f.outstanding != null ? [T.sOut, waMoney_(f.outstanding)] : null,
+        f.missingY != null ? [T.sMissing, String(f.missingY)] : null,
+        f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
+      else card(T.btn.report, todayRiyadh_(), waMoney_(f.held), T.sar, T.sHeld, [
+        f.toRecN ? [T.sToRec + ' (' + f.toRecN + ')', waMoney_(f.toRecAmt)] : null,
+        [T.sGot, waMoney_(f.got)], f.dep > 0.004 || user.role === 'collector' ? [T.sDep, waMoney_(f.dep)] : null,
+        f.sales != null ? [T.sSales, waMoney_(f.sales)] : null,
+        f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
@@ -322,6 +423,11 @@ function waAnswer_(user, intent) {
         var rows = (rep.byLocation || []).slice().map(function (r) { var x = r.totals || {}; return { name: r.name || '', v: Number(x.storeCash || 0) + Number(x.carCash || 0) + Number(x.posCash || 0) + Number(x.posSales || 0) }; })
           .sort(function (a, b) { return b.v - a.v; });
         if (rows.length > 1) { lines.push('', T.top + ':'); rows.slice(0, 5).forEach(function (r) { lines.push('• ' + r.name + ': ' + waMoney_(r.v)); }); }
+        // the bar: the cash share of the day's sales
+        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(gross), T.sar, T.gross, [
+          [T.cashS, waMoney_(cashS)], [T.card, waMoney_(tt.posSales)],
+          Number(tt.creditSales || 0) > 0.004 ? [T.credit, waMoney_(tt.creditSales)] : null,
+          [T.net, waMoney_(tt.netCashOwed)]], gross > 0.004 ? cashS / gross : null);
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
@@ -425,10 +531,22 @@ function waFigures_(user, day) {
     if (h.toUserId === user.id && (h.status === 'confirmed' || h.status === 'completed') && h.confirmedAt && riyadhDayOf_(new Date(h.confirmedAt)) === day) f.got += Number(h.amount || 0);
     if (h.kind === 'deposit' && h.fromUserId === user.id && h.status !== 'voided' && h.createdAt && riyadhDayOf_(new Date(h.createdAt)) === day) f.dep += Number(h.amount || 0);
   });
-  try {
-    var rep = actionSalesReport_({ dateFrom: day, dateTo: day }, user);
-    if (rep && rep.ok) { var tt = rep.totals || {}; f.sales = Number(tt.storeCash || 0) + Number(tt.carCash || 0) + Number(tt.posCash || 0) + Number(tt.posSales || 0); }
-  } catch (eS) { f.sales = null; }  // a role that may not read sales: left out, never an error
+  var salesOf = function (dd) {
+    var rep = actionSalesReport_({ dateFrom: dd, dateTo: dd }, user);
+    if (!rep || !rep.ok) return null;
+    var tt = rep.totals || {};
+    return Number(tt.storeCash || 0) + Number(tt.carCash || 0) + Number(tt.posCash || 0) + Number(tt.posSales || 0);
+  };
+  try { f.sales = salesOf(day); } catch (eS) { f.sales = null; }  // a role that may not read sales: left out, never an error
+  // the company's figures for admin, finance, the CEO and the other company-wide roles: they hold no cash
+  // themselves, and branches enter most of a day's sales the next morning, so their own figures were empty
+  // (the owner, 2026-12-08)
+  if (isCompanyWide_(user.role)) {
+    f.company = true;
+    try { f.salesY = salesOf(yesterdayRiyadh_()); } catch (eY) { f.salesY = null; }
+    f.outstanding = d.companyOutstanding != null ? Number(d.companyOutstanding || 0) : null;
+    try { f.missingY = missingEntryRows_(yesterdayRiyadh_()).length; } catch (eM) { f.missingY = null; }
+  }
   var T = waT_(userLang_(user)), oldestAt = null;
   var pa = actionMyPendingActions_({}, user) || {};
   ((pa && pa.items) || []).forEach(function (it) {
@@ -438,9 +556,19 @@ function waFigures_(user, day) {
   });
   return f;
 }
-function waEmpty_(f) { return f.held < 0.005 && !f.toRecN && f.got < 0.005 && f.dep < 0.005 && !(f.sales > 0.004) && !f.pendingN; }
+function waEmpty_(f) { return !f.company && f.held < 0.005 && !f.toRecN && f.got < 0.005 && f.dep < 0.005 && !(f.sales > 0.004) && !f.pendingN; }
 function waSummaryParts_(f, T) {
   var out = [], m = function (n) { return waMoney_(n) + ' ' + T.sar; };
+  if (f.company) {
+    // the company first; a zero is said, so the report is never blank
+    if (f.salesY != null) out.push(T.sSalesY + ' ' + m(f.salesY));
+    if (f.sales != null) out.push(T.sSalesSoFar + ' ' + m(f.sales));
+    if (f.outstanding != null) out.push(T.sOut + ' ' + m(f.outstanding));
+    if (f.missingY != null) out.push(T.sMissing + ' ' + f.missingY);
+    if (f.pendingN) out.push(T.sPending + ' ' + f.pendingN + (f.oldest ? ' (' + T.sOldest + ': ' + f.oldest + ')' : ''));
+    if (f.held > 0.004) out.push(T.sHeld + ' ' + m(f.held));
+    return out;
+  }
   if (f.held > 0.004) out.push(T.sHeld + ' ' + m(f.held));
   if (f.toRecN) out.push(T.sToRec + ' ' + f.toRecN + ' (' + m(f.toRecAmt) + ')');
   if (f.got > 0.004) out.push(T.sGot + ' ' + m(f.got));
