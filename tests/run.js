@@ -8998,6 +8998,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   mk('waSmA', 'Wa BranchA', 'store_manager', '966500000003'); mk('waSmB', 'Wa BranchB', 'store_manager', '966500000004');
   mk('waColX', 'Wa ColX', 'collector', '966500000005'); mk('waColY', 'Wa ColY', 'collector', '966500000006');
   mk('waAr', 'Wa Arabic', 'driver', '966500000010', { language: 'ar' });
+  mk('waFlood', 'Wa Flood', 'driver', '966500000012');
   mk('waGone', 'Wa Gone', 'collector', '966500000007', { active: false });
   mk('waTw1', 'Wa Twin1', 'driver', '966500000008'); mk('waTw2', 'Wa Twin2', 'driver', '966500000008');
   ctx.writeRow(SHEETS.CLUSTERS, { id: 'waCA', name: 'WaArea-A', clusterManagerUserId: 'waAmA', collectorUserId: 'waColX' });
@@ -9166,10 +9167,10 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(hook('966500000004', '2').replies.length === 1, 'whatsapp: and on again');
 
   // a flood: twenty answers in ten minutes, one "slow down", then silence
-  var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000010', 'hi').replies.length);
+  // a person who has sent nothing yet: twenty answers, the twenty-first gets "slow down", then nothing
+  var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000012', 'hi').replies.length);
   var total = counts.reduce(function (s, n) { return s + n; }, 0);
-  // this person already sent one message above: nineteen more answers, then one "slow down"
-  check(total === 20 && counts[19] === 1 && counts[20] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+  check(total === 21 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
 
   // part 1: alerts reach collectors on the notice template
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
@@ -9240,7 +9241,9 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var on5 = hook('966500000005', '5'), onW = hook('966500000003', 'تقرير');
   check(/1,234\.50/.test(on5.text) && on5.text.indexOf('9,876') < 0, 'whatsapp bot: 5 gives the person his own report (' + flat(on5.text) + ')');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
-  check(/5 - /.test(hook('966500000004', 'menu').text), 'whatsapp bot: the menu lists the report as 5');
+  // the menu is a list (2026-12-08): its fifth row is the report
+  var mnu = hook('966500000004', 'menu').replies[0], mRows = mnu && mnu.interactive && mnu.interactive.action.sections[0].rows || [];
+  check(mRows.length === 5 && /^i:report:/.test(mRows[4].id), 'whatsapp bot: the menu lists the report as 5');
 
   // STOP and START
   var st1 = hook('966500000005', 'STOP');
