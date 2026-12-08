@@ -1273,8 +1273,9 @@ function actionAdminTestWhatsAppDaily_(req, user) {
 // Admin > Settings > WhatsApp (WA_AI_KEY) and never leaves the server.
 var WA_AI_URL_ = 'https://api.anthropic.com/v1/messages';
 var WA_AI_MODEL_ = 'claude-opus-5-5';
-var WA_AI_ROUNDS_ = 4;          // model calls per question; the replay budget of one server run is 12
-var WA_AI_MEMORY_SEC_ = 1800;   // the conversation is remembered for half an hour
+var WA_AI_ROUNDS_ = 7;          // model calls per question; the server gives this run 40 replays (server.mjs)
+var WA_AI_MEMORY_SEC_ = 3600;   // the conversation is remembered for an hour
+var WA_AI_MEMORY_N_ = 10;       // the last five questions and answers
 var WA_AI_JOBS_ = null;
 var WA_AI_T_ = {
   ar: { wait: '🔎 لحظة، أبحث في بيانات النظام وأجهّز لك الرد…', fail: 'تعذّر تجهيز الرد الآن. جرّب مرة أخرى بعد قليل، أو أرسل 0 للقائمة.',
@@ -1311,7 +1312,23 @@ var WA_AI_TOOLS_ = [
   { name: 'pending_actions', description: 'What is waiting on this person in the app right now (handovers to confirm, requests to approve, deposits due and the like), with counts and amounts.',
     input_schema: { type: 'object', properties: {} } },
   { name: 'branches_without_entries', description: 'Active branches that entered nothing on a given day. Company-wide roles, area managers (their area) and branch managers (their branch) only.',
-    input_schema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['date'] } }
+    input_schema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['date'] } },
+  // the smarter assistant (the owner, 2026-12-08: "the biggest function and most creative")
+  { name: 'daily_sales', description: 'Sales day by day for a date range of at most 92 days, as this person may see them: every day with its weekday (zero on a day with no sales), plus the best and worst day, the average per day and the average per weekday. Use it for trends, spikes and drops, weekday patterns and "which day".',
+    input_schema: { type: 'object', properties: { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD' }, place: WA_AI_PLACE_ }, required: ['date_from', 'date_to'] } },
+  { name: 'stock_now', description: 'Stock on hand right now per branch and item (cylinders full and empty), as this person may see it: lines below zero first (a purchase or refill not recorded), then the rest. Stock roles only.',
+    input_schema: { type: 'object', properties: { place: { type: 'string', description: 'Optional branch name exactly as the person wrote it.' } } } },
+  { name: 'profit_report', description: 'Profitability for a date range (admin, finance and accountant only): net sales before VAT, cost of goods, gross margin, the car and store costs, contribution margin, overheads and net profit with margins in %, plus the most and least profitable branches. Months without the ledger yet are estimated, and the result says so.',
+    input_schema: { type: 'object', properties: { date_from: { type: 'string', description: 'YYYY-MM-DD' }, date_to: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['date_from', 'date_to'] } },
+  { name: 'send_chart', description: 'Send the person a chart picture on WhatsApp, drawn in the company\'s style, together with your text answer. Use it when a picture says it better: a ranking (kind bars: branches, products, collectors) or a series in time order (kind columns: days or months). Every value MUST come from a tool result in this conversation. One chart per answer.',
+    input_schema: { type: 'object', properties: {
+      kind: { type: 'string', enum: ['bars', 'columns'] },
+      title: { type: 'string', description: 'Short title in the reply language' },
+      subtitle: { type: 'string', description: 'The period and place, e.g. "1 - 7 Dec 2026, Riyadh"' },
+      unit: { type: 'string', description: 'What the values are in, in the reply language: SAR, units, ...' },
+      items: { type: 'array', description: 'bars: at most 15 [label, value] pairs, largest first. columns: at most 31 [label, value] pairs in time order, labels short (e.g. "07.12" or "Nov").', items: { type: 'array', items: {} } },
+      note: { type: 'string', description: 'Optional one-line note under the chart, e.g. the total or the average' }
+    }, required: ['kind', 'title', 'items'] } }
 ];
 
 function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
@@ -1323,8 +1340,75 @@ function waAiRange_(inp) {
   return { from: f, to: t };
 }
 function waAiR2_(n) { return Math.round(Number(n || 0) * 100) / 100; }
+var WA_AI_WD_ = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// every day of the range (zero when nothing was sold), the best and worst, the weekday averages
+function waAiDaily_(byDate, from, to, place) {
+  var m = Object.create(null);
+  byDate.forEach(function (r) { var d = String(r.date).slice(0, 10); m[d] = (m[d] || 0) + Number(r.total || 0); });
+  var days = [], d = from, guard = 0, wd = {}, best = null, worst = null, sum = 0;
+  while (d <= to && guard++ < 400) {
+    var v = waAiR2_(m[d] || 0), w = WA_AI_WD_[new Date(d + 'T12:00:00Z').getUTCDay()];
+    days.push([d, w, v]); sum += v;
+    (wd[w] = wd[w] || { n: 0, s: 0 }).n++; wd[w].s += v;
+    if (!best || v > best[2]) best = [d, w, v];
+    if (!worst || v < worst[2]) worst = [d, w, v];
+    d = waAddDays_(d, 1);
+  }
+  var avgWd = {}; WA_AI_WD_.forEach(function (k) { if (wd[k]) avgWd[k] = waAiR2_(wd[k].s / wd[k].n); });
+  return { period: { from: from, to: to }, place: place ? place.name : 'all I may see', currency: 'SAR', columns: ['date', 'weekday', 'grossSales'],
+    days: days, total: waAiR2_(sum), averagePerDay: waAiR2_(days.length ? sum / days.length : 0), daysWithNoSales: days.filter(function (x) { return !x[2]; }).length,
+    bestDay: best, worstDay: worst, averageByWeekday: avgWd };
+}
+// stock now: the lines below zero first, then the rest, names in the reader's language
+function waAiStock_(rows, lang) {
+  var locs = Object.create(null);
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) { if (l && l.id) locs[l.id] = waTrName_(l.name || '', lang); });
+  var st = { full: 'full', empty: 'empty' };
+  var list = rows.filter(function (r) { return r && !r.noOpening; }).map(function (r) {
+    return { branch: locs[r.locationId] || '', item: waTrName_(r.itemName || '', lang) + (r.state ? ' (' + st[r.state] + ')' : ''), onHand: Math.round(Number(r.ending || 0) * 1000) / 1000, belowZero: !!r.short };
+  });
+  list.sort(function (a, b) { return (b.belowZero - a.belowZero) || (a.onHand - b.onHand); });
+  var noOpen = rows.filter(function (r) { return r && r.noOpening; }).length;
+  return { asOf: todayRiyadh_(), lines: list.length, belowZero: list.filter(function (x) { return x.belowZero; }).length, linesWithoutOpeningStock: noOpen, stock: list.slice(0, 80) };
+}
+// profit: the company's staircase and the branches at both ends
+function waAiProfit_(pr, lang) {
+  var nodes = pr.nodes || [], co = null, locs = Object.create(null);
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) { if (l && l.id) locs[l.id] = waTrName_(l.name || '', lang); });
+  nodes.forEach(function (n) { if (n.key === 'company') co = n.T; });
+  co = co || {};
+  var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : null; };
+  var br = nodes.filter(function (n) { return n.level === 'location' && n.locationId; })
+    .map(function (n) { return { branch: locs[n.locationId] || '', netSales: waAiR2_(n.T.net), grossMargin: waAiR2_(n.T.gm), netProfit: waAiR2_(n.T.profit), marginPct: pct(n.T.profit, n.T.net) }; })
+    .sort(function (a, b) { return b.netProfit - a.netProfit; });
+  return { period: { from: pr.dateFrom, to: pr.dateTo }, currency: 'SAR', salesIncludeVat: !!pr.vatIncluded,
+    netSalesBeforeVat: waAiR2_(co.net), costOfGoods: waAiR2_(co.cogs), grossMargin: waAiR2_(co.gm), grossMarginPct: pct(co.gm, co.net),
+    commissionsAndTakingsExpenses: waAiR2_(Number(co.commission || 0) + Number(co.expenses || 0)), carAndStoreCosts: waAiR2_(co.fixed),
+    contributionMargin: waAiR2_(co.cm), contributionPct: pct(co.cm, co.net), overheads: waAiR2_(co.ovh), netProfit: waAiR2_(co.profit), netMarginPct: pct(co.profit, co.net),
+    unitsSold: waAiR2_(co.qty), salesWithoutCostOfGoods: waAiR2_(co.uncostedSales), estimatedCostsIncluded: waAiR2_(co.estimated),
+    estimatedMonths: pr.estimate ? Object.keys(pr.estimate) : [], branches: br.length,
+    mostProfitable: br.slice(0, 5), leastProfitable: br.length > 5 ? br.slice(-5).reverse() : [] };
+}
+// the chart the assistant asked for, as a one-block page for server/wa-page.mjs; never trusts its shape
+function waAiChartSpec_(inp, lang) {
+  var kind = inp && inp.kind === 'columns' ? 'cols' : inp && inp.kind === 'bars' ? 'bars' : '';
+  if (!kind) return { error: 'kind must be bars or columns' };
+  var max = kind === 'bars' ? 15 : 31, items = [];
+  (Array.isArray(inp.items) ? inp.items : []).slice(0, max).forEach(function (x) {
+    var lab = Array.isArray(x) ? x[0] : x && (x.label || x.name), val = Number(Array.isArray(x) ? x[1] : x && x.value);
+    if (lab == null || !isFinite(val) || val < 0) return;
+    items.push([String(lab).slice(0, 40), Math.round(val * 100) / 100]);
+  });
+  if (items.length < 2) return { error: 'need at least two items with values zero or more' };
+  var s = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+  var T = waT_(lang), when = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  var block = { k: kind, t: s(inp.title, 80), items: items };
+  if (inp.note) block.n = s(inp.note, 120);
+  return { spec: { page: 1, lang: WA_T_[lang] ? lang : 'en', title: s(inp.title, 60), sub: s(inp.subtitle || 'Best Gas', 80), unit: s(inp.unit, 16),
+    foot: fill_(T.fAsOf || '{time}', { time: when }), b: [block] } };
+}
 // One tool call as this person: {data} or {error}
-function waAiTool_(user, name, inp) {
+function waAiTool_(user, name, inp, ctx) {
   inp = inp || {};
   var lang = userLang_(user), T = waT_(lang);
   resetExecMemo_();
@@ -1378,6 +1462,41 @@ function waAiTool_(user, name, inp) {
       if (!res || !res.ok) return { error: 'not_allowed' };
       return { data: { date: day, count: (res.rows || res.branches || []).length, branches: (res.rows || res.branches || []).slice(0, 40).map(function (b) { return waTrName_(b.name || b.locationName || '', lang); }) } };
     }
+    if (name === 'daily_sales') {
+      var r3 = waAiRange_(inp);
+      if (waDays_(r3.from, r3.to) > 92) return { error: 'range_too_long: at most 92 days, use sales_by_month for longer' };
+      var sd3 = waSalesRange_(user, r3.from, r3.to, place);
+      if (!sd3) return { error: 'not_allowed: sales reports are not part of this person\'s role' };
+      return { data: waAiDaily_(sd3.rep.byDate || [], r3.from, r3.to, place) };
+    }
+    if (name === 'stock_now') {
+      var sq = {};
+      if (place && place.locationId) sq.locationId = place.locationId;
+      else if (place) return { error: 'branch_only: stock is asked for one branch or for everything' };
+      var inv = actionInventoryLive_(sq, user);
+      if (!inv || !inv.ok) return { error: 'not_allowed: stock is not part of this person\'s role' };
+      return { data: waAiStock_(inv.rows || [], lang) };
+    }
+    if (name === 'profit_report') {
+      var r4 = waAiRange_(inp), pr;
+      try { pr = actionProfitReport_({ dateFrom: r4.from, dateTo: r4.to }, user); }
+      catch (eP) { if (eP && eP.replay) throw eP; return { error: 'not_allowed: profitability is for admin, finance and the accountant only' }; }
+      if (!pr || !pr.ok) return { error: String(pr && pr.error || 'failed') };
+      return { data: waAiProfit_(pr, lang) };
+    }
+    if (name === 'send_chart') {
+      if (!ctx || !ctx.from) return { error: 'no_chat' };
+      if (ctx.charts >= 1) return { error: 'one_chart_per_answer' };
+      var spec = waAiChartSpec_(inp, ctx.lang || lang);
+      if (spec.error) return { error: spec.error };
+      var url = waCardUrl_(spec.spec);
+      if (!url) return { error: 'charts_unavailable: answer in text only' };
+      var cap = [inp.title, inp.subtitle, inp.note].filter(function (x) { return x; }).map(function (x) { return String(x).slice(0, 200); }).join('\n');
+      var sentC = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(ctx.from), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
+      if (!sentC || !sentC.ok) return { error: 'send_failed: answer in text only' };
+      ctx.charts++;
+      return { data: { sent: true, note: 'The chart is on its way to the person. Do not describe it point by point; refer to it in a word.' } };
+    }
     return { error: 'unknown_tool' };
   } catch (e) {
     var msg = String(e && e.message || e);
@@ -1393,7 +1512,10 @@ function waAiSystem_(user, lang) {
     'You are talking with ' + (user.name || 'a user') + ', role: ' + (user.role || '') + '. Today in Riyadh is ' + todayRiyadh_() + ', yesterday was ' + yesterdayRiyadh_() + '. Weeks run Sunday to Saturday; when the person says "this week" or "last week" without dates, use the last 7 days ending yesterday and the 7 days before.',
     'Answer only from what the tools return. The tools already limit the data to what this person may see; if a tool says not_allowed, say plainly that it is outside their role. Never guess or invent a figure, a branch or a name. If the question is not about the system\'s data, say briefly what you can help with.',
     'Reply in ' + langName + ', the language the person wrote in. Write for WhatsApp: *bold* for headings and key figures, short lines, a few fitting emoji, no markdown tables, no # headings, no links. Amounts in SAR with thousands separators and two decimals.',
-    'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.'
+    'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.',
+    'Think like a sharp finance analyst. Gather what you need in as few rounds as possible: call several tools at once when they do not depend on each other. When a period is asked for, also fetch the period of the same length just before it and compare, unless the person asked for one figure only. Look for what is unusual: a branch far above or below the rest, a day with no sales, a weekday pattern (daily_sales gives averages by weekday), stock below zero, cash held too long, a thin margin. Name the cause when the data shows it, and say when it does not.',
+    'Charts: when a ranking of several items or a trend over days reads better as a picture, call send_chart once (bars for a ranking up to 15 items, columns for a series up to 31 points) with figures taken exactly from tool results. The picture reaches the person before your text, so the text refers to it briefly instead of repeating every number.',
+    'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.'
   ].join('\n');
 }
 
@@ -1411,9 +1533,10 @@ function waAiAnswer_(job) {
   if (!Array.isArray(hist)) hist = [];
   var question = String(job.text || '').slice(0, 1500);
   var msgs = hist.concat([{ role: 'user', content: question }]), sys = waAiSystem_(who, lang), reply = '';
+  var toolCtx = { from: job.from, lang: lang, charts: 0 };   // shared by every tool call of this answer: one chart at most
   for (var round = 0; round < WA_AI_ROUNDS_; round++) {
-    var body = { model: WA_AI_MODEL_, max_tokens: 4000, system: sys, messages: msgs, tools: WA_AI_TOOLS_,
-      tool_choice: { type: round === WA_AI_ROUNDS_ - 1 ? 'none' : 'auto' }, output_config: { effort: 'low' }, fallbacks: 'default' };
+    var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: WA_AI_TOOLS_,
+      tool_choice: { type: round === WA_AI_ROUNDS_ - 1 ? 'none' : 'auto' }, output_config: { effort: 'medium' }, fallbacks: 'default' };
     var res, j = null, code = 0;
     try {
       res = UrlFetchApp.fetch(WA_AI_URL_, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -1431,7 +1554,7 @@ function waAiAnswer_(job) {
       msgs.push({ role: 'assistant', content: content });
       var results = content.filter(function (b) { return b && b.type === 'tool_use'; }).map(function (b) {
         out.tools.push(b.name);
-        var r = waAiTool_(who, b.name, b.input);
+        var r = waAiTool_(who, b.name, b.input, toolCtx);
         return r.error ? { type: 'tool_result', tool_use_id: b.id, content: r.error, is_error: true }
           : { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r.data).slice(0, 24000) };
       });
@@ -1452,7 +1575,7 @@ function waAiAnswer_(job) {
   if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
   out.chars = reply.length;
   if (cache && !out.error) {
-    try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: question }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-6)), WA_AI_MEMORY_SEC_); } catch (eP) {}
+    try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: question }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-WA_AI_MEMORY_N_)), WA_AI_MEMORY_SEC_); } catch (eP) {}
   }
   return out;
 }
