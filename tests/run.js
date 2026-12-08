@@ -9138,6 +9138,44 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(ctx.waIntent_('send me the full report') === 'full' && ctx.waIntent_('صورة') === 'full' && ctx.waIntent_('مکمل رپورٹ') === 'full', 'whatsapp full report: asked for by name in three languages');
   check(['التقرير الشامل', 'ابي الرسوم البيانية', 'ملخص الأسبوع', 'ملخص الربع', 'الربع الماضي'].every(function (w) { return ctx.waIntent_(w) === 'full'; })
     && ctx.waIntent_('ملخص الشهر') === 'report' && ctx.waIntent_('ملخص') === 'report', 'whatsapp full report: more Arabic ways of asking, the plain summary unchanged');
+  // ---- the AI assistant: request shape, several tools in one round, one chart per answer, memory
+  (function () {
+    var bad = ctx.waAiChartSpec_({ kind: 'pie', items: [['a', 1], ['b', 2]] }, 'en'), one = ctx.waAiChartSpec_({ kind: 'bars', items: [['a', 1], ['b', -2]] }, 'en');
+    var ok = ctx.waAiChartSpec_({ kind: 'columns', title: 'Sales', items: [{ label: 'd1', value: 5 }, ['d2', 7.456]] }, 'ar');
+    check(bad.error && one.error && ok.spec && ok.spec.b[0].k === 'cols' && ok.spec.b[0].items[1][1] === 7.46 && ok.spec.lang === 'ar', 'whatsapp ai: a chart is checked (kind, values zero or more, at least two)');
+    var dl = ctx.waAiDaily_([{ date: '2026-12-01', total: 100 }, { date: '2026-12-03', total: 50 }], '2026-12-01', '2026-12-03', null);
+    check(dl.days.length === 3 && dl.total === 150 && dl.daysWithNoSales === 1 && dl.bestDay[2] === 100 && dl.worstDay[2] === 0 && dl.averagePerDay === 50, 'whatsapp ai: daily sales fill every day and find the best and worst');
+    ctx.setScriptProp_('WA_AI', 'on'); ctx.setScriptProp_('WA_AI_KEY', 'test-key');
+    var cache = ctx.CacheService.getScriptCache(); cache.remove('waai_waColX');
+    var bodies = [];
+    D.urlFetch.log.length = 0; ctx.resetExecMemo_();
+    D.urlFetch.responder = function (url, o) {
+      if (url === GRAPH) return { code: 200, body: '{"messages":[{"id":"wamid.out"}]}' };
+      if (url !== ctx.WA_AI_URL_) return { code: 404, body: '{}' };
+      var b = JSON.parse(o.payload); bodies.push(b);
+      if (bodies.length === 1) return { code: 200, body: JSON.stringify({ stop_reason: 'tool_use', usage: { input_tokens: 10, output_tokens: 5 }, content: [
+        { type: 'thinking', thinking: '', signature: 'sig1' },
+        { type: 'tool_use', id: 'tu1', name: 'send_chart', input: { kind: 'bars', title: 'Top', items: [['A', 3], ['B', 2]] } },
+        { type: 'tool_use', id: 'tu2', name: 'send_chart', input: { kind: 'bars', title: 'Again', items: [['A', 3], ['B', 2]] } }] }) };
+      return { code: 200, body: JSON.stringify({ stop_reason: 'end_turn', usage: { input_tokens: 20, output_tokens: 8 }, content: [{ type: 'text', text: '*Top branches* are in the chart.' }] }) };
+    };
+    var out = ctx.waAiAnswer_({ userId: 'waColX', from: '966500000005', text: 'which branch sells most?', lang: 'en' });
+    var gr = sent(), img = gr.filter(function (m) { return m.type === 'image'; }), txt = gr.filter(function (m) { return m.type === 'text'; });
+    var r2 = bodies[1] && bodies[1].messages || [], last = r2[r2.length - 1] || {}, res = last.content || [];
+    check(out.ok && out.calls === 2 && img.length === 1 && cardOf(img[0].image.link) && txt.length === 1 && /Top branches/.test(txt[0].text.body),
+      'whatsapp ai: the chart goes as one picture before the text answer (' + JSON.stringify(out) + ')');
+    check(res.length === 2 && !res[0].is_error && res[1].is_error && /one_chart_per_answer/.test(res[1].content), 'whatsapp ai: two tools in one round get two results, the second chart refused');
+    check(r2[r2.length - 2] && r2[r2.length - 2].content[0].type === 'thinking', 'whatsapp ai: the assistant turn goes back whole, thinking block included');
+    var b0 = bodies[0] || {};
+    check(b0.model === 'claude-opus-5-5' && b0.output_config && b0.output_config.effort === 'medium' && b0.max_tokens === 16000 && !('thinking' in b0) && !('temperature' in b0) && b0.fallbacks === 'default',
+      'whatsapp ai: the request asks Opus 5.5 at medium effort, adaptive thinking by default, with the refusal fallback');
+    var mem = JSON.parse(cache.get('waai_waColX') || '[]');
+    check(mem.length === 2 && mem[0].content === 'which branch sells most?', 'whatsapp ai: the question and answer are remembered for the next message');
+    for (var q = 0; q < 6; q++) { bodies.length = 0; ctx.resetExecMemo_(); ctx.waAiAnswer_({ userId: 'waColX', from: '966500000005', text: 'q' + q, lang: 'en' }); }
+    check(JSON.parse(cache.get('waai_waColX') || '[]').length === ctx.WA_AI_MEMORY_N_, 'whatsapp ai: memory keeps the last ' + ctx.WA_AI_MEMORY_N_ + ' messages');
+    cache.remove('waai_waColX'); ctx.setScriptProp_('WA_AI', ''); ctx.setScriptProp_('WA_AI_KEY', '');
+    okResponder();
+  })();
   ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
   var frT = hook('966500000005', 'full report');
   check(frT.replies.length === 1 && frT.replies[0].type === 'text' && /could not be sent/.test(frT.text) && /Full report/.test(frT.text), 'whatsapp full report: no picture address, the summary goes as text (' + flat(frT.text) + ')');

@@ -740,7 +740,7 @@ function applyAfterCommit(eng, sess, plan, results) {
 
 function satisfiable(sess) { return sess.needs.tables.size || sess.needs.fetch || sess.needs.file; }
 
-// One request. opts: {action, mode: 'read'|'write', invoke(session) -> result}
+// One request. opts: {action, mode: 'read'|'write', invoke(session) -> result, maxAttempts?}
 // Returns {result, threw, error, attempts, mode, tables}
 export function* runRequest(eng, opts) {
   let mode = opts.mode || 'write';
@@ -755,7 +755,7 @@ export function* runRequest(eng, opts) {
       if (learned) for (const t of learned.tables) want.add(t);
       yield* refreshTables(eng, want, ctx.meta);
       for (;;) {
-        if (++attempts > MAX_ATTEMPTS) throw new Error('replay_limit');
+        if (++attempts > (opts.maxAttempts || MAX_ATTEMPTS)) throw new Error('replay_limit');
         const sess = new Session(eng, ctx, { lockMode: mode === 'write' ? 'held' : 'none', memo });
         eng.cur = sess;
         let result, threw = false, error = null;

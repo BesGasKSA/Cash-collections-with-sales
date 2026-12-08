@@ -124,11 +124,11 @@ function ioFor(conn) {
 }
 
 // e: the Apps Script event; entry: 'doPost' | 'doGet' | a scheduled function name
-async function runGs(entry, e, action, mode) {
+async function runGs(entry, e, action, mode, maxAttempts) {
   const conn = await sql.reserve();
   try {
     const out = await core.runAsync(core.runRequest(eng, {
-      action: action || entry, mode,
+      action: action || entry, mode, maxAttempts,
       // fresh globals on every attempt, as every Apps Script execution starts with
       invoke() { const gs = bundle.createGs(eng.G); return gs[entry](e); }
     }), ioFor(conn));
@@ -145,7 +145,7 @@ let waAiChain = Promise.resolve();
 function waAiQueue(job) {
   waAiChain = waAiChain.then(async () => {
     try {
-      const res = await runGs('waAiAnswer_', job, 'waAi', 'read');
+      const res = await runGs('waAiAnswer_', job, 'waAi', 'read', 40)   // up to 7 model calls plus the tables and the chart: each new fetch is one replay;
       await runGs('waAiAudit_', res, 'waAiAudit', 'write');
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'waAi', res && res.ok, res && res.calls, res && res.error || '');
     } catch (err) {
