@@ -9239,6 +9239,12 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // every line opens with a direction mark: LTR for English, RTL for Arabic/Urdu (the owner, 2026-12-08: English came out right-aligned)
   check(ctx.waDir_('a\n  ▫️ b\n\n*c*', 'en') === '‎a\n‎  ▫️ b\n\n‎*c*' && ctx.waDir_('‎x', 'ar') === '‏x' && ctx.waDir_('x', 'ur') === '‏x', 'whatsapp: each line carries its language\'s direction mark');
   check(!/💡/.test(menu.text), 'whatsapp outlook: the menu carries none');
+  // which messages are questions for the assistant (the owner, 2026-12-08: it never ran)
+  check(ctx.waIsQuestion_('help', 'ليش قلت المبيعات', null) && ctx.waIsQuestion_('today', 'compare Riyadh with Jeddah', null)
+    && !ctx.waIsQuestion_('today', 'المبيعات', null) && !ctx.waIsQuestion_('help', 'مرحبا', null) && !ctx.waIsQuestion_('help', '3', null)
+    && !ctx.waIsQuestion_('help', 'what happened yesterday', ['i:help:en']) && !ctx.waIsQuestion_('stop', 'please stop now', null),
+    'whatsapp: free questions go to the assistant, menu words, greetings, digits and taps do not');
+  (function () { var s = ctx.waStatus_(); check(s.ok && typeof s.aiOn === 'boolean' && !Object.keys(s).some(function (k) { return typeof s[k] === 'string'; }), 'whatsapp: the start-up status carries booleans only'); })();
   (function () {
     // five weeks of history with a rising last week, Alpha down by half week on week, Bravo up
     var realRange = ctx.waSalesRange_, Y = ctx.yesterdayRiyadh_();

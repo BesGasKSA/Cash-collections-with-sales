@@ -381,7 +381,9 @@ server.keepAliveTimeout = 65000;
 server.listen(PORT, env.HOST || '127.0.0.1', () => {
   console.log('bestgas api on :' + PORT + ' (gs ' + bundle.GS_HASH + ')' + (MAIL_OFF ? ' MAIL OFF' : '') + (env.CRON_OFF === '1' ? ' CRON OFF' : ''));
   // warm: load every table once, so the first person waits for nothing
-  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm')).then(warmScreens).catch((e) => console.error('warm-up failed', e));
+  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm'))
+    .then(() => runGs('waStatus_', null, 'waStatus', 'read').then((s) => console.log('waStatus ' + JSON.stringify(s)), (e) => console.error('waStatus failed', e && e.message)))
+    .then(warmScreens).catch((e) => console.error('warm-up failed', e));
 });
 
 // After a restart the first people waited 3-12 s while every report ran cold (2026-12-03). The server now
