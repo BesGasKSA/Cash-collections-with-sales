@@ -51,6 +51,8 @@ const envProps = { SECRET: need('APP_SECRET') };
 if (env.GRAPH_CLIENT_SECRET) envProps.GRAPH_CLIENT_SECRET = env.GRAPH_CLIENT_SECRET;
 // the sign-in key of its own (Code.gs tokenKey_): set at the switch-over, so tokens made with SECRET stop working
 if (env.TOKEN_SECRET) envProps.TOKEN_SECRET = env.TOKEN_SECRET;
+// where Meta fetches the chatbot's picture card (WhatsApp.gs waCardUrl_; the route GET /wa-card/<id>.png below)
+envProps.WA_CARD_URL = env.WA_CARD_URL || 'https://207-127-101-146.sslip.io/wa-card';
 const eng = core.createEngine({
   envProps, secretKeys: ['SECRET', 'GRAPH_CLIENT_SECRET', 'TOKEN_SECRET'],
   bridge: BRIDGE.url ? BRIDGE : null,
@@ -164,6 +166,23 @@ function secretOk(given, want) {
 }
 const contentOf = (r) => (r && typeof r.getContent === 'function') ? r.getContent() : JSON.stringify(r);
 
+// the chatbot's picture card: the figures WhatsApp.gs kept 15 minutes under a random id, drawn once and kept
+// for the same time (Meta may fetch twice). Loaded on first use, so the API starts even without the renderer.
+let waCardMod = null;
+const waCards = new Map();   // id -> {png, at}
+async function waCard(id) {
+  const now = Date.now();
+  for (const [k, v] of waCards) if (now - v.at > 900000) waCards.delete(k);
+  if (waCards.has(id)) return waCards.get(id).png;
+  const r = JSON.parse(contentOf(await runGs('doGet', { parameter: { waCard: id } }, 'waCard', 'read')));
+  if (!r || !r.ok || !r.spec) return null;
+  waCardMod = waCardMod || await import('./wa-card.mjs');
+  const png = Buffer.from(waCardMod.cardPng(r.spec));
+  if (waCards.size > 200) waCards.delete(waCards.keys().next().value);
+  waCards.set(id, { png, at: now });
+  return png;
+}
+
 const server = http.createServer(async (req, res) => {
   const t0 = Date.now();
   const url = new URL(req.url, 'http://x');
@@ -190,6 +209,13 @@ const server = http.createServer(async (req, res) => {
     }
     // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
+    const cardM = req.method === 'GET' && /^\/wa-card\/([0-9a-f]{32})\.png$/.exec(url.pathname);
+    if (cardM) {
+      const png = await waCard(cardM[1]);
+      if (!png) return send(req, res, 404, '{"ok":false}');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'private, max-age=900', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(png);
+    }
     if (url.pathname === '/whatsapp') {
       if (req.method === 'GET') {
         const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, 'waVerify', 'write');

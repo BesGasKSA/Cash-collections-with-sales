@@ -3,13 +3,16 @@
   "private": true,
   "description": "The API server: the .gs files run by the engine over Supabase Postgres (see server.mjs).",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node ../tools/build-edge-bundle.js",
     "start": "node --env-file-if-exists=.env server.mjs",
     "smoke": "node ../tests/server-smoke.mjs"
   },
   "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "postgres": "3.4.9"
   }
 }
