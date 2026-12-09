@@ -2786,7 +2786,9 @@ function actionCollectorLedger_(req, user) {
   H.forEach(function (h) {
     if (!h || (h.kind !== 'cluster_to_collector' && h.kind !== 'collector_to_collector') || h.toUserId !== who || h.status !== 'confirmed') return;
     var amt = Number(h.amount || 0);
-    ev.push({ t: 'in', at: h.confirmedAt || h.createdAt, id: h.id, txNo: h.txNo, kind: h.kind, amount: amt, locationId: h.locationId || null, from: h.fromUserId, originalAmount: h.originalAmount != null ? Number(h.originalAmount) : null });
+    var inAt = h.confirmedAt || h.createdAt, cons = h.consumedBy ? byId[h.consumedBy] : null;
+    if (cons && cons.kind === 'deposit' && cons.bankDate && String(depBankedAt_(cons)) < String(inAt)) inAt = depAvailAt_(h);
+    ev.push({ t: 'in', at: inAt, id: h.id, txNo: h.txNo, kind: h.kind, amount: amt, locationId: h.locationId || null, from: h.fromUserId, originalAmount: h.originalAmount != null ? Number(h.originalAmount) : null });
     if (h.consumedBy && byId[h.consumedBy]) { var o = outs[h.consumedBy] || (outs[h.consumedBy] = 0); outs[h.consumedBy] = o + amt; }
   });
   Object.keys(outs).forEach(function (cid) {
@@ -2827,6 +2829,7 @@ function depBankedAt_(d) {
   return d ? (d.confirmedAt || d.createdAt) : null;
 }
 // the day a deposit of this collector was banked, for the order check
+function depAvailAt_(h) { return h.deputyValidatedAt || h.createdAt || h.confirmedAt; }
 function depBankDay_(d) { return d.bankDate || riyadhDay_(d.confirmedAt || d.createdAt); }
 function depDayAdd_(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
 // checks a late bank date; returns { error } or { day } ('' = today, an ordinary deposit)
@@ -2858,7 +2861,9 @@ function actionRecordDeposit_(req, user) {
   if (late.error) { var le = { ok: false, error: late.error }; if (late.last) le.last = late.last; if (late.max) le.max = late.max; return le; }
   var bankDay = late.day, lateReason = '';
   if (bankDay) {
-    held = held.filter(function (h) { return riyadhDay_(h.confirmedAt || h.createdAt) <= bankDay; });
+    // a request counts from the day it could reach him (sent, or approved by the deputy), not the day he tapped
+    // confirm: a collector who confirms old requests late still banked their cash then (2026-12-09, Arar)
+    held = held.filter(function (h) { return riyadhDay_(depAvailAt_(h)) <= bankDay; });
     if (!held.length) return { ok: false, error: 'no_held_cash_on_date', bankDate: bankDay };
     lateReason = String(req.lateReason == null ? '' : req.lateReason).trim();
     if (!req.dryRun && (!lateReason || lateReason.length > 300)) return { ok: false, error: 'late_reason_required' };
