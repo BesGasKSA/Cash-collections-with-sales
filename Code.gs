@@ -1160,6 +1160,8 @@ function route_(req) {
     adminGetOdooMap: function () { return actionAdminGetOdooMap_(req, user); },
     adminSaveOdooMap: function () { return actionAdminSaveOdooMap_(req, user); },
     odooVariance: function () { return actionOdooVariance_(req, user); },
+    odooPurchVsSold: function () { return actionOdooPurchVsSold_(req, user); },
+    odooPurchVsSoldLines: function () { return actionOdooPurchVsSoldLines_(req, user); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
 
     // reference data

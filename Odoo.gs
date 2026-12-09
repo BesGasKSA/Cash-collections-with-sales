@@ -471,3 +471,274 @@ function actionOdooVariance_(req, user) {
     flags: flags.slice(0, 300), flagCount: flags.length,
     unmatched: Object.keys(unAn).map(function (k) { return { id: Number(k), name: unAn[k] }; }) };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Quantity purchased (Odoo) against quantity sold (the app) (2026-12-09, the owner: "quantity purchased vs quantity
+// sold ... very very sensitive, every number must be checked").
+//
+// Purchased = what physically arrived from vendors: Odoo stock moves in state done, from a vendor location
+// (usage supplier) into a branch's internal location, quantity done (every such product is counted in Units).
+// Checked live on 2026-12-09: every receipt of Nov 2026 came from a purchase order line, none from a cancelled order.
+//   - Returns to vendors: done moves from an internal location back to a vendor location, taken off on the branch
+//     they left from.
+//   - Cancelled, draft and waiting orders: never counted (they have no done move). A receipt not yet validated is
+//     not counted either; a receipt counts on the Riyadh day it was validated.
+//   - Vendor bills are not the source: a bill can come before or after the goods and carries no branch.
+// Branch: the receipt's location -> its Odoo warehouse -> the app branch saved in ODOO_MAP.warehouses. No guessing
+// by name: a warehouse not matched, or a location with no warehouse, keeps its own line.
+// Product: ODOO_MAP.products. An Odoo product not matched keeps its own line. Products Odoo does not keep in stock
+// (water, fuel, licences...) are listed apart, never in the table.
+// Sold = the day-entry product lines' qty, not cancelled, dated in the period (an area batch still with the deputy
+// counts, a rejected one is cancelled), as the Inventory report counts sales: credit is inside the lines and is not
+// added again. Service products (no stock) are left out. A product line with no quantity, and a day typed as an
+// amount only, have no quantity: they are counted apart, never as 0.
+
+var PVS_MAX_DAYS_ = 400;
+
+function pvsUtcBounds_(from, to) {
+  // Riyadh is UTC+3 all year: the Riyadh day D runs from D-1 21:00:00 to D 20:59:59 UTC
+  var f = new Date(Date.parse(from + 'T00:00:00Z') - 3 * 3600000).toISOString().replace('T', ' ').slice(0, 19);
+  var t = new Date(Date.parse(to + 'T00:00:00Z') + 21 * 3600000 - 1000).toISOString().replace('T', ' ').slice(0, 19);
+  return { from: f, to: t };
+}
+function pvsRiyadhDay_(utc) {
+  var ms = Date.parse(String(utc || '').replace(' ', 'T') + 'Z');
+  return isFinite(ms) ? new Date(ms + 3 * 3600000).toISOString().slice(0, 10) : '';
+}
+function pvsPeriod_(req) {
+  var from = String(req.dateFrom || ''), to = String(req.dateTo || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to || !isFinite(Date.parse(from)) || !isFinite(Date.parse(to))) return { error: 'invalid_period' };
+  if (Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1 > PVS_MAX_DAYS_) return { error: 'period_too_long' };
+  return { from: from, to: to };
+}
+// The Odoo side of a period: receipts and returns, each split into stock-kept and other products
+function pvsDomains_(b, storable) {
+  var d = [['state', '=', 'done'], ['date', '>=', b.from], ['date', '<=', b.to], ['product_id.is_storable', '=', storable]];
+  return {
+    rec: d.concat([['location_id.usage', '=', 'supplier'], ['location_dest_id.usage', '=', 'internal']]),
+    ret: d.concat([['location_id.usage', '=', 'internal'], ['location_dest_id.usage', '=', 'supplier']])
+  };
+}
+// read_group in one round trip; an Odoo that dropped it gets formatted_read_group in a second
+function pvsGroups_(c, uid, specs, ctx) {
+  function kw(model, method, args, kwargs) { return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args || [], kwargs || {}]]; }
+  var res = odooBatch_(c, specs.map(function (s) {
+    return s.read ? kw(s.model, 'search_read', [s.dom], { fields: s.fields, limit: s.limit || 5000, context: ctx })
+      : kw(s.model, 'read_group', [s.dom, ['quantity:sum'], s.gb], { lazy: false, context: ctx });
+  }));
+  var redo = [];
+  res.forEach(function (r, i) { if (!odooOk_(r) && !specs[i].read && /read_group|has no attribute|not.*(found|exist)|deprecat/i.test(r.__err)) redo.push(i); });
+  if (redo.length) {
+    var res2 = odooBatch_(c, redo.map(function (i) { var s = specs[i]; return kw(s.model, 'formatted_read_group', [s.dom, s.gb, ['quantity:sum']], { context: ctx }); }));
+    redo.forEach(function (i, j) { res[i] = res2[j]; });
+  }
+  return res;
+}
+function pvsQty_(row) { return Number(row.quantity != null ? row.quantity : row['quantity:sum'] || 0); }
+
+// the app branch an Odoo location belongs to, by its warehouse's saved match only
+function pvsPlaceOf_(loc, map, locBy) {
+  if (!loc) return { key: 'odoo:l?', name: '?' };
+  var wh = loc.warehouse_id;
+  if (wh) {
+    var lid = map.warehouses && map.warehouses[wh[0]];
+    if (lid && locBy[lid]) return { key: lid, wh: wh[0] };
+    return { key: 'odoo:w' + wh[0], name: wh[1], wh: wh[0] };
+  }
+  return { key: 'odoo:l' + loc.id, name: loc.complete_name || String(loc.id) };
+}
+
+function pvsAppCtx_(req) {
+  var locs = readSheet(SHEETS.LOCATIONS), locBy = Object.create(null), clusters = Object.create(null), prods = Object.create(null);
+  locs.forEach(function (l) { locBy[l.id] = l; });
+  readSheet(SHEETS.CLUSTERS).forEach(function (x) { clusters[x.id] = x; });
+  readSheet(SHEETS.PRODUCTS).forEach(function (p) { prods[p.id] = p; });
+  function inScope(lid) {
+    var l = locBy[lid]; if (!l) return !req.city && !req.clusterId && !req.locationId;
+    if (req.locationId && l.id !== req.locationId) return false;
+    if (req.clusterId && l.clusterId !== req.clusterId) return false;
+    if (req.city && l.city !== req.city) return false;
+    return true;
+  }
+  return { locBy: locBy, clusters: clusters, prods: prods, inScope: inScope, filtered: !!(req.city || req.clusterId || req.locationId) };
+}
+// one sold line: {ok:'qty', q} | {ok:'noqty', amt} | {ok:'service'} | null when the line is not a sale in the period
+function pvsSaleOf_(e, from, to, prods) {
+  if (!e || e.voided || !e.date || e.date < from || e.date > to || !e.locationId) return null;
+  if (!e.productId) { var a0 = Number(e.cashSales || 0) + Number(e.posSales || 0); return a0 > 0 ? { ok: 'amountOnly', amt: a0 } : null; }
+  var p = prods[e.productId];
+  if (p && p.type === 'services') return { ok: 'service' };
+  var q = Number(e.qty || 0);
+  if (q > 0) return { ok: 'qty', q: q };
+  var a = Number(e.cashSales || 0) + Number(e.posSales || 0);
+  return a > 0 ? { ok: 'noqty', amt: a } : null;
+}
+
+function actionOdooPurchVsSold_(req, user) {
+  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  var per = pvsPeriod_(req); if (per.error) return { ok: false, error: per.error };
+  var from = per.from, to = per.to, bounds = pvsUtcBounds_(from, to);
+  var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_(req);
+  var r1 = odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]]);
+  var uid = r1[0]; if (!uid || !odooOk_(uid)) return { ok: false, error: 'odoo_login_failed' };
+  var ctx = { tz: ODOO_TZ_, lang: 'en_US', active_test: false };
+  var S = pvsDomains_(bounds, true), N = pvsDomains_(bounds, false);
+  var res = pvsGroups_(c, uid, [
+    { model: 'stock.move', dom: S.rec, gb: ['location_dest_id', 'product_id'] },
+    { model: 'stock.move', dom: S.ret, gb: ['location_id', 'product_id'] },
+    { model: 'stock.move', dom: N.rec, gb: ['product_id'] },
+    { model: 'stock.move', dom: N.ret, gb: ['product_id'] },
+    { model: 'stock.location', read: true, dom: [['usage', '=', 'internal']], fields: ['id', 'complete_name', 'warehouse_id'], limit: 20000 }
+  ], ctx);
+  for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
+  var oloc = Object.create(null); (res[4] || []).forEach(function (l) { oloc[l.id] = l; });
+  var names = Object.create(null), C = Object.create(null);
+  function cell(b, p) { var k = b + '|' + p; return C[k] || (C[k] = { b: b, p: p, rec: 0, ret: 0, recMoves: 0, retMoves: 0, sold: 0, soldLines: 0, noQtyLines: 0, noQtyAmount: 0 }); }
+  function prodKey(p) {
+    if (!p) return 'odoo:p0';
+    var pid = map.products && map.products[p[0]];
+    if (pid && A.prods[pid]) return pid;
+    names['odoo:p' + p[0]] = p[1]; return 'odoo:p' + p[0];
+  }
+  var odooT = { rec: 0, ret: 0 }, hidden = { qty: 0, places: Object.create(null) };
+  [[res[0], 'location_dest_id', 'rec'], [res[1], 'location_id', 'ret']].forEach(function (g) {
+    (g[0] || []).forEach(function (row) {
+      var q = pvsQty_(row), lf = row[g[1]];
+      odooT[g[2]] += q;
+      var pl = pvsPlaceOf_(lf && oloc[lf[0]] ? oloc[lf[0]] : (lf ? { id: lf[0], complete_name: lf[1] } : null), map, A.locBy);
+      if (pl.name) names[pl.key] = pl.name;
+      var pk = prodKey(row.product_id);
+      if (!A.inScope(pl.key)) { if (!A.locBy[pl.key]) { hidden.qty += (g[2] === 'rec' ? q : -q); hidden.places[pl.key] = pl.name; } return; }
+      if (req.productId && pk !== req.productId) return;
+      var x = cell(pl.key, pk);
+      x[g[2]] += q; x[g[2] === 'rec' ? 'recMoves' : 'retMoves'] += Number(row.__count || 0);
+    });
+  });
+  // products Odoo does not keep in stock: listed apart
+  var nonStock = Object.create(null);
+  [[res[2], 1], [res[3], -1]].forEach(function (g) {
+    (g[0] || []).forEach(function (row) {
+      var p = row.product_id; if (!p) return;
+      var x = nonStock[p[0]] || (nonStock[p[0]] = { id: p[0], name: p[1], qty: 0 });
+      x.qty += g[1] * pvsQty_(row);
+    });
+  });
+  // ---- the app ----
+  var appT = { sold: 0, lines: 0, noQtyLines: 0, noQtyAmount: 0, amountOnlyLines: 0, amountOnlyAmount: 0, serviceLines: 0 };
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    var s = pvsSaleOf_(e, from, to, A.prods); if (!s || !A.inScope(e.locationId)) return;
+    if (s.ok === 'amountOnly') { if (!req.productId) { appT.amountOnlyLines++; appT.amountOnlyAmount += s.amt; } return; }
+    if (req.productId && e.productId !== req.productId) return;
+    if (s.ok === 'service') { appT.serviceLines++; return; }
+    var x = cell(e.locationId, e.productId);
+    if (s.ok === 'qty') { x.sold += s.q; x.soldLines++; appT.sold += s.q; appT.lines++; }
+    else { x.noQtyLines++; x.noQtyAmount += s.amt; appT.noQtyLines++; appT.noQtyAmount += s.amt; }
+  });
+  // ---- roll up ----
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function z() { return { rec: 0, ret: 0, recMoves: 0, retMoves: 0, sold: 0, soldLines: 0, noQtyLines: 0, noQtyAmount: 0 }; }
+  function add(acc, x) { ['rec', 'ret', 'recMoves', 'retMoves', 'sold', 'soldLines', 'noQtyLines', 'noQtyAmount'].forEach(function (f) { acc[f] += x[f]; }); return acc; }
+  function fin(x) {
+    var o = { purchased: r3(x.rec), returned: r3(x.ret), net: r3(x.rec - x.ret), sold: r3(x.sold), receipts: x.recMoves, returns: x.retMoves, soldLines: x.soldLines,
+      noQtyLines: x.noQtyLines, noQtyAmount: Math.round(x.noQtyAmount * 100) / 100 };
+    o.diff = r3(o.net - o.sold); o.pct = Math.abs(o.net) > 0.0005 ? Math.round(o.diff / o.net * 1000) / 10 : null; return o;
+  }
+  var byB = Object.create(null), byP = Object.create(null), byCity = Object.create(null), T = z();
+  var cells = Object.keys(C).map(function (k) {
+    var x = C[k]; add(byB[x.b] || (byB[x.b] = z()), x); add(byP[x.p] || (byP[x.p] = z()), x); add(T, x);
+    var city = A.locBy[x.b] ? A.locBy[x.b].city || '' : ''; add(byCity[city] || (byCity[city] = z()), x);
+    var o = fin(x); o.b = x.b; o.p = x.p; return o;
+  });
+  function bName(k) { return A.locBy[k] ? A.locBy[k].name : names[k] || k; }
+  function pName(k) { return A.prods[k] ? A.prods[k].name : names[k] || (k === 'odoo:p0' ? '—' : k); }
+  var branches = Object.keys(byB).map(function (k) {
+    var o = fin(byB[k]), l = A.locBy[k];
+    o.key = k; o.name = bName(k); o.matched = !!l; o.city = l ? l.city || '' : ''; o.clusterName = l && A.clusters[l.clusterId] ? A.clusters[l.clusterId].name : '';
+    return o;
+  }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff) || String(a.name).localeCompare(String(b.name)); });
+  var products = Object.keys(byP).map(function (k) { var o = fin(byP[k]); o.key = k; o.name = pName(k); o.matched = !!A.prods[k]; return o; })
+    .sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff) || String(a.name).localeCompare(String(b.name)); });
+  var cities = Object.keys(byCity).map(function (k) { var o = fin(byCity[k]); o.key = k; o.name = k; return o; }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
+  cells.forEach(function (o) { o.bName = bName(o.b); o.pName = pName(o.p); });
+  var out = fin(T);
+  out.noQtyLines = appT.noQtyLines; out.noQtyAmount = Math.round(appT.noQtyAmount * 100) / 100;
+  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, utc: bounds,
+    T: out, cities: cities, branches: branches, products: products, cells: cells,
+    // everything Odoo received in the period, whatever the filter: the check that nothing was dropped
+    odooAll: { purchased: r3(odooT.rec), returned: r3(odooT.ret), net: r3(odooT.rec - odooT.ret) },
+    hiddenByFilter: A.filtered ? { qty: r3(hidden.qty), places: Object.keys(hidden.places).map(function (k) { return { key: k, name: hidden.places[k] }; }) } : null,
+    unmatchedBranches: branches.filter(function (b) { return !b.matched; }).map(function (b) { return { key: b.key, name: b.name, net: b.net }; }),
+    unmatchedProducts: products.filter(function (p) { return !p.matched; }).map(function (p) { return { key: p.key, name: p.name, net: p.net }; }),
+    nonStock: Object.keys(nonStock).map(function (k) { var x = nonStock[k]; x.qty = r3(x.qty); return x; }).filter(function (x) { return x.qty; }).sort(function (a, b) { return b.qty - a.qty; }),
+    app: { amountOnlyLines: appT.amountOnlyLines, amountOnlyAmount: Math.round(appT.amountOnlyAmount * 100) / 100, serviceLines: appT.serviceLines } };
+}
+
+// The lines behind one cell (branch key, product key): every Odoo receipt and return, and every app sale line.
+function actionOdooPurchVsSoldLines_(req, user) {
+  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  var per = pvsPeriod_(req); if (per.error) return { ok: false, error: per.error };
+  var from = per.from, to = per.to, bounds = pvsUtcBounds_(from, to);
+  var b = String(req.b || ''), p = String(req.p || '');
+  if (!b || !p || b.length > 80 || p.length > 80) return { ok: false, error: 'invalid_input' };
+  var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_({});
+  // the Odoo places of the branch key, and the Odoo products of the product key
+  var locDom, m;
+  if (A.locBy[b]) {
+    var whs = safeOwnKeys_(map.warehouses || {}).filter(function (w) { return map.warehouses[w] === b; }).map(Number);
+    locDom = whs.length ? ['warehouse_id', 'in', whs] : null;
+  } else if ((m = /^odoo:w(\d{1,9})$/.exec(b))) locDom = ['warehouse_id', '=', Number(m[1])];
+  else if ((m = /^odoo:l(\d{1,9})$/.exec(b))) locDom = ['id', '=', Number(m[1])];
+  else return { ok: false, error: 'invalid_input' };
+  var pids;
+  if (A.prods[p]) pids = safeOwnKeys_(map.products || {}).filter(function (k) { return map.products[k] === p; }).map(Number);
+  else if ((m = /^odoo:p(\d{1,9})$/.exec(p))) pids = [Number(m[1])];
+  else return { ok: false, error: 'invalid_input' };
+  var odoo = [];
+  if (locDom && pids.length) {
+    var r1 = odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]]);
+    var uid = r1[0]; if (!uid || !odooOk_(uid)) return { ok: false, error: 'odoo_login_failed' };
+    var ctx = { tz: ODOO_TZ_, lang: 'en_US', active_test: false };
+    function kw(model, method, args, kwargs) { return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args || [], kwargs || {}]]; }
+    var base = [['state', '=', 'done'], ['date', '>=', bounds.from], ['date', '<=', bounds.to], ['product_id', 'in', pids], ['product_id.is_storable', '=', true]];
+    var F = ['date', 'reference', 'origin', 'quantity', 'product_id', 'location_id', 'location_dest_id', 'picking_id', 'purchase_line_id'];
+    var dl = locDom.slice(); dl[0] = 'location_dest_id.' + dl[0];
+    var sl = locDom.slice(); sl[0] = 'location_id.' + sl[0];
+    var res = odooBatch_(c, [
+      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'supplier'], ['location_dest_id.usage', '=', 'internal'], dl])], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx }),
+      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'internal'], ['location_dest_id.usage', '=', 'supplier'], sl])], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx })
+    ]);
+    for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
+    if (res[0].length > 5000 || res[1].length > 5000) return { ok: false, error: 'too_many_lines' };
+    // the vendor on each receipt, from its transfer
+    var pk = Object.create(null); res[0].concat(res[1]).forEach(function (x) { if (x.picking_id) pk[x.picking_id[0]] = 1; });
+    var partner = Object.create(null), pkIds = Object.keys(pk).map(Number);
+    if (pkIds.length) {
+      var pr = odooBatch_(c, [kw('stock.picking', 'read', [pkIds], { fields: ['partner_id'], context: ctx })])[0];
+      if (odooOk_(pr)) (pr || []).forEach(function (x) { partner[x.id] = x.partner_id ? x.partner_id[1] : ''; });
+    }
+    [[res[0], 1], [res[1], -1]].forEach(function (g) {
+      g[0].forEach(function (x) {
+        odoo.push({ id: x.id, day: pvsRiyadhDay_(x.date), at: x.date, kind: g[1] > 0 ? 'receipt' : 'return', qty: Math.round(g[1] * Number(x.quantity || 0) * 1000) / 1000,
+          ref: x.reference || '', order: x.origin || '', vendor: x.picking_id ? partner[x.picking_id[0]] || '' : '', product: x.product_id ? x.product_id[1] : '',
+          place: (g[1] > 0 ? x.location_dest_id : x.location_id || [])[1] || '' });
+      });
+    });
+  }
+  var app = [];
+  if (A.locBy[b] && A.prods[p]) {
+    readSheet(SHEETS.ENTRIES).forEach(function (e) {
+      if (e.locationId !== b || e.productId !== p) return;
+      var s = pvsSaleOf_(e, from, to, A.prods); if (!s || s.ok === 'service') return;
+      app.push({ id: e.id, day: e.date, txNo: e.txNo || '', sourceType: e.sourceType || '', sourceId: e.sourceId || '', qty: s.ok === 'qty' ? s.q : null,
+        amount: Math.round((Number(e.cashSales || 0) + Number(e.posSales || 0)) * 100) / 100, batch: !!e.batchId });
+    });
+    app.sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : String(x.txNo).localeCompare(String(y.txNo)); });
+  }
+  return { ok: true, from: from, to: to, b: b, p: p, odoo: odoo, app: app,
+    odooNet: Math.round(odoo.reduce(function (s, x) { return s + x.qty; }, 0) * 1000) / 1000,
+    appSold: Math.round(app.reduce(function (s, x) { return s + (x.qty || 0); }, 0) * 1000) / 1000 };
+}
