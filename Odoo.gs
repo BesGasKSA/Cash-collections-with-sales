@@ -119,72 +119,115 @@ function actionAdminTestOdoo_(req, user) {
   var out = odooAdminView_(); if (!st.testOk) out.detail = st.detail; return out;
 }
 
-// What the matching needs, read from Odoo once: shops with a year of sales, the products sold, and the fields.
+// Several JSON-RPC calls in one round trip. On the server every outbound call replays the request once
+// (core.js, at most 12 times), so the calls go in batches: sign-in, then everything else together.
+// Each answer is the result, or {__err: message} for a call Odoo refused.
+function odooBatch_(c, list) {
+  var reqs = list.map(function (x, i) {
+    return { url: c.url + '/jsonrpc', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: x[0], method: x[1], args: x[2] }, id: i + 1 }) };
+  });
+  return UrlFetchApp.fetchAll(reqs).map(function (res) {
+    var code = res.getResponseCode();
+    if (code >= 400) return { __err: 'odoo_http_' + code };
+    try {
+      var b = JSON.parse(res.getContentText());
+      if (b.error) return { __err: String((b.error.data && (b.error.data.message || b.error.data.name)) || b.error.message || 'odoo_error').slice(0, 200) };
+      return b.result;
+    } catch (e) { return { __err: 'odoo_bad_answer' }; }
+  });
+}
+function odooOk_(r) { return !(r && typeof r === 'object' && !Array.isArray(r) && r.__err); }
+
+// What the matching needs, read from Odoo: in which companies (Odoo branches), POS shops, warehouses and stock
+// locations the year's sales sit, and the products sold.
 function actionAdminDiscoverOdoo_(req, user) {
   if (!user || user.role !== 'admin') return { ok: false, error: 'forbidden' };
   var c = odooConn_();
   if (!c) return { ok: false, error: 'odoo_not_set' };
   var to = Utilities.formatDate(new Date(), ODOO_TZ_, 'yyyy-MM-dd');
   var from = Utilities.formatDate(new Date(Date.now() - 365 * 86400000), ODOO_TZ_, 'yyyy-MM-dd');
-  var out = { at: new Date().toISOString(), from: from, to: to };
+  var since = from + ' 00:00:00';
+  var out = { at: new Date().toISOString(), from: from, to: to, sources: {} };
   try {
-    var uid = odooLogin_(c);
-    var v = odooRpc_(c, 'common', 'version', []);
-    out.version = v && v.server_version || null;
-    var want = ['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'price_sub_total', 'state', 'session_id', 'company_id', 'nbr_lines'];
-    var fg = odooKw_(c, uid, 'report.pos.order', 'fields_get', [want], { attributes: ['string', 'type'] }) || {};
-    out.reportFields = Object.keys(fg);
-    out.missing = want.filter(function (f) { return !fg[f]; });
-    // every company the API user may see, or a multi-company Odoo answers for the default company only
-    var me = (odooKw_(c, uid, 'res.users', 'read', [[uid]], { fields: ['company_ids', 'company_id'] }) || [])[0] || {};
-    var cids = me.company_ids || [];
+    var r1 = odooBatch_(c, [['common', 'version', []], ['common', 'authenticate', [c.db, c.login, c.key, {}]]]);
+    out.version = r1[0] && r1[0].server_version || null;
+    var uid = r1[1];
+    if (!uid || !odooOk_(uid)) throw new Error('odoo_login_failed');
+    function kw(model, method, args, kwargs) { return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args || [], kwargs || {}]]; }
+    var me = odooBatch_(c, [kw('res.users', 'read', [[uid]], { fields: ['company_ids'] })])[0];
+    var cids = odooOk_(me) && me[0] ? me[0].company_ids || [] : [];
     var ctx = { tz: ODOO_TZ_, active_test: false, allowed_company_ids: cids };
-    out.companies = cids.length ? (odooKw_(c, uid, 'res.company', 'read', [cids], { fields: ['name', 'parent_id'], context: ctx }) || []).map(function (x) { return { id: x.id, name: x.name, parent: x.parent_id ? x.parent_id[0] : null }; }) : [];
-    var shops = odooKw_(c, uid, 'pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }) || [];
-    // where the year's sales actually are, if not in POS: orders, sales orders and customer invoices, with the
-    // fields that could tell a branch apart (journal, sales team, warehouse, company, analytic)
-    out.sources = {};
-    function cnt(model, dom) { try { return odooKw_(c, uid, model, 'search_count', [dom], { context: ctx }); } catch (e) { return 'err: ' + String(e && e.message || '').slice(0, 120); } }
-    function grp(model, dom, field, amt) {
-      try {
-        var r = odooKw_(c, uid, model, 'read_group', [dom, [amt + ':sum'], [field]], { lazy: false, context: ctx }) || [];
-        return r.map(function (g) { var k = g[field]; return { id: Array.isArray(k) ? k[0] : k, name: Array.isArray(k) ? k[1] : String(k), n: g.__count, amount: Math.round(Number(g[amt] || 0) * 100) / 100 }; })
-          .sort(function (x, y) { return y.amount - x.amount; }).slice(0, 80);
-      } catch (e) { return 'err: ' + String(e && e.message || '').slice(0, 120); }
-    }
-    var since = from + ' 00:00:00';
-    out.sources.posOrders = cnt('pos.order', [['date_order', '>=', since]]);
-    out.sources.saleOrders = cnt('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']]);
     var invDom = [['move_type', 'in', ['out_invoice', 'out_refund']], ['state', '=', 'posted'], ['invoice_date', '>=', from]];
-    out.sources.invoices = cnt('account.move', invDom);
-    out.sources.invByJournal = grp('account.move', invDom, 'journal_id', 'amount_total_signed');
-    out.sources.invByTeam = grp('account.move', invDom, 'team_id', 'amount_total_signed');
-    out.sources.invByCompany = grp('account.move', invDom, 'company_id', 'amount_total_signed');
-    out.sources.soByWarehouse = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'warehouse_id', 'amount_total');
-    out.sources.soByCompany = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'company_id', 'amount_total');
-    out.sources.posByCompany = grp('pos.order', [['date_order', '>=', since]], 'company_id', 'amount_total');
-    out.sources.soByTeam = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'team_id', 'amount_total');
-    var dom = [['date', '>=', from + ' 00:00:00']];
-    if (fg.state) dom.push(['state', 'in', ['paid', 'done', 'invoiced']]);
-    var amt = fg.price_total ? 'price_total:sum' : 'price_sub_total:sum';
-    var byShop = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['config_id'], ctx) || [];
-    var sm = {};
-    byShop.forEach(function (g) { var k = g.config_id && g.config_id[0]; if (k) sm[k] = g; });
-    out.shops = shops.map(function (s) {
-      var g = sm[s.id] || {};
-      return { id: s.id, name: s.name, company: s.company_id && s.company_id[1] || '', active: s.active !== false,
-        amount: Math.round(Number(g.price_total || g.price_sub_total || g['price_total:sum'] || 0) * 100) / 100,
-        qty: Number(g.product_qty || g['product_qty:sum'] || 0), lines: Number(g.__count || g.config_id_count || 0) };
+    var soDom = [['date_order', '>=', since], ['state', '=', 'sale']];
+    var posDom = [['date_order', '>=', since], ['state', 'in', ['paid', 'done', 'invoiced']]];
+    // a sale leaves stock from the branch's location to a customer: done moves, by source location
+    var mvDom = [['state', '=', 'done'], ['date', '>=', since], ['location_dest_id.usage', '=', 'customer']];
+    function g(model, dom, field, aggs) { return kw(model, 'read_group', [dom, aggs, [field]], { lazy: false, context: ctx }); }
+    var names = ['companies', 'shops', 'warehouses', 'locations', 'posOrders', 'saleOrders', 'invoices',
+      'posByCompany', 'posByShop', 'posLinesByProduct', 'soByCompany', 'soByWarehouse', 'soByTeam',
+      'invByCompany', 'invByJournal', 'invByTeam', 'movesByLocation', 'movesByProduct', 'reportFields'];
+    var calls = [
+      kw('res.company', 'read', [cids], { fields: ['name', 'parent_id'], context: ctx }),
+      kw('pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }),
+      kw('stock.warehouse', 'search_read', [[]], { fields: ['id', 'name', 'code', 'company_id', 'lot_stock_id'], context: ctx }),
+      kw('stock.location', 'search_read', [[['usage', '=', 'internal']]], { fields: ['id', 'complete_name', 'company_id', 'warehouse_id'], limit: 400, context: ctx }),
+      kw('pos.order', 'search_count', [posDom], { context: ctx }),
+      kw('sale.order', 'search_count', [soDom], { context: ctx }),
+      kw('account.move', 'search_count', [invDom], { context: ctx }),
+      g('pos.order', posDom, 'company_id', ['amount_total:sum']),
+      g('pos.order', posDom, 'config_id', ['amount_total:sum']),
+      g('pos.order.line', [['order_id.date_order', '>=', since], ['order_id.state', 'in', ['paid', 'done', 'invoiced']]], 'product_id', ['qty:sum', 'price_subtotal_incl:sum']),
+      g('sale.order', soDom, 'company_id', ['amount_total:sum']),
+      g('sale.order', soDom, 'warehouse_id', ['amount_total:sum']),
+      g('sale.order', soDom, 'team_id', ['amount_total:sum']),
+      g('account.move', invDom, 'company_id', ['amount_total_signed:sum']),
+      g('account.move', invDom, 'journal_id', ['amount_total_signed:sum']),
+      g('account.move', invDom, 'team_id', ['amount_total_signed:sum']),
+      g('stock.move', mvDom, 'location_id', ['product_uom_qty:sum']),
+      g('stock.move', mvDom, 'product_id', ['product_uom_qty:sum']),
+      kw('report.pos.order', 'fields_get', [['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state']], { attributes: ['type'] })
+    ];
+    var res = odooBatch_(c, calls), R = {};
+    names.forEach(function (n, i) { R[n] = res[i]; });
+    function rows(r, field, amt) {
+      if (!odooOk_(r)) return { error: r.__err };
+      return (r || []).map(function (x) {
+        var k = x[field], a = amt.reduce(function (s, f) { return s || Number(x[f] || x[f + ':sum'] || 0); }, 0);
+        return { id: Array.isArray(k) ? k[0] : k, name: Array.isArray(k) ? k[1] : String(k), n: x.__count, amount: Math.round(a * 100) / 100 };
+      }).sort(function (p, q) { return q.amount - p.amount; }).slice(0, 200);
+    }
+    out.companies = odooOk_(R.companies) ? (R.companies || []).map(function (x) { return { id: x.id, name: x.name, parent: x.parent_id ? x.parent_id[0] : null }; }) : [];
+    out.warehouses = odooOk_(R.warehouses) ? (R.warehouses || []).map(function (w) { return { id: w.id, name: w.name, code: w.code, company: w.company_id && w.company_id[1] || '', stockLocation: w.lot_stock_id && w.lot_stock_id[0] }; }) : [];
+    out.locationsCount = odooOk_(R.locations) ? (R.locations || []).length : 0;
+    ['posOrders', 'saleOrders', 'invoices'].forEach(function (k) { out.sources[k] = odooOk_(R[k]) ? R[k] : 'err: ' + R[k].__err; });
+    out.sources.posByCompany = rows(R.posByCompany, 'company_id', ['amount_total']);
+    out.sources.soByCompany = rows(R.soByCompany, 'company_id', ['amount_total']);
+    out.sources.soByWarehouse = rows(R.soByWarehouse, 'warehouse_id', ['amount_total']);
+    out.sources.soByTeam = rows(R.soByTeam, 'team_id', ['amount_total']);
+    out.sources.invByCompany = rows(R.invByCompany, 'company_id', ['amount_total_signed']);
+    out.sources.invByJournal = rows(R.invByJournal, 'journal_id', ['amount_total_signed']);
+    out.sources.invByTeam = rows(R.invByTeam, 'team_id', ['amount_total_signed']);
+    out.sources.movesByLocation = rows(R.movesByLocation, 'location_id', ['product_uom_qty']);
+    out.reportFields = odooOk_(R.reportFields) ? Object.keys(R.reportFields || {}) : [];
+    out.missing = ['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state'].filter(function (f) { return out.reportFields.indexOf(f) < 0; });
+    // the shops to match: POS shops with their year of sales
+    var posShop = rows(R.posByShop, 'config_id', ['amount_total']), byShop = {};
+    (Array.isArray(posShop) ? posShop : []).forEach(function (x) { byShop[x.id] = x; });
+    out.shops = (odooOk_(R.shops) ? R.shops || [] : []).map(function (s) {
+      var x = byShop[s.id] || {};
+      return { id: s.id, name: s.name, company: s.company_id && s.company_id[1] || '', active: s.active !== false, amount: x.amount || 0, qty: 0, lines: x.n || 0 };
     });
-    var byProd = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['product_id'], ctx) || [];
-    out.products = byProd.filter(function (g) { return g.product_id; }).map(function (g) {
-      return { id: g.product_id[0], name: g.product_id[1], qty: Number(g.product_qty || g['product_qty:sum'] || 0),
-        amount: Math.round(Number(g.price_total || g.price_sub_total || g['price_total:sum'] || 0) * 100) / 100 };
-    }).sort(function (a, b) { return b.amount - a.amount; }).slice(0, 600);
+    var pl = odooOk_(R.posLinesByProduct) ? R.posLinesByProduct || [] : [];
+    var mp = odooOk_(R.movesByProduct) ? R.movesByProduct || [] : [];
+    var prodMap = {};
+    pl.forEach(function (x) { if (x.product_id) prodMap[x.product_id[0]] = { id: x.product_id[0], name: x.product_id[1], qty: Number(x.qty || 0), amount: Math.round(Number(x.price_subtotal_incl || 0) * 100) / 100 }; });
+    mp.forEach(function (x) { if (x.product_id && !prodMap[x.product_id[0]]) prodMap[x.product_id[0]] = { id: x.product_id[0], name: x.product_id[1], qty: Number(x.product_uom_qty || 0), amount: 0 }; });
+    out.products = Object.keys(prodMap).map(function (k) { return prodMap[k]; }).sort(function (p, q) { return (q.amount - p.amount) || (q.qty - p.qty); }).slice(0, 600);
     out.ok = true;
   } catch (e) { out.ok = false; out.error = odooErr_(e); out.detail = String(e && e.message || '').slice(0, 300); }
   setScriptProp_('ODOO_DISCOVERY', JSON.stringify(out));
-  logAudit_('odoo_discover', user.id, out.ok ? (out.shops || []).length + ' shops, ' + (out.products || []).length + ' products' : out.error);
+  logAudit_('odoo_discover', user.id, out.ok ? (out.shops || []).length + ' shops, ' + (out.products || []).length + ' products, ' + (out.warehouses || []).length + ' warehouses' : out.error);
   return out.ok ? { ok: true, discovery: out, map: odooJson_('ODOO_MAP') || { shops: {}, products: {} } } : { ok: false, error: out.error, detail: out.detail };
 }
 
