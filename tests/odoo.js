@@ -28,12 +28,14 @@ F.responder = function (url, o) {
   if (m === 'search_count') return ok(5);
   if (model === 'report.pos.order' && m === 'fields_get') return ok({ date: {}, config_id: {}, product_id: {}, product_qty: {}, price_total: {}, state: {} });
   if (model === 'pos.config' && m === 'search_read') return ok([{ id: 3, name: 'Shop A', company_id: [1, 'Co'], active: true }, { id: 4, name: 'Shop B', company_id: [1, 'Co'], active: false }]);
-  if (model === 'report.pos.order' && m === 'read_group') {
+  if (m === 'read_group') {
     check(kw.context && kw.context.tz === 'Asia/Riyadh' && String(kw.context.allowed_company_ids) === '1,2', 'odoo: grouping asks for Riyadh days in every company');
-    var gb = p.args[5][2][0];
-    if (gb === 'config_id') return ok([{ config_id: [3, 'Shop A'], price_total: 1234.5, product_qty: 40, __count: 12 }]);
-    return ok([{ product_id: [9, 'Gas Refill'], price_total: 1234.5, product_qty: 40 }]);
+    var gb = p.args[5][2][0], row = { amount_total: 1234.5, price_subtotal_incl: 1234.5, amount_total_signed: 1234.5, qty: 40, product_uom_qty: 40, __count: 12 };
+    row[gb] = gb === 'config_id' ? [3, 'Shop A'] : gb === 'product_id' ? [9, 'Gas Refill'] : [1, 'Group'];
+    return ok([row]);
   }
+  if (model === 'stock.warehouse') return ok([{ id: 5, name: 'WH Riyadh', code: 'RYD', company_id: [2, 'Co Two'], lot_stock_id: [11, 'RYD/Stock'] }]);
+  if (model === 'stock.location') return ok([{ id: 11, complete_name: 'RYD/Stock' }]);
   return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'Odoo Server Error', data: { message: 'unknown ' + model + '.' + m } } }) };
 };
 
@@ -65,7 +67,7 @@ console.log('--- discovery and matching ---');
 var dv = call({ action: 'adminDiscoverOdoo', token: adm });
 check(dv.ok && dv.discovery.shops.length === 2 && dv.discovery.shops[0].amount === 1234.5 && dv.discovery.shops[0].lines === 12 && dv.discovery.shops[1].amount === 0,
   'odoo: shops come with a year of sales (' + (dv.error || '') + ' ' + (dv.detail || '') + ')');
-check(dv.ok && dv.discovery.products[0].name === 'Gas Refill' && dv.discovery.missing.length === 4 && dv.discovery.companies.length === 2 && dv.discovery.sources.invoices === 5, 'odoo: products sold, and the missing report fields named');
+check(dv.ok && dv.discovery.products[0].name === 'Gas Refill' && dv.discovery.missing.length === 0 && dv.discovery.warehouses.length === 1 && dv.discovery.sources.movesByLocation[0].amount === 40 && dv.discovery.companies.length === 2 && dv.discovery.sources.invoices === 5, 'odoo: products sold, and the missing report fields named');
 check(JSON.stringify(dv).indexOf('good-key') < 0, 'odoo: discovery carries no key');
 check(call({ action: 'adminGetOdooMap', token: fin }).discovery.shops.length === 2, 'odoo: finance reads the matching screen');
 check(call({ action: 'adminSaveOdooMap', token: adm, data: { shops: { '3': 'nope' } } }).error === 'invalid_input', 'odoo: a branch that does not exist is refused');
