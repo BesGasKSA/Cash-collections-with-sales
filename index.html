@@ -6555,9 +6555,10 @@
   .sb-in{padding:16px 12px 12px;gap:10px;overflow:hidden;}
   .sb-brand{flex:none;gap:12px;padding:4px 6px 14px;border-bottom:1px solid rgba(242,238,228,.16);border-image:none;}
   .sb-brand .txt{min-width:0;} .sb-brand .t1{font-size:var(--fz-md);line-height:1.35;overflow-wrap:anywhere;} .sb-brand .t2{font-size:var(--fz-xs);opacity:1;color:#d5dccf;}
-  .sb-nav{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;gap:2px;padding:2px 2px 18px;
+  .sb-nav{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(242,238,228,.38) transparent;scrollbar-gutter:stable;gap:2px;padding:2px 2px 18px;
     -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent);}
-  .sb-nav::-webkit-scrollbar{width:0;}
+  /* a visible thin scrollbar (2026-12-09, the owner: "no scroll bar in the side bar, I can't scroll down") */
+  .sb-nav::-webkit-scrollbar{width:6px;} .sb-nav::-webkit-scrollbar-thumb{background:rgba(242,238,228,.38);border-radius:6px;} .sb-nav::-webkit-scrollbar-thumb:hover{background:rgba(242,238,228,.6);} .sb-nav::-webkit-scrollbar-track{background:transparent;}
   .sb-sec{flex:none;display:flex;align-items:center;gap:10px;padding:14px 12px 5px;font-size:var(--fz-xs);font-weight:700;letter-spacing:0;text-transform:none;opacity:1;color:#E9C877;}
   .sb-sec:first-of-type{padding-top:6px;}
   .sb-sec::after{content:'';flex:1;height:1px;background:rgba(242,238,228,.16);}
