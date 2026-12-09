@@ -163,10 +163,13 @@ function actionAdminDiscoverOdoo_(req, user) {
     var posDom = [['date_order', '>=', since], ['state', 'in', ['paid', 'done', 'invoiced']]];
     // a sale leaves stock from the branch's location to a customer: done moves, by source location
     var mvDom = [['state', '=', 'done'], ['date', '>=', since], ['location_dest_id.usage', '=', 'customer']];
+    var d30 = Utilities.formatDate(new Date(Date.now() - 30 * 86400000), ODOO_TZ_, 'yyyy-MM-dd');
+    var inv30 = [['move_type', 'in', ['out_invoice', 'out_refund']], ['state', '=', 'posted'], ['invoice_date', '>=', d30]];
+    var aml30 = [['move_id.move_type', 'in', ['out_invoice', 'out_refund']], ['parent_state', '=', 'posted'], ['date', '>=', d30], ['display_type', '=', 'product']];
     function g(model, dom, field, aggs) { return kw(model, 'read_group', [dom, aggs, [field]], { lazy: false, context: ctx }); }
     var names = ['companies', 'shops', 'warehouses', 'locations', 'posOrders', 'saleOrders', 'invoices',
       'posByCompany', 'posByShop', 'posLinesByProduct', 'soByCompany', 'soByWarehouse', 'soByTeam',
-      'invByCompany', 'invByJournal', 'invByTeam', 'movesByLocation', 'movesByProduct', 'reportFields', 'amFields', 'amlFields', 'mvFields', 'sampleInv'];
+      'invByCompany', 'invByJournal', 'invByTeam', 'movesByLocation', 'movesByProduct', 'reportFields', 'amFields', 'amlFields', 'mvFields', 'sampleInv', 'byUser', 'byLocText', 'byAnalytic', 'byVehicle'];
     var calls = [
       kw('res.company', 'read', [cids], { fields: ['name', 'parent_id'], context: ctx }),
       kw('pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }),
@@ -190,7 +193,13 @@ function actionAdminDiscoverOdoo_(req, user) {
       kw('account.move', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
       kw('account.move.line', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
       kw('stock.move', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
-      kw('account.move', 'search_read', [invDom], { fields: ['name', 'invoice_date', 'invoice_origin', 'ref', 'partner_id', 'team_id', 'journal_id', 'amount_total', 'invoice_user_id'], limit: 3, order: 'id desc', context: ctx })
+      kw('account.move', 'search_read', [invDom], { fields: ['name', 'invoice_date', 'invoice_origin', 'ref', 'partner_id', 'team_id', 'journal_id', 'amount_total', 'invoice_user_id'], limit: 3, order: 'id desc', context: ctx }),
+      // which of the invoice's fields splits the last 30 days by branch: the cashier user, the Location text,
+      // the line's primary analytic account, the line's vehicle
+      g('account.move', inv30, 'invoice_user_id', ['amount_total_signed:sum']),
+      g('account.move', inv30, 'x_studio_location', ['amount_total_signed:sum']),
+      g('account.move.line', aml30, 'analytic_account_id_main', ['price_total:sum', 'quantity:sum']),
+      g('account.move.line', aml30, 'vehicle_id', ['price_total:sum', 'quantity:sum'])
     ];
     var res = odooBatch_(c, calls), R = {};
     names.forEach(function (n, i) { R[n] = res[i]; });
@@ -232,6 +241,10 @@ function actionAdminDiscoverOdoo_(req, user) {
         .map(function (k) { var f = fg[k]; return k + ':' + f.type + (f.relation ? '>' + f.relation : '') + ' (' + f.string + ')'; });
     }
     out.probe = { invoice: linkFields(R.amFields), invoiceLine: linkFields(R.amlFields), stockMove: linkFields(R.mvFields),
+      byUser: rows(R.byUser, 'invoice_user_id', ['amount_total_signed']),
+      byLocationText: rows(R.byLocText, 'x_studio_location', ['amount_total_signed']),
+      byAnalytic: rows(R.byAnalytic, 'analytic_account_id_main', ['price_total']),
+      byVehicle: rows(R.byVehicle, 'vehicle_id', ['price_total']),
       sample: odooOk_(R.sampleInv) ? (R.sampleInv || []).map(function (x) { return { name: x.name, date: x.invoice_date, origin: x.invoice_origin, ref: x.ref, team: x.team_id && x.team_id[1], journal: x.journal_id && x.journal_id[1], user: x.invoice_user_id && x.invoice_user_id[1], amount: x.amount_total }; }) : R.sampleInv };
     out.missing = ['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state'].filter(function (f) { return out.reportFields.indexOf(f) < 0; });
     // the shops to match: POS shops with their year of sales
