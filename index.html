@@ -6739,7 +6739,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-09 15:37 · 658f7c9';
+var BUILD_ID = '2026-12-09 16:05 · e333e11';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -36869,13 +36869,21 @@ function checkBuild_(atStart){
   fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(v){
     checkBuild_.busy = false;
     if (!v || !v.build || v.build === BUILD_ID) return;
+    // offer the update only when the page the server hands out really is that build (2026-12-09: a page left
+    // behind with an older stamp made the bar come back after every reload)
+    return fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
+      if (html.indexOf(v.build) < 0 && html.indexOf('BUILD_ID') >= 0) return;
+      checkBuild2_(v);
+    });
+  }).catch(function(){ checkBuild_.busy = false; });
+  function checkBuild2_(v){
     var tried = null; try { tried = sessionStorage.getItem('bgc_updTried'); } catch (e) {}
     if (atStart && tried !== v.build) { try { sessionStorage.setItem('bgc_updTried', v.build); } catch (e) {} location.reload(); return; }
     if (qs('#updBar')) return;
     var bar = el('<div id="updBar" class="upd-bar" role="status"><span>'+esc(t('upd_text'))+'</span><button type="button" class="btn">'+esc(t('upd_btn'))+'</button></div>');
     qs('button', bar).addEventListener('click', function(){ location.reload(); });
     document.body.appendChild(bar);
-  }).catch(function(){ checkBuild_.busy = false; });
+  }
 }
 checkBuild_(true);
 idleWatch_();
