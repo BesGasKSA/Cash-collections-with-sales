@@ -2759,6 +2759,7 @@ function actionResolveDispute_(req, user) {
   return { ok: true, handoff: h };
 }
 
+var DEP_OVER_MAX_ = 30;
 function actionRecordDeposit_(req, user) {
   // Whoever holds confirmed collector cash can bank it — including a
   // collector moved off their area since, who would otherwise be left holding
@@ -2770,10 +2771,22 @@ function actionRecordDeposit_(req, user) {
   var amount = held.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0);
   // the collector types the amount he is banking (2026-10-12): it must be exactly
   // the cash he holds, or nothing is recorded and he recounts
+  // A few riyals more may go in (2026-12-09, the owner): up to DEP_OVER_MAX_ above the cash held, only when the
+  // slip the collector uploaded was read on his phone with the same amount he typed. Less than held is still
+  // refused. What went in above stays on the deposit as overBanked, for Finance, and is audited.
+  var overBy = 0;
   if (req.depositAmount != null && req.depositAmount !== '') {
     var typed = Number(req.depositAmount);
     if (!(typed > 0)) return { ok: false, error: 'deposit_amount_required' };
-    if (Math.abs(typed - amount) > 0.005) return { ok: false, error: 'deposit_amount_mismatch' };
+    var over = Math.round((typed - amount) * 100) / 100;
+    if (over < -0.005) return { ok: false, error: 'deposit_amount_mismatch' };
+    if (over > 0.005) {
+      if (over > DEP_OVER_MAX_ + 0.005) return { ok: false, error: 'deposit_over_limit', held: Math.round(amount * 100) / 100, max: DEP_OVER_MAX_ };
+      var orc = depReceiptCheck_(req.receiptCheck);
+      if (!orc || orc.amountOk !== true || orc.readAmount == null || Math.abs(orc.readAmount - typed) > 0.005)
+        return { ok: false, error: 'deposit_over_needs_slip', held: Math.round(amount * 100) / 100 };
+      overBy = over;
+    }
   }
   var breakdown = sumBreakdowns_(held.map(function (h) { return h.breakdown; }));
   var perCluster = collectorPerCluster_(held);
@@ -2824,8 +2837,11 @@ function actionRecordDeposit_(req, user) {
   var rc = depReceiptCheck_(req.receiptCheck);
   if (rc) { deposit.receiptCheck = rc; if (rc.status === 'mismatch' || rc.status === 'unread') deposit.receiptFlag = true; }
   HO_DATE_FIELDS_.forEach(function (k) { if (dcand[k] !== undefined) deposit[k] = dcand[k]; });
+  // the bank got the typed amount: the deposit says so, its requests stay as they are
+  if (overBy > 0) { deposit.amount = Math.round((amount + overBy) * 100) / 100; deposit.overBanked = overBy; deposit.overDeposit = { heldAmount: Math.round(amount * 100) / 100, by: overBy }; }
   writeRow(SHEETS.HANDOFFS, deposit);
   if (slipPhoto) claimPhoto_(slipPhoto.id, deposit.id);
+  if (overBy > 0) { try { logAudit_('deposit_over_held', user.id, deposit.id + ' +' + overBy); } catch (eO) {} }
   linkRows_(SHEETS.HANDOFFS, deposit.sourceHandoffIds, deposit.id);
   logAudit_('record_deposit', user.id, deposit.id);
   hoAuditDate_(deposit, user);
