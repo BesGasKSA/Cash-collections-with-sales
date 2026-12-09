@@ -9729,6 +9729,83 @@ console.log('\n--- deposit: part of what is held, settled oldest first, the rest
   check(call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-08', dateTo: '2026-12-01' }).error === 'invalid_period', 'SOA: a reversed period is refused');
   check(call({ action: 'collectorLedger', token: tok('sdAm'), userId: 'sdCol' }).error === 'forbidden', 'SOA: an area manager cannot read it');
 })();
+console.log('\n--- deposit: the city accountant confirms or rejects it (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('caAdm', 'admin'); mk('caFin', 'finance'); mk('caAcc', 'accountant'); mk('caAcc2', 'accountant'); mk('caAm', 'cluster_manager'); mk('caCol', 'collector'); mk('caOps', 'operations_manager');
+  var adm = tok('caAdm'), fin = tok('caFin'), acc = tok('caAcc'), acc2 = tok('caAcc2'), col = tok('caCol');
+  // the admin names the accountant once, on the city: every branch of that city is under him
+  ctx.writeRow(SHEETS.CITIES, { id: 'ciR', name: 'CaRiyadh' }); ctx.writeRow(SHEETS.CITIES, { id: 'ciJ', name: 'CaJeddah' });
+  check(call({ action: 'adminSaveEntity', token: adm, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caCol' } }).error === 'wrong_role', 'city acct: a collector cannot be the city accountant');
+  var sv = call({ action: 'adminSaveEntity', token: adm, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caAcc' } });
+  check(sv.ok, 'city acct: the admin names an accountant on the city (' + JSON.stringify(sv.error) + ')');
+  check(call({ action: 'adminSaveEntity', token: acc, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caAcc' } }).ok !== true, 'city acct: the accountant cannot assign himself');
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'caLR', name: 'BrR', city: 'CaRiyadh', collectorUserId: 'caCol', active: true });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'caLJ', name: 'BrJ', city: 'CaJeddah', collectorUserId: 'caCol', active: true });
+  function held(id, amount, loc) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'caAm', toUserId: 'caCol', createdBy: 'caAm', locationId: loc, amount: amount, breakdown: { netCashOwed: amount }, createdAt: '2026-12-01T09:00:00.000Z', confirmedAt: '2026-12-01T10:00:00.000Z', handoffDate: '2026-12-01', consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  held('caH1', 700, 'caLR');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 700, attachmentId: slip(), bankReference: 'CA1' });
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(d.ok && d.handoff.acct && d.handoff.acct.status === 'pending' && d.handoff.acct.ids.join(',') === 'caAcc', 'city acct: a Riyadh deposit waits for the Riyadh accountant (' + JSON.stringify(d.error || d.handoff.acct) + ')');
+  check(mails.indexOf('caAcc@') >= 0 && mails.indexOf('caAcc2@') < 0 && mails.indexOf('caFin@') < 0, 'city acct: only the city accountant is emailed the deposit to confirm');
+  var lst = call({ action: 'listDepositsToConfirm', token: acc });
+  check(lst.ok && lst.deposits.length === 1 && lst.deposits[0].id === d.handoff.id, 'city acct: it is on his confirmation list');
+  check(call({ action: 'listDepositsToConfirm', token: acc2 }).deposits.length === 0, 'city acct: another accountant does not see it');
+  check(call({ action: 'listDepositsToConfirm', token: col }).error === 'forbidden', 'city acct: a collector has no confirmation list');
+  var pa = call({ action: 'myPendingActions', token: acc });
+  check(pa.ok && pa.items.some(function (i) { return i.kind === 'deposit_confirm' && i.count === 1 && i.amount === 700; }), 'city acct: his to-do list and bell show the deposit to confirm');
+  check(call({ action: 'confirmDeposit', token: fin, id: d.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: finance does not confirm a city that has its own accountant');
+  check(call({ action: 'confirmDeposit', token: acc2, id: d.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: another city accountant cannot confirm it');
+  check(call({ action: 'confirmDeposit', token: col, id: d.handoff.id, decision: 'confirm' }).error === 'conflict_of_interest', 'city acct: the collector cannot confirm his own deposit');
+  var c1 = call({ action: 'confirmDeposit', token: acc, id: d.handoff.id, decision: 'confirm', note: 'seen on statement' });
+  check(c1.ok && get(d.handoff.id).acct.status === 'confirmed' && get(d.handoff.id).acct.by === 'caAcc' && get(d.handoff.id).status === 'completed', 'city acct: the accountant confirms it');
+  check(call({ action: 'confirmDeposit', token: acc, id: d.handoff.id, decision: 'reject', note: 'x' }).error === 'already_decided', 'city acct: a decided deposit cannot be decided again');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_confirmed'; }), 'city acct: confirmation audited');
+  // a city with no accountant: finance confirms
+  held('caH2', 400, 'caLJ');
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 400, attachmentId: slip(), bankReference: 'CA2' });
+  check(d2.ok && d2.handoff.acct.ids.length === 0, 'city acct: a city with no accountant falls back to finance');
+  check(call({ action: 'confirmDeposit', token: acc, id: d2.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: the Riyadh accountant cannot confirm a Jeddah deposit');
+  // reject: needs a reason, sends the requests back to the collector, tells him and management
+  check(call({ action: 'confirmDeposit', token: fin, id: d2.handoff.id, decision: 'reject' }).error === 'note_required', 'city acct: a rejection needs a reason');
+  var mb2 = ctx._debug.mailLog.length;
+  var r2 = call({ action: 'confirmDeposit', token: fin, id: d2.handoff.id, decision: 'reject', note: 'not on the bank statement' });
+  var mails2 = JSON.stringify(ctx._debug.mailLog.slice(mb2));
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(r2.ok && r2.released === 1 && get(d2.handoff.id).status === 'voided' && !get('caH2').consumedBy && lg.heldAmount === 400 && lg.balance === 400,
+    'city acct: a rejected deposit is cancelled and its request is back with the collector (' + JSON.stringify({ e: r2.error, h: lg.heldAmount, b: lg.balance }) + ')');
+  check(mails2.indexOf('caCol@') >= 0 && mails2.indexOf('caAdm@') >= 0 && mails2.indexOf('caOps@') >= 0, 'city acct: the collector and management are told of the rejection');
+  check(call({ action: 'listHandoffs', token: col }).myCredit === 0, 'city acct: a rejected deposit leaves no credit behind');
+  // a part deposit's carried credit goes with it when rejected
+  held('caH3', 900, 'caLR');
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'CA3' });
+  check(d3.ok && d3.handoff.partialFlag && call({ action: 'listHandoffs', token: col }).myCredit === 600, 'city acct: a part deposit closes the 400 and carries 600 credit (' + JSON.stringify(d3.error) + ')');
+  check(d3.handoff.acct.ids.length === 0 && call({ action: 'confirmDeposit', token: fin, id: d3.handoff.id, decision: 'reject', note: 'amount differs' }).ok && call({ action: 'listHandoffs', token: col }).myCredit === 0 && call({ action: 'collectorLedger', token: col }).heldAmount === 1300,
+    'city acct: it closed the Jeddah request, so finance decides; rejecting it removes the credit and both requests are his again');
+  // a deposit already matched to the bank is not rejected
+  held('caH4', 250, 'caLR');
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 1550, attachmentId: slip(), bankReference: 'CA4' });
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: ctx.todayRiyadh_(), amount: 1550, reference: 'CA4' }] });
+  check(d4.ok && get(d4.handoff.id).reconciled === true && call({ action: 'confirmDeposit', token: acc, id: d4.handoff.id, decision: 'reject', note: 'x' }).error === 'deposit_reconciled', 'city acct: a deposit matched to the bank cannot be rejected');
+  check(call({ action: 'confirmDeposit', token: adm, id: d4.handoff.id, decision: 'confirm' }).ok, 'city acct: the admin may confirm for an absent accountant');
+  // the 08:00 list: once a day, to the accountant who has deposits waiting
+  held('caH5', 50, 'caLR');
+  call({ action: 'recordDeposit', token: col, depositAmount: 50, attachmentId: slip(), bankReference: 'CA5' });
+  var mb3 = ctx._debug.mailLog.length;
+  var dg = ctx.depositConfirmDaily_();
+  var mails3 = JSON.stringify(ctx._debug.mailLog.slice(mb3));
+  check(dg.ok && dg.sent === 1 && mails3.indexOf('caAcc@') >= 0 && mails3.indexOf('caFin@') < 0, 'city acct: the morning list goes to the accountant with deposits waiting (' + JSON.stringify(dg) + ')');
+  check(ctx.depositConfirmDaily_().skipped === 'already_sent', 'city acct: the morning list is sent once a day');
+})();
 console.log('\n--- deposit: an old deposit recorded late, due as of its bank day (2026-12-09) ---');
 (function () {
   var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;

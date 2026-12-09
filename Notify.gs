@@ -30,6 +30,8 @@ var NM_ = {
       resolved_confirm: { s: 'Dispute settled: handover of {amount} SAR accepted', h: 'The dispute was settled', l: '{by} settled the dispute and accepted the handover at {amount} SAR.', b: 'View the request', t: 'good' },
       resolved_reject: { s: 'Dispute settled: handover of {amount} SAR rejected', h: 'The handover was rejected', l: '{by} rejected the handover of {amount} SAR. Its cash went back to {from} to be handed over again.', b: 'View the request', t: 'bad' },
       shortfall: { s: 'Received short: {short} SAR missing on {no}', h: 'A handover was received short', l: '{to} received {amount} SAR of the {declared} SAR {from} declared.', b: 'Open the request', t: 'warn' },
+      deposit_confirm: { s: 'Deposit to confirm: {amount} SAR from {from}', h: 'A collector recorded a bank deposit', l: '{from} recorded a deposit of {amount} SAR. Check it against the bank statement, then confirm it or reject it with a reason.', b: 'Confirm or reject', t: 'info' },
+      deposit_rejected: { s: 'Deposit rejected by the accountant: {from}, {amount} SAR', h: 'A deposit was rejected', l: '{by} rejected the deposit of {amount} SAR recorded by {from}. Reason: {why}. The requests it closed are back with the collector.', b: 'Open the deposit', t: 'bad' },
       deposit_partial: { s: 'Part deposit: {from} banked {amount} SAR of {due}', h: 'A collector banked part of what he holds', l: '{from} banked {amount} SAR of {due} SAR due. It settled his oldest requests; {open} request(s) stay with him and he still owes {owed} SAR. His balance was last zero on {zero}.', b: 'Open the deposit', t: 'warn' },
       deposit_late: { s: 'Deposit recorded late: {from}, banked {bank}', h: 'A collector recorded an old deposit', l: '{from} recorded today a deposit of {amount} SAR that he says he banked on {bank}. His reason: {why}. Only the cash he had received by that day was taken.', b: 'Open the deposit', t: 'warn' },
       deposit_short: { s: 'Deposit short by {short} SAR: {from}', h: 'A collector deposited less than due', l: '{from} banked {amount} SAR while {declared} SAR was due: {short} SAR short. The deficit stays on his balance and is owed with his next deposit.', b: 'Open the deposit', t: 'bad' },
@@ -75,6 +77,8 @@ var NM_ = {
       resolved_confirm: { s: 'حُسم الاعتراض: قُبل التسليم بمبلغ {amount} ريال', h: 'حُسم الاعتراض', l: 'حسم {by} الاعتراض وقبل التسليم بمبلغ {amount} ريال.', b: 'عرض الطلب', t: 'good' },
       resolved_reject: { s: 'حُسم الاعتراض: رُفض التسليم بمبلغ {amount} ريال', h: 'رُفض التسليم', l: 'رفض {by} التسليم بمبلغ {amount} ريال، وعادت النقدية إلى {from} ليسلّمها من جديد.', b: 'عرض الطلب', t: 'bad' },
       shortfall: { s: 'استلام ناقص: ينقص {short} ريال في {no}', h: 'استُلم تسليم بنقص', l: 'استلم {to} مبلغ {amount} ريال من أصل {declared} ريال أعلنها {from}.', b: 'فتح الطلب', t: 'warn' },
+      deposit_confirm: { s: 'إيداع بانتظار تأكيدك: {amount} ريال من {from}', h: 'محصّل سجّل إيداعًا بنكيًا', l: 'سجّل {from} إيداعًا بمبلغ {amount} ريال. راجعه مع كشف البنك ثم أكّده أو ارفضه مع ذكر السبب.', b: 'أكّد أو ارفض', t: 'info' },
+      deposit_rejected: { s: 'رفض المحاسب إيداعًا: {from}، {amount} ريال', h: 'رُفض إيداع', l: 'رفض {by} إيداع {from} بمبلغ {amount} ريال. السبب: {why}. عادت الطلبات التي أغلقها إلى المحصّل.', b: 'فتح الإيداع', t: 'bad' },
       deposit_partial: { s: 'إيداع جزئي: أودع {from} {amount} ريال من {due}', h: 'محصّل أودع جزءًا مما بحوزته', l: 'أودع {from} مبلغ {amount} ريال من {due} ريال مستحقة. سُدّدت به أقدم طلباته؛ ويبقى معه {open} طلب ويُستحق عليه {owed} ريال. آخر يوم كان رصيده فيه صفرًا: {zero}.', b: 'فتح الإيداع', t: 'warn' },
       deposit_late: { s: 'إيداع مسجّل متأخرًا: {from}، أُودع في {bank}', h: 'محصّل سجّل إيداعًا قديمًا', l: 'سجّل {from} اليوم إيداعًا بمبلغ {amount} ريال يقول إنه أودعه في {bank}. السبب: {why}. أُخذ فقط ما كان قد استلمه حتى ذلك اليوم.', b: 'فتح الإيداع', t: 'warn' },
       deposit_short: { s: 'إيداع ناقص {short} ريال: {from}', h: 'محصّل أودع أقل من المستحق', l: 'أودع {from} مبلغ {amount} ريال والمستحق {declared} ريال: بعجز {short} ريال. يبقى العجز في رصيده ويُستحق مع إيداعه التالي.', b: 'فتح الإيداع', t: 'bad' },
@@ -120,6 +124,8 @@ var NM_ = {
       resolved_confirm: { s: 'اعتراض طے: {amount} ریال کی حوالگی قبول', h: 'اعتراض طے ہو گیا', l: '{by} نے اعتراض طے کر کے {amount} ریال پر حوالگی قبول کر لی۔', b: 'درخواست دیکھیں', t: 'good' },
       resolved_reject: { s: 'اعتراض طے: {amount} ریال کی حوالگی مسترد', h: 'حوالگی مسترد ہو گئی', l: '{by} نے {amount} ریال کی حوالگی مسترد کر دی۔ نقدی دوبارہ حوالگی کے لیے {from} کے پاس واپس گئی۔', b: 'درخواست دیکھیں', t: 'bad' },
       shortfall: { s: 'کم وصولی: {no} میں {short} ریال کم', h: 'ایک حوالگی کم وصول ہوئی', l: '{to} کو {from} کے اعلان کردہ {declared} ریال میں سے {amount} ریال ملے۔', b: 'درخواست کھولیں', t: 'warn' },
+      deposit_confirm: { s: 'تصدیق کے لیے جمع: {from} سے {amount} ریال', h: 'کلیکٹر نے بینک جمع درج کی', l: '{from} نے {amount} ریال کی جمع درج کی۔ بینک اسٹیٹمنٹ سے ملا کر تصدیق کریں یا وجہ کے ساتھ مسترد کریں۔', b: 'تصدیق یا مسترد', t: 'info' },
+      deposit_rejected: { s: 'اکاؤنٹنٹ نے جمع مسترد کی: {from}، {amount} ریال', h: 'جمع مسترد ہوئی', l: '{by} نے {from} کی {amount} ریال کی جمع مسترد کی۔ وجہ: {why}۔ اس سے بند درخواستیں کلیکٹر کو واپس ہو گئیں۔', b: 'جمع کھولیں', t: 'bad' },
       deposit_partial: { s: 'جزوی جمع: {from} نے {due} میں سے {amount} ریال جمع کیے', h: 'کلیکٹر نے اپنے پاس رقم کا کچھ حصہ جمع کیا', l: '{from} نے واجب {due} ریال میں سے {amount} ریال جمع کیے۔ اس سے سب سے پرانی درخواستیں ادا ہوئیں؛ {open} درخواستیں اس کے پاس ہیں اور اس پر {owed} ریال باقی ہیں۔ اس کا بیلنس آخری بار {zero} کو صفر تھا۔', b: 'جمع کھولیں', t: 'warn' },
       deposit_late: { s: 'دیر سے درج جمع: {from}، بینک میں {bank}', h: 'کلیکٹر نے پرانی جمع درج کی', l: '{from} نے آج {amount} ریال کی جمع درج کی جو اس کے مطابق {bank} کو بینک میں جمع ہوئی۔ وجہ: {why}۔ صرف وہ رقم لی گئی جو اس دن تک اسے مل چکی تھی۔', b: 'جمع کھولیں', t: 'warn' },
       deposit_short: { s: 'جمع {short} ریال کم: {from}', h: 'کلیکٹر نے واجب سے کم جمع کیا', l: '{from} نے {amount} ریال جمع کیے جبکہ {declared} ریال واجب تھے: {short} ریال کم۔ کمی اس کے بیلنس میں رہتی ہے اور اگلی جمع کے ساتھ واجب ہے۔', b: 'جمع کھولیں', t: 'bad' },
@@ -274,7 +280,7 @@ function nmHandoffMailIn_(u, ev, h, x) {
   var carries = full ? nmCarries_(h, c) : [];
   var st = nmStage_(h);
   var got = h.status === 'confirmed' || h.status === 'completed';
-  var link = nmLink_(x.open || 'view', h.id);
+  var link = nmLink_((typeof x.open === 'string' && x.open) || 'view', h.id);
   nmSend_(u, c, lang, {
     ev: ev, subject: fill_(E.s, vars), tone: E.t, head: fill_(E.h, vars), lead: fill_(E.l, vars), name: firstName_(u.name),
     amount: Number(h.amount), amountNote: got ? c.amountGot : c.amountTo, chips: chips,

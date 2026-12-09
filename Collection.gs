@@ -2975,6 +2975,8 @@ function actionRecordDeposit_(req, user) {
   // the bank got the typed amount: the deposit says so, its requests stay as they are
   // the bank got the typed amount: above what was held it is a credit (overBanked), below it a credit used
   if (Math.abs(overBy) > 0.005) { deposit.amount = Math.round((amount + overBy) * 100) / 100; deposit.overBanked = overBy; deposit.overDeposit = { heldAmount: Math.round(amount * 100) / 100, by: overBy, creditBefore: cb.credit }; }
+  // the city accountant who must confirm it (2026-12-09)
+  try { deposit.acct = depAcctFor_(deposit, user.id); } catch (eAc) { deposit.acct = { status: 'pending', ids: [], cities: [] }; }
   if (partial) {
     // the last day his running balance was zero before this deposit: a balance never cleared is a float, whatever the request dates say
     var lz = null;
@@ -3002,9 +3004,161 @@ function actionRecordDeposit_(req, user) {
     try { logAudit_('deposit_receipt_flag', user.id, deposit.id + ' ' + rc.status); } catch (eA) {}
     try { notifyReceiptFlag_(deposit); } catch (eN) { console.error('receipt flag mail: ' + eN); }
   }
+  try { notifyDepositToConfirm_(deposit); } catch (eDc) { console.error('deposit confirm mail: ' + eDc); }
   return { ok: true, handoff: deposit };
 }
 
+// ---------- A city's accountant confirms its deposits (2026-12-09, the owner) ----------
+// "assign an accountant from the finance team to receive the collectors' deposits by mail daily and confirm them;
+// one accountant per city, so every branch of that city is under him". The city master record names him
+// (city.accountantUserId, finance or accountant role). A deposit names the accountants of the cities its cash came
+// from; any of them confirms it (or rejects it, with a reason). A city with no accountant falls back to every
+// finance user. Until he decides, the deposit counts and shows "awaiting accountant". A rejection cancels the
+// deposit: its requests go back to the collector, his credit from it is gone, and management is told.
+// This is authority, not visibility (trap 2): it is checked here, never derived from isCompanyWide_.
+var DEP_CONFIRM_ROLES_ = ['accountant', 'finance'];
+function depCitiesOf_(dep, fromUserId) {
+  var locs = readSheet(SHEETS.LOCATIONS), byId = Object.create(null), set = {};
+  locs.forEach(function (l) { byId[l.id] = l; });
+  function addLoc(id) { var l = id ? byId[id] : null; if (l && l.city) set[normalizeName_(l.city)] = l.city; }
+  addLoc(dep.locationId);
+  (dep.perCluster || []).forEach(function (pc) { (pc.perLocation || []).forEach(function (pl) { addLoc(pl.locationId); }); });
+  // the requests it closed name their own branch
+  if (dep.sourceHandoffIds && dep.sourceHandoffIds.length) {
+    var want = Object.create(null); dep.sourceHandoffIds.forEach(function (id) { want[id] = 1; });
+    readSheet(SHEETS.HANDOFFS).forEach(function (h) { if (want[h.id]) { addLoc(h.locationId); (h.perCluster || []).forEach(function (pc) { (pc.perLocation || []).forEach(function (pl) { addLoc(pl.locationId); }); }); } });
+  }
+  // a deposit that closed no request yet (a part deposit carried as credit): the cities of the collector's branches
+  if (!Object.keys(set).length && fromUserId) locs.forEach(function (l) { if (l.collectorUserId === fromUserId && l.active !== false) addLoc(l.id); });
+  return set;
+}
+function depAcctFor_(dep, fromUserId) {
+  var set = depCitiesOf_(dep, fromUserId), ids = [], cities = [];
+  var users = Object.create(null); readSheet(SHEETS.USERS).forEach(function (u) { users[u.id] = u; });
+  readSheet(SHEETS.CITIES).forEach(function (c) {
+    var k = normalizeName_(c.name || '');
+    if (!set[k]) return;
+    cities.push(c.name);
+    var u = c.accountantUserId ? users[c.accountantUserId] : null;
+    if (u && u.active !== false && DEP_CONFIRM_ROLES_.indexOf(u.role) >= 0 && u.id !== fromUserId && ids.indexOf(u.id) < 0) ids.push(u.id);
+  });
+  Object.keys(set).forEach(function (k) { if (cities.map(normalizeName_).indexOf(k) < 0) cities.push(set[k]); });
+  return { status: 'pending', ids: ids, cities: cities };
+}
+// may this person confirm or reject this deposit?
+function depCanConfirm_(dep, user) {
+  if (!dep || dep.kind !== 'deposit' || dep.direct || !dep.acct) return false;
+  if (dep.fromUserId === user.id || dep.createdBy === user.id) return false;
+  if (user.role === 'admin') return true;
+  if (DEP_CONFIRM_ROLES_.indexOf(user.role) < 0) return false;
+  var ids = dep.acct.ids || [];
+  if (ids.length) return ids.indexOf(user.id) >= 0;
+  return user.role === 'finance';
+}
+function depConfirmRow_(d) {
+  return { id: d.id, txNo: d.txNo || '', fromUserId: d.fromUserId, amount: Number(d.amount || 0), bankReference: d.bankReference || '', bankDate: d.bankDate || null,
+    createdAt: d.createdAt, attachmentId: d.attachmentId || null, receiptFlag: !!d.receiptFlag, receiptCheck: d.receiptCheck || null,
+    partialDeposit: d.partialDeposit || null, backdated: !!d.backdated, lateReason: d.lateReason || '', reconciled: !!d.reconciled,
+    status: d.status, acct: d.acct, overDeposit: d.overDeposit || null, heldDays: d.heldDays || [] };
+}
+function actionListDepositsToConfirm_(req, user) {
+  if (user.role !== 'admin' && DEP_CONFIRM_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  var since = new Date(Date.now() - 14 * 86400000).toISOString();
+  var rows = readSheet(SHEETS.HANDOFFS).filter(function (d) {
+    if (!d || d.kind !== 'deposit' || d.direct || !d.acct) return false;
+    var mine = depCanConfirm_(d, user) || (d.acct.by === user.id);
+    if (!mine) return false;
+    return d.acct.status === 'pending' ? d.status === 'completed' : String(d.acct.at || '') >= since;
+  }).map(depConfirmRow_);
+  rows.sort(function (a, b) { var pa = a.acct.status === 'pending' ? 0 : 1, pb = b.acct.status === 'pending' ? 0 : 1; return pa - pb || (String(a.createdAt) < String(b.createdAt) ? -1 : 1); });
+  return { ok: true, deposits: rows };
+}
+function actionConfirmDeposit_(req, user) {
+  var dep = getById_(SHEETS.HANDOFFS, String(req.id || ''));
+  if (!dep || dep.kind !== 'deposit' || dep.direct || !dep.acct) return { ok: false, error: 'not_found' };
+  if (dep.fromUserId === user.id || dep.createdBy === user.id) return { ok: false, error: 'conflict_of_interest' };
+  if (!depCanConfirm_(dep, user)) return { ok: false, error: 'forbidden' };
+  if (dep.acct.status !== 'pending' || dep.status !== 'completed') return { ok: false, error: 'already_decided' };
+  var decision = String(req.decision || ''), note = String(req.note == null ? '' : req.note).trim().slice(0, 1000), at = new Date().toISOString();
+  if (decision === 'confirm') {
+    dep.acct = Object.assign({}, dep.acct, { status: 'confirmed', by: user.id, at: at, note: note });
+    writeRow(SHEETS.HANDOFFS, dep);
+    logAudit_('deposit_confirmed', user.id, dep.id + (note ? ': ' + note : ''));
+    return { ok: true, deposit: depConfirmRow_(dep) };
+  }
+  if (decision !== 'reject') return { ok: false, error: 'invalid_input' };
+  if (!note) return { ok: false, error: 'note_required' };
+  if (dep.reconciled || dep.wasReconciled) return { ok: false, error: 'deposit_reconciled', existingTxNo: dep.txNo || '' };
+  // cancelled, never deleted: the requests it closed go back to the collector, its credit with them
+  dep.acct = Object.assign({}, dep.acct, { status: 'rejected', by: user.id, at: at, note: note });
+  dep.status = 'voided'; dep.voidedAt = at; dep.voidedBy = user.id; dep.voidReason = 'accountant: ' + note;
+  writeRow(SHEETS.HANDOFFS, dep);
+  var back = readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.consumedBy === dep.id; });
+  back.forEach(function (h) { h.consumedBy = null; });
+  if (back.length) writeRows_(SHEETS.HANDOFFS, back);
+  if (dep.attachmentId) { try { var ph = getById_(SHEETS.ENTRY_PHOTOS, dep.attachmentId); if (ph && ph.usedBy === dep.id) { ph.usedBy = null; ph.releasedFrom = dep.id; writeRow(SHEETS.ENTRY_PHOTOS, ph); } } catch (eP) {} }
+  logAudit_('deposit_rejected', user.id, dep.id + ' (' + back.length + ' requests back to ' + dep.fromUserId + '): ' + note);
+  try { notifyDepositRejected_(dep, user); } catch (eM) { console.error('deposit rejected mail: ' + eM); }
+  return { ok: true, deposit: depConfirmRow_(dep), released: back.length };
+}
+function depConfirmers_(dep) {
+  var ids = (dep.acct && dep.acct.ids) || [];
+  return readSheet(SHEETS.USERS).filter(function (u) {
+    if (u.active === false || u.id === dep.fromUserId || !nmReach_(u)) return false;
+    return ids.length ? ids.indexOf(u.id) >= 0 : u.role === 'finance';
+  });
+}
+function notifyDepositToConfirm_(dep) {
+  if (!dep.acct) return;
+  depConfirmers_(dep).forEach(function (a) { nmHandoffMail_(a, 'deposit_confirm', dep, { by: dep.fromUserId, open: 'deposit_confirm' }); });
+}
+function notifyDepositRejected_(dep, user) {
+  var told = {};
+  readSheet(SHEETS.USERS).forEach(function (u) {
+    if (u.active === false || told[u.id] || u.id === user.id || !nmReach_(u)) return;
+    if (u.id !== dep.fromUserId && ['admin', 'finance', 'operations_manager', 'deputy_operations_manager'].indexOf(u.role) < 0) return;
+    told[u.id] = 1;
+    nmHandoffMail_(u, 'deposit_rejected', dep, { by: user.id, reason: dep.acct.note });
+  });
+}
+// 08:00 Riyadh: each accountant gets the list of deposits still waiting for him, oldest first
+var DEP_CONFIRM_MAIL_FLAG_ = 'DEP_CONFIRM_MAILED';
+function depositConfirmDaily_() {
+  try {
+    var props = PropertiesService.getScriptProperties(), today = todayRiyadh_();
+    if (props.getProperty(DEP_CONFIRM_MAIL_FLAG_) === today) return { ok: true, skipped: 'already_sent' };
+    props.setProperty(DEP_CONFIRM_MAIL_FLAG_, today);
+    var pend = readSheet(SHEETS.HANDOFFS).filter(function (d) { return d && d.kind === 'deposit' && !d.direct && d.acct && d.acct.status === 'pending' && d.status === 'completed'; });
+    if (!pend.length) return { ok: true, sent: 0 };
+    var byUser = {}, users = {};
+    pend.forEach(function (d) { depConfirmers_(d).forEach(function (u) { users[u.id] = u; (byUser[u.id] = byUser[u.id] || []).push(d); }); });
+    var sent = 0;
+    Object.keys(byUser).forEach(function (uid) {
+      var u = users[uid], list = byUser[uid].sort(function (a, b) { return String(a.createdAt) < String(b.createdAt) ? -1 : 1; });
+      if (!u.email) return;
+      var m = depConfirmDigestMail_(list);
+      try { if (sendMail_(u.email, m.subject, m.text, m.html) !== 'none') sent++; } catch (eM) { console.error('deposit confirm digest: ' + eM); }
+    });
+    logAudit_('deposit_confirm_digest', 'system', pend.length + ' deposits waiting, ' + sent + ' mails');
+    return { ok: true, sent: sent, waiting: pend.length };
+  } catch (e) { console.error('deposit confirm digest: ' + e); return { ok: false }; }
+}
+function depConfirmDigestMail_(list) {
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var money = function (n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var uname = function (id) { var u = getById_(SHEETS.USERS, id); return u ? u.name : ''; };
+  var total = list.reduce(function (s, d) { return s + Number(d.amount || 0); }, 0);
+  var link = DEFAULT_APP_URL + '?open=' + encodeURIComponent('deposit_confirm:all');
+  var html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#1f2a22;max-width:760px">' +
+    '<h2 style="margin:0 0 6px;color:#4D6D51">إيداعات بانتظار تأكيدك · Deposits waiting for your confirmation</h2>' +
+    '<p style="margin:0 0 12px">' + list.length + ' إيداع · deposits, ' + money(total) + ' SAR. راجع كل إيداع مع كشف البنك ثم أكّده أو ارفضه. · Check each against the bank, then confirm or reject it.</p>' +
+    '<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">' +
+    '<tr style="background:#4D6D51;color:#fff"><th align="right">رقم · No.</th><th align="right">المحصّل · Collector</th><th align="right">المبلغ · Amount</th><th align="right">مرجع البنك · Bank ref</th><th align="right">التاريخ · Date</th></tr>' +
+    list.map(function (d, i) { return '<tr style="background:' + (i % 2 ? '#f6f4ee' : '#fff') + '"><td>' + esc(d.txNo || '') + '</td><td>' + esc(uname(d.fromUserId)) + '</td><td dir="ltr" style="font-weight:700">' + money(d.amount) + '</td><td dir="ltr">' + esc(d.bankReference || '') + '</td><td dir="ltr">' + esc(d.bankDate || riyadhDay_(d.createdAt)) + '</td></tr>'; }).join('') +
+    '</table><p style="margin:16px 0"><a href="' + esc(link) + '" style="background:#4D6D51;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">فتح شاشة التأكيد · Open the confirmation screen</a></p></div>';
+  var text = 'Deposits waiting for your confirmation (' + list.length + ', ' + money(total) + ' SAR)\n' + list.map(function (d) { return (d.txNo || '') + ' ' + uname(d.fromUserId) + ' ' + money(d.amount) + ' ' + (d.bankReference || ''); }).join('\n') + '\n' + link;
+  return { subject: 'إيداعات بانتظار التأكيد · Deposits to confirm (' + list.length + ')', text: text, html: html };
+}
 // The days a deposit's cash comes from: one line per business day of the held handovers, oldest first.
 function depHeldDays_(dctx, held) {
   var by = {};
@@ -3906,7 +4060,7 @@ function actionDashboard_(req, user) {
 // a person is told only about what they may act on. Nothing is written.
 // kind order below is the order the client lists them in.
 var PENDING_KINDS_ = ['confirm_receipt', 'deputy_validate', 'deputy_batch', 'returned_fix', 'batch_rejected',
-  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high'];
+  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'deposit_confirm', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high'];
 function actionMyPendingActions_(req, user) {
   var items = [];
   function add(kind, o) { o.kind = kind; items.push(o); }
@@ -4019,11 +4173,15 @@ function actionMyPendingActions_(req, user) {
     var heldK = handoffs.filter(function (h) { return h.kind !== 'deposit' && h.status === 'confirmed' && h.toUserId === user.id && !h.consumedBy; });
     if (heldK.length) add('deposit_due', {
       count: heldK.length,
-      amount: heldK.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0),
+      amount: Math.round((heldK.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0) - collectorCredit_(user.id)) * 100) / 100,
       since: heldK.map(function (h) { return h.confirmedAt || h.createdAt; }).filter(Boolean).sort()[0]
     });
   }
 
+  if (user.role === 'admin' || DEP_CONFIRM_ROLES_.indexOf(user.role) >= 0) {
+    var toConf = readSheet(SHEETS.HANDOFFS).filter(function (d) { return d && d.kind === 'deposit' && d.acct && d.acct.status === 'pending' && d.status === 'completed' && depCanConfirm_(d, user) && (user.role !== 'admin' || !(d.acct.ids || []).length); });
+    if (toConf.length) add('deposit_confirm', { count: toConf.length, amount: toConf.reduce(function (s, d) { return s + Number(d.amount || 0); }, 0), refId: 'all', since: toConf.map(function (d) { return d.createdAt; }).sort()[0] });
+  }
   if (isMoney) {
     var risks = readSheet(SHEETS.RISK_ITEMS).filter(function (r) { return r.severity === 'high' && r.status === 'open'; });
     if (risks.length) add('risk_high', { count: risks.length, since: risks.map(function (r) { return r.createdAt; }).filter(Boolean).sort()[0] });
