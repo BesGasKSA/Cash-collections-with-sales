@@ -5338,8 +5338,17 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(call({ action: 'confirmHandoff', token: yTok, id: r2.handoff.id }).ok, 'Y receives the branch\'s next request');
   check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1499 }).error === 'deposit_amount_mismatch', 'a deposit whose typed amount is not the cash held is refused; he recounts');
   check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 0 }).error === 'deposit_amount_required', 'a zero amount is refused');
-  var dep = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1500 });
-  check(dep.ok && Math.abs(dep.handoff.amount - 1500) < 0.005, 'Y banks both: what X handed over and what the branch sent (got ' + (dep.handoff && dep.handoff.amount) + ')');
+  // up to 30 SAR more, only when the slip read on the phone shows the same amount (2026-12-09, the owner)
+  var rcOk = function (a) { return { status: 'match', readAmount: a, amountOk: true, referenceOk: true, dateOk: true }; };
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1520 }).error === 'deposit_over_needs_slip', 'over-dep: more than held without a slip reading is refused');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1520, receiptCheck: rcOk(1510) }).error === 'deposit_over_needs_slip', 'over-dep: a slip showing another amount is refused');
+  var ovl = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1530.01, receiptCheck: rcOk(1530.01) });
+  check(ovl.error === 'deposit_over_limit' && ovl.max === 30 && Math.abs(ovl.held - 1500) < 0.005, 'over-dep: more than 30 above is refused even with a matching slip (' + ovl.error + ')');
+  var ovd = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1530, receiptCheck: rcOk(1530), dryRun: false });
+  check(ovd.ok && Math.abs(ovd.handoff.amount - 1530) < 0.005 && Math.abs(ovd.handoff.overBanked - 30) < 0.005 && ovd.handoff.overDeposit.heldAmount === 1500, 'over-dep: 30 above with a matching slip is banked, the extra kept as overBanked (' + (ovd.error || '') + ')');
+  check(ovd.ok && Math.abs(ovd.handoff.breakdown.netCashOwed - 1500) < 0.005, 'over-dep: the requests behind it are unchanged');
+  var dep = ovd;
+  check(dep.ok && Math.abs(dep.handoff.amount - dep.handoff.overBanked - 1500) < 0.005, 'Y banks both: what X handed over and what the branch sent (got ' + (dep.handoff && dep.handoff.amount) + ')');
   check(dep.ok && (dep.handoff.perCluster || []).filter(function (p) { return p.clusterId === area.id; }).reduce(function (s, p) { return s + Number(p.amount || 0); }, 0) === 1500, 'the deposit still names the area for every riyal');
   // still blocked: a collector holding cash cannot be deactivated
   var r3 = toArea(200); call({ action: 'deputyValidateHandoff', token: walidTok, id: r3.handoff.id }); call({ action: 'confirmHandoff', token: yTok, id: r3.handoff.id });
