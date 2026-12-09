@@ -9610,6 +9610,27 @@ console.log('\n--- deposit: an old deposit recorded late, due as of its bank day
   var dt = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: today });
   check(dt.ok && dt.bankDate === null && dt.dueAmount === 350, 'late dep: today as the bank day is an ordinary deposit (' + JSON.stringify({ b: dt.bankDate, d: dt.dueAmount }) + ')');
 })();
+console.log('\n--- deposit: old requests confirmed late still belong to the bank day (Arar, 2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  mk('arAm', 'cluster_manager'); mk('arCol', 'collector');
+  var col = call({ action: 'login', email: 'arCol@bestgas.sa', password: 'Bootstrap#1' }).token, today = ctx.todayRiyadh_();
+  function day(n) { return new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  function req(id, amt, sent, confirmed) { ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'arAm', toUserId: 'arCol', createdBy: 'arAm', amount: amt, breakdown: { netCashOwed: amt }, createdAt: sent + 'T06:00:00.000Z', deputyValidatedAt: sent + 'T08:00:00.000Z', confirmedAt: confirmed + 'T07:00:00.000Z', handoffDate: sent, consumedBy: null }); }
+  // confirmed on time and banked late; then older requests confirmed only today
+  req('arA', 1000, day(-4), day(-4)); req('arB', 300, day(-6), today); req('arC', 200, day(-1), today);
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-2) });
+  check(dr.ok && dr.heldAmount === 1300 && dr.heldCount === 2 && dr.laterHeld === 200, 'late confirm: a request sent before the bank day counts even though it was confirmed today (' + JSON.stringify({ e: dr.error, h: dr.heldAmount, n: dr.heldCount }) + ')');
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'A1', bankDate: day(-2), lateReason: 'confirmed late' });
+  var s = call({ action: 'collectorLedger', token: col });
+  check(d.ok && s.rows.every(function (r) { return r.balance >= 0; }) && s.balance === 200, 'late confirm: the statement never dips below zero and 200 is still held (' + JSON.stringify(d.error || s.rows.map(function (r) { return [r.t, r.day, r.balance]; })) + ')');
+  // a second old deposit on the same bank day is allowed; today's ordinary deposit takes the rest
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 200, attachmentId: slip(), bankReference: 'A2' });
+  check(d2.ok && call({ action: 'collectorLedger', token: col }).balance === 0, 'late confirm: the rest goes in as an ordinary deposit today');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});
