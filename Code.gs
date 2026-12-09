@@ -1153,6 +1153,12 @@ function route_(req) {
     setPushPref: function () { return actionSetPushPref_(req, user); },
     sendTestPush: function () { return actionSendTestPush_(req, user); },
     adminGetPushConfig: function () { return actionAdminGetPushConfig_(req, user); },
+    adminGetOdooConfig: function () { return actionAdminGetOdooConfig_(req, user); },
+    adminSetOdooConfig: function () { return actionAdminSetOdooConfig_(req, user); },
+    adminTestOdoo: function () { return actionAdminTestOdoo_(req, user); },
+    adminDiscoverOdoo: function () { return actionAdminDiscoverOdoo_(req, user); },
+    adminGetOdooMap: function () { return actionAdminGetOdooMap_(req, user); },
+    adminSaveOdooMap: function () { return actionAdminSaveOdooMap_(req, user); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
 
     // reference data

@@ -24,7 +24,7 @@ var crypto = require('crypto');
 var ROOT = path.join(__dirname, '..');
 var OUT = path.join(ROOT, 'supabase', 'functions', 'api', '_gen', 'gs-bundle.js');
 var FILES = ['Code.gs', 'Admin.gs', 'Collection.gs', 'Reconciliation.gs', 'Risk.gs', 'MicrosoftMail.gs',
-  'Inventory.gs', 'Costing.gs', 'Customers.gs', 'Notify.gs', 'Push.gs', 'WhatsApp.gs'];
+  'Inventory.gs', 'Costing.gs', 'Customers.gs', 'Notify.gs', 'Push.gs', 'WhatsApp.gs', 'Odoo.gs'];
 // Google services and globals the files use; each arrives from G
 var SERVICES = ['SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'MailApp',
   'GmailApp', 'UrlFetchApp', 'DriveApp', 'LanguageApp', 'ContentService', 'ScriptApp', 'Logger', 'Session', 'console'];
