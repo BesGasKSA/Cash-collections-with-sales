@@ -139,7 +139,7 @@ function actionAdminDiscoverOdoo_(req, user) {
     var me = (odooKw_(c, uid, 'res.users', 'read', [[uid]], { fields: ['company_ids', 'company_id'] }) || [])[0] || {};
     var cids = me.company_ids || [];
     var ctx = { tz: ODOO_TZ_, active_test: false, allowed_company_ids: cids };
-    out.companies = cids.length ? (odooKw_(c, uid, 'res.company', 'read', [cids], { fields: ['name'], context: ctx }) || []).map(function (x) { return { id: x.id, name: x.name }; }) : [];
+    out.companies = cids.length ? (odooKw_(c, uid, 'res.company', 'read', [cids], { fields: ['name', 'parent_id'], context: ctx }) || []).map(function (x) { return { id: x.id, name: x.name, parent: x.parent_id ? x.parent_id[0] : null }; }) : [];
     var shops = odooKw_(c, uid, 'pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }) || [];
     // where the year's sales actually are, if not in POS: orders, sales orders and customer invoices, with the
     // fields that could tell a branch apart (journal, sales team, warehouse, company, analytic)
@@ -161,6 +161,8 @@ function actionAdminDiscoverOdoo_(req, user) {
     out.sources.invByTeam = grp('account.move', invDom, 'team_id', 'amount_total_signed');
     out.sources.invByCompany = grp('account.move', invDom, 'company_id', 'amount_total_signed');
     out.sources.soByWarehouse = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'warehouse_id', 'amount_total');
+    out.sources.soByCompany = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'company_id', 'amount_total');
+    out.sources.posByCompany = grp('pos.order', [['date_order', '>=', since]], 'company_id', 'amount_total');
     out.sources.soByTeam = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'team_id', 'amount_total');
     var dom = [['date', '>=', from + ' 00:00:00']];
     if (fg.state) dom.push(['state', 'in', ['paid', 'done', 'invoiced']]);
