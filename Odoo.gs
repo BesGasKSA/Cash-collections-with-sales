@@ -87,13 +87,14 @@ function odooKw_(c, uid, model, method, args, kwargs) {
   return odooRpc_(c, 'object', 'execute_kw', [c.db, uid, c.key, model, method, args || [], kwargs || {}]);
 }
 // read_group by day in Riyadh time; Odoo 19 renamed the public call, so the newer one is tried when the old is gone
-function odooGroup_(c, uid, model, domain, fields, groupby) {
+function odooGroup_(c, uid, model, domain, fields, groupby, ctx) {
+  ctx = ctx || { tz: ODOO_TZ_ };
   try {
-    return odooKw_(c, uid, model, 'read_group', [domain, fields, groupby], { lazy: false, context: { tz: ODOO_TZ_ } });
+    return odooKw_(c, uid, model, 'read_group', [domain, fields, groupby], { lazy: false, context: ctx });
   } catch (e) {
     if (!/read_group|has no attribute|not.*(found|exist)/i.test(String(e && e.message))) throw e;
     var aggs = fields.filter(function (f) { return f.indexOf(':') > 0; }).map(function (f) { var p = f.split(':'); return p[0] + ':' + p[1]; }).concat(['__count']);
-    return odooKw_(c, uid, model, 'formatted_read_group', [domain, groupby, aggs], { context: { tz: ODOO_TZ_ } });
+    return odooKw_(c, uid, model, 'formatted_read_group', [domain, groupby, aggs], { context: ctx });
   }
 }
 function odooErr_(e) {
@@ -134,11 +135,37 @@ function actionAdminDiscoverOdoo_(req, user) {
     var fg = odooKw_(c, uid, 'report.pos.order', 'fields_get', [want], { attributes: ['string', 'type'] }) || {};
     out.reportFields = Object.keys(fg);
     out.missing = want.filter(function (f) { return !fg[f]; });
-    var shops = odooKw_(c, uid, 'pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: { active_test: false } }) || [];
+    // every company the API user may see, or a multi-company Odoo answers for the default company only
+    var me = (odooKw_(c, uid, 'res.users', 'read', [[uid]], { fields: ['company_ids', 'company_id'] }) || [])[0] || {};
+    var cids = me.company_ids || [];
+    var ctx = { tz: ODOO_TZ_, active_test: false, allowed_company_ids: cids };
+    out.companies = cids.length ? (odooKw_(c, uid, 'res.company', 'read', [cids], { fields: ['name'], context: ctx }) || []).map(function (x) { return { id: x.id, name: x.name }; }) : [];
+    var shops = odooKw_(c, uid, 'pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }) || [];
+    // where the year's sales actually are, if not in POS: orders, sales orders and customer invoices, with the
+    // fields that could tell a branch apart (journal, sales team, warehouse, company, analytic)
+    out.sources = {};
+    function cnt(model, dom) { try { return odooKw_(c, uid, model, 'search_count', [dom], { context: ctx }); } catch (e) { return 'err: ' + String(e && e.message || '').slice(0, 120); } }
+    function grp(model, dom, field, amt) {
+      try {
+        var r = odooKw_(c, uid, model, 'read_group', [dom, [amt + ':sum'], [field]], { lazy: false, context: ctx }) || [];
+        return r.map(function (g) { var k = g[field]; return { id: Array.isArray(k) ? k[0] : k, name: Array.isArray(k) ? k[1] : String(k), n: g.__count, amount: Math.round(Number(g[amt] || 0) * 100) / 100 }; })
+          .sort(function (x, y) { return y.amount - x.amount; }).slice(0, 80);
+      } catch (e) { return 'err: ' + String(e && e.message || '').slice(0, 120); }
+    }
+    var since = from + ' 00:00:00';
+    out.sources.posOrders = cnt('pos.order', [['date_order', '>=', since]]);
+    out.sources.saleOrders = cnt('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']]);
+    var invDom = [['move_type', 'in', ['out_invoice', 'out_refund']], ['state', '=', 'posted'], ['invoice_date', '>=', from]];
+    out.sources.invoices = cnt('account.move', invDom);
+    out.sources.invByJournal = grp('account.move', invDom, 'journal_id', 'amount_total_signed');
+    out.sources.invByTeam = grp('account.move', invDom, 'team_id', 'amount_total_signed');
+    out.sources.invByCompany = grp('account.move', invDom, 'company_id', 'amount_total_signed');
+    out.sources.soByWarehouse = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'warehouse_id', 'amount_total');
+    out.sources.soByTeam = grp('sale.order', [['date_order', '>=', since], ['state', '=', 'sale']], 'team_id', 'amount_total');
     var dom = [['date', '>=', from + ' 00:00:00']];
     if (fg.state) dom.push(['state', 'in', ['paid', 'done', 'invoiced']]);
     var amt = fg.price_total ? 'price_total:sum' : 'price_sub_total:sum';
-    var byShop = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['config_id']) || [];
+    var byShop = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['config_id'], ctx) || [];
     var sm = {};
     byShop.forEach(function (g) { var k = g.config_id && g.config_id[0]; if (k) sm[k] = g; });
     out.shops = shops.map(function (s) {
@@ -147,7 +174,7 @@ function actionAdminDiscoverOdoo_(req, user) {
         amount: Math.round(Number(g.price_total || g.price_sub_total || g['price_total:sum'] || 0) * 100) / 100,
         qty: Number(g.product_qty || g['product_qty:sum'] || 0), lines: Number(g.__count || g.config_id_count || 0) };
     });
-    var byProd = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['product_id']) || [];
+    var byProd = odooGroup_(c, uid, 'report.pos.order', dom, [amt, 'product_qty:sum'], ['product_id'], ctx) || [];
     out.products = byProd.filter(function (g) { return g.product_id; }).map(function (g) {
       return { id: g.product_id[0], name: g.product_id[1], qty: Number(g.product_qty || g['product_qty:sum'] || 0),
         amount: Math.round(Number(g.price_total || g.price_sub_total || g['price_total:sum'] || 0) * 100) / 100 };
