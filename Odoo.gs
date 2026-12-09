@@ -294,9 +294,180 @@ function actionAdminSaveOdooMap_(req, user) {
   }
   var next = { shops: Object.assign(Object.create(null), cur.shops || {}), products: Object.assign(Object.create(null), cur.products || {}) };
   next.warehouses = Object.assign(Object.create(null), cur.warehouses || {});
-  if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs)) return { ok: false, error: 'invalid_input' };
-  var save = { shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
+  next.analytics = Object.assign(Object.create(null), cur.analytics || {});
+  if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs) || !merge(next.analytics, d.analytics, locs)) return { ok: false, error: 'invalid_input' };
+  var save = { shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), analytics: Object.assign({}, next.analytics), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
   setScriptProp_('ODOO_MAP', JSON.stringify(save));
   logAudit_('odoo_map', user.id, Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
   return { ok: true, map: save };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The variance engine (2026-12-09, the owner: "the best and smartest engine for the variances ... live linked so I
+// can search whatever dates based on the filter pane").
+//
+// Live: nothing is copied. Each request asks Odoo for the period's posted customer invoice lines, grouped inside
+// Odoo by branch (the line's primary analytic account) and product, and by branch and day (by month past 92 days),
+// invoices and refunds apart so a refund comes off. Four grouped calls, one round trip. The app side is the same
+// gross the Sales report shows (cash + card, credit inside), with quantities from product lines; a day typed as an
+// amount only has no quantity ("—", never 0). Every Odoo branch or product not matched stays on its own line, so
+// the totals always equal Odoo's own.
+//
+// Branch key: the analytic account. It is matched to an app branch by ODOO_MAP.analytics when saved, else by name
+// (the analytic, or the Odoo warehouse of the same name that the admin matched).
+
+var ODOO_VAR_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
+
+function odooTokens_(s) { return normalizeName_(String(s || '')).split(/[^a-z0-9؀-ۿ]+/i).filter(function (w) { return w.length >= 3; }); }
+// The app branch an Odoo analytic account stands for: saved match, then the matched warehouse with the same name, then a
+// unique name match against the branches themselves. null when nothing or more than one fits.
+function odooAnalyticBranch_(aid, aname, map, locs, disc) {
+  if (map.analytics && map.analytics[aid] !== undefined) return map.analytics[aid] || null;
+  var at = odooTokens_(aname);
+  function score(name) { var t = odooTokens_(name); return t.filter(function (w) { return at.indexOf(w) >= 0; }).length; }
+  var whs = (disc && disc.warehouses) || [], best = null, bestS = 0, tie = false;
+  whs.forEach(function (w) {
+    var lid = map.warehouses && map.warehouses[w.id]; if (!lid) return;
+    var s = score(w.name); if (s > bestS) { best = lid; bestS = s; tie = false; } else if (s && s === bestS && lid !== best) tie = true;
+  });
+  if (best && !tie) return best;
+  best = null; bestS = 0; tie = false;
+  locs.forEach(function (l) { var s = score(l.name); if (s > bestS) { best = l.id; bestS = s; tie = false; } else if (s && s === bestS) tie = true; });
+  return best && !tie ? best : null;
+}
+
+function odooDayOf_(g, key) {
+  var r = g.__range && (g.__range[key] || g.__range.date);
+  if (r && r.from) return String(r.from).slice(0, 10);
+  return null;
+}
+
+function actionOdooVariance_(req, user) {
+  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  var from = String(req.dateFrom || ''), to = String(req.dateTo || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return { ok: false, error: 'invalid_period' };
+  var span = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  if (span > 400) return { ok: false, error: 'period_too_long' };
+  var byMonth = span > 92, dkey = byMonth ? 'date:month' : 'date:day';
+  var map = odooJson_('ODOO_MAP') || {}, disc = odooJson_('ODOO_DISCOVERY') || {};
+  var locs = readSheet(SHEETS.LOCATIONS), locBy = Object.create(null), clusters = Object.create(null);
+  locs.forEach(function (l) { locBy[l.id] = l; });
+  readSheet(SHEETS.CLUSTERS).forEach(function (x) { clusters[x.id] = x; });
+  var prods = Object.create(null); readSheet(SHEETS.PRODUCTS).forEach(function (p) { prods[p.id] = p; });
+  // the filter: city, area, branch, product (an app product id)
+  function inScope(lid) {
+    var l = locBy[lid]; if (!l) return !req.city && !req.clusterId && !req.locationId;
+    if (req.locationId && l.id !== req.locationId) return false;
+    if (req.clusterId && l.clusterId !== req.clusterId) return false;
+    if (req.city && l.city !== req.city) return false;
+    return true;
+  }
+  // ---- Odoo, live ----
+  var r1 = odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]]);
+  var uid = r1[0]; if (!uid || !odooOk_(uid)) return { ok: false, error: 'odoo_login_failed' };
+  var ctx = { tz: ODOO_TZ_, lang: 'en_US' };
+  function kw(model, method, args, kwargs) { return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args || [], kwargs || {}]]; }
+  function dom(mt) { return [['parent_state', '=', 'posted'], ['display_type', '=', 'product'], ['move_id.move_type', '=', mt], ['date', '>=', from], ['date', '<=', to]]; }
+  function g(mt, gb) { return kw('account.move.line', 'read_group', [dom(mt), ['price_total:sum', 'quantity:sum'], gb], { lazy: false, context: ctx }); }
+  var res = odooBatch_(c, [g('out_invoice', ['analytic_account_id_main', 'product_id']), g('out_refund', ['analytic_account_id_main', 'product_id']),
+    g('out_invoice', ['analytic_account_id_main', dkey]), g('out_refund', ['analytic_account_id_main', dkey])]);
+  for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
+  var odooTotal = { amount: 0, qty: 0 };
+  // cells: key branchKey|productKey and branchKey|day
+  var BP = Object.create(null), BD = Object.create(null), names = Object.create(null), anMatch = Object.create(null), unAn = Object.create(null);
+  function branchKey(an) {
+    if (!an) return 'odoo:none';
+    var aid = an[0];
+    if (!(aid in anMatch)) anMatch[aid] = odooAnalyticBranch_(String(aid), an[1], map, locs, disc);
+    var lid = anMatch[aid];
+    if (!lid) { unAn[aid] = an[1]; names['odoo:a' + aid] = an[1]; return 'odoo:a' + aid; }
+    return lid;
+  }
+  function prodKey(p) {
+    if (!p) return 'odoo:p0';
+    var pid = map.products && map.products[p[0]];
+    if (pid) return pid;
+    names['odoo:p' + p[0]] = p[1]; return 'odoo:p' + p[0];
+  }
+  function add(M, k, sign, amt, qty, side) {
+    var x = M[k] || (M[k] = { oA: 0, oQ: 0, aA: 0, aQ: 0, aNoQ: 0 });
+    if (side === 'o') { x.oA += sign * amt; x.oQ += sign * qty; } else { x.aA += amt; if (qty == null) x.aNoQ += amt; else x.aQ += qty; }
+  }
+  [[res[0], 1], [res[1], -1]].forEach(function (pair) {
+    (pair[0] || []).forEach(function (row) {
+      var bk = branchKey(row.analytic_account_id_main), pk = prodKey(row.product_id);
+      if (!inScope(bk) || (req.productId && pk !== req.productId)) return;
+      var a = Number(row.price_total || 0), q = Number(row.quantity || 0);
+      add(BP, bk + '|' + pk, pair[1], a, q, 'o');
+      odooTotal.amount += pair[1] * a; odooTotal.qty += pair[1] * q;
+    });
+  });
+  if (!req.productId) [[res[2], 1], [res[3], -1]].forEach(function (pair) {
+    (pair[0] || []).forEach(function (row) {
+      var bk = branchKey(row.analytic_account_id_main), d = odooDayOf_(row, dkey);
+      if (!d || !inScope(bk)) return;
+      add(BD, bk + '|' + (byMonth ? d.slice(0, 7) : d), pair[1], Number(row.price_total || 0), Number(row.quantity || 0), 'o');
+    });
+  });
+  // ---- the app, same period and filter ----
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    if (!e || e.voided || !e.date || e.date < from || e.date > to) return;
+    var lid = e.locationId; if (!lid || !inScope(lid)) return;
+    var amt = entrySalesTotal_(e); if (!amt) return;
+    var pk = e.productId || 'app:none';
+    if (req.productId && pk !== req.productId) return;
+    var q = e.productId && e.qty != null && e.qty !== '' ? Number(e.qty) : null;
+    add(BP, lid + '|' + pk, 1, amt, q, 'a');
+    if (!req.productId) add(BD, lid + '|' + (byMonth ? e.date.slice(0, 7) : e.date), 1, amt, q, 'a');
+  });
+  // ---- roll up ----
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function fin(x) { var o = { odoo: r2(x.oA), app: r2(x.aA), diff: r2(x.aA - x.oA), odooQty: r2(x.oQ), appQty: r2(x.aQ), qtyDiff: r2(x.aQ - x.oQ), appNoQty: r2(x.aNoQ) };
+    o.pct = Math.abs(o.odoo) > 0.005 ? Math.round(o.diff / o.odoo * 1000) / 10 : null; return o; }
+  function sumInto(acc, x) { acc.oA += x.oA; acc.oQ += x.oQ; acc.aA += x.aA; acc.aQ += x.aQ; acc.aNoQ += x.aNoQ; }
+  var byB = Object.create(null), byP = Object.create(null), byD = Object.create(null), byCity = Object.create(null), T = { oA: 0, oQ: 0, aA: 0, aQ: 0, aNoQ: 0 };
+  function z() { return { oA: 0, oQ: 0, aA: 0, aQ: 0, aNoQ: 0 }; }
+  Object.keys(BP).forEach(function (k) {
+    var p = k.split('|'), x = BP[k];
+    sumInto(byB[p[0]] || (byB[p[0]] = z()), x); sumInto(byP[p[1]] || (byP[p[1]] = z()), x); sumInto(T, x);
+    var city = locBy[p[0]] ? locBy[p[0]].city || '' : '';
+    sumInto(byCity[city] || (byCity[city] = z()), x);
+  });
+  Object.keys(BD).forEach(function (k) { var p = k.split('|'); sumInto(byD[p[1]] || (byD[p[1]] = z()), BD[k]); });
+  function nameOfB(k) { return locBy[k] ? locBy[k].name : names[k] || (k === 'odoo:none' ? '—' : k); }
+  function nameOfP(k) { return prods[k] ? prods[k].name : names[k] || (k === 'app:none' ? '' : k === 'odoo:p0' ? '—' : k); }
+  var branches = Object.keys(byB).map(function (k) {
+    var o = fin(byB[k]), l = locBy[k];
+    o.key = k; o.name = nameOfB(k); o.city = l ? l.city || '' : ''; o.clusterId = l ? l.clusterId || null : null;
+    o.clusterName = l && clusters[l.clusterId] ? clusters[l.clusterId].name : ''; o.matched = !!l; return o;
+  }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
+  var products = Object.keys(byP).map(function (k) { var o = fin(byP[k]); o.key = k; o.name = nameOfP(k); o.matched = !!prods[k]; o.noProduct = k === 'app:none'; return o; })
+    .sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
+  var cities = Object.keys(byCity).map(function (k) { var o = fin(byCity[k]); o.key = k; o.name = k; return o; }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
+  var days = Object.keys(byD).sort().map(function (k) { var o = fin(byD[k]); o.key = k; return o; });
+  var cells = Object.keys(BP).map(function (k) { var p = k.split('|'), o = fin(BP[k]); o.b = p[0]; o.p = p[1]; return o; });
+  var bdays = Object.keys(BD).map(function (k) { var p = k.split('|'), o = fin(BD[k]); o.b = p[0]; o.d = p[1]; return o; });
+  // ---- flags: what most needs a look, largest first ----
+  var flags = [];
+  bdays.forEach(function (x) {
+    if (x.odoo > 0.5 && Math.abs(x.app) < 0.005) flags.push({ kind: 'missing_app', b: x.b, d: x.d, amount: x.odoo });
+    else if (x.app > 0.5 && Math.abs(x.odoo) < 0.005) flags.push({ kind: 'missing_odoo', b: x.b, d: x.d, amount: x.app });
+    else if (Math.abs(x.diff) >= Math.max(100, Math.abs(x.odoo) * 0.05)) flags.push({ kind: 'big_diff', b: x.b, d: x.d, amount: x.diff, odoo: x.odoo, app: x.app });
+  });
+  cells.forEach(function (x) {
+    if (x.p.indexOf('odoo:') === 0 || x.p === 'app:none' || x.appNoQty) return;
+    if (Math.abs(x.qtyDiff) < 0.5 && Math.abs(x.diff) >= 1 && x.odooQty > 0) flags.push({ kind: 'price_diff', b: x.b, p: x.p, amount: x.diff, qty: x.odooQty });
+  });
+  // a branch off on most of its days is a pattern, not a slip
+  var offDays = Object.create(null), allDays = Object.create(null);
+  bdays.forEach(function (x) { allDays[x.b] = (allDays[x.b] || 0) + 1; if (Math.abs(x.diff) >= Math.max(50, Math.abs(x.odoo) * 0.03)) offDays[x.b] = (offDays[x.b] || 0) + 1; });
+  Object.keys(allDays).forEach(function (b) { if (allDays[b] >= 5 && (offDays[b] || 0) / allDays[b] >= 0.6) flags.push({ kind: 'repeat', b: b, days: offDays[b], of: allDays[b], amount: r2(byB[b].aA - byB[b].oA) }); });
+  flags.forEach(function (f) { f.bName = nameOfB(f.b); if (f.p) f.pName = nameOfP(f.p); f.amount = r2(f.amount); });
+  flags.sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
+  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, byMonth: byMonth,
+    T: fin(T), cities: cities, branches: branches, products: products, days: days, cells: cells, branchDays: bdays,
+    flags: flags.slice(0, 300), flagCount: flags.length,
+    unmatched: Object.keys(unAn).map(function (k) { return { id: Number(k), name: unAn[k] }; }) };
 }

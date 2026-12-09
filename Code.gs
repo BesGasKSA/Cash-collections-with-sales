@@ -1159,6 +1159,7 @@ function route_(req) {
     adminDiscoverOdoo: function () { return actionAdminDiscoverOdoo_(req, user); },
     adminGetOdooMap: function () { return actionAdminGetOdooMap_(req, user); },
     adminSaveOdooMap: function () { return actionAdminSaveOdooMap_(req, user); },
+    odooVariance: function () { return actionOdooVariance_(req, user); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
 
     // reference data

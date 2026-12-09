@@ -28,6 +28,18 @@ F.responder = function (url, o) {
   if (m === 'search_count') return ok(5);
   if (model === 'report.pos.order' && m === 'fields_get') return ok({ date: {}, config_id: {}, product_id: {}, product_qty: {}, price_total: {}, state: {} });
   if (model === 'pos.config' && m === 'search_read') return ok([{ id: 3, name: 'Shop A', company_id: [1, 'Co'], active: true }, { id: 4, name: 'Shop B', company_id: [1, 'Co'], active: false }]);
+  if (model === 'account.move.line' && m === 'read_group' && p.args[5][0].some(function (d) { return d[0] === 'move_id.move_type'; })) {
+    var dm = p.args[5][0], gb2 = p.args[5][2], mt = dm.filter(function (d) { return d[0] === 'move_id.move_type'; })[0][2];
+    var A = [11, 'Branch One Riyadh'], X = [12, 'Mystery Site'];
+    if (gb2[1] === 'product_id') return ok(mt === 'out_invoice'
+      ? [{ analytic_account_id_main: A, product_id: [9, 'Gas Refill'], price_total: 1000, quantity: 50 }, { analytic_account_id_main: X, product_id: [9, 'Gas Refill'], price_total: 300, quantity: 15 }, { analytic_account_id_main: A, product_id: [77, 'Odd Item'], price_total: 40, quantity: 2 }]
+      : [{ analytic_account_id_main: A, product_id: [9, 'Gas Refill'], price_total: 100, quantity: 5 }]);
+    return ok(mt === 'out_invoice'
+      ? [{ analytic_account_id_main: A, 'date:day': '01 Dec 2026', __range: { 'date:day': { from: '2026-12-01', to: '2026-12-02' } }, price_total: 600, quantity: 30 },
+         { analytic_account_id_main: A, 'date:day': '02 Dec 2026', __range: { 'date:day': { from: '2026-12-02', to: '2026-12-03' } }, price_total: 440, quantity: 22 },
+         { analytic_account_id_main: X, 'date:day': '02 Dec 2026', __range: { 'date:day': { from: '2026-12-02', to: '2026-12-03' } }, price_total: 300, quantity: 15 }]
+      : [{ analytic_account_id_main: A, 'date:day': '02 Dec 2026', __range: { 'date:day': { from: '2026-12-02', to: '2026-12-03' } }, price_total: 100, quantity: 5 }]);
+  }
   if (m === 'read_group') {
     check(kw.context && kw.context.tz === 'Asia/Riyadh' && String(kw.context.allowed_company_ids) === '1,2', 'odoo: grouping asks for Riyadh days in every company');
     var gb = p.args[5][2][0], row = { amount_total: 1234.5, price_subtotal_incl: 1234.5, amount_total_signed: 1234.5, qty: 40, product_uom_qty: 40, __count: 12 };
@@ -81,6 +93,31 @@ check(dv.ok && dv.discovery.probe && dv.discovery.probe.invoice, 'odoo: discover
 var mp2 = call({ action: 'adminSaveOdooMap', token: adm, data: { shops: { '3': '' } } });
 check(mp2.ok && !mp2.map.shops['3'] && mp2.map.products['9'] === 'oP1', 'odoo: a match is taken off, the others stay');
 check(call({ action: 'adminSaveOdooMap', token: fin, data: { shops: { '3': 'oL1' } } }).error === 'forbidden', 'odoo: finance cannot change the matching');
+
+console.log('--- the variance engine ---');
+c.writeRow(S.ENTRIES, { id: 'oe1', date: '2026-12-01', locationId: 'oL1', sourceType: 'store', sourceId: 's', productId: 'oP1', qty: 30, cashSales: 600 });
+c.writeRow(S.ENTRIES, { id: 'oe2', date: '2026-12-02', locationId: 'oL1', sourceType: 'store', sourceId: 's', productId: 'oP1', qty: 10, cashSales: 200, posSales: 50 });
+c.writeRow(S.ENTRIES, { id: 'oe3', date: '2026-12-02', locationId: 'oL1', sourceType: 'store', sourceId: 's', cashSales: 70 });
+c.writeRow(S.ENTRIES, { id: 'oe4', date: '2026-12-02', locationId: 'oL1', sourceType: 'store', sourceId: 's', productId: 'oP1', qty: 9, cashSales: 999, voided: true });
+c.resetExecMemo_();
+check(call({ action: 'odooVariance', token: col, dateFrom: '2026-12-01', dateTo: '2026-12-02' }).error === 'forbidden', 'variance: a collector cannot open it');
+check(call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-05', dateTo: '2026-12-01' }).error === 'invalid_period', 'variance: a reversed period is refused');
+var v = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
+check(v.ok && v.T.odoo === 1240 && v.T.app === 920 && v.T.diff === -320, 'variance: Odoo 1,000 + 300 + 40 - 100 refund = 1,240; app 600 + 250 + 70 = 920, voided left out (' + JSON.stringify(v.T || v) + ')');
+var b1 = v.ok && v.branches.filter(function (x) { return x.key === 'oL1'; })[0], bx = v.ok && v.branches.filter(function (x) { return !x.matched; })[0];
+check(b1 && b1.odoo === 940 && b1.app === 920 && b1.diff === -20, 'variance: the analytic account matched its branch by name (' + JSON.stringify(b1) + ')');
+check(bx && bx.name === 'Mystery Site' && bx.odoo === 300 && v.unmatched.length === 1, 'variance: an Odoo branch with no match keeps its own line, so the totals add up');
+var p1 = v.ok && v.products.filter(function (x) { return x.key === 'oP1'; })[0];
+check(p1 && p1.odooQty === 60 && p1.appQty === 40 && p1.odoo === 1200 && p1.app === 850, 'variance: quantity by product, refund taken off (' + JSON.stringify(p1) + ')');
+check(v.ok && v.products.some(function (x) { return x.noProduct && x.app === 70 && x.appNoQty === 70; }), 'variance: an amount-only day has no quantity, and says so');
+var d2 = v.ok && v.days.filter(function (x) { return x.key === '2026-12-02'; })[0];
+check(d2 && d2.odoo === 640 && d2.app === 320, 'variance: by day in Riyadh days (' + JSON.stringify(d2) + ')');
+check(v.ok && v.flags.some(function (f) { return f.kind === 'missing_app' && f.bName === 'Mystery Site'; }), 'variance: Odoo sales with nothing in the app are flagged');
+var vp = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02', locationId: 'oL1' });
+check(vp.ok && vp.T.odoo === 940 && vp.branches.length === 1, 'variance: the branch filter narrows both sides');
+var vm = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '12': 'oL1' } } });
+var v2 = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
+check(vm.ok && v2.ok && v2.unmatched.length === 0 && v2.branches.filter(function (x) { return x.key === 'oL1'; })[0].odoo === 1240, 'variance: a saved analytic match is used');
 
 console.log('--- Odoo errors ---');
 F.responder = function () { return { code: 503, body: 'down' }; };
