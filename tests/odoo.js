@@ -75,6 +75,9 @@ var crafted = call({ action: 'adminSaveOdooMap', token: adm, data: { shops: JSON
 check(!crafted.ok || (Object.keys(crafted.map.shops).length === 0 && Object.getPrototypeOf(crafted.map.shops) === Object.prototype), 'odoo: a crafted key is never stored');
 var mp = call({ action: 'adminSaveOdooMap', token: adm, data: { shops: { '3': 'oL1' }, products: { '9': 'oP1' } } });
 check(mp.ok && mp.map.shops['3'] === 'oL1' && mp.map.products['9'] === 'oP1', 'odoo: shop and product matched');
+var mw = call({ action: 'adminSaveOdooMap', token: adm, data: { warehouses: { '5': 'oL1' } } });
+check(mw.ok && mw.map.warehouses['5'] === 'oL1' && mw.map.shops['3'] === 'oL1', 'odoo: an Odoo warehouse is matched to a branch, the shop match stays');
+check(dv.ok && dv.discovery.probe && dv.discovery.probe.invoice, 'odoo: discovery says which invoice fields could carry the branch');
 var mp2 = call({ action: 'adminSaveOdooMap', token: adm, data: { shops: { '3': '' } } });
 check(mp2.ok && !mp2.map.shops['3'] && mp2.map.products['9'] === 'oP1', 'odoo: a match is taken off, the others stay');
 check(call({ action: 'adminSaveOdooMap', token: fin, data: { shops: { '3': 'oL1' } } }).error === 'forbidden', 'odoo: finance cannot change the matching');
