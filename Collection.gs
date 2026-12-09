@@ -2791,20 +2791,34 @@ function actionCollectorLedger_(req, user) {
   });
   Object.keys(outs).forEach(function (cid) {
     var c = byId[cid], extra = c.kind === 'deposit' && c.overDeposit ? Number(c.overDeposit.by || 0) : 0;
-    ev.push({ t: c.kind === 'deposit' ? 'deposit' : 'handon', at: c.confirmedAt || c.createdAt, id: c.id, txNo: c.txNo, kind: c.kind, amount: -(outs[cid] + extra), extra: extra || 0, to: c.toUserId || null, ref: c.kind === 'deposit' ? (c.bankReference || '') : '', status: c.status });
+    ev.push({ t: c.kind === 'deposit' ? 'deposit' : 'handon', at: c.confirmedAt || c.createdAt, id: c.id, txNo: c.txNo, kind: c.kind, amount: -(outs[cid] + extra), extra: extra || 0, to: c.toUserId || null, ref: c.kind === 'deposit' ? (c.bankReference || '') : '', status: c.status,
+      short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag });
   });
   ev.sort(function (a, b) { return String(a.at || '') < String(b.at || '') ? -1 : String(a.at || '') > String(b.at || '') ? 1 : (a.t === 'in' ? -1 : 1); });
   var bal = 0;
   ev.forEach(function (e) { bal = Math.round((bal + e.amount) * 100) / 100; e.balance = bal; e.amount = Math.round(e.amount * 100) / 100; });
-  var b = collectorBalance_(who), cap = Number(req.limit) > 0 ? Math.min(1000, Number(req.limit)) : 300;
-  var shown = ev.slice(-cap), opening = shown.length && ev.length > shown.length ? Math.round((shown[0].balance - shown[0].amount) * 100) / 100 : 0;
-  var tin = 0, tout = 0; ev.forEach(function (e) { if (e.amount > 0) tin += e.amount; else tout -= e.amount; });
-  return { ok: true, userId: who, rows: shown.reverse(), opening: opening, earlier: ev.length - shown.length,
+  ev.forEach(function (e) { e.day = riyadhDay_(e.at); });
+  // a statement of account for a period (2026-12-09): opening balance, the period's lines, closing balance
+  var df = /^\d{4}-\d{2}-\d{2}$/.test(String(req.dateFrom || '')) ? String(req.dateFrom) : '', dt = /^\d{4}-\d{2}-\d{2}$/.test(String(req.dateTo || '')) ? String(req.dateTo) : '';
+  if (df && dt && df > dt) return { ok: false, error: 'invalid_period' };
+  var inP = ev.filter(function (e) { return (!df || e.day >= df) && (!dt || e.day <= dt); });
+  var before = df ? ev.filter(function (e) { return e.day < df; }) : [];
+  var pOpen = before.length ? before[before.length - 1].balance : 0;
+  var b = collectorBalance_(who), cap = Number(req.limit) > 0 ? Math.min(2000, Number(req.limit)) : (df || dt ? 2000 : 300);
+  var shown = inP.slice(-cap), opening = shown.length && inP.length > shown.length ? Math.round((shown[0].balance - shown[0].amount) * 100) / 100 : pOpen;
+  var tin = 0, tout = 0, sh = 0; inP.forEach(function (e) { if (e.amount > 0) tin += e.amount; else tout -= e.amount; if (e.short) sh += e.short; });
+  var closing = inP.length ? inP[inP.length - 1].balance : pOpen;
+  var u = getById_(SHEETS.USERS, who) || {};
+  return { ok: true, userId: who, userName: u.name || '', rows: shown.reverse(), opening: opening, earlier: inP.length - shown.length,
+    periodOpening: pOpen, closing: Math.round(closing * 100) / 100, dateFrom: df || null, dateTo: dt || null, shortTotal: Math.round(sh * 100) / 100,
     received: Math.round(tin * 100) / 100, paidOut: Math.round(tout * 100) / 100,
     balance: b.balance, heldAmount: b.heldAmount, credit: b.credit, ledgerBalance: bal };
 }
 
 var DEP_OVER_MAX_ = 30;
+// A deposit may also be up to DEP_SHORT_MAX_ less than what is due (2026-12-09, the owner). The deficit stays on the
+// collector's running balance (a negative credit), so his next deposit owes it, and management is emailed.
+var DEP_SHORT_MAX_ = 200;
 function actionRecordDeposit_(req, user) {
   // Whoever holds confirmed collector cash can bank it — including a
   // collector moved off their area since, who would otherwise be left holding
@@ -2821,12 +2835,13 @@ function actionRecordDeposit_(req, user) {
   // A few riyals more may go in (2026-12-09, the owner): up to DEP_OVER_MAX_ above the cash held, only when the
   // slip the collector uploaded was read on his phone with the same amount he typed. Less than held is still
   // refused. What went in above stays on the deposit as overBanked, for Finance, and is audited.
-  var overBy = 0;
+  var overBy = 0, shortBy = 0;
   if (req.depositAmount != null && req.depositAmount !== '') {
     var typed = Number(req.depositAmount);
     if (!(typed > 0)) return { ok: false, error: 'deposit_amount_required' };
     var over = Math.round((typed - due) * 100) / 100;
-    if (over < -0.005) return { ok: false, error: 'deposit_amount_mismatch', due: due };
+    if (over < -DEP_SHORT_MAX_ - 0.005) return { ok: false, error: 'deposit_short_limit', due: due, max: DEP_SHORT_MAX_ };
+    if (over < -0.005) shortBy = -over;
     if (over > 0.005) {
       if (over > DEP_OVER_MAX_ + 0.005) return { ok: false, error: 'deposit_over_limit', held: due, max: DEP_OVER_MAX_ };
       var orc = depReceiptCheck_(req.receiptCheck);
@@ -2845,7 +2860,7 @@ function actionRecordDeposit_(req, user) {
   // what the deposit is made of, day by day (2026-12-07): cash held from earlier days is named as such
   var heldDays = [];
   try { heldDays = depHeldDays_(dctx, held); } catch (eDays) { heldDays = []; }
-  if (req.dryRun) { var dr = hoDryRun_(dctx, dcand); dr.heldDays = heldDays; dr.heldAmount = Math.round(amount * 100) / 100; dr.credit = cb.credit; dr.dueAmount = due; return dr; }
+  if (req.dryRun) { var dr = hoDryRun_(dctx, dcand); dr.heldDays = heldDays; dr.heldAmount = Math.round(amount * 100) / 100; dr.credit = cb.credit; dr.dueAmount = due; dr.shortMax = DEP_SHORT_MAX_; dr.overMax = DEP_OVER_MAX_; return dr; }
   var derr = hoStampDate_(dctx, dcand, req.handoffDate, req.dateChangeReason, user);
   if (derr) return { ok: false, error: derr };
 
@@ -2890,6 +2905,7 @@ function actionRecordDeposit_(req, user) {
   // the bank got the typed amount: the deposit says so, its requests stay as they are
   // the bank got the typed amount: above what was held it is a credit (overBanked), below it a credit used
   if (Math.abs(overBy) > 0.005) { deposit.amount = Math.round((amount + overBy) * 100) / 100; deposit.overBanked = overBy; deposit.overDeposit = { heldAmount: Math.round(amount * 100) / 100, by: overBy, creditBefore: cb.credit }; }
+  if (shortBy > 0.005) { deposit.shortDeposit = { due: due, typed: typedAmt, short: Math.round(shortBy * 100) / 100 }; deposit.shortFlag = true; }
   writeRow(SHEETS.HANDOFFS, deposit);
   if (slipPhoto) claimPhoto_(slipPhoto.id, deposit.id);
   if (overBy > 0.005) { try { logAudit_('deposit_over_held', user.id, deposit.id + ' +' + overBy); } catch (eO) {} }
@@ -2897,6 +2913,10 @@ function actionRecordDeposit_(req, user) {
   linkRows_(SHEETS.HANDOFFS, deposit.sourceHandoffIds, deposit.id);
   logAudit_('record_deposit', user.id, deposit.id);
   hoAuditDate_(deposit, user);
+  if (deposit.shortFlag) {
+    try { logAudit_('deposit_short', user.id, deposit.id + ' -' + deposit.shortDeposit.short); } catch (eS) {}
+    try { notifyDepositShort_(deposit); } catch (eSN) { console.error('short deposit mail: ' + eSN); }
+  }
   if (deposit.receiptFlag) {
     try { logAudit_('deposit_receipt_flag', user.id, deposit.id + ' ' + rc.status); } catch (eA) {}
     try { notifyReceiptFlag_(deposit); } catch (eN) { console.error('receipt flag mail: ' + eN); }
@@ -2924,6 +2944,16 @@ function depReceiptCheck_(x) {
   function ok(v) { return v === true ? true : v === false ? false : null; }
   return { status: x.status, readAmount: num(x.readAmount), readReference: str(x.readReference), readDate: str(x.readDate),
     amountOk: ok(x.amountOk), referenceOk: ok(x.referenceOk), dateOk: ok(x.dateOk), checkedAt: new Date().toISOString() };
+}
+// A deposit below what was due reaches management: admin, finance, operations and the deputy.
+function notifyDepositShort_(deposit) {
+  var sd = deposit.shortDeposit || {}, copy = {};
+  Object.keys(deposit).forEach(function (k) { copy[k] = deposit[k]; });
+  copy.originalAmount = sd.due; copy.shortfall = sd.short;
+  readSheet(SHEETS.USERS).filter(function (u) { return u.active !== false && ['admin', 'finance', 'operations_manager', 'deputy_operations_manager'].indexOf(u.role) >= 0 && nmReach_(u); }).forEach(function (a) {
+    if (a.id === deposit.fromUserId) return;
+    nmHandoffMail_(a, 'deposit_short', copy, { by: deposit.fromUserId });
+  });
 }
 // A flagged receipt reaches every admin and finance account, as a dispute does.
 function notifyReceiptFlag_(deposit) {

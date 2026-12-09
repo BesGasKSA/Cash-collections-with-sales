@@ -5336,7 +5336,7 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(call({ action: 'adminUpdateUser', token: adminTok, id: colX.id, data: { active: false } }).ok, 'X holds nothing and can be deactivated');
   call({ action: 'deputyValidateHandoff', token: walidTok, id: r2.handoff.id });
   check(call({ action: 'confirmHandoff', token: yTok, id: r2.handoff.id }).ok, 'Y receives the branch\'s next request');
-  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1499 }).error === 'deposit_amount_mismatch', 'a deposit whose typed amount is not the cash held is refused; he recounts');
+  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1299.99 }).error === 'deposit_short_limit', 'a deposit more than 200 below the cash held is refused; he recounts');
   check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 0 }).error === 'deposit_amount_required', 'a zero amount is refused');
   // up to 30 SAR more, only when the slip read on the phone shows the same amount (2026-12-09, the owner)
   var rcOk = function (a) { return { status: 'match', readAmount: a, amountOk: true, referenceOk: true, dateOk: true }; };
@@ -5379,7 +5379,7 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   var ldry = call({ action: 'recordDeposit', token: yTok, dryRun: true });
   check(ldry.ok && Math.abs(ldry.dueAmount - 170) < 0.005 && Math.abs(ldry.heldAmount - 200) < 0.005, 'ledger: the next deposit is due at 170, the credit taken off');
   check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 200 }).error === 'deposit_over_needs_slip', 'ledger: banking the full 200 would be 30 over and needs the slip');
-  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 169 }).error === 'deposit_amount_mismatch', 'ledger: less than due is refused');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: -1 }).error === 'deposit_amount_required', 'ledger: a negative amount is refused');
   var dep2 = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 170 });
   check(dep2.ok && Math.abs(dep2.handoff.amount - 170) < 0.005 && Math.abs(dep2.handoff.overBanked + 30) < 0.005, 'ledger: 170 banks the 200 held with the 30 credit used');
   var lg2 = call({ action: 'collectorLedger', token: yTok });
@@ -9457,8 +9457,8 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: the dry run moves nothing');
 
   // 2. a receipt check never lets a wrong amount through: the typed amount must still be exactly what he holds
-  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1299.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
-  check(!bad.ok && bad.error === 'deposit_amount_mismatch' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
+  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1099.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
+  check(!bad.ok && bad.error === 'deposit_short_limit' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
 
   // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
   var mb = ctx._debug.mailLog.length;
@@ -9511,6 +9511,46 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(d7.ok && cents(d7.handoff.amount) === 4000 && get('dkH9').consumedBy === d7.handoff.id, 'deposit check: the deposit stands when the days cannot be worked out');
 })();
 
+console.log('\n--- deposit: up to 200 less than due, management emailed, the deficit carried (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('sdAdm', 'admin'); mk('sdFin', 'finance'); mk('sdOps', 'operations_manager'); mk('sdAm', 'cluster_manager'); mk('sdCol', 'collector');
+  var col = tok('sdCol');
+  function held(id, amount, day) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  held('sdH1', 1000, '2026-12-05');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
+  check(dr.ok && dr.shortMax === 200, 'short dep: the dry run says how far below due he may go');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 799.99, attachmentId: slip(), bankReference: 'SD0' }).error === 'deposit_short_limit', 'short dep: 200.01 below is refused');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 850, attachmentId: slip(), bankReference: 'SD1' });
+  check(d.ok && d.handoff.amount === 850 && d.handoff.shortFlag === true && d.handoff.shortDeposit.short === 150 && d.handoff.shortDeposit.due === 1000, 'short dep: 150 below goes in, the deposit is the 850 banked, flagged short (' + JSON.stringify(d.error || d.handoff && d.handoff.shortDeposit) + ')');
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(['sdAdm', 'sdFin', 'sdOps'].every(function (u) { return mails.indexOf(u + '@') >= 0; }) && mails.indexOf('sdCol@') < 0, 'short dep: admin, finance and operations are emailed, not the collector');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_short'; }), 'short dep: audited');
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(lg.ok && lg.heldAmount === 0 && lg.credit === -150 && lg.balance === 150 && lg.ledgerBalance === 150, 'short dep: the 150 stays on his balance (' + JSON.stringify({ h: lg.heldAmount, c: lg.credit, b: lg.balance, l: lg.ledgerBalance }) + ')');
+  held('sdH2', 400, '2026-12-06');
+  var dr2 = call({ action: 'recordDeposit', token: col, dryRun: true });
+  check(dr2.ok && dr2.dueAmount === 550, 'short dep: the next deposit owes the 400 held plus the 150 deficit');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 349, attachmentId: slip(), bankReference: 'SD2' }).error === 'deposit_short_limit', 'short dep: the deficit never grows past 200 in all');
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 550, attachmentId: slip(), bankReference: 'SD3' });
+  var lg2 = call({ action: 'collectorLedger', token: col });
+  check(d2.ok && !d2.handoff.shortFlag && lg2.balance === 0 && lg2.ledgerBalance === 0 && lg2.credit === 0, 'short dep: paying 550 clears it, balance zero (' + JSON.stringify({ b: lg2.balance, l: lg2.ledgerBalance, c: lg2.credit }) + ')');
+  var s1 = call({ action: 'collectorLedger', token: col, dateTo: '2026-12-05' });
+  check(s1.ok && s1.rows.length === 1 && s1.periodOpening === 0 && s1.closing === 1000 && s1.received === 1000 && s1.paidOut === 0, 'SOA: up to 5 Dec, one receipt, closing 1,000 (' + JSON.stringify({ n: s1.rows && s1.rows.length, c: s1.closing }) + ')');
+  var s2 = call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-06' });
+  check(s2.ok && s2.periodOpening === 1000 && s2.opening === 1000 && s2.closing === 0 && s2.received === 400 && s2.paidOut === 1400 && s2.shortTotal === 150, 'SOA: from 6 Dec, opening 1,000, in 400, out 850 + 550, closing 0, deficit 150 named (' + JSON.stringify({ o: s2.opening, c: s2.closing, i: s2.received, p: s2.paidOut, s: s2.shortTotal }) + ')');
+  check(s2.ok && s2.rows.some(function (r) { return r.t === 'deposit' && r.short === 150 && r.amount === -850; }), 'SOA: the short deposit line says 850 out, 150 short');
+  check(call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-08', dateTo: '2026-12-01' }).error === 'invalid_period', 'SOA: a reversed period is refused');
+  check(call({ action: 'collectorLedger', token: tok('sdAm'), userId: 'sdCol' }).error === 'forbidden', 'SOA: an area manager cannot read it');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});
