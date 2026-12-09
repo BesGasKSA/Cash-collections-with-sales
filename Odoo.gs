@@ -166,12 +166,12 @@ function actionAdminDiscoverOdoo_(req, user) {
     function g(model, dom, field, aggs) { return kw(model, 'read_group', [dom, aggs, [field]], { lazy: false, context: ctx }); }
     var names = ['companies', 'shops', 'warehouses', 'locations', 'posOrders', 'saleOrders', 'invoices',
       'posByCompany', 'posByShop', 'posLinesByProduct', 'soByCompany', 'soByWarehouse', 'soByTeam',
-      'invByCompany', 'invByJournal', 'invByTeam', 'movesByLocation', 'movesByProduct', 'reportFields'];
+      'invByCompany', 'invByJournal', 'invByTeam', 'movesByLocation', 'movesByProduct', 'reportFields', 'amFields', 'amlFields', 'mvFields', 'sampleInv'];
     var calls = [
       kw('res.company', 'read', [cids], { fields: ['name', 'parent_id'], context: ctx }),
       kw('pos.config', 'search_read', [[]], { fields: ['id', 'name', 'company_id', 'active'], context: ctx }),
       kw('stock.warehouse', 'search_read', [[]], { fields: ['id', 'name', 'code', 'company_id', 'lot_stock_id'], context: ctx }),
-      kw('stock.location', 'search_read', [[['usage', '=', 'internal']]], { fields: ['id', 'complete_name', 'company_id', 'warehouse_id'], limit: 400, context: ctx }),
+      kw('stock.location', 'search_read', [[['usage', '=', 'internal']]], { fields: ['id', 'warehouse_id'], limit: 3000, context: ctx }),
       kw('pos.order', 'search_count', [posDom], { context: ctx }),
       kw('sale.order', 'search_count', [soDom], { context: ctx }),
       kw('account.move', 'search_count', [invDom], { context: ctx }),
@@ -186,7 +186,11 @@ function actionAdminDiscoverOdoo_(req, user) {
       g('account.move', invDom, 'team_id', ['amount_total_signed:sum']),
       g('stock.move', mvDom, 'location_id', ['product_uom_qty:sum']),
       g('stock.move', mvDom, 'product_id', ['product_uom_qty:sum']),
-      kw('report.pos.order', 'fields_get', [['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state']], { attributes: ['type'] })
+      kw('report.pos.order', 'fields_get', [['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state']], { attributes: ['type'] }),
+      kw('account.move', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
+      kw('account.move.line', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
+      kw('stock.move', 'fields_get', [], { attributes: ['type', 'relation', 'string', 'store'] }),
+      kw('account.move', 'search_read', [invDom], { fields: ['name', 'invoice_date', 'invoice_origin', 'ref', 'partner_id', 'team_id', 'journal_id', 'amount_total', 'invoice_user_id'], limit: 3, order: 'id desc', context: ctx })
     ];
     var res = odooBatch_(c, calls), R = {};
     names.forEach(function (n, i) { R[n] = res[i]; });
@@ -200,6 +204,15 @@ function actionAdminDiscoverOdoo_(req, user) {
     out.companies = odooOk_(R.companies) ? (R.companies || []).map(function (x) { return { id: x.id, name: x.name, parent: x.parent_id ? x.parent_id[0] : null }; }) : [];
     out.warehouses = odooOk_(R.warehouses) ? (R.warehouses || []).map(function (w) { return { id: w.id, name: w.name, code: w.code, company: w.company_id && w.company_id[1] || '', stockLocation: w.lot_stock_id && w.lot_stock_id[0] }; }) : [];
     out.locationsCount = odooOk_(R.locations) ? (R.locations || []).length : 0;
+    var locWh = {};
+    (odooOk_(R.locations) ? R.locations || [] : []).forEach(function (l) { if (l.warehouse_id) locWh[l.id] = l.warehouse_id[0]; });
+    var whQty = {};
+    (odooOk_(R.movesByLocation) ? R.movesByLocation || [] : []).forEach(function (g) {
+      var lid = g.location_id && g.location_id[0], wh = locWh[lid];
+      if (!wh) out.warehouses.forEach(function (w) { if (w.stockLocation === lid) wh = w.id; });
+      if (wh) whQty[wh] = (whQty[wh] || 0) + Number(g.product_uom_qty || 0);
+    });
+    out.warehouses.forEach(function (w) { w.qty = Math.round((whQty[w.id] || 0) * 100) / 100; });
     ['posOrders', 'saleOrders', 'invoices'].forEach(function (k) { out.sources[k] = odooOk_(R[k]) ? R[k] : 'err: ' + R[k].__err; });
     out.sources.posByCompany = rows(R.posByCompany, 'company_id', ['amount_total']);
     out.sources.soByCompany = rows(R.soByCompany, 'company_id', ['amount_total']);
@@ -210,6 +223,16 @@ function actionAdminDiscoverOdoo_(req, user) {
     out.sources.invByTeam = rows(R.invByTeam, 'team_id', ['amount_total_signed']);
     out.sources.movesByLocation = rows(R.movesByLocation, 'location_id', ['product_uom_qty']);
     out.reportFields = odooOk_(R.reportFields) ? Object.keys(R.reportFields || {}) : [];
+    // the fields that could carry the branch: links to a warehouse, a location, an analytic account, a POS,
+    // a sales team or a user, plus every custom (x_) field; stored ones only
+    function linkFields(fg) {
+      if (!odooOk_(fg)) return { error: fg.__err };
+      var rel = ['stock.warehouse', 'stock.location', 'account.analytic.account', 'pos.config', 'pos.session', 'crm.team', 'res.users', 'stock.picking', 'stock.picking.type', 'sale.order', 'res.company', 'hr.employee', 'fleet.vehicle'];
+      return Object.keys(fg || {}).filter(function (k) { var f = fg[k]; return f.store !== false && ((f.relation && rel.indexOf(f.relation) >= 0) || /^x_/.test(k) || /analytic/.test(k)); })
+        .map(function (k) { var f = fg[k]; return k + ':' + f.type + (f.relation ? '>' + f.relation : '') + ' (' + f.string + ')'; });
+    }
+    out.probe = { invoice: linkFields(R.amFields), invoiceLine: linkFields(R.amlFields), stockMove: linkFields(R.mvFields),
+      sample: odooOk_(R.sampleInv) ? (R.sampleInv || []).map(function (x) { return { name: x.name, date: x.invoice_date, origin: x.invoice_origin, ref: x.ref, team: x.team_id && x.team_id[1], journal: x.journal_id && x.journal_id[1], user: x.invoice_user_id && x.invoice_user_id[1], amount: x.amount_total }; }) : R.sampleInv };
     out.missing = ['date', 'config_id', 'product_id', 'product_qty', 'price_total', 'state'].filter(function (f) { return out.reportFields.indexOf(f) < 0; });
     // the shops to match: POS shops with their year of sales
     var posShop = rows(R.posByShop, 'config_id', ['amount_total']), byShop = {};
@@ -257,9 +280,10 @@ function actionAdminSaveOdooMap_(req, user) {
     return true;
   }
   var next = { shops: Object.assign(Object.create(null), cur.shops || {}), products: Object.assign(Object.create(null), cur.products || {}) };
-  if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods)) return { ok: false, error: 'invalid_input' };
-  var save = { shops: Object.assign({}, next.shops), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
+  next.warehouses = Object.assign(Object.create(null), cur.warehouses || {});
+  if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs)) return { ok: false, error: 'invalid_input' };
+  var save = { shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
   setScriptProp_('ODOO_MAP', JSON.stringify(save));
-  logAudit_('odoo_map', user.id, Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
+  logAudit_('odoo_map', user.id, Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
   return { ok: true, map: save };
 }
