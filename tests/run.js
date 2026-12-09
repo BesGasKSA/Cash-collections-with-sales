@@ -4975,6 +4975,8 @@ check(call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA
 check(call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: '2999-01-01', amount: 10, ref: 'x' }).error === 'future_date', 'and cannot be dated in the future');
 var cuBank = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 500, ref: 'TRF-77' });
 check(cuBank.ok && /^CPY-\d{4}-\d{6}$/.test(cuBank.payment.txNo), 'finance records a bank transfer, numbered CPY-YYYY-NNNNNN (' + (cuBank.error || cuBank.payment.txNo) + ')');
+var cuDup = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 500, ref: ' trf-77 ' });
+check(cuDup.error === 'payment_exists' && cuDup.existingTxNo === cuBank.payment.txNo, 'bug study: the same bank transfer cannot be recorded twice for a customer (' + JSON.stringify(cuDup.error) + ')');
 var cuBad = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 40, ref: 'WRONG' });
 check(call({ action: 'voidCustomerPayment', token: financeTok, id: cuBad.payment.id }).error === 'reason_required', 'voiding a payment needs a reason');
 check(call({ action: 'voidCustomerPayment', token: financeTok, id: cuBad.payment.id, reason: 'typed twice' }).ok, 'a wrong payment is voided, never deleted');
@@ -9827,6 +9829,29 @@ console.log('\n--- deposit: the city accountant confirms or rejects it (2026-12-
   var mails3 = JSON.stringify(ctx._debug.mailLog.slice(mb3));
   check(dg.ok && dg.sent === 1 && mails3.indexOf('caAcc@') >= 0 && mails3.indexOf('caFin@') < 0, 'city acct: the morning list goes to the accountant with deposits waiting (' + JSON.stringify(dg) + ')');
   check(ctx.depositConfirmDaily_().skipped === 'already_sent', 'city acct: the morning list is sent once a day');
+})();
+console.log('\n--- bug study (2026-12-09): a receipt correction never spends a deposit\'s carried credit ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('bsAdm', 'admin'); mk('bsAm', 'cluster_manager'); mk('bsCol', 'collector');
+  var adm = tok('bsAdm'), at = new Date().toISOString();
+  function W(h) { return ctx.writeRow(SHEETS.HANDOFFS, h); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  // B was confirmed 50 of 100 declared; the deposit banked 80 = 50 + 30 carried as credit (used by his next deposit)
+  W({ id: 'bsB', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'bsAm', toUserId: 'bsCol', confirmedBy: 'bsCol', amount: 50, receivedAmount: 50, originalAmount: 100, shortfall: 50, consumedBy: 'bsD1', createdAt: at, breakdown: { netCashOwed: 50, shortfall: 50 } });
+  W({ id: 'bsD1', kind: 'deposit', status: 'completed', fromUserId: 'bsCol', amount: 80, overBanked: 30, overDeposit: { heldAmount: 50, by: 30, creditBefore: 0 }, sourceHandoffIds: ['bsB'], createdAt: at, confirmedAt: at });
+  var up = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsB', receivedAmount: 80, reason: 'counted again' });
+  check(up.error === 'receipt_part_banked' && get('bsB').amount === 50, 'bug study: the 30 credit is not this request\'s room; correcting 50 -> 80 is refused, never paid twice (' + JSON.stringify(up.error || up.handoff && up.handoff.amount) + ')');
+  var down = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsB', receivedAmount: 40, reason: 'counted again' });
+  check(down.ok && get('bsB').consumedBy === 'bsD1' && get('bsD1').overBanked === 10 && Number(get('bsD1').overDeposit.by) === 30, 'bug study: corrected down it stays; overBanked = its spare 10, the credit 30 kept apart in overDeposit (' + JSON.stringify(get('bsD1').overBanked) + ')');
+  // a deposit that used a credit: held C=100, credit 30 used, banked 70; C's room in it is 100
+  W({ id: 'bsC', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'bsAm', toUserId: 'bsCol', confirmedBy: 'bsCol', amount: 100, receivedAmount: 100, originalAmount: 120, shortfall: 20, consumedBy: 'bsD2', createdAt: at, breakdown: { netCashOwed: 100, shortfall: 20 } });
+  W({ id: 'bsD2', kind: 'deposit', status: 'completed', fromUserId: 'bsCol', amount: 70, overBanked: -30, overDeposit: { heldAmount: 100, by: -30, creditBefore: 30 }, sourceHandoffIds: ['bsC'], createdAt: at, confirmedAt: at });
+  var c2 = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsC', receivedAmount: 90, reason: 'counted again' });
+  check(c2.ok && get('bsC').consumedBy === 'bsD2', 'bug study: a request banked with a credit used keeps its full room; corrected down it stays in its deposit (' + JSON.stringify(c2.error) + ')');
 })();
 console.log('\n--- deposit: an old deposit recorded late, due as of its bank day (2026-12-09) ---');
 (function () {
