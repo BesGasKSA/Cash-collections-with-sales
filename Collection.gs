@@ -2554,6 +2554,9 @@ function actionAdminCorrectReceipt_(req, user) {
   var room = 0, stays = false;
   if (dep) {
     room = Number(dep.amount || 0);
+    // a credit carried by this deposit (overDeposit.by: banked above what it held, or a credit used up) belongs to the
+    // collector's running balance, never to one request: counted here too it would pay twice (bug study 2026-12-09)
+    if (dep.overDeposit) room -= Number(dep.overDeposit.by || 0);
     (dep.sourceHandoffIds || []).forEach(function (id) { if (id === h.id) return; var o = getById_(SHEETS.HANDOFFS, id); if (o) room -= Number(o.amount || 0); });
     // what left the deposit earlier stays banked under it
     (dep.correctedOut || []).forEach(function (c) {
@@ -2579,7 +2582,8 @@ function actionAdminCorrectReceipt_(req, user) {
     h.consumedBy = null; h.leftDepositId = dep.id;
   } else if (dep) {
     // banked more than the request now says: on the deposit for Finance to see
-    dep.overBanked = Math.round((room - to) * 100) / 100;
+    // what the deposit holds beyond its requests: this request's spare room plus any credit it carries
+    dep.overBanked = Math.round((room - to + (dep.overDeposit ? Number(dep.overDeposit.by || 0) : 0)) * 100) / 100;
     writeRow(SHEETS.HANDOFFS, dep);
   }
   writeRow(SHEETS.HANDOFFS, h);
