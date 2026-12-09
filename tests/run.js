@@ -9699,6 +9699,65 @@ console.log('\n--- deposit: up to 200 less than due, management emailed, the def
   check(call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-08', dateTo: '2026-12-01' }).error === 'invalid_period', 'SOA: a reversed period is refused');
   check(call({ action: 'collectorLedger', token: tok('sdAm'), userId: 'sdCol' }).error === 'forbidden', 'SOA: an area manager cannot read it');
 })();
+console.log('\n--- deposit: an old deposit recorded late, due as of its bank day (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('ldAdm', 'admin'); mk('ldFin', 'finance'); mk('ldAm', 'cluster_manager'); mk('ldCol', 'collector');
+  var col = tok('ldCol'), fin = tok('ldFin');
+  var today = ctx.todayRiyadh_();
+  function day(n) { return new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  var D5 = day(-5), D3 = day(-3), D1 = day(-1);
+  function held(id, amount, d) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'ldAm', toUserId: 'ldCol', createdBy: 'ldAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: d + 'T06:00:00.000Z', confirmedAt: d + 'T07:00:00.000Z', handoffDate: d, consumedBy: null }); }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  // he banked 1,000 on D5 and forgot to record it; 500 came on D3
+  held('ldH1', 1000, D5); held('ldH2', 500, D3);
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 500, attachmentId: slip(), bankReference: 'L0' }).error === 'deposit_short_limit', 'late dep: today he cannot bank only the 500, the forgotten 1,000 is still on him');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: D5 });
+  check(dr.ok && dr.bankDate === D5 && dr.dueAmount === 1000 && dr.heldAmount === 1000 && dr.heldCount === 1 && dr.laterHeld === 500 && dr.heldDays.length === 1 && dr.heldDays[0].day === D5,
+    'late dep: the dry run for the bank day shows only what was due by then (' + JSON.stringify({ d: dr.dueAmount, h: dr.heldAmount, n: dr.heldCount, l: dr.laterHeld, e: dr.error }) + ')');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(1) }).error === 'bank_date_future', 'late dep: a future bank day is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-61) }).error === 'bank_date_too_old', 'late dep: more than 60 days back is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: '2026-02-30' }).error === 'invalid_bank_date', 'late dep: a date that does not exist is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-7) }).error === 'no_held_cash_on_date', 'late dep: a day before any receipt has nothing to bank');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'L1', bankDate: D5 }).error === 'late_reason_required', 'late dep: the reason is required');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 1000, bankReference: 'L1', bankDate: D5, lateReason: 'forgot' }).error === 'deposit_needs_photo', 'late dep: the slip is still required');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'L1', bankDate: D5, lateReason: 'Forgot to record it' });
+  var hd = d.handoff || {};
+  check(d.ok && hd.amount === 1000 && hd.bankDate === D5 && hd.backdated === true && hd.lateReason === 'Forgot to record it' && hd.recordedDay === today && hd.sourceHandoffIds.length === 1 && hd.sourceHandoffIds[0] === 'ldH1',
+    'late dep: it banks only D5\'s cash, with its bank day, reason and the day recorded (' + JSON.stringify(d.error || hd.sourceHandoffIds) + ')');
+  var H = ctx.readSheet(SHEETS.HANDOFFS);
+  check(H.filter(function (h) { return h.id === 'ldH1'; })[0].consumedBy === hd.id && !H.filter(function (h) { return h.id === 'ldH2'; })[0].consumedBy, 'late dep: D3\'s 500 stays held for the next deposit');
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(mails.indexOf('ldAdm@') >= 0 && mails.indexOf('ldFin@') >= 0 && mails.indexOf('ldCol@') < 0 && mails.indexOf('Forgot to record it') >= 0, 'late dep: management is emailed with the reason, not the collector');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_backdated' && String(a.detail).indexOf(D5) >= 0; }), 'late dep: audited with its bank day');
+  // the order: a deposit dated before the latest one is refused
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-6) }).error === 'bank_date_before_last', 'late dep: nothing can be dated before his latest deposit');
+  // the statement puts it on D5, before D3's receipt
+  var s = call({ action: 'collectorLedger', token: col });
+  var asc = s.rows.slice().reverse();
+  check(s.ok && asc.length === 3 && asc[0].id === 'ldH1' && asc[1].t === 'deposit' && asc[1].day === D5 && asc[1].backdated === true && asc[1].recordedDay === today && asc[1].balance === 0 && asc[2].id === 'ldH2' && asc[2].balance === 500,
+    'late dep: the statement shows it on its bank day, the running balance 1,000 > 0 > 500 (' + JSON.stringify(asc.map(function (r) { return [r.t, r.day, r.balance]; })) + ')');
+  var sp = call({ action: 'collectorLedger', token: col, dateTo: D5 });
+  check(sp.ok && sp.closing === 0 && sp.paidOut === 1000, 'late dep: a period ending on the bank day closes at zero');
+  // the bank line on D5 matches it, though it was recorded today
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: D5, amount: 1000, reference: 'L1' }] });
+  check(ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === hd.id; })[0].reconciled === true, 'late dep: the bank statement line of its bank day matches it');
+  // now the 500, today, a little short: the deficit carries as for any deposit
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 350, attachmentId: slip(), bankReference: 'L2' });
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(d2.ok && !d2.handoff.backdated && d2.handoff.shortDeposit && d2.handoff.shortDeposit.short === 150 && lg.balance === 150 && lg.heldAmount === 0, 'late dep: the next ordinary deposit works and its deficit stays on him (' + JSON.stringify({ e: d2.error, b: lg.balance }) + ')');
+  // today's date is an ordinary deposit
+  held('ldH3', 200, today);
+  var dt = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: today });
+  check(dt.ok && dt.bankDate === null && dt.dueAmount === 350, 'late dep: today as the bank day is an ordinary deposit (' + JSON.stringify({ b: dt.bankDate, d: dt.dueAmount }) + ')');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});

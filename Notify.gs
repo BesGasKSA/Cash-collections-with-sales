@@ -30,6 +30,7 @@ var NM_ = {
       resolved_confirm: { s: 'Dispute settled: handover of {amount} SAR accepted', h: 'The dispute was settled', l: '{by} settled the dispute and accepted the handover at {amount} SAR.', b: 'View the request', t: 'good' },
       resolved_reject: { s: 'Dispute settled: handover of {amount} SAR rejected', h: 'The handover was rejected', l: '{by} rejected the handover of {amount} SAR. Its cash went back to {from} to be handed over again.', b: 'View the request', t: 'bad' },
       shortfall: { s: 'Received short: {short} SAR missing on {no}', h: 'A handover was received short', l: '{to} received {amount} SAR of the {declared} SAR {from} declared.', b: 'Open the request', t: 'warn' },
+      deposit_late: { s: 'Deposit recorded late: {from}, banked {bank}', h: 'A collector recorded an old deposit', l: '{from} recorded today a deposit of {amount} SAR that he says he banked on {bank}. His reason: {why}. Only the cash he had received by that day was taken.', b: 'Open the deposit', t: 'warn' },
       deposit_short: { s: 'Deposit short by {short} SAR: {from}', h: 'A collector deposited less than due', l: '{from} banked {amount} SAR while {declared} SAR was due: {short} SAR short. The deficit stays on his balance and is owed with his next deposit.', b: 'Open the deposit', t: 'bad' },
       receipt_mismatch: { s: 'Deposit receipt does not match: {amount} SAR from {from}', h: 'A deposit receipt does not match', l: '{from} banked {amount} SAR, but the receipt he uploaded does not match what he entered. The deposit is recorded; check the receipt.', b: 'Open the deposit', t: 'warn' },
       receipt_unread: { s: 'Deposit receipt unclear: {amount} SAR from {from}', h: 'A deposit receipt could not be read', l: '{from} banked {amount} SAR, but the receipt he uploaded could not be read. The deposit is recorded; check the receipt.', b: 'Open the deposit', t: 'warn' },
@@ -73,6 +74,7 @@ var NM_ = {
       resolved_confirm: { s: 'حُسم الاعتراض: قُبل التسليم بمبلغ {amount} ريال', h: 'حُسم الاعتراض', l: 'حسم {by} الاعتراض وقبل التسليم بمبلغ {amount} ريال.', b: 'عرض الطلب', t: 'good' },
       resolved_reject: { s: 'حُسم الاعتراض: رُفض التسليم بمبلغ {amount} ريال', h: 'رُفض التسليم', l: 'رفض {by} التسليم بمبلغ {amount} ريال، وعادت النقدية إلى {from} ليسلّمها من جديد.', b: 'عرض الطلب', t: 'bad' },
       shortfall: { s: 'استلام ناقص: ينقص {short} ريال في {no}', h: 'استُلم تسليم بنقص', l: 'استلم {to} مبلغ {amount} ريال من أصل {declared} ريال أعلنها {from}.', b: 'فتح الطلب', t: 'warn' },
+      deposit_late: { s: 'إيداع مسجّل متأخرًا: {from}، أُودع في {bank}', h: 'محصّل سجّل إيداعًا قديمًا', l: 'سجّل {from} اليوم إيداعًا بمبلغ {amount} ريال يقول إنه أودعه في {bank}. السبب: {why}. أُخذ فقط ما كان قد استلمه حتى ذلك اليوم.', b: 'فتح الإيداع', t: 'warn' },
       deposit_short: { s: 'إيداع ناقص {short} ريال: {from}', h: 'محصّل أودع أقل من المستحق', l: 'أودع {from} مبلغ {amount} ريال والمستحق {declared} ريال: بعجز {short} ريال. يبقى العجز في رصيده ويُستحق مع إيداعه التالي.', b: 'فتح الإيداع', t: 'bad' },
       receipt_mismatch: { s: 'إيصال إيداع غير مطابق: {amount} ريال من {from}', h: 'إيصال إيداع لا يطابق المُدخل', l: 'أودع {from} مبلغ {amount} ريال، لكن الإيصال المرفوع لا يطابق ما أدخله. سُجّل الإيداع؛ يُرجى مراجعة الإيصال.', b: 'فتح الإيداع', t: 'warn' },
       receipt_unread: { s: 'إيصال إيداع غير واضح: {amount} ريال من {from}', h: 'تعذّرت قراءة إيصال إيداع', l: 'أودع {from} مبلغ {amount} ريال، لكن تعذّرت قراءة الإيصال المرفوع. سُجّل الإيداع؛ يُرجى مراجعة الإيصال.', b: 'فتح الإيداع', t: 'warn' },
@@ -116,6 +118,7 @@ var NM_ = {
       resolved_confirm: { s: 'اعتراض طے: {amount} ریال کی حوالگی قبول', h: 'اعتراض طے ہو گیا', l: '{by} نے اعتراض طے کر کے {amount} ریال پر حوالگی قبول کر لی۔', b: 'درخواست دیکھیں', t: 'good' },
       resolved_reject: { s: 'اعتراض طے: {amount} ریال کی حوالگی مسترد', h: 'حوالگی مسترد ہو گئی', l: '{by} نے {amount} ریال کی حوالگی مسترد کر دی۔ نقدی دوبارہ حوالگی کے لیے {from} کے پاس واپس گئی۔', b: 'درخواست دیکھیں', t: 'bad' },
       shortfall: { s: 'کم وصولی: {no} میں {short} ریال کم', h: 'ایک حوالگی کم وصول ہوئی', l: '{to} کو {from} کے اعلان کردہ {declared} ریال میں سے {amount} ریال ملے۔', b: 'درخواست کھولیں', t: 'warn' },
+      deposit_late: { s: 'دیر سے درج جمع: {from}، بینک میں {bank}', h: 'کلیکٹر نے پرانی جمع درج کی', l: '{from} نے آج {amount} ریال کی جمع درج کی جو اس کے مطابق {bank} کو بینک میں جمع ہوئی۔ وجہ: {why}۔ صرف وہ رقم لی گئی جو اس دن تک اسے مل چکی تھی۔', b: 'جمع کھولیں', t: 'warn' },
       deposit_short: { s: 'جمع {short} ریال کم: {from}', h: 'کلیکٹر نے واجب سے کم جمع کیا', l: '{from} نے {amount} ریال جمع کیے جبکہ {declared} ریال واجب تھے: {short} ریال کم۔ کمی اس کے بیلنس میں رہتی ہے اور اگلی جمع کے ساتھ واجب ہے۔', b: 'جمع کھولیں', t: 'bad' },
       receipt_mismatch: { s: 'جمع کی رسید مطابق نہیں: {from} سے {amount} ریال', h: 'جمع کی رسید درج شدہ سے مطابق نہیں', l: '{from} نے {amount} ریال جمع کیے، لیکن اپلوڈ کی گئی رسید درج شدہ معلومات سے مطابق نہیں۔ جمع درج ہو گیا ہے؛ رسید چیک کریں۔', b: 'جمع کھولیں', t: 'warn' },
       receipt_unread: { s: 'جمع کی رسید واضح نہیں: {from} سے {amount} ریال', h: 'جمع کی رسید پڑھی نہ جا سکی', l: '{from} نے {amount} ریال جمع کیے، لیکن اپلوڈ کی گئی رسید پڑھی نہ جا سکی۔ جمع درج ہو گیا ہے؛ رسید چیک کریں۔', b: 'جمع کھولیں', t: 'warn' },
@@ -242,7 +245,7 @@ function nmHandoffMailIn_(u, ev, h, x) {
   var p = nmPlace_(h), declared = h.originalAmount != null ? Number(h.originalAmount) : Number(h.amount);
   var toName = h.toUserId ? nmName_(h.toUserId) : (lang === 'en' ? 'the bank' : lang === 'ur' ? 'بینک' : 'البنك');
   var vars = { amount: nmMoney_(h.amount), declared: nmMoney_(declared), short: nmMoney_(h.shortfall), from: nmName_(h.fromUserId), to: toName,
-    by: x.by ? nmName_(x.by) : '', no: h.txNo || '', rev: h.revision || '', branch: p.branch || p.area || '', hours: x.hours != null ? Math.round(x.hours) : '', limit: x.limit != null ? nmMoney_(x.limit) : '' };
+    by: x.by ? nmName_(x.by) : '', no: h.txNo || '', rev: h.revision || '', branch: p.branch || p.area || '', hours: x.hours != null ? Math.round(x.hours) : '', limit: x.limit != null ? nmMoney_(x.limit) : '', bank: x.bankDate || '', why: x.reason || '' };
   var facts = [[c.f.no, h.txNo || String(h.id).slice(0, 8), true], [c.f.kind, c.kind[h.kind] || h.kind],
     [c.f.place, p.branch], [c.f.area, p.area], [c.f.city, p.city], [c.f.created, nmWhen_(h.createdAt), true], [c.f.status, c.st[h.status] || h.status]];
   if (h.revision > 1) facts.push([c.f.rev, String(h.revision), true]);
