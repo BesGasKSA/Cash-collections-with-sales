@@ -2794,7 +2794,15 @@ function actionCollectorLedger_(req, user) {
   Object.keys(outs).forEach(function (cid) {
     var c = byId[cid], extra = c.kind === 'deposit' && c.overDeposit ? Number(c.overDeposit.by || 0) : 0;
     ev.push({ t: c.kind === 'deposit' ? 'deposit' : 'handon', at: c.kind === 'deposit' ? depBankedAt_(c) : (c.confirmedAt || c.createdAt), id: c.id, txNo: c.txNo, kind: c.kind, amount: -(outs[cid] + extra), extra: extra || 0, to: c.toUserId || null, ref: c.kind === 'deposit' ? (c.bankReference || '') : '', status: c.status,
-      short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag, backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '' });
+      short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag, backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '', partial: c.kind === 'deposit' && c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
+  });
+  H.forEach(function (c) {
+    if (!c || c.kind !== 'deposit' || c.direct || c.fromUserId !== who || c.status === 'voided' || outs[c.id] !== undefined) return;
+    var ex = c.overDeposit ? Number(c.overDeposit.by || 0) : 0;
+    if (Math.abs(ex) < 0.005) return;
+    ev.push({ t: 'deposit', at: depBankedAt_(c), id: c.id, txNo: c.txNo, kind: c.kind, amount: -ex, extra: ex, to: null, ref: c.bankReference || '', status: c.status, short: 0, due: null, receiptFlag: !!c.receiptFlag,
+      backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '',
+      partial: c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
   });
   ev.sort(function (a, b) { return String(a.at || '') < String(b.at || '') ? -1 : String(a.at || '') > String(b.at || '') ? 1 : (a.t === 'in' ? -1 : 1); });
   var bal = 0;
@@ -2876,13 +2884,29 @@ function actionRecordDeposit_(req, user) {
   // A few riyals more may go in (2026-12-09, the owner): up to DEP_OVER_MAX_ above the cash held, only when the
   // slip the collector uploaded was read on his phone with the same amount he typed. Less than held is still
   // refused. What went in above stays on the deposit as overBanked, for Finance, and is audited.
-  var overBy = 0, shortBy = 0;
+  // A part of what is due may be banked (2026-12-09, the owner: "he may deposit part, not all; set it off totally or
+  // partially, and avoid any risk of fraud"). It settles his requests oldest first, never his choice: a request is
+  // closed only when the money (this deposit plus any credit) covers it in full; what is left over is carried as
+  // credit (overDeposit.by, the same mechanism as a small over-deposit) toward the next request. Requests not
+  // covered stay with him, keep aging (held-too-long alerts) and the next deposit owes them. Every part deposit is
+  // audited and mailed to management with what he still owes and the last day his balance was zero.
+  var fifo = held.slice().sort(function (a, b) { var x = String(depAvailAt_(a) || ''), y = String(depAvailAt_(b) || ''); return x < y ? -1 : x > y ? 1 : (String(a.id) < String(b.id) ? -1 : 1); });
+  var overBy = 0, partial = null;
   if (req.depositAmount != null && req.depositAmount !== '') {
     var typed = Number(req.depositAmount);
     if (!(typed > 0)) return { ok: false, error: 'deposit_amount_required' };
     var over = Math.round((typed - due) * 100) / 100;
-    if (over < -DEP_SHORT_MAX_ - 0.005) return { ok: false, error: 'deposit_short_limit', due: due, max: DEP_SHORT_MAX_ };
-    if (over < -0.005) shortBy = -over;
+    if (over < -0.005) {
+      var pool = Math.round((typed + cb.credit) * 100) / 100, take = [];
+      for (var fi = 0; fi < fifo.length; fi++) {
+        var fa = Math.round(Number(fifo[fi].amount || 0) * 100) / 100;
+        if (fa > pool + 0.005) break; // oldest first: never skip to a smaller, newer request
+        take.push(fifo[fi]); pool = Math.round((pool - fa) * 100) / 100;
+      }
+      held = take;
+      amount = held.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0);
+      partial = { due: due, typed: typed, settledCount: take.length, openCount: fifo.length - take.length, owedAfter: Math.round((due - typed) * 100) / 100, creditAfter: pool };
+    }
     if (over > 0.005) {
       if (over > DEP_OVER_MAX_ + 0.005) return { ok: false, error: 'deposit_over_limit', held: due, max: DEP_OVER_MAX_ };
       var orc = depReceiptCheck_(req.receiptCheck);
@@ -2901,7 +2925,7 @@ function actionRecordDeposit_(req, user) {
   // what the deposit is made of, day by day (2026-12-07): cash held from earlier days is named as such
   var heldDays = [];
   try { heldDays = depHeldDays_(dctx, held); } catch (eDays) { heldDays = []; }
-  if (req.dryRun) { var dr = hoDryRun_(dctx, dcand); dr.heldDays = heldDays; dr.heldAmount = Math.round(amount * 100) / 100; dr.credit = cb.credit; dr.dueAmount = due; dr.shortMax = DEP_SHORT_MAX_; dr.overMax = DEP_OVER_MAX_; dr.bankDate = bankDay || null; dr.heldCount = held.length; dr.laterHeld = Math.round((cb.heldAmount - amount) * 100) / 100; dr.backMax = DEP_BACK_MAX_DAYS_; return dr; }
+  if (req.dryRun) { var dr = hoDryRun_(dctx, dcand); dr.fifo = fifo.map(function (h) { return { id: h.id, txNo: h.txNo || '', day: hoDay_(dctx, h), amount: Math.round(Number(h.amount || 0) * 100) / 100 }; }); if (partial) dr.partial = partial; dr.heldDays = heldDays; dr.heldAmount = Math.round(amount * 100) / 100; dr.credit = cb.credit; dr.dueAmount = due; dr.overMax = DEP_OVER_MAX_; dr.bankDate = bankDay || null; dr.heldCount = held.length; dr.laterHeld = Math.round((cb.heldAmount - fifo.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0)) * 100) / 100; dr.backMax = DEP_BACK_MAX_DAYS_; return dr; }
   var derr = hoStampDate_(dctx, dcand, req.handoffDate, req.dateChangeReason, user);
   if (derr) return { ok: false, error: derr };
 
@@ -2946,7 +2970,12 @@ function actionRecordDeposit_(req, user) {
   // the bank got the typed amount: the deposit says so, its requests stay as they are
   // the bank got the typed amount: above what was held it is a credit (overBanked), below it a credit used
   if (Math.abs(overBy) > 0.005) { deposit.amount = Math.round((amount + overBy) * 100) / 100; deposit.overBanked = overBy; deposit.overDeposit = { heldAmount: Math.round(amount * 100) / 100, by: overBy, creditBefore: cb.credit }; }
-  if (shortBy > 0.005) { deposit.shortDeposit = { due: due, typed: typedAmt, short: Math.round(shortBy * 100) / 100 }; deposit.shortFlag = true; }
+  if (partial) {
+    // the last day his running balance was zero before this deposit: a balance never cleared is a float, whatever the request dates say
+    var lz = null;
+    try { (actionCollectorLedger_({ limit: 2000 }, { id: user.id, role: 'collector' }).rows || []).some(function (r) { if (r.balance <= 0.005) { lz = r.day; return true; } return false; }); } catch (eZ) { lz = null; }
+    partial.lastZeroDay = lz; deposit.partialDeposit = partial; deposit.partialFlag = true;
+  }
   if (bankDay) { deposit.bankDate = bankDay; deposit.backdated = true; deposit.lateReason = lateReason.slice(0, 300); deposit.recordedDay = todayRiyadh_(); }
   writeRow(SHEETS.HANDOFFS, deposit);
   if (slipPhoto) claimPhoto_(slipPhoto.id, deposit.id);
@@ -2959,9 +2988,10 @@ function actionRecordDeposit_(req, user) {
     try { logAudit_('deposit_backdated', user.id, deposit.id + ' banked ' + bankDay + ' recorded ' + deposit.recordedDay); } catch (eB) {}
     try { notifyDepositLate_(deposit); } catch (eBN) { console.error('late deposit mail: ' + eBN); }
   }
-  if (deposit.shortFlag) {
-    try { logAudit_('deposit_short', user.id, deposit.id + ' -' + deposit.shortDeposit.short); } catch (eS) {}
-    try { notifyDepositShort_(deposit); } catch (eSN) { console.error('short deposit mail: ' + eSN); }
+  if (deposit.partialFlag) {
+    // the last day his running balance was zero: a balance never cleared is a float, whatever the request dates say
+    try { logAudit_('deposit_partial', user.id, deposit.id + ' banked ' + partial.typed + ' of ' + partial.due + ', owes ' + partial.owedAfter); } catch (eS) {}
+    try { notifyDepositPartial_(deposit); } catch (eSN) { console.error('partial deposit mail: ' + eSN); }
   }
   if (deposit.receiptFlag) {
     try { logAudit_('deposit_receipt_flag', user.id, deposit.id + ' ' + rc.status); } catch (eA) {}
@@ -2990,6 +3020,14 @@ function depReceiptCheck_(x) {
   function ok(v) { return v === true ? true : v === false ? false : null; }
   return { status: x.status, readAmount: num(x.readAmount), readReference: str(x.readReference), readDate: str(x.readDate),
     amountOk: ok(x.amountOk), referenceOk: ok(x.referenceOk), dateOk: ok(x.dateOk), checkedAt: new Date().toISOString() };
+}
+// A part deposit reaches management: admin, finance, operations and the deputy, with what he still owes.
+function notifyDepositPartial_(deposit) {
+  var p = deposit.partialDeposit || {};
+  readSheet(SHEETS.USERS).filter(function (u) { return u.active !== false && ['admin', 'finance', 'operations_manager', 'deputy_operations_manager'].indexOf(u.role) >= 0 && nmReach_(u); }).forEach(function (a) {
+    if (a.id === deposit.fromUserId) return;
+    nmHandoffMail_(a, 'deposit_partial', deposit, { by: deposit.fromUserId, due: p.due, owed: p.owedAfter, open: p.openCount, zero: p.lastZeroDay || '' });
+  });
 }
 // A deposit below what was due reaches management: admin, finance, operations and the deputy.
 function notifyDepositShort_(deposit) {
@@ -3203,7 +3241,9 @@ function actionListHandoffs_(req, user) {
     if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { return { locationId: p.locationId, amount: p.amount }; });
   });
   rows = rows.map(function (h) { return blindFor_(h, user); });
-  return partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
+  var outL = partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
+  if (user.role === 'collector') { try { outL.myCredit = collectorCredit_(user.id); } catch (eCr) {} }
+  return outL;
 }
 
 // ---------- The Collections screen: every area request followed to the bank (2026-10-11) ----------
@@ -3363,7 +3403,7 @@ function actionDataHealthCheck_(req, user) {
     (b.perLocation || []).forEach(function (p) { if (Number(p.amount || 0) < -0.005) { var dl = getById_(SHEETS.LOCATIONS, p.locationId); add('batch_deficit', { id: b.id, txNo: b.txNo, kind: 'batch', status: b.status, locationId: p.locationId, createdAt: b.createdAt }, (dl ? dl.name : p.locationId) + ': approved batch left this branch below zero', 0, Number(p.amount)); } });
   });
   // banked more than its requests say after a receipt was corrected: for Finance to look at
-  H.forEach(function (h) { if (h.kind === 'deposit' && h.status !== 'voided' && Number(h.overBanked || 0) > 0.005) add('over_banked', h, 'deposit carries ' + h.overBanked + ' more than its requests', 0, Number(h.overBanked)); });
+  H.forEach(function (h) { if (h.kind === 'deposit' && h.status !== 'voided' && !h.partialDeposit && Number(h.overBanked || 0) > 0.005) add('over_banked', h, 'deposit carries ' + h.overBanked + ' more than its requests', 0, Number(h.overBanked)); });
   // stock as it stands today (the owner, 2026-11-04): full and empty never below zero, so full never
   // above the cylinders a branch holds; a unit item never below zero. A break means a movement is
   // missing (a purchase or refill not entered) or wrong

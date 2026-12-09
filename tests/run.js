@@ -5336,7 +5336,7 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(call({ action: 'adminUpdateUser', token: adminTok, id: colX.id, data: { active: false } }).ok, 'X holds nothing and can be deactivated');
   call({ action: 'deputyValidateHandoff', token: walidTok, id: r2.handoff.id });
   check(call({ action: 'confirmHandoff', token: yTok, id: r2.handoff.id }).ok, 'Y receives the branch\'s next request');
-  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1299.99 }).error === 'deposit_short_limit', 'a deposit more than 200 below the cash held is refused; he recounts');
+  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1299.99 }).error === 'deposit_needs_photo', 'a part deposit still needs its slip');
   check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 0 }).error === 'deposit_amount_required', 'a zero amount is refused');
   var dep = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1500 });
   check(dep.ok && Math.abs(dep.handoff.amount - 1500) < 0.005, 'Y banks both: what X handed over and what the branch sent (got ' + (dep.handoff && dep.handoff.amount) + ')');
@@ -9605,8 +9605,8 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: the dry run moves nothing');
 
   // 2. a receipt check never lets a wrong amount through: the typed amount must still be exactly what he holds
-  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1099.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
-  check(!bad.ok && bad.error === 'deposit_short_limit' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
+  var bad = call({ action: 'recordDeposit', token: col, dryRun: true, depositAmount: 1099.99, receiptCheck: { status: 'match', amountOk: true } });
+  check(bad.ok && bad.partial && bad.partial.settledCount === 1 && bad.partial.openCount === 2 && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: less than held is a part deposit, oldest first, and a preview moves nothing');
 
   // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
   var mb = ctx._debug.mailLog.length;
@@ -9659,7 +9659,7 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(d7.ok && cents(d7.handoff.amount) === 4000 && get('dkH9').consumedBy === d7.handoff.id, 'deposit check: the deposit stands when the days cannot be worked out');
 })();
 
-console.log('\n--- deposit: up to 200 less than due, management emailed, the deficit carried (2026-12-09) ---');
+console.log('\n--- deposit: part of what is held, settled oldest first, the rest carried (2026-12-09) ---');
 (function () {
   var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
   function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
@@ -9669,33 +9669,45 @@ console.log('\n--- deposit: up to 200 less than due, management emailed, the def
   }
   function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
   mk('sdAdm', 'admin'); mk('sdFin', 'finance'); mk('sdOps', 'operations_manager'); mk('sdAm', 'cluster_manager'); mk('sdCol', 'collector');
-  var col = tok('sdCol');
+  var col = tok('sdCol'), fin = tok('sdFin');
   function held(id, amount, day) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
   function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
-  held('sdH1', 1000, '2026-12-05');
+  held('pdA', 1000, '2026-12-01'); held('pdB', 800, '2026-12-02'); held('pdC', 450, '2026-12-03');
   var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
-  check(dr.ok && dr.shortMax === 200, 'short dep: the dry run says how far below due he may go');
-  check(call({ action: 'recordDeposit', token: col, depositAmount: 799.99, attachmentId: slip(), bankReference: 'SD0' }).error === 'deposit_short_limit', 'short dep: 200.01 below is refused');
+  check(dr.ok && dr.fifo && dr.fifo.map(function (r) { return r.id; }).join(',') === 'pdA,pdB,pdC' && dr.dueAmount === 2250, 'part dep: the dry run lists his requests oldest first');
   var mb = ctx._debug.mailLog.length;
-  var d = call({ action: 'recordDeposit', token: col, depositAmount: 850, attachmentId: slip(), bankReference: 'SD1' });
-  check(d.ok && d.handoff.amount === 850 && d.handoff.shortFlag === true && d.handoff.shortDeposit.short === 150 && d.handoff.shortDeposit.due === 1000, 'short dep: 150 below goes in, the deposit is the 850 banked, flagged short (' + JSON.stringify(d.error || d.handoff && d.handoff.shortDeposit) + ')');
-  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
-  check(['sdAdm', 'sdFin', 'sdOps'].every(function (u) { return mails.indexOf(u + '@') >= 0; }) && mails.indexOf('sdCol@') < 0, 'short dep: admin, finance and operations are emailed, not the collector');
-  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_short'; }), 'short dep: audited');
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1500, attachmentId: slip(), bankReference: 'P1' });
   var lg = call({ action: 'collectorLedger', token: col });
-  check(lg.ok && lg.heldAmount === 0 && lg.credit === -150 && lg.balance === 150 && lg.ledgerBalance === 150, 'short dep: the 150 stays on his balance (' + JSON.stringify({ h: lg.heldAmount, c: lg.credit, b: lg.balance, l: lg.ledgerBalance }) + ')');
-  held('sdH2', 400, '2026-12-06');
-  var dr2 = call({ action: 'recordDeposit', token: col, dryRun: true });
-  check(dr2.ok && dr2.dueAmount === 550, 'short dep: the next deposit owes the 400 held plus the 150 deficit');
-  check(call({ action: 'recordDeposit', token: col, depositAmount: 349, attachmentId: slip(), bankReference: 'SD2' }).error === 'deposit_short_limit', 'short dep: the deficit never grows past 200 in all');
-  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 550, attachmentId: slip(), bankReference: 'SD3' });
+  check(d.ok && d.handoff.amount === 1500 && d.handoff.partialFlag === true && d.handoff.sourceHandoffIds.join(',') === 'pdA' && get('pdA').consumedBy === d.handoff.id && !get('pdB').consumedBy && !get('pdC').consumedBy,
+    'part dep: 1,500 closes only the oldest request (1,000); the 800 and 450 stay open (' + JSON.stringify(d.error || d.handoff.sourceHandoffIds) + ')');
+  check(lg.credit === 500 && lg.heldAmount === 1250 && lg.balance === 750 && lg.ledgerBalance === 750, 'part dep: 500 is carried as credit, he still owes 750 (' + JSON.stringify({ c: lg.credit, h: lg.heldAmount, b: lg.balance, l: lg.ledgerBalance }) + ')');
+  check(d.handoff.partialDeposit.owedAfter === 750 && d.handoff.partialDeposit.openCount === 2 && d.handoff.partialDeposit.lastZeroDay === null, 'part dep: the deposit says what is still owed, how many requests stay open, and that his balance was never zero since');
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(['sdAdm', 'sdFin', 'sdOps'].every(function (u) { return mails.indexOf(u + '@') >= 0; }) && mails.indexOf('sdCol@') < 0 && mails.indexOf('750') >= 0, 'part dep: admin, finance and operations are emailed what he still owes, not the collector');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_partial'; }), 'part dep: audited');
+  var hl = call({ action: 'listHandoffs', token: col });
+  check(hl.ok && hl.myCredit === 500, 'part dep: his list carries the credit, so "cash with me" is what he owes');
+  // below the oldest open request: nothing closes, the deposit still stands on the statement and matches the bank
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 100, attachmentId: slip(), bankReference: 'P2' });
   var lg2 = call({ action: 'collectorLedger', token: col });
-  check(d2.ok && !d2.handoff.shortFlag && lg2.balance === 0 && lg2.ledgerBalance === 0 && lg2.credit === 0, 'short dep: paying 550 clears it, balance zero (' + JSON.stringify({ b: lg2.balance, l: lg2.ledgerBalance, c: lg2.credit }) + ')');
-  var s1 = call({ action: 'collectorLedger', token: col, dateTo: '2026-12-05' });
-  check(s1.ok && s1.rows.length === 1 && s1.periodOpening === 0 && s1.closing === 1000 && s1.received === 1000 && s1.paidOut === 0, 'SOA: up to 5 Dec, one receipt, closing 1,000 (' + JSON.stringify({ n: s1.rows && s1.rows.length, c: s1.closing }) + ')');
-  var s2 = call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-06' });
-  check(s2.ok && s2.periodOpening === 1000 && s2.opening === 1000 && s2.closing === 0 && s2.received === 400 && s2.paidOut === 1400 && s2.shortTotal === 150, 'SOA: from 6 Dec, opening 1,000, in 400, out 850 + 550, closing 0, deficit 150 named (' + JSON.stringify({ o: s2.opening, c: s2.closing, i: s2.received, p: s2.paidOut, s: s2.shortTotal }) + ')');
-  check(s2.ok && s2.rows.some(function (r) { return r.t === 'deposit' && r.short === 150 && r.amount === -850; }), 'SOA: the short deposit line says 850 out, 150 short');
+  check(d2.ok && d2.handoff.sourceHandoffIds.length === 0 && !get('pdB').consumedBy && lg2.credit === 600 && lg2.balance === 650 && lg2.rows.some(function (r) { return r.id === d2.handoff.id && r.amount === -100; }),
+    'part dep: 100 closes nothing (800 is older and bigger), yet it is on the statement and the credit grows to 600 (' + JSON.stringify({ e: d2.error, c: lg2.credit, b: lg2.balance }) + ')');
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: ctx.todayRiyadh_(), amount: 100, reference: 'P2' }] });
+  check(get(d2.handoff.id).reconciled === true, 'part dep: the bank line matches a deposit that closed nothing');
+  // the rest clears everything, to the halala
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 650, attachmentId: slip(), bankReference: 'P3' });
+  var lg3 = call({ action: 'collectorLedger', token: col });
+  check(d3.ok && !d3.handoff.partialFlag && get('pdB').consumedBy === d3.handoff.id && get('pdC').consumedBy === d3.handoff.id && lg3.balance === 0 && lg3.ledgerBalance === 0 && lg3.credit === 0 && lg3.heldAmount === 0,
+    'part dep: 650 clears the rest, balance zero, credit zero (' + JSON.stringify({ e: d3.error, b: lg3.balance, l: lg3.ledgerBalance, c: lg3.credit }) + ')');
+  check(lg3.rows.every(function (r) { return r.balance >= -0.005; }) && lg3.received === 2250 && lg3.paidOut === 2250, 'part dep: received 2,250 = banked 2,250, the statement never below zero');
+  // next time: a part deposit names the last day his balance was zero
+  var nowI = new Date(Date.now() + 1000).toISOString(); ctx.writeRow(SHEETS.HANDOFFS, { id: 'pdD', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: 300, breakdown: { netCashOwed: 300 }, createdAt: nowI, confirmedAt: nowI, consumedBy: null });
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 200, attachmentId: slip(), bankReference: 'P4' });
+  check(d4.ok && d4.handoff.partialDeposit.lastZeroDay === ctx.todayRiyadh_(), 'part dep: the mail names the last day his balance was zero (' + JSON.stringify(d4.handoff && d4.handoff.partialDeposit) + ')');
+  // the 30 SAR over rule is unchanged
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 120, attachmentId: slip(), bankReference: 'P5' }).error === 'deposit_over_needs_slip', 'part dep: more than due still needs the slip read with the same amount');
+  // statement by period still works
   check(call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-08', dateTo: '2026-12-01' }).error === 'invalid_period', 'SOA: a reversed period is refused');
   check(call({ action: 'collectorLedger', token: tok('sdAm'), userId: 'sdCol' }).error === 'forbidden', 'SOA: an area manager cannot read it');
 })();
@@ -9717,7 +9729,8 @@ console.log('\n--- deposit: an old deposit recorded late, due as of its bank day
   function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
   // he banked 1,000 on D5 and forgot to record it; 500 came on D3
   held('ldH1', 1000, D5); held('ldH2', 500, D3);
-  check(call({ action: 'recordDeposit', token: col, depositAmount: 500, attachmentId: slip(), bankReference: 'L0' }).error === 'deposit_short_limit', 'late dep: today he cannot bank only the 500, the forgotten 1,000 is still on him');
+  var p0 = call({ action: 'recordDeposit', token: col, dryRun: true, depositAmount: 500 });
+  check(p0.ok && p0.partial && p0.partial.settledCount === 0 && p0.partial.owedAfter === 1000, 'late dep: 500 today would close nothing, the forgotten 1,000 is the oldest');
   var dr = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: D5 });
   check(dr.ok && dr.bankDate === D5 && dr.dueAmount === 1000 && dr.heldAmount === 1000 && dr.heldCount === 1 && dr.laterHeld === 500 && dr.heldDays.length === 1 && dr.heldDays[0].day === D5,
     'late dep: the dry run for the bank day shows only what was due by then (' + JSON.stringify({ d: dr.dueAmount, h: dr.heldAmount, n: dr.heldCount, l: dr.laterHeld, e: dr.error }) + ')');
@@ -9752,7 +9765,7 @@ console.log('\n--- deposit: an old deposit recorded late, due as of its bank day
   // now the 500, today, a little short: the deficit carries as for any deposit
   var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 350, attachmentId: slip(), bankReference: 'L2' });
   var lg = call({ action: 'collectorLedger', token: col });
-  check(d2.ok && !d2.handoff.backdated && d2.handoff.shortDeposit && d2.handoff.shortDeposit.short === 150 && lg.balance === 150 && lg.heldAmount === 0, 'late dep: the next ordinary deposit works and its deficit stays on him (' + JSON.stringify({ e: d2.error, b: lg.balance }) + ')');
+  check(d2.ok && !d2.handoff.backdated && d2.handoff.partialDeposit && d2.handoff.partialDeposit.owedAfter === 150 && lg.balance === 150 && lg.heldAmount === 500 && lg.credit === 350, 'late dep: the next ordinary part deposit works; the 500 stays open with 350 credit (' + JSON.stringify({ e: d2.error, b: lg.balance, h: lg.heldAmount }) + ')');
   // today's date is an ordinary deposit
   held('ldH3', 200, today);
   var dt = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: today });
