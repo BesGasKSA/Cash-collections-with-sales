@@ -5368,6 +5368,22 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(cdB.ok && cdB.requests.length === 3 && cdB.requests.every(function (r) { return r.locationId === loc.id; }), 'collections: the branch manager follows his own branch\'s cash');
   var cdY = call({ action: 'collectionsData', token: yTok });
   check(cdY.ok && cdY.requests.length === 3 && cdRow(cdY, r1.handoff.id).depositRef === 'CC-Y-1', 'collections: Y sees what reached him, X\'s request included, and his own bank reference');
+  // the running balance (2026-12-09): what he confirmed received, less what he banked or handed on
+  var lg = call({ action: 'collectorLedger', token: yTok });
+  check(lg.ok && Math.abs(lg.heldAmount - 200) < 0.005 && Math.abs(lg.credit - 30) < 0.005 && Math.abs(lg.balance - 170) < 0.005 && Math.abs(lg.ledgerBalance - 170) < 0.005,
+    'ledger: Y holds 200, has 30 credit from the deposit above, balance 170 (' + JSON.stringify(lg && { h: lg.heldAmount, c: lg.credit, b: lg.balance, l: lg.ledgerBalance }) + ')');
+  check(lg.ok && lg.rows[0].t === 'in' && Math.abs(lg.rows[0].balance - 170) < 0.005 && lg.rows.some(function (r) { return r.t === 'deposit' && Math.abs(r.amount + 1530) < 0.005 && Math.abs(r.extra - 30) < 0.005; }),
+    'ledger: newest first, the deposit shows the full 1,530 out with its 30 extra');
+  check(call({ action: 'collectorLedger', token: mgrTok, userId: colY.id }).error === 'forbidden', 'ledger: an area manager cannot read a collector ledger');
+  check(call({ action: 'collectorLedger', token: financeTok, userId: colY.id }).balance === lg.balance, 'ledger: finance reads it');
+  var ldry = call({ action: 'recordDeposit', token: yTok, dryRun: true });
+  check(ldry.ok && Math.abs(ldry.dueAmount - 170) < 0.005 && Math.abs(ldry.heldAmount - 200) < 0.005, 'ledger: the next deposit is due at 170, the credit taken off');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 200 }).error === 'deposit_over_needs_slip', 'ledger: banking the full 200 would be 30 over and needs the slip');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 169 }).error === 'deposit_amount_mismatch', 'ledger: less than due is refused');
+  var dep2 = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 170 });
+  check(dep2.ok && Math.abs(dep2.handoff.amount - 170) < 0.005 && Math.abs(dep2.handoff.overBanked + 30) < 0.005, 'ledger: 170 banks the 200 held with the 30 credit used');
+  var lg2 = call({ action: 'collectorLedger', token: yTok });
+  check(lg2.ok && Math.abs(lg2.balance) < 0.005 && Math.abs(lg2.credit) < 0.005 && Math.abs(lg2.ledgerBalance) < 0.005, 'ledger: balance back to zero, no credit left (' + JSON.stringify(lg2 && { b: lg2.balance, c: lg2.credit }) + ')');
   check(cdRow(cdM, r1.handoff.id).depositHasSlip === null && cdRow(cdY, r1.handoff.id).depositHasSlip === true && cdRow(cdA, r1.handoff.id).depositHasSlip === true, 'collections: the slip flag (true: the deposit carries its slip) goes only to the depositor and company-wide roles');
   check(cdRow(cdM, r1.handoff.id).depositBy === colY.id, 'collections: the depositor is named');
   check(!call({ action: 'collectionsData' }).ok, 'collections: needs a sign-in');
