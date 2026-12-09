@@ -67,7 +67,7 @@ function autoMatchBankLines_(user) {
     var candidates = deposits.filter(function (d) {
       // a deposit reduced after banking (adminCancelBanked) is still the figure the bank received
       return Math.abs(Number(d.originalBankAmount != null ? d.originalBankAmount : d.amount) - Number(line.amount)) < RECON_AMOUNT_TOLERANCE &&
-        daysBetween_(d.confirmedAt || d.createdAt, line.date) <= RECON_DATE_WINDOW_DAYS;
+        daysBetween_(depBankedAt_(d), line.date) <= RECON_DATE_WINDOW_DAYS;
     });
     if (candidates.length === 1) {
       stampReconciliation_(line, candidates[0], user);
