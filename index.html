@@ -4942,6 +4942,29 @@
   .sbu2 .sbu-out:hover{background:rgba(193,74,48,.85);border-color:rgba(193,74,48,.95);}
   .sbu2 .sbu-out:active{transform:scale(.94);}
   .sbu2 .sbu-out:focus-visible,.sbu2 .lsw-btn:focus-visible{outline:3px solid rgba(242,238,228,.7);outline-offset:2px;}
+  /* My account (2026-12-10) */
+  .sbu2 .sbu-acc:hover{background:rgba(242,238,228,.24);border-color:rgba(242,238,228,.5);}
+  html[dir="rtl"] .sbu2 .sbu-acc svg{transform:none;}
+  .acc-ov .acc-av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);color:#fff;font-weight:800;}
+  .acc-ov .acc-role{font-size:.85rem;margin-top:2px;color:inherit;opacity:.85;}
+  .acc-sec{border-top:1px solid var(--line,#e3e3dc);padding:14px 0 10px;}
+  .acc-sec:first-child{border-top:0;padding-top:4px;}
+  .acc-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.95rem;}
+  .acc-sec h3 .ic2{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;}
+  .acc-sec dl{margin:0;display:grid;gap:6px;}
+  .acc-kv{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:10px;align-items:baseline;}
+  .acc-kv dt{color:var(--muted,#6b6b63);font-size:.85rem;} .acc-kv dd{margin:0;font-weight:600;overflow-wrap:anywhere;}
+  .acc-note{font-size:.8rem;margin:10px 0 0;}
+  .acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .acc-row small{display:block;color:var(--muted,#6b6b63);font-size:.8rem;margin-top:3px;}
+  .acc-row .btn{flex:none;}
+  .acc-lang{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg-soft,#f1f0ea);padding:4px;border-radius:12px;}
+  .acc-lang button{all:unset;box-sizing:border-box;min-height:42px;border-radius:10px;display:grid;place-items:center;font-weight:700;cursor:pointer;color:var(--muted,#6b6b63);}
+  .acc-lang button.on{background:#fff;color:var(--primary,#1f5135);box-shadow:0 2px 8px rgba(20,28,22,.1);}
+  .acc-lang button:focus-visible{outline:3px solid var(--primary,#1f5135);outline-offset:2px;}
+  .acc-mail{margin:0 0 8px;font-size:.9rem;}
+  .ms-sheet.ms-prof .msp-foot .msp-out.msp-acc{color:#F2EEE4;}
+
   .sbu2 .ctl{display:block;}
   .sbu2 .lsw-btn{width:100%;}
   .sbu2 .build{display:block;text-align:center;font-size:.75rem;color:rgba(242,238,228,.5);letter-spacing:.02em;}
@@ -6905,7 +6928,7 @@ var L = {
     forgotPasswordSent:'إذا كان البريد مسجلاً لدينا، ستصلك كلمة مرور مؤقتة جديدة خلال لحظات.',
     forgotPasswordThrottled:'تم إرسال الطلب بالفعل قبل قليل — يرجى الانتظار نصف دقيقة قبل المحاولة مرة أخرى، والتحقق من مجلد الرسائل غير المرغوب فيها.',
     sendReset:'إرسال', backToLogin:'العودة لتسجيل الدخول', appTagline:'تحصيل النقدية والموافقات',
-    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية',
+    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية', cpw_title:'تغيير كلمة المرور', cpw_confirm:'تأكيد كلمة المرور الجديدة', cpw_hint:'8 أحرف على الأقل. ستُسجَّل خارج النظام على أجهزتك الأخرى.', cpw_mismatch:'كلمتا المرور الجديدتان غير متطابقتين', cpw_same:'كلمة المرور الجديدة هي نفسها الحالية', cpw_needCurrent:'أدخل كلمة المرور الحالية', cpw_done:'تم تغيير كلمة المرور', acc_title:'حسابي', acc_profile:'الملف الشخصي', acc_security:'الدخول والأمان', acc_prefs:'التفضيلات', acc_notif:'الإشعارات', acc_number:'الرقم الوظيفي', acc_role:'الدور', acc_email:'البريد الإلكتروني', acc_iqama:'رقم الإقامة', acc_phone:'الجوال', acc_branch:'الفرع', acc_area:'المنطقة', acc_password:'كلمة المرور', acc_pwHint:'غيّرها في أي وقت. سيتم تسجيل خروجك من أجهزتك الأخرى.', acc_change:'تغيير', acc_signin:'تسجّل الدخول بـ', acc_mailOn:'رسائل البريد: مفعّلة', acc_mailOff:'رسائل البريد: أوقفها مدير النظام', acc_editNote:'لتغيير الاسم أو البريد أو الجوال، اطلب ذلك من مدير النظام.', acc_open:'حسابي وكلمة المرور',
     save:'حفظ', cancel:'إلغاء', logout:'خروج', language:'اللغة',
     nav_home:'الرئيسية', nav_entries:'الإدخالات', nav_areaBulk:'رفع دفعة المنطقة', nav_deputyReview:'اعتمادات نائب مدير العمليات', nav_handoffs:'التسليمات', nav_report:'تقرير المبيعات', nav_admin:'الإدارة', nav_notifications:'الإشعارات — تسليمات بانتظارك',
     nav_reconciliation:'التسوية البنكية', recon_title:'التسوية البنكية', recon_hint:'حمّل كشف الحساب البنكي (Excel أو CSV، الأعمدة date, amount, reference) لمطابقة الإيداعات المُسجّلة تلقائياً بما وصل فعلياً للبنك.',
@@ -7096,7 +7119,7 @@ var L = {
     forgotPasswordSent:'If that email is registered, a new temporary password is on its way.',
     forgotPasswordThrottled:'You already asked a moment ago — wait about 30 seconds before trying again, and check your spam folder.',
     sendReset:'Send', backToLogin:'Back to sign in', appTagline:'Cash Collection & Approvals',
-    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password',
+    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password', cpw_title:'Change password', cpw_confirm:'Confirm new password', cpw_hint:'At least 8 characters. Your other devices will be signed out.', cpw_mismatch:'The two new passwords do not match', cpw_same:'The new password is the same as the current one', cpw_needCurrent:'Enter your current password', cpw_done:'Password changed', acc_title:'My account', acc_profile:'Profile', acc_security:'Sign-in and security', acc_prefs:'Preferences', acc_notif:'Notifications', acc_number:'Employee number', acc_role:'Role', acc_email:'Email', acc_iqama:'Iqama number', acc_phone:'Phone', acc_branch:'Branch', acc_area:'Area', acc_password:'Password', acc_pwHint:'Change it any time. Your other devices will be signed out.', acc_change:'Change', acc_signin:'Signs in with', acc_mailOn:'Emails: on', acc_mailOff:'Emails: stopped by the admin', acc_editNote:'To change your name, email or phone, ask the admin.', acc_open:'My account and password',
     save:'Save', cancel:'Cancel', logout:'Log out', language:'Language',
     nav_home:'Home', nav_entries:'Entries', nav_areaBulk:'Area Bulk Upload', nav_deputyReview:'Deputy approvals', nav_handoffs:'Handoffs', nav_report:'Sales Report', nav_admin:'Admin', nav_notifications:'Notifications — handoffs awaiting you',
     nav_reconciliation:'Bank Reconciliation', recon_title:'Bank Reconciliation', recon_hint:'Upload the bank statement (Excel or CSV, columns date, amount, reference) to automatically match recorded deposits against what actually arrived at the bank.',
@@ -7283,7 +7306,7 @@ var L = {
     forgotPasswordSent:'اگر یہ ای میل رجسٹرڈ ہے، تو تھوڑی دیر میں نیا عارضی پاس ورڈ آپ کو مل جائے گا۔',
     forgotPasswordThrottled:'یہ درخواست ابھی ابھی بھیجی جا چکی ہے — دوبارہ کوشش کرنے سے پہلے تقریباً 30 سیکنڈ انتظار کریں، اور اسپام فولڈر بھی چیک کریں۔',
     sendReset:'بھیجیں', backToLogin:'لاگ ان پر واپس جائیں', appTagline:'نقد وصولی اور منظوری کا نظام',
-    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ',
+    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ', cpw_title:'پاس ورڈ تبدیل کریں', cpw_confirm:'نئے پاس ورڈ کی تصدیق کریں', cpw_hint:'کم از کم 8 حروف۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', cpw_mismatch:'دونوں نئے پاس ورڈ ایک جیسے نہیں', cpw_same:'نیا پاس ورڈ موجودہ پاس ورڈ جیسا ہی ہے', cpw_needCurrent:'موجودہ پاس ورڈ درج کریں', cpw_done:'پاس ورڈ تبدیل ہو گیا', acc_title:'میرا اکاؤنٹ', acc_profile:'پروفائل', acc_security:'لاگ اِن اور سیکیورٹی', acc_prefs:'ترجیحات', acc_notif:'اطلاعات', acc_number:'ملازم نمبر', acc_role:'کردار', acc_email:'ای میل', acc_iqama:'اقامہ نمبر', acc_phone:'فون', acc_branch:'برانچ', acc_area:'ایریا', acc_password:'پاس ورڈ', acc_pwHint:'اسے کسی بھی وقت تبدیل کریں۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', acc_change:'تبدیل کریں', acc_signin:'لاگ اِن بذریعہ', acc_mailOn:'ای میلز: فعال', acc_mailOff:'ای میلز: ایڈمن نے بند کی ہیں', acc_editNote:'نام، ای میل یا فون تبدیل کرنے کے لیے ایڈمن سے کہیں۔', acc_open:'میرا اکاؤنٹ اور پاس ورڈ',
     save:'محفوظ کریں', cancel:'منسوخ کریں', logout:'لاگ آؤٹ', language:'زبان',
     nav_home:'ہوم', nav_entries:'اندراجات', nav_areaBulk:'ایریا بلک اپ لوڈ', nav_deputyReview:'ایریا بیچ منظوری', nav_handoffs:'ترسیل', nav_report:'سیلز رپورٹ', nav_admin:'ایڈمن', nav_notifications:'اطلاعات — آپ کی زیر التواء ترسیل',
     nav_reconciliation:'بینک مطابقت', recon_title:'بینک مطابقت', recon_hint:'بینک اسٹیٹمنٹ (Excel یا CSV) اپ لوڈ کریں تاکہ درج شدہ جمع رقوم خودکار طور پر اصل بینک ریکارڈ سے ملائی جائیں۔',
@@ -9619,6 +9642,89 @@ function logout(all){
   render();
 }
 
+// ---------------- My account (2026-12-10, the owner) ----------------
+// Benchmarked on Google Account, Microsoft 365 My Account, Odoo's preferences / account security, Slack's profile
+// and SAP Fiori's user settings: who you are (read-only, the admin keeps it), sign-in and security (the password,
+// changed with the current one), preferences (language), notifications (this device's push, email on or stopped),
+// and WhatsApp. One panel from the sidebar's name, the menu drawer and the phone's profile sheet.
+function acctPanel_(){
+  var u = state.user; if (!u) return;
+  function kv(label, value){ return value ? '<div class="acc-kv"><dt>'+esc(label)+'</dt><dd><bdi>'+esc(value)+'</bdi></dd></div>' : ''; }
+  var loc = u.locationId ? locationName(u.locationId) : '', area = u.clusterId ? clusterName(u.clusterId) : '';
+  var ov = el('<div class="pa-ov sc-ov acc-ov" role="dialog" aria-modal="true" aria-labelledby="accT" data-noexport><div class="pa-bg"></div><div class="pa-card">' +
+    '<div class="pa-top"><span class="avatar acc-av">'+esc(initials_(u.name))+'</span><div><div class="pa-hi">'+esc(t('acc_title'))+'</div><h2 id="accT">'+esc(u.name)+'</h2>' +
+      '<div class="muted acc-role">'+esc(roleLabel(u.role))+'</div></div><button type="button" class="pa-x" aria-label="'+esc(t('cancel'))+'">×</button></div>' +
+    '<div class="hp-body acc-body">' +
+      '<section class="acc-sec"><h3>'+icon_('account')+esc(t('acc_profile'))+'</h3><dl>' +
+        kv(t('acc_number'), u.code) + kv(t('acc_role'), roleLabel(u.role)) + kv(t('acc_email'), u.email) + kv(t('acc_iqama'), u.iqamaId) +
+        kv(t('acc_phone'), u.phone) + kv(t('acc_branch'), loc === '—' ? '' : loc) + kv(t('acc_area'), area === '—' ? '' : area) +
+      '</dl><p class="muted acc-note">'+esc(t('acc_editNote'))+'</p></section>' +
+      '<section class="acc-sec"><h3>'+icon_('key')+esc(t('acc_security'))+'</h3>' +
+        '<div class="acc-row"><div><b>'+esc(t('acc_password'))+'</b><small>'+esc(t('acc_pwHint'))+'</small>' +
+          '<small>'+esc(t('acc_signin'))+' <bdi>'+esc(u.email || u.iqamaId || '')+'</bdi></small></div>' +
+          '<button type="button" class="btn secondary accPw">'+esc(t('acc_change'))+'</button></div></section>' +
+      '<section class="acc-sec"><h3>'+icon_('layers')+esc(t('acc_prefs'))+'</h3><div class="acc-lang" role="group" aria-label="'+esc(t('ui_language'))+'">' +
+        LANGS_.map(function(l){ return '<button type="button" data-l="'+l[0]+'" class="'+(state.lang === l[0] ? 'on' : '')+'" aria-pressed="'+(state.lang === l[0])+'" dir="'+l[4]+'">'+esc(l[2])+'</button>'; }).join('') +
+      '</div></section>' +
+      '<section class="acc-sec acc-notif"><h3>'+icon_('bell')+esc(t('acc_notif'))+'</h3><p class="acc-mail">'+esc(t(u.noEmail ? 'acc_mailOff' : 'acc_mailOn'))+'</p></section>' +
+    '</div></div></div>');
+  function close(){ document.removeEventListener('keydown', key); ov.remove(); }
+  function key(e){ if (e.key === 'Escape' && !qs('[aria-labelledby="cpwT"]')) close(); }
+  document.addEventListener('keydown', key);
+  qs('.pa-bg', ov).addEventListener('click', close); qs('.pa-x', ov).addEventListener('click', close);
+  qs('.accPw', ov).addEventListener('click', function(){ chPwDialog_(); });
+  qsa('.acc-lang button', ov).forEach(function(btn){ btn.addEventListener('click', function(){
+    var l = btn.getAttribute('data-l'); if (l === state.lang) return;
+    close(); setLang(l); api('setLanguage', { language: l }, { silent: true }); render(); setTimeout(acctPanel_, 0);
+  }); });
+  try { var pn = pnControl_(); if (!pn.hidden) qs('.acc-notif', ov).appendChild(pn); } catch (e) {}
+  try { var body = qs('.acc-body', ov); body.appendChild(waPairSec_('acc-sec')); } catch (e) {}
+  document.body.appendChild(ov);
+  setTimeout(function(){ var b = qs('.accPw', ov); if (b) b.focus(); }, 30);
+}
+
+// ---------------- change password (2026-12-10, the owner: a signed-in person changes their own) ----------------
+// Current password, new, confirm; the server checks the current one (wrong_current_password) and the length
+// (weak_password), ends every other sign-in, and renews this device's token in the same reply.
+function chPwDialog_(){
+  var ov = el('<div class="pa-ov sc-ov" role="dialog" aria-modal="true" aria-labelledby="cpwT" data-noexport><div class="pa-bg"></div><div class="pa-card">' +
+    '<div class="pa-top"><span class="pa-bell">'+icon_('key')+'</span><div><div class="pa-hi">'+esc(state.user ? state.user.name : '')+'</div><h2 id="cpwT">'+esc(t('cpw_title'))+'</h2></div><button type="button" class="pa-x" aria-label="'+esc(t('cancel'))+'">×</button></div>' +
+    '<form class="hp-body cpw-form" autocomplete="on" novalidate>' +
+      '<input type="text" name="username" autocomplete="username" value="'+esc((state.user && (state.user.email || state.user.iqamaId)) || '')+'" hidden>' +
+      '<div class="field"><label for="cpwCur">'+esc(t('currentPassword'))+'</label><input id="cpwCur" type="password" autocomplete="current-password"></div>' +
+      '<div class="field"><label for="cpwNew">'+esc(t('newPassword'))+'</label><input id="cpwNew" type="password" autocomplete="new-password" minlength="8"></div>' +
+      '<div class="field"><label for="cpwNew2">'+esc(t('cpw_confirm'))+'</label><input id="cpwNew2" type="password" autocomplete="new-password" minlength="8"></div>' +
+      '<p class="muted">'+esc(t('cpw_hint'))+'</p><div class="cpwMsg" role="alert"></div>' +
+    '</form>' +
+    '<div class="pa-foot sc-foot"><button type="button" class="btn secondary cpwNo">'+esc(t('cancel'))+'</button><button type="button" class="btn cpwGo">'+esc(t('save'))+'</button></div></div></div>');
+  function close(){ document.removeEventListener('keydown', key); ov.remove(); }
+  function key(e){ if (e.key === 'Escape') close(); }
+  document.addEventListener('keydown', key);
+  qs('.pa-bg', ov).addEventListener('click', close); qs('.cpwNo', ov).addEventListener('click', close); qs('.pa-x', ov).addEventListener('click', close);
+  var msg = qs('.cpwMsg', ov);
+  function bad(text, id){ msg.innerHTML = '<div class="msg err">'+esc(text)+'</div>'; var f = qs('#' + id, ov); if (f) { f.classList.add('f-bad'); f.focus(); } }
+  qsa('input', ov).forEach(function(i){ i.addEventListener('input', function(){ i.classList.remove('f-bad'); msg.innerHTML = ''; }); });
+  function go(){
+    var cur = qs('#cpwCur', ov).value.trim(), nw = qs('#cpwNew', ov).value.trim(), nw2 = qs('#cpwNew2', ov).value.trim();
+    if (!cur) return bad(t('cpw_needCurrent'), 'cpwCur');
+    if (nw.length < 8) return bad(t('err_weakPassword'), 'cpwNew');
+    if (nw !== nw2) return bad(t('cpw_mismatch'), 'cpwNew2');
+    if (nw === cur) return bad(t('cpw_same'), 'cpwNew');
+    var b = qs('.cpwGo', ov); b.disabled = true;
+    api('changePassword', { currentPassword: cur, newPassword: nw }).then(function(r){
+      b.disabled = false;
+      if (r && r.ok) { close(); toast('cpw_done', 'ok'); return; }
+      bad(errMsg_(r), r && r.error === 'wrong_current_password' ? 'cpwCur' : 'cpwNew');
+    });
+  }
+  qs('.cpwGo', ov).addEventListener('click', go);
+  qs('.cpw-form', ov).addEventListener('submit', function(e){ e.preventDefault(); go(); });
+  qsa('input[type="password"]', ov).forEach(function(i){ i.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); go(); } }); });
+  document.body.appendChild(ov);
+  wirePasswordEye_(ov);
+  setTimeout(function(){ var c = qs('#cpwCur', ov); if (c) c.focus(); }, 30);
+}
+
 // ---------------- change password (forced) ----------------
 function renderChangePw(){
   var root = qs('#app'); root.innerHTML='';
@@ -9718,6 +9824,7 @@ var ICONS = {
   areaBulk: '<path class="d" d="M3 15h5l1.5 2.5h5L16 15h5v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4h-5l-1.5 2.5h-5L8 15z"/><path d="M12 12V3M8 7l4-4 4 4"/>',
   deputyReview: '<path class="d" d="M6 4h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><rect x="8.5" y="2" width="7" height="4" rx="1.2"/><path d="M15.5 4H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2.5"/><path d="m8.5 14 2.5 2.5 4.5-5"/>',
   admin: '<circle class="d" cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  account: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.7 18.3a6.5 6.5 0 0 1 10.6 0"/>',
   bell: '<path class="d" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -10459,6 +10566,7 @@ function renderShell(){
     '<div class="sb-user sbu2">' +
       '<div class="who2"><span class="avatar">'+esc(initials_(state.user.name))+'</span>' +
         '<div class="sbu-id"><div class="nm">'+esc(state.user.name)+'</div><div class="rl">'+esc(roleLabel(state.user.role))+'</div></div>' +
+        '<button type="button" class="out sbu-out sbu-acc" id="acctBtn" title="'+esc(t('acc_open'))+'" aria-label="'+esc(t('acc_open'))+'">'+icon_('account')+'</button>' +
         '<button type="button" class="out sbu-out" id="logoutBtn" title="'+esc(t('logout'))+'" aria-label="'+esc(t('logout'))+'">'+icon_('logout')+'</button></div>' +
       '<div class="ctl">' + langBtnHtml_() + '</div>' +
       '<div class="build" title="build"><bdi dir="ltr">'+esc(BUILD_ID)+'</bdi></div>' +
@@ -10552,6 +10660,7 @@ function renderShell(){
   root.appendChild(col);
 
   qs('#logoutBtn', sb).addEventListener('click', function(){ logout(true); });
+  qs('#acctBtn', sb).addEventListener('click', function(){ acctPanel_(); });
   qs('#langBtn', sb).addEventListener('click', function(e){ openLangPicker_(e.currentTarget); });
 
   // ---- phone bottom switcher: every screen for this role ----
@@ -10917,6 +11026,9 @@ function openMobileMenu_(){
       });
       wrap.appendChild(langCard);
       wrap.appendChild(waPairSec_('doc-sec'));
+      var acc = el('<button type="button" class="btn secondary" style="width:100%;margin-bottom:8px;">'+esc(t('acc_open'))+'</button>');
+      acc.addEventListener('click', function(){ drawerClose_(); acctPanel_(); });
+      wrap.appendChild(acc);
       var out = el('<button type="button" class="btn danger" style="width:100%;">'+esc(t('logout'))+'</button>');
       out.addEventListener('click', function(){ drawerClose_(); logout(true); });
       wrap.appendChild(out);
@@ -12440,6 +12552,9 @@ function msProfileOpen_(){
     // the account footer, as at the foot of the sidebar: language, sign out, the build
     var foot = el('<footer class="msp-foot"></footer>');
     foot.appendChild(lang);
+    var acc = el('<button type="button" class="msp-out msp-acc">'+icon_('account')+'<span>'+esc(t('acc_open'))+'</span></button>');
+    acc.addEventListener('click', function(){ close(true); setTimeout(acctPanel_, 0); });
+    foot.appendChild(acc);
     var out = el('<button type="button" class="msp-out">'+icon_('logout')+'<span>'+esc(t('logout'))+'</span></button>');
     out.addEventListener('click', function(){ close(true); logout(true); });
     foot.appendChild(out);
