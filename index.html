@@ -1822,6 +1822,19 @@
   .ho-st em{font-style:normal;font-size:.75rem;font-weight:700;white-space:nowrap;}
   .ho-st em.neg{color:var(--danger);} .ho-st em.pos{color:var(--ok);}
   .ho-st em.ho-slip{color:var(--green-dark);background:var(--green-pale);border-radius:999px;padding:1px 7px;}
+  .ho-st em.ho-acct{border-radius:999px;padding:1px 7px;font-style:normal;}
+  .ho-acct-pending{color:#8a5a00;background:#fff4d6;} .ho-acct-confirmed{color:var(--green-dark);background:var(--green-pale);} .ho-acct-rejected{color:#b3261e;background:#fde8e6;}
+  .dcf-row{border:1px solid var(--line,#e5e1d6);border-radius:12px;padding:12px;margin:10px 0;}
+  .dcf-top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;}
+  .dcf-amt{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .dcf-meta{color:var(--muted,#55606a);font-size:13px;}
+  .dcf-flag{display:inline-block;margin:6px 6px 0 0;font-size:12px;border-radius:999px;padding:2px 8px;background:#fff4d6;color:#8a5a00;}
+  .dcf-flag.bad{background:#fde8e6;color:#b3261e;}
+  .dcf-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;}
+  .dcf-act input{flex:1 1 200px;min-height:44px;}
+  .dcf-act .btn{min-height:44px;}
+  .dcf-slip img{max-width:100%;max-height:420px;border-radius:8px;margin-top:8px;}
+  .dcf-done{opacity:.75;}
   .ho-when{font-size:.75rem;color:var(--muted-2);white-space:nowrap;text-align:end;}
   .ho-chev svg.ic2{width:15px;height:15px;opacity:.5;display:block;transform:scaleX(var(--fx));transition:transform .2s cubic-bezier(.2,.8,.2,1);}
   .ho-item.open .ho-chev svg.ic2{transform:rotate(90deg);opacity:.8;}
@@ -7395,6 +7408,7 @@ var L = {
       sc_hi:'Before saving', sc_title:'The system will record this day as', sc_diff:'The screen showed {p}. This is the exact figure that will be saved.', sc_back:'Back to the form', sc_save:'Save the day',
       av_hint:'Admin: cancel this whole transaction, every line, whoever entered it. If it is in a handover nobody has received yet, that handover is cancelled too and its other days go back to be sent again. Nothing is deleted: it stays in the audit trail.', av_btn:'Cancel the whole transaction', av_confirm:'Cancel every line of this transaction, with its bank deposit and any handover not yet received?', av_done:'Cancelled: {n} lines, {h} handovers', err_entryHandedOn:'This day is in a handover already received or passed on ({no}). Settle it through that handover instead.',
       hp_title:'Here is what you hold now', hp_held:'Cash with you now', hp_heldN:'from {n} received handovers not yet passed on', hp_nothing:'Nothing left with you. All handed on.', hp_coming:'Still on its way to you ({n})', hp_received:'Received {amount} SAR', hp_banked:'Deposited {amount} SAR',
+    ci_accountant:'Accountant who confirms deposits', dc_title:'Bank deposits to confirm', dc_hint:'Check each deposit against the bank statement, then confirm it, or reject it with a reason. A rejected deposit is cancelled and its requests go back to the collector.', dc_none:'No deposits are waiting for you.', dc_confirm:'Confirm', dc_reject:'Reject', dc_reason:'Reason for rejecting (required)', dc_note:'Note (optional)', dc_slip:'Bank slip', dc_confirmed:'Confirmed', dc_rejected:'Rejected', dc_waiting:'Awaiting accountant', dc_receiptOff:'The slip did not read as this amount', dc_partial:'Part deposit: {n} still owed', dc_late:'Recorded late', dc_done:'Saved', dc_rejectAsk:'Reject this deposit? Its requests go back to the collector.', dc_recent:'Decided in the last 14 days', err_alreadyDecided:'This deposit was already confirmed or rejected.',
       err_dupMovesCash:'This transaction carries cash that was already handed on, so cancelling it would change amounts that were received. It cannot be cancelled as a duplicate.', err_notDuplicate:'No other transaction holds this source and day, so this one is not a duplicate.', loc_active:'Branch active (takes transactions)', pl_estTag:'Costs estimated', pl_lv_channel:'Sales channel', pl_ck_perDay:'Profit per day', pq_title:'Where the cash is now', pq_sub:'From the car to the bank; tap a stage to see its handovers', pq_car:'Car to branch', pq_atBranch:'At the branch', pq_area:'With area managers', pq_branch:'Branch to area', pq_deputy:'Deputy check', pq_toCollector:'Approved, waiting for the collector', pq_toCollector_d:'The deputy approved these. The cash is still with the area manager (or the collector who sent it) until the receiving collector confirms it.', pq_held:'With collectors', pq_banked:'Banked', pq_count:'{n} handovers', pq_oldest:'oldest {d} days', rpg_summary:'Summary', rpg_places:'By place', rpg_time:'By time', rpg_products:'By product', rpg_detail:'Detail', sh_total:'Sales in the period', sh_perDay:'{a} a day', sh_lines:'{n} lines', sh_qty:'Qty', sh_share:'% of sales', sh_branches:'{n} branches', sh_cash:'Cash', sh_card:'Card', sh_credit:'Credit', sh_topBranches:'Leading branches', sh_topProducts:'Leading products', df_more:'More filters: dates, city, area, branch', dsb_label:'Sections', kf_foldTitle:'Key figures, line by line', kf_foldSub:'Tap to open the full ledger', hg_titleWk:'Thursday to Saturday at a glance', hg_title:'Yesterday at a glance', hg_sales:'Sales', hg_cashPos:'cash {c} · card {p}', hg_lines:'Lines entered', hg_branches:'{n} of {all} branches posted', hg_profit:'Net profit', hg_profitSub:'Tap for the profit report', hg_profitEst:'costs estimated', hg_missing:'Branches with nothing', hg_missingSub:'Active branches with no entry', pl_ck_mix:'What the costs are made of', pl_ck_mixSub:'All costs in the period: {a}', pl_ck_margin:'{p} net margin', pl_ck_vsPrev:'against the period before', pl_ck_estPart:'includes {a} of estimated costs', pl_ck_bridge:'From sales to profit', pl_ck_bridgeSub:'What each step takes off, as a share of sales', pl_ck_sales:'Sales', pl_ck_dayProfit:'Net profit by day', pl_ck_monthProfit:'Net profit by month', pl_ck_dayProfitSub:'Above the line a profit, below it a loss; hatched days use estimated costs', pl_ck_running:'Running total', pl_ck_league:'Who makes the profit', pl_ck_marginShort:'Margin', pl_ck_more:'Full statement and details', pl_ck_moreSub:'Income statement, key figures and every measure', pbd_tab:'Products by branch and day', pbd_summary:'Summary: branch and product', pbd_detail:'Detail: day, branch and product', pbd_days:'Days sold', pl_estNote:'Costs for {months} are estimated: the daily average of each cost item from {basis}, per branch and head office, until that month is loaded. Sales and cost of goods are actual.', err_branchInactive:'This branch is inactive, so no transactions can be entered for it.', mxb_title:'Branches with no transactions yesterday', mxb_sub:'Active branches with nothing entered on {date}', mxb_more:'and {n} more', err_dayAlreadyEntered:'This day is already entered for this source ({no}, by {who}). Only {who} or the admin can cancel it; then the day can be entered again.', dep_amount:'Amount you are depositing', dep_amountHint:'Count the cash and type the total. It must match the cash you hold.', dep_need:'To deposit', dep_typed:'You typed', dep_short:'Short by {amount}', dep_over:'More than you hold by {amount}', dep_match:'Matches the cash you hold', err_depAmountRequired:'Type the amount you are depositing', err_depAmountMismatch:'The amount does not match the cash you hold. Count again before depositing.',
       mm_screens:'Screens', navs_deputyReview:'Approvals', navs_users:'Users', navs_areaBulk:'Area upload', navs_reconciliation:'Bank', navs_customers:'Customers', navs_comparison:'Compare', navs_profit:'Profit',
       en_line0:'Every riyal you hand over on time keeps Best Gas strong. Thank you for today.', en_line1:'A clear day starts with one small step. You have got this.',
@@ -7424,6 +7438,7 @@ var L = {
       sc_hi:'قبل الحفظ', sc_title:'سيُسجّل النظام هذا اليوم هكذا', sc_diff:'الشاشة عرضت {p}. هذا هو الرقم الدقيق الذي سيُحفظ.', sc_back:'العودة إلى النموذج', sc_save:'حفظ اليوم',
       av_hint:'للمسؤول: إلغاء هذه المعاملة كاملة بكل أسطرها أيًّا كان مُدخِلها. إن كانت في تسليم لم يُستلم بعد، يُلغى التسليم أيضًا وتعود أيامه الأخرى لتُرسل من جديد. لا يُحذف شيء: يبقى في سجل التدقيق.', av_btn:'إلغاء المعاملة كاملة', av_confirm:'إلغاء كل أسطر هذه المعاملة مع إيداعها البنكي وأي تسليم لم يُستلم بعد؟', av_done:'أُلغي: {n} سطر، {h} تسليم', err_entryHandedOn:'هذا اليوم في تسليم تم استلامه أو تمريره ({no}). عالجه من خلال ذلك التسليم.',
       hp_title:'هذا ما لديك الآن', hp_held:'النقدية التي معك الآن', hp_heldN:'من {n} تسليمات استلمتها ولم تُسلَّم بعد', hp_nothing:'لا يوجد لديك شيء. سُلّم كل شيء.', hp_coming:'ما زال في الطريق إليك ({n})', hp_received:'استلمت {amount} ر.س', hp_banked:'أودعت {amount} ر.س',
+    ci_accountant:'المحاسب الذي يؤكد الإيداعات', dc_title:'إيداعات بنكية بانتظار التأكيد', dc_hint:'راجع كل إيداع مع كشف البنك، ثم أكّده أو ارفضه مع ذكر السبب. الإيداع المرفوض يُلغى وتعود طلباته إلى المحصّل.', dc_none:'لا توجد إيداعات بانتظارك.', dc_confirm:'تأكيد', dc_reject:'رفض', dc_reason:'سبب الرفض (مطلوب)', dc_note:'ملاحظة (اختياري)', dc_slip:'إيصال البنك', dc_confirmed:'مؤكَّد', dc_rejected:'مرفوض', dc_waiting:'بانتظار المحاسب', dc_receiptOff:'قراءة الإيصال لا تطابق هذا المبلغ', dc_partial:'إيداع جزئي: متبقٍ {n}', dc_late:'سُجّل متأخرًا', dc_done:'تم الحفظ', dc_rejectAsk:'رفض هذا الإيداع؟ ستعود طلباته إلى المحصّل.', dc_recent:'ما تم البت فيه خلال 14 يومًا', err_alreadyDecided:'تم تأكيد هذا الإيداع أو رفضه من قبل.',
       err_dupMovesCash:'هذه المعاملة تحمل نقدية سُلّمت للمرحلة التالية، وإلغاؤها يغيّر مبالغ تم استلامها، فلا يمكن إلغاؤها كمكررة.', err_notDuplicate:'لا توجد معاملة أخرى لهذا المصدر وهذا اليوم، فهذه المعاملة ليست مكررة.', loc_active:'الفرع نشط (يقبل المعاملات)', pl_estTag:'تكاليف تقديرية', pl_lv_channel:'قناة بيع', pl_ck_perDay:'الربح في اليوم', pq_title:'أين النقدية الآن', pq_sub:'من السيارة إلى البنك؛ اضغط أي مرحلة لترى تسليماتها', pq_car:'من السيارة إلى الفرع', pq_atBranch:'في الفرع', pq_area:'لدى مديري المناطق', pq_branch:'من الفرع إلى المنطقة', pq_deputy:'مراجعة النائب', pq_toCollector:'اعتمدها النائب، بانتظار استلام المحصّل', pq_toCollector_d:'اعتمدها نائب مدير العمليات. النقد ما زال مع مدير المنطقة (أو المحصّل المُرسِل) حتى يؤكد المحصّل المستلم أنه استلمه.', pq_held:'لدى المحصّلين', pq_banked:'أُودع', pq_count:'{n} تسليمات', pq_oldest:'الأقدم {d} أيام', rpg_summary:'ملخص', rpg_places:'حسب المكان', rpg_time:'حسب الوقت', rpg_products:'حسب المنتج', rpg_detail:'تفصيلي', sh_total:'مبيعات الفترة', sh_perDay:'{a} في اليوم', sh_lines:'{n} سطرًا', sh_qty:'الكمية', sh_share:'% من المبيعات', sh_branches:'{n} فرعًا', sh_cash:'نقدي', sh_card:'شبكة', sh_credit:'آجل', sh_topBranches:'الفروع الأعلى', sh_topProducts:'المنتجات الأعلى', df_more:'فلاتر أخرى: التاريخ والمدينة والمنطقة والفرع', dsb_label:'الأقسام', kf_foldTitle:'المؤشرات الرئيسية سطرًا بسطر', kf_foldSub:'اضغط لفتح الدفتر الكامل', hg_titleWk:'من الخميس إلى السبت في لمحة', hg_title:'أمس في لمحة', hg_sales:'المبيعات', hg_cashPos:'نقدي {c} · شبكة {p}', hg_lines:'الأسطر المدخلة', hg_branches:'{n} من {all} فرعًا أدخلت', hg_profit:'صافي الربح', hg_profitSub:'اضغط لتقرير الربحية', hg_profitEst:'بتكاليف تقديرية', hg_missing:'فروع بلا معاملات', hg_missingSub:'فروع نشطة بلا أي إدخال', pl_ck_mix:'مم تتكون التكاليف', pl_ck_mixSub:'كل تكاليف الفترة: {a}', pl_ck_margin:'هامش صافٍ {p}', pl_ck_vsPrev:'مقارنة بالفترة السابقة', pl_ck_estPart:'منها {a} تكاليف تقديرية', pl_ck_bridge:'من المبيعات إلى الربح', pl_ck_bridgeSub:'ما يقتطعه كل بند، كنسبة من المبيعات', pl_ck_sales:'المبيعات', pl_ck_dayProfit:'صافي الربح يومًا بيوم', pl_ck_monthProfit:'صافي الربح شهرًا بشهر', pl_ck_dayProfitSub:'فوق الخط ربح وتحته خسارة؛ الأيام المظللة بتكاليف تقديرية', pl_ck_running:'المجموع التراكمي', pl_ck_league:'من يصنع الربح', pl_ck_marginShort:'الهامش', pl_ck_more:'القائمة الكاملة والتفاصيل', pl_ck_moreSub:'قائمة الدخل والمؤشرات وكل المقاييس', pbd_tab:'المنتجات حسب الفرع واليوم', pbd_summary:'ملخص: الفرع والمنتج', pbd_detail:'تفصيلي: اليوم والفرع والمنتج', pbd_days:'أيام البيع', pl_estNote:'تكاليف {months} تقديرية: متوسط يومي لكل بند تكلفة من {basis}، لكل فرع وللمكتب الرئيسي، إلى أن تُحمَّل تكاليف ذلك الشهر. المبيعات وتكلفة البضاعة فعلية.', err_branchInactive:'هذا الفرع غير نشط، فلا يمكن إدخال معاملات له.', mxb_title:'فروع بلا معاملات أمس', mxb_sub:'فروع نشطة لم يُسجَّل لها أي إدخال يوم {date}', mxb_more:'و{n} غيرها', err_dayAlreadyEntered:'هذا اليوم مُدخل مسبقًا لهذا المصدر ({no}، أدخله {who}). لا يلغيه إلا {who} أو مسؤول النظام، ثم يمكن إدخال اليوم من جديد.', dep_amount:'المبلغ الذي تودعه', dep_amountHint:'عُدّ النقدية واكتب الإجمالي. يجب أن يطابق النقدية التي لديك.', dep_need:'المطلوب إيداعه', dep_typed:'المبلغ المُدخل', dep_short:'ناقص {amount}', dep_over:'أكثر مما لديك بـ {amount}', dep_match:'مطابق للنقدية التي لديك', err_depAmountRequired:'اكتب المبلغ الذي تودعه', err_depAmountMismatch:'المبلغ لا يطابق النقدية التي لديك. أعد العدّ قبل الإيداع.',
       mm_screens:'الشاشات', navs_deputyReview:'الاعتمادات', navs_users:'المستخدمون', navs_areaBulk:'رفع المنطقة', navs_reconciliation:'البنك', navs_comparison:'المقارنة', navs_profit:'الأرباح', navs_customers:'العملاء',
       en_line0:'كل ريال تسلّمه في وقته يقوّي شركتنا. شكرًا لك على اليوم.', en_line1:'اليوم الواضح يبدأ بخطوة صغيرة. أنت قدّها.',
@@ -7454,6 +7469,7 @@ var L = {
       sc_hi:'محفوظ کرنے سے پہلے', sc_title:'سسٹم یہ دن اس طرح درج کرے گا', sc_diff:'اسکرین نے {p} دکھایا۔ یہی درست رقم محفوظ ہو گی۔', sc_back:'فارم پر واپس', sc_save:'دن محفوظ کریں',
       av_hint:'ایڈمن: یہ پورا لین دین منسوخ کریں، ہر سطر، جس نے بھی درج کیا ہو۔ اگر یہ کسی ایسی ترسیل میں ہے جو ابھی وصول نہیں ہوئی تو وہ ترسیل بھی منسوخ ہو گی اور اس کے دوسرے دن دوبارہ بھیجنے کے لیے واپس جائیں گے۔ کچھ حذف نہیں ہوتا: یہ آڈٹ ریکارڈ میں رہتا ہے۔', av_btn:'پورا لین دین منسوخ کریں', av_confirm:'اس لین دین کی ہر سطر، اس کی بینک جمع اور ابھی وصول نہ ہونے والی ترسیل منسوخ کریں؟', av_done:'منسوخ: {n} سطریں، {h} ترسیل', err_entryHandedOn:'یہ دن ایسی ترسیل میں ہے جو وصول یا آگے جا چکی ({no})۔ اسے اسی ترسیل کے ذریعے نمٹائیں۔',
       hp_title:'اب آپ کے پاس یہ ہے', hp_held:'ابھی آپ کے پاس نقدی', hp_heldN:'{n} وصول شدہ ترسیل سے، جو ابھی آگے نہیں گئیں', hp_nothing:'آپ کے پاس کچھ باقی نہیں۔ سب آگے دے دیا گیا۔', hp_coming:'ابھی آپ کی طرف راستے میں ({n})', hp_received:'{amount} ریال وصول ہوئے', hp_banked:'{amount} ریال جمع ہوئے',
+    ci_accountant:'جمع کی تصدیق کرنے والا اکاؤنٹنٹ', dc_title:'تصدیق کے لیے بینک جمع', dc_hint:'ہر جمع کو بینک اسٹیٹمنٹ سے ملائیں، پھر تصدیق کریں یا وجہ کے ساتھ مسترد کریں۔ مسترد جمع منسوخ ہو جاتی ہے اور اس کی درخواستیں کلیکٹر کو واپس جاتی ہیں۔', dc_none:'آپ کے لیے کوئی جمع منتظر نہیں۔', dc_confirm:'تصدیق', dc_reject:'مسترد', dc_reason:'مسترد کرنے کی وجہ (ضروری)', dc_note:'نوٹ (اختیاری)', dc_slip:'بینک رسید', dc_confirmed:'تصدیق شدہ', dc_rejected:'مسترد', dc_waiting:'اکاؤنٹنٹ کا انتظار', dc_receiptOff:'رسید اس رقم کے مطابق نہیں پڑھی گئی', dc_partial:'جزوی جمع: {n} باقی', dc_late:'دیر سے درج', dc_done:'محفوظ ہو گیا', dc_rejectAsk:'یہ جمع مسترد کریں؟ اس کی درخواستیں کلیکٹر کو واپس جائیں گی۔', dc_recent:'پچھلے 14 دن میں فیصلہ شدہ', err_alreadyDecided:'یہ جمع پہلے ہی تصدیق یا مسترد ہو چکی ہے۔',
       err_dupMovesCash:'اس لین دین میں وہ نقدی شامل ہے جو آگے حوالے ہو چکی ہے، اسے منسوخ کرنے سے وصول شدہ رقمیں بدل جائیں گی، اس لیے اسے دہرا سمجھ کر منسوخ نہیں کیا جا سکتا۔', err_notDuplicate:'اس ذریعے اور دن کا کوئی اور لین دین نہیں، اس لیے یہ دہرا نہیں ہے۔', loc_active:'برانچ فعال (لین دین قبول کرتی ہے)', pl_estTag:'تخمینی اخراجات', pl_lv_channel:'فروخت کا چینل', pl_ck_perDay:'یومیہ منافع', pq_title:'نقدی اس وقت کہاں ہے', pq_sub:'گاڑی سے بینک تک؛ کسی مرحلے کو دبا کر اس کی حوالگیاں دیکھیں', pq_car:'گاڑی سے برانچ', pq_atBranch:'برانچ میں', pq_area:'علاقہ مینیجرز کے پاس', pq_branch:'برانچ سے علاقہ', pq_deputy:'نائب کی جانچ', pq_toCollector:'منظور شدہ، کلکٹر کی وصولی کا انتظار', pq_toCollector_d:'نائب نے منظوری دے دی۔ نقد ابھی ایریا مینیجر کے پاس ہے جب تک کلکٹر وصولی کی تصدیق نہ کرے۔', pq_held:'کلکٹرز کے پاس', pq_banked:'جمع شدہ', pq_count:'{n} حوالگیاں', pq_oldest:'سب سے پرانی {d} دن', rpg_summary:'خلاصہ', rpg_places:'جگہ کے لحاظ سے', rpg_time:'وقت کے لحاظ سے', rpg_products:'پروڈکٹ کے لحاظ سے', rpg_detail:'تفصیل', sh_total:'اس مدت کی فروخت', sh_perDay:'{a} یومیہ', sh_lines:'{n} سطریں', sh_qty:'مقدار', sh_share:'% فروخت', sh_branches:'{n} برانچیں', sh_cash:'نقد', sh_card:'کارڈ', sh_credit:'ادھار', sh_topBranches:'سرفہرست برانچیں', sh_topProducts:'سرفہرست مصنوعات', df_more:'مزید فلٹر: تاریخ، شہر، علاقہ، برانچ', dsb_label:'حصے', kf_foldTitle:'اہم اعداد، سطر بہ سطر', kf_foldSub:'مکمل لیجر کھولنے کے لیے دبائیں', hg_titleWk:'جمعرات سے ہفتہ تک ایک نظر میں', hg_title:'کل ایک نظر میں', hg_sales:'فروخت', hg_cashPos:'نقد {c} · کارڈ {p}', hg_lines:'درج سطریں', hg_branches:'{all} میں سے {n} برانچوں نے درج کیا', hg_profit:'خالص منافع', hg_profitSub:'منافع کی رپورٹ کے لیے دبائیں', hg_profitEst:'تخمینی اخراجات', hg_missing:'بغیر اندراج برانچیں', hg_missingSub:'فعال برانچیں جن کا کوئی اندراج نہیں', pl_ck_mix:'اخراجات کس چیز پر ہیں', pl_ck_mixSub:'اس مدت کے تمام اخراجات: {a}', pl_ck_margin:'خالص مارجن {p}', pl_ck_vsPrev:'پچھلی مدت کے مقابلے', pl_ck_estPart:'جن میں {a} تخمینی اخراجات', pl_ck_bridge:'فروخت سے منافع تک', pl_ck_bridgeSub:'ہر مرحلہ فروخت کا کتنا حصہ کم کرتا ہے', pl_ck_sales:'فروخت', pl_ck_dayProfit:'روزانہ خالص منافع', pl_ck_monthProfit:'ماہانہ خالص منافع', pl_ck_dayProfitSub:'لائن کے اوپر منافع، نیچے نقصان؛ دھاری دار دن تخمینی اخراجات کے ساتھ', pl_ck_running:'مجموعی کل', pl_ck_league:'منافع کون بناتا ہے', pl_ck_marginShort:'مارجن', pl_ck_more:'مکمل گوشوارہ اور تفصیل', pl_ck_moreSub:'آمدنی کا گوشوارہ، اہم اعداد اور ہر پیمانہ', pbd_tab:'برانچ اور دن کے لحاظ سے مصنوعات', pbd_summary:'خلاصہ: برانچ اور پروڈکٹ', pbd_detail:'تفصیل: دن، برانچ اور پروڈکٹ', pbd_days:'فروخت کے دن', pl_estNote:'{months} کے اخراجات تخمینی ہیں: {basis} سے ہر لاگت مد کا یومیہ اوسط، ہر برانچ اور ہیڈ آفس کے لیے، جب تک اس مہینے کے اخراجات درج نہ ہوں۔ فروخت اور مال کی لاگت اصل ہیں۔', err_branchInactive:'یہ برانچ غیر فعال ہے، اس لیے اس کے لیے کوئی لین دین درج نہیں ہو سکتا۔', mxb_title:'کل بغیر لین دین کی برانچیں', mxb_sub:'فعال برانچیں جن کے لیے {date} کو کچھ درج نہیں ہوا', mxb_more:'اور {n} مزید', err_dayAlreadyEntered:'یہ دن اس ذریعے کے لیے پہلے سے درج ہے ({no}، {who} نے درج کیا)۔ صرف {who} یا ایڈمن اسے منسوخ کر سکتے ہیں، پھر دن دوبارہ درج ہو سکتا ہے۔', dep_amount:'جمع کی جانے والی رقم', dep_amountHint:'نقدی گنیں اور کل رقم لکھیں۔ یہ آپ کے پاس موجود نقدی کے برابر ہونی چاہیے۔', dep_need:'جمع کرانا ہے', dep_typed:'آپ نے لکھا', dep_short:'{amount} کم', dep_over:'آپ کے پاس موجود رقم سے {amount} زیادہ', dep_match:'آپ کے پاس موجود نقدی کے برابر', err_depAmountRequired:'جمع کی جانے والی رقم لکھیں', err_depAmountMismatch:'رقم آپ کے پاس موجود نقدی سے مطابقت نہیں رکھتی۔ جمع کرنے سے پہلے دوبارہ گنیں۔',
       mm_screens:'اسکرینیں', navs_deputyReview:'منظوریاں', navs_users:'صارفین', navs_areaBulk:'ایریا اپ لوڈ', navs_reconciliation:'بینک', navs_comparison:'موازنہ', navs_profit:'منافع', navs_customers:'گاہک',
       en_line0:'وقت پر دیا گیا ہر ریال کمپنی کو مضبوط رکھتا ہے۔ آج کے لیے شکریہ۔', en_line1:'اچھا دن ایک چھوٹے قدم سے شروع ہوتا ہے۔ آپ کر سکتے ہیں۔',
@@ -8623,7 +8639,7 @@ var ERROR_KEYS_ = { received_over:'err_receivedOver', diff_reason_required:'err_
   invalid_resolution:'err_invalidResolution', invalid_status:'err_invalidStatus', invalid_type:'err_invalidType',
   line_already_matched:'err_lineAlreadyMatched', missing_action:'err_missingAction', missing_email:'err_missingEmail',
   no_cluster_manager:'err_noClusterManager', no_collector:'err_noCollector', no_entries:'err_noEntries',
-  no_held_cash:'err_noHeldCash', inactive_user:'err_inactiveUser', no_store_manager:'err_noStoreManager', delivery_without_sale:'err_deliveryWithoutSale', not_disputed:'err_notDisputed', not_flagged:'err_notFlagged', not_found:'err_notFound',
+  no_held_cash:'err_noHeldCash', already_decided:'err_alreadyDecided', inactive_user:'err_inactiveUser', no_store_manager:'err_noStoreManager', delivery_without_sale:'err_deliveryWithoutSale', not_disputed:'err_notDisputed', not_flagged:'err_notFlagged', not_found:'err_notFound',
   not_pending:'err_notPending', nothing_owed:'err_nothingOwed', too_many_rows:'err_tooManyRows',
   feature_disabled:'err_featureDisabled', invalid_rows:'err_invalidRows',
   invalid_centre:'err_invalidCentre', invalid_month:'err_invalidMonth', duplicate_line:'err_duplicateLine', overlap_line:'err_overlapLine',
@@ -11094,6 +11110,7 @@ function setNotifCount(n){
       pa_dispute_open:'A dispute is waiting to be settled',
       pa_second_approval:'A large handover needs a second approval',
       pa_deposit_due:'Cash in your hands, ready to deposit in the bank ({n})',
+      pa_deposit_confirm:'Bank deposits waiting for your confirmation ({n})',
       pa_risk_high:'{n} high-severity risks are open',
       pa_stock_short:'Sold without stock: {item}, short {q}'
     },
@@ -11112,6 +11129,7 @@ function setNotifCount(n){
       pa_dispute_open:'نزاع بانتظار الفصل فيه',
       pa_second_approval:'تسليم كبير يحتاج موافقة ثانية',
       pa_deposit_due:'مبلغ بحوزتك جاهز للإيداع في البنك ({n})',
+      pa_deposit_confirm:'إيداعات بنكية بانتظار تأكيدك ({n})',
       pa_risk_high:'{n} من المخاطر العالية الخطورة مفتوحة',
       pa_stock_short:'بيع بلا مخزون: {item}، نقص {q}'
     },
@@ -11130,6 +11148,7 @@ function setNotifCount(n){
       pa_dispute_open:'ایک تنازع فیصلے کا منتظر ہے',
       pa_second_approval:'ایک بڑی حوالگی کو دوسری منظوری چاہیے',
       pa_deposit_due:'آپ کے پاس رقم بینک میں جمع کرانے کے لیے تیار ({n})',
+      pa_deposit_confirm:'بینک جمع آپ کی تصدیق کی منتظر ({n})',
       pa_risk_high:'{n} زیادہ شدت کے خطرات کھلے ہیں',
       pa_stock_short:'اسٹاک کے بغیر فروخت: {item}، کمی {q}'
     }
@@ -11141,10 +11160,10 @@ function setNotifCount(n){
 
 // kind -> icon, screen, and what to open there
 var PEND_ICON_ = { confirm_receipt:'wallet', deputy_validate:'check', deputy_batch:'doc', returned_fix:'back', batch_rejected:'back',
-  send_ready:'paperPlane', car_handover:'paperPlane', dispute_open:'alert', diff_approve:'alert', second_approval:'check', deposit_due:'bank', purchases_due:'inventory', count_recount:'inventory', count_approve:'inventory', stock_short:'inventory', risk_high:'alert' };
+  send_ready:'paperPlane', car_handover:'paperPlane', dispute_open:'alert', diff_approve:'alert', second_approval:'check', deposit_due:'bank', deposit_confirm:'check', purchases_due:'inventory', count_recount:'inventory', count_approve:'inventory', stock_short:'inventory', risk_high:'alert' };
 var PEND_SCREEN_ = { purchases_due:'entries', confirm_receipt:'handoffs', deputy_validate:'deputyReview', deputy_batch:'deputyReview', returned_fix:'handoffs',
   batch_rejected:'areaBulk', send_ready:'handoffs', car_handover:'handoffs', dispute_open:'handoffs', diff_approve:'handoffs', second_approval:'handoffs',
-  deposit_due:'handoffs', count_approve:'inventory', count_recount:'inventory', stock_short:'inventory', risk_high:'risk' };
+  deposit_due:'handoffs', deposit_confirm:'handoffs', count_approve:'inventory', count_recount:'inventory', stock_short:'inventory', risk_high:'risk' };
 // a rejected batch the area upload screen should open for correction, once
 var PEND_FIX_BATCH_ = null;
 
@@ -11189,6 +11208,7 @@ function pendGo_(it){
   else if (it.kind === 'returned_fix') { FIX_OPEN_ = it.refId; scroll = '#hoFix'; }
   else if (it.kind === 'batch_rejected') { PEND_FIX_BATCH_ = it.refId; scroll = '#abFix'; }
   else if (it.kind === 'deposit_due') scroll = '#hDeposit';
+  else if (it.kind === 'deposit_confirm') scroll = '#hAcct';
   else if (it.kind === 'purchases_due') { purchDueOpen_(it.refId); return; }
   else if (it.kind === 'count_approve' || it.kind === 'count_recount') { INV_COUNT_OPEN_ = it.refId || null; scroll = '#invCounts'; }
   else if (it.kind === 'stock_short') { var nsp = String(it.refId || '').split('|'); if (nsp[0]) INV_.loc = nsp[0]; INV_FOCUS_ = it.refId || null; scroll = '#invShort'; }
@@ -11660,19 +11680,19 @@ function pendHeroPaint_(){
       act_close:'Close', act_bell:'Activity, {n} waiting', act_bell0:'Activity', act_dismiss:'Dismiss',
       act_v_confirm_receipt:'Receive', act_v_deputy_validate:'Review', act_v_deputy_batch:'Review', act_v_returned_fix:'Fix',
       act_v_batch_rejected:'Fix', act_v_send_ready:'Send', act_v_car_handover:'Hand over', act_v_dispute_open:'Settle',
-      act_v_second_approval:'Approve', act_v_deposit_due:'Deposit', act_v_risk_high:'Open', act_v_stock_short:'Check stock', act_v_purchases_due:'Enter', pa_showList:'Show what is waiting ({n})', pa_hideList:'Hide the list' },
+      act_v_second_approval:'Approve', act_v_deposit_due:'Deposit', act_v_deposit_confirm:'Review', act_v_risk_high:'Open', act_v_stock_short:'Check stock', act_v_purchases_due:'Enter', pa_showList:'Show what is waiting ({n})', pa_hideList:'Hide the list' },
     ar: { act_title:'النشاط', act_now:'الآن', act_today:'اليوم', act_earlier:'سابقًا', act_waiting:'{n} بانتظارك',
       act_caught:'أنجزت كل شيء', act_caughtSub:'لا شيء بانتظارك الآن. يظهر هنا كل جديد لحظة وصوله.',
       act_close:'إغلاق', act_bell:'النشاط، {n} بانتظارك', act_bell0:'النشاط', act_dismiss:'إخفاء',
       act_v_confirm_receipt:'استلم', act_v_deputy_validate:'راجِع', act_v_deputy_batch:'راجِع', act_v_returned_fix:'صحّح',
       act_v_batch_rejected:'صحّح', act_v_send_ready:'أرسل', act_v_car_handover:'سلّم', act_v_dispute_open:'افصل',
-      act_v_second_approval:'اعتمد', act_v_deposit_due:'أودِع', act_v_risk_high:'افتح', act_v_stock_short:'راجِع المخزون', act_v_purchases_due:'أدخِل', pa_showList:'عرض ما ينتظرك ({n})', pa_hideList:'إخفاء القائمة' },
+      act_v_second_approval:'اعتمد', act_v_deposit_due:'أودِع', act_v_deposit_confirm:'راجِع', act_v_risk_high:'افتح', act_v_stock_short:'راجِع المخزون', act_v_purchases_due:'أدخِل', pa_showList:'عرض ما ينتظرك ({n})', pa_hideList:'إخفاء القائمة' },
     ur: { act_title:'سرگرمی', act_now:'ابھی', act_today:'آج', act_earlier:'پہلے', act_waiting:'{n} آپ کے منتظر',
       act_caught:'سب کام مکمل', act_caughtSub:'ابھی آپ کا کوئی کام منتظر نہیں۔ نیا کام آتے ہی یہاں نظر آئے گا۔',
       act_close:'بند کریں', act_bell:'سرگرمی، {n} منتظر', act_bell0:'سرگرمی', act_dismiss:'ہٹائیں',
       act_v_confirm_receipt:'وصول کریں', act_v_deputy_validate:'جائزہ لیں', act_v_deputy_batch:'جائزہ لیں', act_v_returned_fix:'درست کریں',
       act_v_batch_rejected:'درست کریں', act_v_send_ready:'بھیجیں', act_v_car_handover:'حوالے کریں', act_v_dispute_open:'فیصلہ کریں',
-      act_v_second_approval:'منظور کریں', act_v_deposit_due:'جمع کریں', act_v_risk_high:'کھولیں', act_v_stock_short:'اسٹاک دیکھیں', act_v_purchases_due:'درج کریں', pa_showList:'منتظر کام دکھائیں ({n})', pa_hideList:'فہرست چھپائیں' }
+      act_v_second_approval:'منظور کریں', act_v_deposit_due:'جمع کریں', act_v_deposit_confirm:'دیکھیں', act_v_risk_high:'کھولیں', act_v_stock_short:'اسٹاک دیکھیں', act_v_purchases_due:'درج کریں', pa_showList:'منتظر کام دکھائیں ({n})', pa_hideList:'فہرست چھپائیں' }
   };
   Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
 })();
@@ -11682,7 +11702,7 @@ function msStill_(){ return !!(window.matchMedia && window.matchMedia('(prefers-
 function msBuzz_(ms){ try { if (navigator.vibrate && msPhone_() && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms || 10); } catch (e) {} }
 // kind -> ring tone (decorative: the sentence always says what it is)
 var MS_TONE_ = { confirm_receipt:'rcv', deputy_validate:'val', deputy_batch:'val', second_approval:'val', returned_fix:'fix', batch_rejected:'fix',
-  send_ready:'send', car_handover:'send', dispute_open:'bad', risk_high:'bad', deposit_due:'bank', purchases_due:'fix', stock_short:'fix' };
+  send_ready:'send', car_handover:'send', dispute_open:'bad', risk_high:'bad', deposit_due:'bank', deposit_confirm:'send', purchases_due:'fix', stock_short:'fix' };
 // Now (the last hour) / Today / Earlier, by when the item started waiting
 function actGroup_(it){
   if (!it.since) return 'now';
@@ -11819,7 +11839,7 @@ function msToast_(text, type){
       msn_risk:'Report a problem', msn_riskS:'Put a risk or complaint on record', msn_me:'Profile', msn_menu:'Main menu',
       mss_you:'You', mss_title:'Waiting on you', mss_clear:'All clear',
       mss_confirm_receipt:'To receive', mss_deputy_validate:'To validate', mss_deputy_batch:'Batches', mss_returned_fix:'Returned', mss_batch_rejected:'Rejected',
-      mss_purchases_due:'Purchases', mss_send_ready:'Ready to send', mss_car_handover:'Car day', mss_dispute_open:'Disputes', mss_second_approval:'2nd approval', mss_diff_approve:'Difference', mss_deposit_due:'To bank', mss_risk_high:'Risks', mss_stock_short:'No stock',
+      mss_purchases_due:'Purchases', mss_send_ready:'Ready to send', mss_car_handover:'Car day', mss_dispute_open:'Disputes', mss_second_approval:'2nd approval', mss_diff_approve:'Difference', mss_deposit_due:'To bank', mss_deposit_confirm:'Confirm deposits', mss_risk_high:'Risks', mss_stock_short:'No stock',
       msv_next:'Next', msv_prev:'Previous', msv_of:'{i} of {n}', msv_close:'Close', msv_hint:'Tap the sides to move, swipe down to close',
       msf_title:'Recent activity', msf_more:'Load more', msf_open:'Open', msf_receive:'Receive', msf_slip:'Slip attached', msf_empty:'No handovers yet. They will show here as they happen.',
       msf_to:'to', msf_swipe:'Swipe for quick actions',
@@ -11833,7 +11853,7 @@ function msToast_(text, type){
       msn_risk:'الإبلاغ عن مشكلة', msn_riskS:'سجّل خطرًا أو شكوى', msn_me:'حسابي', msn_menu:'القائمة الرئيسية',
       mss_you:'أنت', mss_title:'بانتظارك', mss_clear:'لا شيء معلّق',
       mss_confirm_receipt:'للاستلام', mss_deputy_validate:'للاعتماد', mss_deputy_batch:'دفعات', mss_returned_fix:'مُعاد', mss_batch_rejected:'مرفوض',
-      mss_purchases_due:'المشتريات', mss_send_ready:'جاهز للإرسال', mss_car_handover:'يوم السيارة', mss_dispute_open:'نزاعات', mss_second_approval:'موافقة ثانية', mss_diff_approve:'فرق استلام', mss_deposit_due:'للإيداع', mss_risk_high:'مخاطر', mss_stock_short:'بلا مخزون',
+      mss_purchases_due:'المشتريات', mss_send_ready:'جاهز للإرسال', mss_car_handover:'يوم السيارة', mss_dispute_open:'نزاعات', mss_second_approval:'موافقة ثانية', mss_diff_approve:'فرق استلام', mss_deposit_due:'للإيداع', mss_deposit_confirm:'تأكيد الإيداعات', mss_risk_high:'مخاطر', mss_stock_short:'بلا مخزون',
       msv_next:'التالي', msv_prev:'السابق', msv_of:'{i} من {n}', msv_close:'إغلاق', msv_hint:'المس الجانبين للتنقل، واسحب للأسفل للإغلاق',
       msf_title:'آخر النشاط', msf_more:'عرض المزيد', msf_open:'فتح', msf_receive:'استلم', msf_slip:'إيصال مرفق', msf_empty:'لا توجد تسليمات بعد. ستظهر هنا عند حدوثها.',
       msf_to:'إلى', msf_swipe:'اسحب للإجراءات السريعة',
@@ -11847,7 +11867,7 @@ function msToast_(text, type){
       msn_risk:'مسئلہ رپورٹ کریں', msn_riskS:'خطرہ یا شکایت درج کریں', msn_me:'پروفائل', msn_menu:'مرکزی مینو',
       mss_you:'آپ', mss_title:'آپ کے منتظر', mss_clear:'سب صاف',
       mss_confirm_receipt:'وصولی', mss_deputy_validate:'منظوری', mss_deputy_batch:'بیچ', mss_returned_fix:'واپس', mss_batch_rejected:'مسترد',
-      mss_purchases_due:'خریداری', mss_send_ready:'بھیجنے کو تیار', mss_car_handover:'گاڑی کا دن', mss_dispute_open:'تنازعات', mss_second_approval:'دوسری منظوری', mss_diff_approve:'وصولی کا فرق', mss_deposit_due:'جمع کرانا', mss_risk_high:'خطرات', mss_stock_short:'اسٹاک نہیں',
+      mss_purchases_due:'خریداری', mss_send_ready:'بھیجنے کو تیار', mss_car_handover:'گاڑی کا دن', mss_dispute_open:'تنازعات', mss_second_approval:'دوسری منظوری', mss_diff_approve:'وصولی کا فرق', mss_deposit_due:'جمع کرانا', mss_deposit_confirm:'جمع کی تصدیق', mss_risk_high:'خطرات', mss_stock_short:'اسٹاک نہیں',
       msv_next:'اگلا', msv_prev:'پچھلا', msv_of:'{n} میں سے {i}', msv_close:'بند کریں', msv_hint:'آگے پیچھے کے لیے کناروں کو چھوئیں، بند کرنے کے لیے نیچے کھینچیں',
       msf_title:'حالیہ سرگرمی', msf_more:'مزید دیکھیں', msf_open:'کھولیں', msf_receive:'وصول کریں', msf_slip:'رسید منسلک', msf_empty:'ابھی کوئی حوالگی نہیں۔ ہوتے ہی یہاں نظر آئیں گی۔',
       msf_to:'کو', msf_swipe:'فوری کاموں کے لیے سوائپ کریں',
@@ -25196,6 +25216,75 @@ function hfdGate_(host, items, go){
   qs('.hfdNo', host).addEventListener('click', function(){ host.hidden = true; host.innerHTML = ''; });
   try { qs('.hfdYes', host).focus(); } catch (e) {}
 }
+// The city accountant confirms the collectors' bank deposits (2026-12-09, the owner): each one checked
+// against the bank, then confirmed, or rejected with a reason (the server cancels it and gives its
+// requests back to the collector). Finance covers a city with no accountant; admin stands in.
+function depConfirmCard_(){
+  var card = el('<div class="card no-collapse" id="hAcct"><h2>'+esc(t('dc_title'))+'</h2><p class="muted" style="margin-top:0">'+esc(t('dc_hint'))+'</p><div class="dcf-list">'+esc(t('loading'))+'</div></div>');
+  var list = qs('.dcf-list', card);
+  function slipInto(box, id){
+    box.textContent = t('loading');
+    api('getFile', { fileId: id }, { silent: true }).then(function(r){
+      if (!r || !r.ok) { box.textContent = t('doc_noAttachment'); return; }
+      var b64 = String(r.base64 || '').replace(/[^A-Za-z0-9+\/=]/g, '');
+      var img = /^iVBOR/.test(b64) ? 'image/png' : /^\/9j\//.test(b64) ? 'image/jpeg' : /^UklGR/.test(b64) ? 'image/webp' : '';
+      if (img) box.innerHTML = '<img alt="'+esc(t('dc_slip'))+'" src="data:'+img+';base64,'+b64+'">';
+      else box.innerHTML = '<a href="data:application/pdf;base64,'+b64+'" download="'+esc(r.name || 'slip.pdf')+'">'+esc(r.name || t('dc_slip'))+'</a>';
+    });
+  }
+  function row(d){
+    var pend = d.acct && d.acct.status === 'pending';
+    var flags = '';
+    if (d.receiptFlag) flags += '<span class="dcf-flag bad">'+esc(t('dc_receiptOff'))+'</span>';
+    if (d.partialDeposit) flags += '<span class="dcf-flag">'+esc(t('dc_partial').split('{n}').join(money(d.partialDeposit.owedAfter)))+'</span>';
+    if (d.backdated) flags += '<span class="dcf-flag">'+esc(t('dc_late'))+(d.lateReason ? ': '+esc(d.lateReason) : '')+'</span>';
+    if (!pend) flags += '<span class="dcf-flag'+(d.acct.status === 'rejected' ? ' bad' : '')+'">'+esc(t(d.acct.status === 'confirmed' ? 'dc_confirmed' : 'dc_rejected'))+(d.acct.note ? ': '+esc(d.acct.note) : '')+'</span>';
+    var r = el('<div class="dcf-row'+(pend ? '' : ' dcf-done')+'">' +
+      '<div class="dcf-top"><div><div class="dcf-amt" dir="ltr">'+esc(money(d.amount))+'</div><div class="dcf-meta">'+esc(userName(d.fromUserId))+' · '+esc(d.txNo || '')+'</div></div>' +
+      '<div class="dcf-meta" dir="ltr">'+esc(d.bankReference || '')+' · '+esc(fmtDay_(d.bankDate || String(d.createdAt || '').slice(0, 10)))+'</div></div>' +
+      '<div>'+flags+'</div>' +
+      (d.attachmentId ? '<button type="button" class="btn ghost dcf-see">'+esc(t('dc_slip'))+'</button><div class="dcf-slip"></div>' : '') +
+      (pend ? '<div class="dcf-act"><input class="dcf-note" maxlength="1000" placeholder="'+esc(t('dc_note'))+'" aria-label="'+esc(t('dc_note'))+'">' +
+        '<button type="button" class="btn dcf-ok">'+esc(t('dc_confirm'))+'</button><button type="button" class="btn danger dcf-no">'+esc(t('dc_reject'))+'</button></div><div class="dcf-msg" aria-live="polite"></div>' : '') +
+      '</div>');
+    var see = qs('.dcf-see', r);
+    if (see) see.addEventListener('click', function(){ var b = qs('.dcf-slip', r); if (b.childNodes.length) { b.innerHTML = ''; return; } slipInto(b, d.attachmentId); });
+    function decide(decision, btn){
+      var note = qs('.dcf-note', r).value.trim(), msg = qs('.dcf-msg', r);
+      if (decision === 'reject') {
+        if (!note) { qs('.dcf-note', r).placeholder = t('dc_reason'); qs('.dcf-note', r).classList.add('f-bad'); qs('.dcf-note', r).focus(); msg.textContent = t('dc_reason'); return; }
+        if (!confirm(t('dc_rejectAsk'))) return;
+      }
+      qsa('button', r).forEach(function(b){ b.disabled = true; });
+      api('confirmDeposit', { id: d.id, decision: decision, note: note }).then(function(res){
+        if (!res || !res.ok) { msg.textContent = errMsg_(res); qsa('button', r).forEach(function(b){ b.disabled = false; }); return; }
+        showToast_(t('dc_done'), 'ok'); load(); try { refreshPending_(); } catch (e) {}
+      });
+    }
+    if (pend) {
+      qs('.dcf-ok', r).addEventListener('click', function(){ decide('confirm', this); });
+      qs('.dcf-no', r).addEventListener('click', function(){ decide('reject', this); });
+      qs('.dcf-note', r).addEventListener('input', function(){ this.classList.remove('f-bad'); });
+    }
+    return r;
+  }
+  function load(){
+    api('listDepositsToConfirm', {}, { silent: true }).then(function(res){
+      list.innerHTML = '';
+      if (!res || !res.ok) { list.textContent = errMsg_(res); return; }
+      var pend = res.deposits.filter(function(d){ return d.acct && d.acct.status === 'pending'; }), done = res.deposits.filter(function(d){ return !(d.acct && d.acct.status === 'pending'); });
+      if (!pend.length) list.appendChild(el(emptyOk_(t('dc_none'))));
+      pend.forEach(function(d){ list.appendChild(row(d)); });
+      if (done.length) {
+        var det = el('<details><summary>'+esc(t('dc_recent'))+' ('+done.length+')</summary></details>');
+        done.forEach(function(d){ det.appendChild(row(d)); });
+        list.appendChild(det);
+      }
+    });
+  }
+  load();
+  return card;
+}
 function handoffItem(h, showConfirm, showResolve){
   // The receiving step is exactly where "what am I actually confirming?"
   // matters most: opened, the statement shows at once there, and behind a
@@ -25214,7 +25303,7 @@ function handoffItem(h, showConfirm, showResolve){
         '<span class="ho-foot"><span class="ho-st">'+statusBadge(h.status) + hfdChip_(h) + (hoReturnNote_(h) ? '<em class="ho-rn">'+esc(hoReturnNote_(h))+'</em>' : '') +
           (short ? '<em class="'+(short > 0 ? 'neg' : 'pos')+'">'+esc(t(short > 0 ? 'ho_short' : 'ho_over')).replace('{x}', '<bdi dir="ltr">'+money(Math.abs(short))+'</bdi>')+'</em>' : '') +
           // a deposit carrying its bank slip says so on its row; the slip opens in its document (2026-10-17)
-          (h.kind === 'deposit' && h.attachmentId ? '<em class="ho-slip">'+esc(t('col_slipYes'))+'</em>' : '') + '</span>' +
+          (h.kind === 'deposit' && h.attachmentId ? '<em class="ho-slip">'+esc(t('col_slipYes'))+'</em>' : '') + (h.kind === 'deposit' && h.acct ? '<em class="ho-acct ho-acct-'+esc(h.acct.status)+'">'+esc(t(h.acct.status === 'confirmed' ? 'dc_confirmed' : h.acct.status === 'rejected' ? 'dc_rejected' : 'dc_waiting'))+'</em>' : '') + '</span>' +
         '<small class="ho-when">'+esc(fmtStamp_(h.createdAt))+(h.handoffDate ? '<span class="ho-hdate">'+esc(t('hd_date'))+': <bdi dir="ltr">'+esc(h.handoffDate)+'</bdi></span>' : '')+'</small></span>' +
       '</span>' +
       '<span class="ho-chev">'+icon_('chevron')+'</span>' +
@@ -28335,6 +28424,9 @@ function renderHandoffs(body){
         '<button type="button" role="tab" data-v="list">'+icon_('entries')+'<span>'+esc(t('hh_tabList'))+'</span></button>' +
       '</div></div>');
     body.insertBefore(hub, body.firstChild);
+    // the city accountant's deposits to confirm sit right under the hub, outside the sending view (2026-12-09)
+    var acctCard = (role==='accountant' || role==='finance' || role==='admin') ? depConfirmCard_() : null;
+    if (acctCard) body.insertBefore(acctCard, hub.nextSibling);
     var lastBtn = qs('.hh-last', hub); if (lastBtn) lastBtn.addEventListener('click', function(){ drawerOpen_(handoffDocView_(lastH)); });
     var sendBack = el('<div class="draft-bar el-backbar" role="navigation">'+icon_('back')+'<span>'+esc(t('hh_backHint'))+'</span><button type="button" class="btn secondary">'+esc(t('hh_back'))+'</button></div>');
     if (sendNodes.length) body.insertBefore(sendBack, sendNodes[0]);
@@ -28344,6 +28436,7 @@ function renderHandoffs(body){
       hub.hidden = sending; sendBack.hidden = !sending;
       sendNodes.forEach(function(n){ n.hidden = !sending; });
       waitBox.hidden = sending;
+      if (acctCard) acctCard.hidden = sending;
       hFilter.node.hidden = sending;
       anNode.hidden = sending || tab !== 'analysis';
       if (cpNode) cpNode.hidden = sending || tab !== 'analysis';
@@ -33669,7 +33762,7 @@ var ENTITY_FIELDS = {
     {k:'active', l:'admin_active', type:'check'}
   ], cols:['name','city','phone','vatNumber','active'] },
   // the list every city field picks from
-  city: { addKey:'admin_addCity', fields:[{k:'name', l:'ci_name'}], cols:['name','cityUses'] },
+  city: { addKey:'admin_addCity', fields:[{k:'name', l:'ci_name'}, {k:'accountantUserId', l:'ci_accountant', pick:'users', pickLabel:function(x){return x.name;}, pickFilter:function(x){return (x.role==='accountant'||x.role==='finance') && x.active!==false;}}], cols:['name','accountantUserId','cityUses'] },
   // a sales channel such as the Souq Gas app: its delivery fee and driver
   // commission per unit are set on its profile
   channel: { addKey:'admin_addChannel', fields:[{k:'name', l:'ch_name'}, {k:'active', l:'admin_active', type:'check'}], cols:['name','active'] }
