@@ -119,6 +119,31 @@ var vm = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '12
 var v2 = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
 check(vm.ok && v2.ok && v2.unmatched.length === 0 && v2.branches.filter(function (x) { return x.key === 'oL1'; })[0].odoo === 1240, 'variance: a saved analytic match is used');
 
+console.log('--- matching an Odoo analytic account to its branch (2026-12-10) ---');
+(function () {
+  // made-up names with the three traps the live data hit: two branches of one city sharing the city word, numbered
+  // twins (the plain name is number 1), and a Latin area word on several warehouses
+  [['gL1', 'الهدى', 'مدينة النور'], ['gL2', 'الوفاء', 'مدينة النور'], ['gL3', 'الصفا 1', 'الواحة'], ['gL4', 'الصفا2', 'الواحة'],
+   ['gL5', 'الندى', 'السهل'], ['gL6', 'الربيع', 'السهل']].forEach(function (x) { c.writeRow(S.LOCATIONS, { id: x[0], name: x[1], city: x[2] }); });
+  c.resetExecMemo_();
+  var locs = c.readSheet(S.LOCATIONS);
+  var disc = { warehouses: [{ id: 1, name: 'الهدى النور' }, { id: 2, name: 'الصفا 2 Al-Safa' }, { id: 3, name: 'Sahl – Al Nada' }, { id: 4, name: 'Sahl – Rabee' }] };
+  var map = { warehouses: { 1: 'gL1', 2: 'gL4', 3: 'gL5', 4: 'gL6' } };
+  function g(n) { return c.odooGuessBranch_(n, locs, map, disc); }
+  check(g('Noor - Huda / مدينة النور - الهدى') === 'gL1', 'odoo match: the city word does not decide (الهدى)');
+  check(g('Noor - Wafa / مدينة النور - الوفاء') === 'gL2', 'odoo match: a branch of the same city is not pulled to its neighbour');
+  check(g('Al-Safa (الصفا)') === 'gL3', 'odoo match: a name without a number is number 1');
+  check(g('AL-Safa 2(الصفا)') === 'gL4', 'odoo match: number 2 goes to the second branch');
+  check(g('(Nada-Sahl) الندى') === 'gL5', 'odoo match: a word on several warehouses does not decide');
+  check(g('Sahl Market') === null, 'odoo match: only a shared word: no branch rather than a wrong one');
+  check(c.odooAnalyticBranch_('5', 'Al-Safa (الصفا)', { analytics: { '5': 'gL4' }, warehouses: map.warehouses }, locs, disc) === 'gL4', 'odoo match: a saved match wins');
+  check(c.odooAnalyticBranch_('5', 'Al-Safa (الصفا)', { analytics: { '5': '' }, warehouses: map.warehouses }, locs, disc) === null, 'odoo match: a saved "no branch" stays none');
+  var sv = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '201': 'gL2' } } });
+  check(sv.ok && sv.map.analytics['201'] === 'gL2', 'odoo match: the admin saves an analytic account match');
+  var gm = call({ action: 'adminGetOdooMap', token: adm });
+  check(gm.ok && gm.analyticGuess && typeof gm.analyticGuess === 'object', 'odoo match: the matching screen gets the guesses');
+})();
+
 console.log('--- Odoo errors ---');
 F.responder = function () { return { code: 503, body: 'down' }; };
 var t3 = call({ action: 'adminTestOdoo', token: adm });
