@@ -2213,6 +2213,7 @@ function actionConfirmHandoffMany_(req, user) {
     var h = getById_(SHEETS.HANDOFFS, ids[i]);
     var err = !h ? 'not_found' : h.status !== 'pending' ? 'not_pending' : (h.fromUserId === user.id || h.createdBy === user.id) ? 'conflict_of_interest'
       : h.toUserId !== user.id ? 'receiver_only' : !inActiveArea_(user, h) ? 'other_area'
+      : h.diffRequest ? 'diff_waiting' // checked here too, or the requests before it were confirmed and the batch failed half-way
       : !(isFinite(Number(h.amount)) && Number(h.amount) >= 0) ? 'invalid_amount'
       : (req.amounts && req.amounts[ids[i]] != null && Math.abs(Number(req.amounts[ids[i]]) - Number(h.amount)) > 0.005) ? 'amount_changed' : null;
     if (err) return { ok: false, error: err, id: ids[i], existingTxNo: h ? (h.txNo || '') : '' };

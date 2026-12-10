@@ -5968,6 +5968,12 @@ console.log('--- correcting a receipt recorded wrong ---');
   check(call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcE', receivedAmount: 120, reason: 'x' }).error === 'receipt_part_banked', 'credit left: raising the request past what the deposit covered is refused, the credit is not spent twice');
   var rE = call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcE', receivedAmount: 90, reason: 'counted again' });
   check(rE.ok && Math.abs(Number(row('rcdep3').overBanked) - 10) < 0.005 && row('rcdep3').overDeposit.by === 50, 'credit left: corrected down, the deposit shows 10 over its request and keeps its 50 credit apart (' + (rE.error || row('rcdep3').overBanked) + ')');
+  // Receive all (2026-12-10): a request whose difference waits for approval stops the whole batch before anything is confirmed.
+  var colTok = acceptInvite('rc.col@bestgas.sa');
+  W({ id: 'rcM1', kind: 'cluster_to_collector', status: 'pending', toUserId: col.id, fromUserId: 'someone', amount: 40, createdAt: at });
+  W({ id: 'rcM2', kind: 'cluster_to_collector', status: 'pending', toUserId: col.id, fromUserId: 'someone', amount: 60, createdAt: at, diffRequest: { received: 50, reason: 'short', by: col.id, at: at } });
+  var rM = call({ action: 'confirmHandoffMany', token: colTok, ids: ['rcM1', 'rcM2'] });
+  check(!rM.ok && rM.error === 'diff_waiting' && rM.id === 'rcM2' && row('rcM1').status === 'pending', 'receive all: a waiting difference refuses the batch and confirms none of it (' + (rM.error || 'ok') + ', ' + row('rcM1').status + ')');
 })();
 
 console.log('--- the same date gives the same figures on every screen (2026-10-15) ---');
