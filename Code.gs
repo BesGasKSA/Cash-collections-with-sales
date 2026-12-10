@@ -1153,6 +1153,8 @@ function route_(req) {
     adminGetOdooMap: function () { return actionAdminGetOdooMap_(req, user); },
     adminSaveOdooMap: function () { return actionAdminSaveOdooMap_(req, user); },
     odooVariance: function () { return actionOdooVariance_(req, user); },
+    listDepositsToConfirm: function () { return actionListDepositsToConfirm_(req, user); },
+    confirmDeposit: function () { return withCashLock_(function () { return actionConfirmDeposit_(req, user); }); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
 
     // reference data
