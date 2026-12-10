@@ -19950,7 +19950,8 @@ function depAssist_(o){
     onSlip: onSlip,
     days: function(dr){ try {
       if (dr && dr.pick) { st.held = null; st.credit = 0; diff_(); o.parts.innerHTML = '<p class="dlf-pick muted">'+esc(t('dl_pick'))+'</p>'; return; }
-      if (dr && dr.ok === false) { st.held = null; diff_(); o.parts.innerHTML = '<div class="msg err">'+esc(errMsg_(dr))+'</div>'; return; }
+      // nothing held is a state, not a fault (2026-12-10 review: it showed in red on every collector's Handovers)
+      if (dr && dr.ok === false) { st.held = null; diff_(); o.parts.innerHTML = dr.error === 'no_held_cash' ? '<div class="msg">'+esc(errMsg_(dr))+'</div>' : '<div class="msg err">'+esc(errMsg_(dr))+'</div>'; return; }
       st.held = dr && dr.ok && dr.dueAmount != null ? Number(dr.dueAmount) : (dr && dr.ok && dr.heldAmount != null ? Number(dr.heldAmount) : null); st.credit = dr && dr.ok ? Number(dr.credit || 0) : 0; st.fifo = dr && dr.ok ? (dr.fifo || null) : null; diff_();
       var bd = dr && dr.ok && dr.bankDate ? dr.bankDate : '';
       o.parts.innerHTML = dr && dr.ok ? depDaysHtml_(dr.heldDays, bd || rcToday_(), dr.heldAmount, bd ? t('dl_title').replace('{d}', fmtDay_(bd)) : null, false, !!bd) +
