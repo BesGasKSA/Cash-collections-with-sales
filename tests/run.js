@@ -10058,5 +10058,165 @@ console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays
   });
   check(n > 0 && bad === 0, 'tx share: every banked entry\'s share equals the server cohort\'s deposited figure (' + n + ' entries, ' + bad + ' off)');
 })();
+console.log('--- two-factor sign-in (2026-12-10) ---');
+(function () {
+  var nodeCrypto = require('crypto');
+  function bytesOf(s) { return Array.from(Buffer.from(s, 'utf8')); }
+  // RFC 6238 appendix B, SHA-1, the 20-byte ASCII seed, 8 digits
+  var seed = bytesOf('12345678901234567890');
+  [[59, '94287082'], [1111111109, '07081804'], [1111111111, '14050471'], [1234567890, '89005924'], [2000000000, '69279037'], [20000000000, '65353130']].forEach(function (v) {
+    check(ctx.totp_(seed, v[0], 8) === v[1], '2fa: RFC 6238 vector at T=' + v[0] + ' (' + ctx.totp_(seed, v[0], 8) + ')');
+  });
+  // RFC 4226 appendix D, HOTP 6 digits, counters 0..9
+  var hv = ['755224', '287082', '359152', '969429', '338314', '254676', '287922', '162583', '399871', '520489'];
+  check(hv.every(function (c, i) { return ctx.hotp_(seed, i, 6) === c; }), '2fa: RFC 4226 HOTP vectors 0-9');
+  // the hand-written HMAC-SHA1 against Node's own, keys short, exactly 64 and long
+  var hmacOk = true;
+  [1, 20, 63, 64, 65, 100].forEach(function (kl) {
+    for (var t = 0; t < 5; t++) {
+      var key = Array.from(nodeCrypto.randomBytes(kl)), msg = Array.from(nodeCrypto.randomBytes(t * 37));
+      var want = Array.from(nodeCrypto.createHmac('sha1', Buffer.from(key)).update(Buffer.from(msg)).digest());
+      if (JSON.stringify(ctx.hmacSha1Bytes_(key, msg)) !== JSON.stringify(want)) hmacOk = false;
+    }
+  });
+  check(hmacOk, '2fa: HMAC-SHA1 equals Node crypto on random keys and messages');
+  // signed bytes, as Apps Script hands them over, give the same answer
+  check(ctx.hotp_(seed.map(function (b) { return b > 127 ? b - 256 : b; }), 1, 6) === '287082', '2fa: signed key bytes read the same');
+  check(ctx.base32Encode_(bytesOf('foobar')) === 'MZXW6YTBOI' && JSON.stringify(ctx.base32Decode_('mzxw 6ytb oi')) === JSON.stringify(bytesOf('foobar')), '2fa: base32 both ways (RFC 4648)');
+
+  function mkUser(email, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'TFA ' + role, email: email, role: role, active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Secret#2026', salt), inviteStatus: 'active', lastLoginAt: new Date().toISOString() });
+  }
+  function codeAt(b32, dStep) { return ctx.totp_(ctx.base32Decode_(b32), Math.floor(Date.now() / 1000) + 30 * (dStep || 0), 6); }
+  function unstep(id) { delete ctx._debug.cache['tfastep_' + id]; }
+  function unlock(id) { delete ctx._debug.cache['tfafail_' + id]; delete ctx._debug.cache['tfalock_' + id]; }
+  var adm = mkUser('tfa.admin@bestgas.sa', 'admin'), u = mkUser('tfa.user@bestgas.sa', 'store_manager');
+  var admTok = call({ action: 'login', email: adm.email, password: 'Secret#2026' }).token;
+  var uTok = call({ action: 'login', email: u.email, password: 'Secret#2026' }).token;
+  check(!!uTok && !!admTok, '2fa: the test accounts sign in');
+  var st0 = call({ action: 'twofaStatus', token: uTok });
+  check(st0.ok && st0.on === false && st0.recoveryLeft === 0, '2fa: off by default');
+
+  // setup
+  check(call({ action: 'twofaSetupStart', token: uTok, currentPassword: 'nope' }).error === 'wrong_current_password', '2fa: setup asks for the current password');
+  unlock(u.id);
+  var su = call({ action: 'twofaSetupStart', token: uTok, currentPassword: 'Secret#2026' });
+  check(su.ok && /^[A-Z2-7]{32}$/.test(su.key) && su.uri.indexOf('otpauth://totp/Best%20Gas%3Atfa.user%40bestgas.sa?secret=' + su.key + '&issuer=Best%20Gas') === 0, '2fa: setup gives a 160-bit key and an otpauth address (' + (su.uri || '').slice(0, 60) + ')');
+  uTok = su.token || uTok;
+  var raw = ctx.getById_(SHEETS.USERS, u.id);
+  check(raw.tfaOn !== true && /^e1:/.test(raw.tfaPending) && JSON.stringify(raw).indexOf(su.key) < 0, '2fa: not on until confirmed; the pending key is kept sealed, not as typed');
+  check(call({ action: 'twofaSetupConfirm', token: uTok, code: '000000' === codeAt(su.key, -1) ? '111111' : '000000' }).error === 'twofa_invalid_code', '2fa: a wrong code does not turn it on');
+  unlock(u.id);
+  var sc = call({ action: 'twofaSetupConfirm', token: uTok, code: codeAt(su.key, -1) });
+  check(sc.ok && sc.on === true && sc.recoveryCodes.length === 10 && sc.recoveryCodes.every(function (c) { return /^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(c); }), '2fa: the previous step\'s code turns it on and shows ten recovery codes once');
+  check(call({ action: 'whoami', token: uTok }).error === 'auth_required', '2fa: turning it on ends the other sessions');
+  uTok = sc.token;
+  check(call({ action: 'whoami', token: uTok }).user.twofaOn === true, '2fa: this device keeps its session; whoami says it is on');
+  raw = ctx.getById_(SHEETS.USERS, u.id);
+  check(/^e1:/.test(raw.tfaSecret) && !raw.tfaPending && raw.tfaCodes.length === 10 && raw.tfaCodes.every(function (h) { return /^r1:/.test(h); }) && JSON.stringify(raw).indexOf(sc.recoveryCodes[0]) < 0, '2fa: the key is sealed and the recovery codes kept only as hashes');
+  check(call({ action: 'twofaSetupStart', token: uTok, currentPassword: 'Secret#2026' }).error === 'twofa_already_on', '2fa: setup is refused while it is on');
+  var leak = JSON.stringify([call({ action: 'whoami', token: uTok }), call({ action: 'bootstrap', token: uTok }), call({ action: 'twofaStatus', token: uTok }), call({ action: 'listMeta', token: admTok })]);
+  check(leak.indexOf(su.key) < 0 && leak.indexOf('tfaSecret') < 0 && leak.indexOf('tfaCodes') < 0 && leak.indexOf('tfaPending') < 0 && leak.indexOf(raw.tfaSecret) < 0, '2fa: no action sends the key or the codes after setup');
+
+  // sign-in
+  var p1 = call({ action: 'login', email: u.email, password: 'Secret#2026' });
+  check(!p1.ok && p1.error === 'twofa_required' && !!p1.challenge && !p1.token && !p1.user && !p1.meta, '2fa: the password alone gives no token, no user, no data, only a challenge');
+  check(call({ action: 'whoami', token: p1.challenge }).error === 'auth_required', '2fa: the challenge is no session token');
+  check(call({ action: 'loginTwoFactor', challenge: p1.challenge, code: '12' }).error === 'twofa_invalid_code', '2fa: a wrong code is refused');
+  check(call({ action: 'loginTwoFactor', challenge: p1.challenge.replace(/.$/, function (c) { return c === 'A' ? 'B' : 'A'; }), code: codeAt(su.key) }).error === 'twofa_expired', '2fa: a tampered challenge is refused');
+  unlock(u.id);
+  var ar = codeAt(su.key).replace(/[0-9]/g, function (d) { return String.fromCharCode(0x0660 + Number(d)); });
+  var l1 = call({ action: 'loginTwoFactor', challenge: p1.challenge, code: ar });
+  check(l1.ok && !!l1.token && l1.user && l1.user.id === u.id && l1.meta, '2fa: the current code (typed in Arabic digits) gives the session');
+  var p2 = call({ action: 'login', email: u.email, password: 'Secret#2026' });
+  check(call({ action: 'loginTwoFactor', challenge: p2.challenge, code: codeAt(su.key) }).error === 'twofa_invalid_code', '2fa: the same code cannot be used twice');
+  unlock(u.id);
+  // recovery code: works once
+  var l2 = call({ action: 'loginTwoFactor', challenge: p2.challenge, code: sc.recoveryCodes[3].toLowerCase() });
+  check(l2.ok && !!l2.token && l2.recoveryLeft === 9, '2fa: a recovery code signs in, 9 left');
+  var p3 = call({ action: 'login', email: u.email, password: 'Secret#2026' });
+  check(call({ action: 'loginTwoFactor', challenge: p3.challenge, code: sc.recoveryCodes[3] }).error === 'twofa_invalid_code', '2fa: a recovery code works only once');
+  unlock(u.id);
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'twofa_recovery_used' && a.userId === u.id; }), '2fa: using a recovery code is audited');
+  // lockout: five wrong codes, then even the right one is refused
+  for (var i = 0; i < 5; i++) call({ action: 'loginTwoFactor', challenge: p3.challenge, code: '99999' + i });
+  unstep(u.id);
+  check(call({ action: 'loginTwoFactor', challenge: p3.challenge, code: codeAt(su.key) }).error === 'locked', '2fa: five wrong codes lock the code step; the right code is refused while locked');
+  check(call({ action: 'login', email: u.email, password: 'Secret#2026' }).error === 'locked', '2fa: and a new challenge is not given while locked');
+  check(call({ action: 'twofaDisable', token: l2.token, currentPassword: 'Secret#2026', code: codeAt(su.key) }).error === 'locked', '2fa: the lock covers turning it off too');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'twofa_locked' && a.userId === u.id; }), '2fa: the lock is audited');
+  unlock(u.id);
+  // an expired challenge
+  var cDate = require('vm').runInContext('Date', ctx), oldNow = cDate.now;
+  cDate.now = function () { return oldNow.call(cDate) + 6 * 60 * 1000; };
+  check(call({ action: 'loginTwoFactor', challenge: p3.challenge, code: codeAt(su.key, 1) }).error === 'twofa_expired', '2fa: a challenge lasts five minutes');
+  cDate.now = oldNow;
+  unlock(u.id); unstep(u.id);
+
+  // new recovery codes, turning it off
+  var tok = l2.token;
+  check(call({ action: 'twofaNewCodes', token: tok, currentPassword: 'Secret#2026' }).error === 'twofa_invalid_code', '2fa: new codes need a code');
+  unlock(u.id);
+  var nc = call({ action: 'twofaNewCodes', token: tok, currentPassword: 'Secret#2026', code: sc.recoveryCodes[0] });
+  check(nc.ok && nc.recoveryCodes.length === 10 && nc.recoveryLeft === 10 && nc.recoveryCodes[0] !== sc.recoveryCodes[0], '2fa: new recovery codes replace the old ones');
+  tok = nc.token || tok;
+  check(call({ action: 'twofaDisable', token: tok, currentPassword: 'Secret#2026' }).error === 'twofa_invalid_code', '2fa: turning it off needs a code');
+  unlock(u.id);
+  check(call({ action: 'twofaDisable', token: tok, currentPassword: 'wrong', code: codeAt(su.key) }).error === 'wrong_current_password', '2fa: and the password');
+  unlock(u.id); unstep(u.id);
+  var off = call({ action: 'twofaDisable', token: tok, currentPassword: 'Secret#2026', code: codeAt(su.key) });
+  check(off.ok && off.on === false, '2fa: the password and a code turn it off');
+  raw = ctx.getById_(SHEETS.USERS, u.id);
+  check(!raw.tfaOn && !raw.tfaSecret && !raw.tfaCodes, '2fa: nothing of it stays on the row');
+  check(!!call({ action: 'login', email: u.email, password: 'Secret#2026' }).token, '2fa: off again, the password signs in on its own');
+  check(['twofa_setup_started', 'twofa_enabled', 'twofa_failed', 'twofa_new_codes', 'twofa_disabled'].every(function (k) { return ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === k && a.userId === u.id; }); }), '2fa: every step is audited');
+
+  // turn it on again for the admin's reset; a driver signing in with an iqama number too
+  function enable(tk) {
+    var s = call({ action: 'twofaSetupStart', token: tk, currentPassword: 'Secret#2026' });
+    var c = call({ action: 'twofaSetupConfirm', token: s.token || tk, code: codeAt(s.key) });
+    return { key: s.key, token: c.token, codes: c.recoveryCodes, ok: c.ok };
+  }
+  unstep(u.id);
+  var e2 = enable(call({ action: 'login', email: u.email, password: 'Secret#2026' }).token);
+  check(e2.ok, '2fa: on again');
+  var metaAdm = call({ action: 'listMeta', token: admTok }).users.filter(function (x) { return x.id === u.id; })[0];
+  var metaU = call({ action: 'listMeta', token: e2.token }).users;
+  check(metaAdm && metaAdm.twofaOn === true, '2fa: the admin\'s user list shows it on');
+  check(metaU.every(function (x) { return x.id === u.id || x.twofaOn === undefined; }), '2fa: others see nobody else\'s');
+  check(call({ action: 'adminResetTwoFactor', token: e2.token, id: adm.id }).error === 'forbidden', '2fa: only an admin resets someone\'s');
+  check(call({ action: 'adminResetTwoFactor', token: admTok, id: adm.id }).error === 'cannot_change_self', '2fa: an admin never resets their own');
+  var rs = call({ action: 'adminResetTwoFactor', token: admTok, id: u.id });
+  check(rs.ok && rs.meta && rs.user.twofaOn === false, '2fa: the admin switches it off for a lost phone');
+  check(call({ action: 'whoami', token: e2.token }).error === 'auth_required', '2fa: and the person\'s sessions end');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'admin_twofa_reset' && a.userId === adm.id && a.detail === u.id; }), '2fa: the reset is audited with who and whom');
+  check(!!call({ action: 'login', email: u.email, password: 'Secret#2026' }).token, '2fa: after the reset the password signs in');
+
+  // forgot password does not get round it, and changes nothing until the code
+  unstep(u.id);
+  var e3 = enable(call({ action: 'login', email: u.email, password: 'Secret#2026' }).token);
+  delete ctx._debug.cache['fpwait_' + u.email];
+  call({ action: 'forgotPassword', email: u.email });
+  var mail = ctx._debug.mailLog.filter(function (m) { return m.to === u.email; }).pop();
+  var temp = /:\s*([0-9a-f]{16})/.exec(mail && mail.body || '');
+  check(!!temp, '2fa: a temporary password was emailed');
+  var passBefore = ctx.getById_(SHEETS.USERS, u.id).pass, epBefore = ctx.getById_(SHEETS.USERS, u.id).tokenEpoch;
+  var pt = call({ action: 'login', email: u.email, password: temp && temp[1] });
+  var rowNow = ctx.getById_(SHEETS.USERS, u.id);
+  check(pt.error === 'twofa_required' && !pt.token && rowNow.pass === passBefore && rowNow.tokenEpoch === epBefore && call({ action: 'whoami', token: e3.token }).ok !== false, '2fa: an emailed temporary password still needs the code, and replaces nothing until then');
+  unstep(u.id);
+  var pt2 = call({ action: 'loginTwoFactor', challenge: pt.challenge, code: codeAt(e3.key, 1) });
+  check(pt2.ok && pt2.user.mustChangePw === true && ctx.getById_(SHEETS.USERS, u.id).pass !== passBefore, '2fa: with the code, the temporary password takes over and must be changed');
+
+  // a driver who signs in with an iqama number
+  var drv = call({ action: 'adminCreateUser', token: admTok, data: { name: 'TFA Driver', iqamaId: '2777000123', role: 'driver' } });
+  var dTok = call({ action: 'login', email: '2777000123', password: drv.tempPassword }).token;
+  dTok = call({ action: 'changePassword', token: dTok, newPassword: 'Secret#2026' }).token;
+  var e4 = enable(dTok);
+  check(e4.ok, '2fa: a driver turns it on');
+  var dp = call({ action: 'login', email: '٢٧٧٧٠٠٠١٢٣', password: 'Secret#2026' });
+  check(dp.error === 'twofa_required' && call({ action: 'loginTwoFactor', challenge: dp.challenge, code: codeAt(e4.key, 1) }).ok, '2fa: and signs in with the iqama number and a code');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

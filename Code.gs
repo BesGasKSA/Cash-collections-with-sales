@@ -910,7 +910,7 @@ function publicUser_(u) {
     active: u.active !== false, language: userLang_(u),
     locationId: u.locationId || null, clusterId: u.clusterId || null,
     mustChangePw: !!u.mustChangePw, iqamaId: u.iqamaId || null, phone: u.phone || null, noEmail: u.noEmail === true,
-    status: userStatus_(u), lastLoginAt: u.lastLoginAt || null, pushOn: u.pushOn !== false,
+    status: userStatus_(u), lastLoginAt: u.lastLoginAt || null, pushOn: u.pushOn !== false, twofaOn: u.tfaOn === true,
     invitedAt: u.invitedAt || null, acceptedAt: u.acceptedAt || null,
     activatedAt: u.activatedAt || null, inviteExpiresAt: u.inviteExpiresAt || null
   };
@@ -1119,6 +1119,8 @@ function route_(req) {
   if (!action) throw new Error('missing_action');
 
   if (action === 'login') return actionLogin_(req);
+  // the code step after a correct password on an account with two-factor sign-in (2026-12-10)
+  if (action === 'loginTwoFactor') return actionLoginTwoFactor_(req);
   if (action === 'forgotPassword') return actionForgotPassword_(req);
   // invitation accept page -- the person has no account password yet
   if (action === 'inviteInfo') return actionInviteInfo_(req);
@@ -1147,6 +1149,13 @@ function route_(req) {
     bootstrap: function () { var meta = actionMeta_(req, user); return { ok: true, user: publicUser_(user), meta: meta }; },
     setLanguage: function () { return actionSetLanguage_(req, user); },
     changePassword: function () { return actionChangePassword_(req, user); },
+    // two-factor sign-in, each person's own (2026-12-10)
+    twofaStatus: function () { return actionTwofaStatus_(req, user); },
+    twofaSetupStart: function () { return actionTwofaSetupStart_(req, user); },
+    twofaSetupConfirm: function () { return actionTwofaSetupConfirm_(req, user); },
+    twofaDisable: function () { return actionTwofaDisable_(req, user); },
+    twofaNewCodes: function () { return actionTwofaNewCodes_(req, user); },
+    adminResetTwoFactor: function () { return withMeta_(actionAdminResetTwoFactor_(req, user), req, user); },
     // push notifications (Push.gs): a person's own devices only
     registerPushToken: function () { return actionRegisterPushToken_(req, user); },
     unregisterPushToken: function () { return actionUnregisterPushToken_(req, user); },
@@ -1455,6 +1464,19 @@ function actionLogin_(req) {
   }
   lms.verify = Date.now() - lt0;
   clearFail_(lockKey);
+  // Two-factor sign-in (2026-12-10): the password alone gives no session. Nothing is written yet, not even a
+  // temporary password's swap: that waits for the code (finishLogin_), or an emailed temporary password alone
+  // would replace the real one and sign the owner out.
+  if (user.tfaOn === true) {
+    if (tfaLocked_(user.id)) return { ok: false, error: 'locked' };
+    return { ok: false, error: 'twofa_required', challenge: tfaChallenge_(user, viaReset) };
+  }
+  return finishLogin_(req, user, viaReset, lt0, lms, '');
+}
+
+// The rest of a sign-in once every check has passed: a temporary password takes over, the account turns
+// active, and the session token is issued with the reference data.
+function finishLogin_(req, user, viaReset, lt0, lms, how) {
   if (viaReset) {
     user.salt = user.resetSalt;
     user.pass = user.resetPass;
@@ -1483,7 +1505,7 @@ function actionLogin_(req) {
   var meta = loginMeta_(req, user, lms);
   lms.meta = Date.now() - lt0;
   // the sign-in's own timings stay on the audit trail, so a slow one can be read afterwards
-  logAudit_('login', user.id, 'ms verify ' + lms.verify + ', write ' + lms.write + ', data ' + lms.meta + ' (' + lms.metaCache + ')');
+  logAudit_('login', user.id, (how ? how + '; ' : '') + 'ms verify ' + lms.verify + ', write ' + lms.write + ', data ' + lms.meta + ' (' + lms.metaCache + ')');
   lms.total = Date.now() - lt0;
   return { ok: true, token: token, user: publicUser_(user), previousLoginAt: previousLoginAt, meta: meta, _ms: lms };
 }
@@ -1587,4 +1609,283 @@ function actionChangePassword_(req, user) {
   writeRow(SHEETS.USERS, user);
   logAudit_('change_password', user.id, null);
   return { ok: true };
+}
+
+// ---------- Two-factor sign-in (2026-12-10, the owner) ----------
+// Optional per person, turned on from My account. An authenticator app (Google or Microsoft Authenticator)
+// makes a 6-digit code every 30 seconds from a shared key (TOTP, RFC 6238, HMAC-SHA1, one step either side
+// accepted). After a correct password such an account gets no session, only a signed 5-minute challenge;
+// loginTwoFactor {challenge, code} trades it for the token. Ten one-time recovery codes stand in for a lost
+// phone; an admin can also switch it off for someone (audited). The key is kept encrypted on the user row
+// (tfaSecret) and is never sent again after setup; recovery codes are kept only as keyed hashes.
+// SHA-1 is written out here because the Node runtimes' Utilities offer only HMAC-SHA256.
+var TFA_STEP_SEC_ = 30, TFA_DIGITS_ = 6, TFA_WINDOW_ = 1, TFA_CHALLENGE_MS_ = 5 * 60 * 1000;
+var TFA_FAILS_ = 5, TFA_LOCK_SEC_ = 15 * 60, TFA_SETUP_MS_ = 15 * 60 * 1000, TFA_CODES_N_ = 10;
+var TFA_ISSUER_ = 'Best Gas';
+var TFA_RC_ABC_ = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function sha1Bytes_(bytes) {
+  var msg = bytes.map(function (b) { return b & 255; }), ml = msg.length, i;
+  msg.push(0x80);
+  while (msg.length % 64 !== 56) msg.push(0);
+  var hi = Math.floor(ml / 0x20000000), lo = (ml * 8) >>> 0;
+  msg.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0, w = new Array(80);
+  for (var off = 0; off < msg.length; off += 64) {
+    for (i = 0; i < 16; i++) w[i] = (msg[off + 4 * i] << 24) | (msg[off + 4 * i + 1] << 16) | (msg[off + 4 * i + 2] << 8) | msg[off + 4 * i + 3];
+    for (i = 16; i < 80; i++) { var x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]; w[i] = (x << 1) | (x >>> 31); }
+    var a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (i = 0; i < 80; i++) {
+      var f, k;
+      if (i < 20) { f = (b & c) | (~b & d); k = 0x5A827999; }
+      else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      var t = (((a << 5) | (a >>> 27)) + f + e + k + w[i]) | 0;
+      e = d; d = c; c = (b << 30) | (b >>> 2); b = a; a = t;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  var out = [];
+  [h0, h1, h2, h3, h4].forEach(function (h) { out.push((h >>> 24) & 255, (h >>> 16) & 255, (h >>> 8) & 255, h & 255); });
+  return out;
+}
+function hmacSha1Bytes_(key, msg) {
+  key = key.map(function (b) { return b & 255; });
+  if (key.length > 64) key = sha1Bytes_(key);
+  while (key.length < 64) key.push(0);
+  var ip = [], op = [];
+  for (var i = 0; i < 64; i++) { ip.push(key[i] ^ 0x36); op.push(key[i] ^ 0x5c); }
+  return sha1Bytes_(op.concat(sha1Bytes_(ip.concat(msg.map(function (b) { return b & 255; })))));
+}
+// HOTP (RFC 4226) for a counter: the counter's 8 bytes built without 32-bit operators, so a step past 2^31 is right
+function hotp_(keyBytes, counter, digits) {
+  var hi = Math.floor(counter / 4294967296), lo = counter - hi * 4294967296, msg = [];
+  [hi, lo].forEach(function (n) { msg.push(Math.floor(n / 16777216) & 255, Math.floor(n / 65536) & 255, Math.floor(n / 256) & 255, n & 255); });
+  var h = hmacSha1Bytes_(keyBytes, msg), o = h[19] & 15;
+  var bin = ((h[o] & 0x7f) * 16777216) + (h[o + 1] << 16) + (h[o + 2] << 8) + h[o + 3];
+  var s = String(bin % Math.pow(10, digits || TFA_DIGITS_));
+  while (s.length < (digits || TFA_DIGITS_)) s = '0' + s;
+  return s;
+}
+// TOTP (RFC 6238) at a time in seconds
+function totp_(keyBytes, timeSec, digits) { return hotp_(keyBytes, Math.floor(timeSec / TFA_STEP_SEC_), digits); }
+
+var B32_ABC_ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32Encode_(bytes) {
+  var out = '', bits = 0, val = 0;
+  bytes.forEach(function (b) { val = (val << 8) | (b & 255); bits += 8; while (bits >= 5) { out += B32_ABC_.charAt((val >>> (bits - 5)) & 31); bits -= 5; } val &= (1 << bits) - 1; });
+  if (bits > 0) out += B32_ABC_.charAt((val << (5 - bits)) & 31);
+  return out;
+}
+function base32Decode_(str) {
+  var s = String(str || '').toUpperCase().replace(/[\s=-]/g, ''), out = [], bits = 0, val = 0;
+  for (var i = 0; i < s.length; i++) {
+    var n = B32_ABC_.indexOf(s.charAt(i));
+    if (n < 0) return null;
+    val = (val << 5) | n; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; }
+  }
+  return out;
+}
+// n random bytes (n <= 32): UUID randomness through an HMAC, as the passwords are made
+function randomBytes_(n) {
+  return Utilities.computeHmacSha256Signature(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid(), Utilities.getUuid())
+    .slice(0, n).map(function (b) { return b & 255; });
+}
+// the key on the row is XORed with a stream only the server can make (SECRET and the person's id)
+function tfaSeal_(uid, bytes) {
+  var ks = Utilities.computeHmacSha256Signature('tfa|' + uid, secret_() + '|tfakey');
+  return 'e1:' + Utilities.base64EncodeWebSafe(bytes.map(function (b, i) { return (b ^ ks[i]) & 255; }));
+}
+function tfaOpen_(uid, sealed) {
+  if (!sealed || String(sealed).indexOf('e1:') !== 0) return null;
+  var ks = Utilities.computeHmacSha256Signature('tfa|' + uid, secret_() + '|tfakey');
+  return Utilities.base64DecodeWebSafe(String(sealed).slice(3)).map(function (b, i) { return (b ^ ks[i]) & 255; });
+}
+// what a person typed: Arabic and Persian digits become ASCII, spaces and dashes go, letters are capitals
+function tfaNorm_(code) {
+  return String(code == null ? '' : code).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+    .toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 40);
+}
+// the step a code belongs to within the window, or -1; a step already used is refused (replay)
+function tfaMatchStep_(uid, keyBytes, code) {
+  if (!keyBytes || !/^\d{6}$/.test(code)) return -1;
+  var now = Math.floor(Date.now() / 1000), step = Math.floor(now / TFA_STEP_SEC_), hit = -1;
+  for (var d = -TFA_WINDOW_; d <= TFA_WINDOW_; d++) {
+    if (safeEq_(hotp_(keyBytes, step + d, TFA_DIGITS_), code) && hit < 0) hit = step + d;
+  }
+  if (hit < 0) return -1;
+  var used = uid ? Number(CacheService.getScriptCache().get('tfastep_' + uid) || -1) : -1;
+  return hit > used ? hit : -1;
+}
+function tfaNoteStep_(uid, step) { if (step >= 0) CacheService.getScriptCache().put('tfastep_' + uid, String(step), 300); }
+
+function tfaRcHash_(uid, norm) { return 'r1:' + hmac_(uid + '|' + norm, secret_() + '|tfarc'); }
+function tfaNewCodes_(uid) {
+  var shown = [], hashes = [];
+  for (var i = 0; i < TFA_CODES_N_; i++) {
+    var b = randomBytes_(10), s = '';
+    b.forEach(function (x) { s += TFA_RC_ABC_.charAt(x % TFA_RC_ABC_.length); });
+    shown.push(s.slice(0, 5) + '-' + s.slice(5));
+    hashes.push(tfaRcHash_(uid, s));
+  }
+  return { shown: shown, hashes: hashes };
+}
+// the index of a matching recovery code, or -1; every stored code is compared, with no early exit
+function tfaRcIndex_(u, norm) {
+  if (!/^[A-Z0-9]{10}$/.test(norm)) return -1;
+  var h = tfaRcHash_(u.id, norm), hit = -1;
+  (Array.isArray(u.tfaCodes) ? u.tfaCodes : []).forEach(function (c, i) { if (safeEq_(c, h) && hit < 0) hit = i; });
+  return hit;
+}
+
+// failed codes, wrong passwords on the 2FA screens: five in 15 minutes lock that person's code step
+function tfaLocked_(uid) { return !!CacheService.getScriptCache().get('tfalock_' + uid); }
+function tfaFail_(uid) {
+  var cache = CacheService.getScriptCache(), n = Number(cache.get('tfafail_' + uid) || 0) + 1;
+  cache.put('tfafail_' + uid, String(n), TFA_LOCK_SEC_);
+  logAudit_('twofa_failed', uid, null);
+  if (n >= TFA_FAILS_) { cache.put('tfalock_' + uid, '1', TFA_LOCK_SEC_); logAudit_('twofa_locked', uid, null); }
+}
+function tfaClearFails_(uid) { var cache = CacheService.getScriptCache(); cache.remove('tfafail_' + uid); cache.remove('tfalock_' + uid); }
+
+// a signed challenge with its own key and prefix: authToken_ can never read one as a session
+function tfaChallenge_(u, viaReset) {
+  var payload = 'tfa2|' + u.id + '|' + (Date.now() + TFA_CHALLENGE_MS_) + '|' + epochOf_(u) + '|' + (viaReset ? 1 : 0) + '|' + Utilities.getUuid().slice(0, 8);
+  return Utilities.base64EncodeWebSafe(payload) + '.' + hmac_(payload, tokenKey_() + '|2fa');
+}
+function tfaReadChallenge_(ch) {
+  if (!ch || typeof ch !== 'string') return null;
+  var parts = ch.split('.');
+  if (parts.length !== 2) return null;
+  var payload;
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString(); } catch (e) { return null; }
+  if (!safeEq_(hmac_(payload, tokenKey_() + '|2fa'), parts[1])) return null;
+  var b = payload.split('|');
+  if (b[0] !== 'tfa2' || !b[1] || Date.now() > Number(b[2])) return null;
+  return { uid: b[1], epoch: Number(b[3] || 0), viaReset: b[4] === '1' };
+}
+
+function actionLoginTwoFactor_(req) {
+  var lt0 = Date.now(), lms = {};
+  var c = tfaReadChallenge_(req.challenge);
+  if (!c) return { ok: false, error: 'twofa_expired' };
+  var lock = scriptLock_();
+  lock.waitLock(30000);
+  var how = '', user = null, viaReset = false;
+  try {
+    freshenExec_();
+    user = getById_(SHEETS.USERS, c.uid);
+    if (!user || user.active === false || user.tfaOn !== true || epochOf_(user) !== c.epoch) return { ok: false, error: 'twofa_expired' };
+    // the temporary password the challenge was made with must still be the live one
+    viaReset = c.viaReset && !!user.resetPass && Number(user.resetExpires || 0) > Date.now();
+    if (c.viaReset && !viaReset) return { ok: false, error: 'twofa_expired' };
+    if (tfaLocked_(user.id)) return { ok: false, error: 'locked' };
+    var code = tfaNorm_(req.code);
+    var step = tfaMatchStep_(user.id, tfaOpen_(user.id, user.tfaSecret), code);
+    if (step >= 0) { tfaNoteStep_(user.id, step); how = 'twofa'; }
+    else {
+      var ri = tfaRcIndex_(user, code);
+      if (ri < 0) { tfaFail_(user.id); return { ok: false, error: 'twofa_invalid_code' }; }
+      user.tfaCodes = user.tfaCodes.filter(function (x, i) { return i !== ri; });
+      writeRow(SHEETS.USERS, user);
+      logAudit_('twofa_recovery_used', user.id, String(user.tfaCodes.length));
+      how = 'recovery';
+    }
+    tfaClearFails_(user.id);
+  } finally { lock.releaseLock(); }
+  lms.verify = Date.now() - lt0;
+  var res = finishLogin_(req, user, viaReset, lt0, lms, how);
+  if (how === 'recovery') res.recoveryLeft = user.tfaCodes.length;
+  return res;
+}
+
+function tfaStatusOf_(u) {
+  return { on: u.tfaOn === true, since: u.tfaOn === true ? (u.tfaAt || null) : null, recoveryLeft: u.tfaOn === true ? (Array.isArray(u.tfaCodes) ? u.tfaCodes.length : 0) : 0 };
+}
+function actionTwofaStatus_(req, user) { var s = tfaStatusOf_(user); s.ok = true; return s; }
+
+// the current password is asked first, so a session left open cannot turn it on and lock its owner out
+function tfaPasswordOk_(req, user) {
+  if (tfaLocked_(user.id)) return 'locked';
+  if (!verifyPw_(String(req.currentPassword == null ? '' : req.currentPassword).trim(), user.salt, user.pass)) { tfaFail_(user.id); return 'wrong_current_password'; }
+  return '';
+}
+function actionTwofaSetupStart_(req, user) {
+  if (user.tfaOn === true) return { ok: false, error: 'twofa_already_on' };
+  var bad = tfaPasswordOk_(req, user);
+  if (bad) return { ok: false, error: bad };
+  var key = randomBytes_(20);
+  user.tfaPending = tfaSeal_(user.id, key);
+  user.tfaPendingExp = Date.now() + TFA_SETUP_MS_;
+  writeRow(SHEETS.USERS, user);
+  logAudit_('twofa_setup_started', user.id, null);
+  var b32 = base32Encode_(key), label = String(user.email || user.name || user.code || 'user').trim();
+  var uri = 'otpauth://totp/' + encodeURIComponent(TFA_ISSUER_ + ':' + label) + '?secret=' + b32 + '&issuer=' + encodeURIComponent(TFA_ISSUER_) + '&algorithm=SHA1&digits=6&period=30';
+  return { ok: true, key: b32, uri: uri, account: label, issuer: TFA_ISSUER_ };
+}
+function actionTwofaSetupConfirm_(req, user) {
+  if (user.tfaOn === true) return { ok: false, error: 'twofa_already_on' };
+  if (!user.tfaPending || Number(user.tfaPendingExp || 0) < Date.now()) return { ok: false, error: 'twofa_setup_expired' };
+  if (tfaLocked_(user.id)) return { ok: false, error: 'locked' };
+  var key = tfaOpen_(user.id, user.tfaPending), step = tfaMatchStep_(user.id, key, tfaNorm_(req.code));
+  if (step < 0) { tfaFail_(user.id); return { ok: false, error: 'twofa_invalid_code' }; }
+  tfaNoteStep_(user.id, step);
+  tfaClearFails_(user.id);
+  var codes = tfaNewCodes_(user.id);
+  user.tfaSecret = tfaSeal_(user.id, key);
+  user.tfaOn = true; user.tfaAt = new Date().toISOString(); user.tfaCodes = codes.hashes;
+  delete user.tfaPending; delete user.tfaPendingExp;
+  bumpEpoch_(user);   // every other device signs in again, with a code; this one gets a fresh token
+  writeRow(SHEETS.USERS, user);
+  logAudit_('twofa_enabled', user.id, null);
+  var s = tfaStatusOf_(user); s.ok = true; s.recoveryCodes = codes.shown;
+  return s;
+}
+// turning it off or making new recovery codes: the password and a code (authenticator or recovery)
+function tfaPasswordAndCode_(req, user) {
+  if (user.tfaOn !== true) return 'twofa_not_on';
+  var bad = tfaPasswordOk_(req, user);
+  if (bad) return bad;
+  var code = tfaNorm_(req.code), step = tfaMatchStep_(user.id, tfaOpen_(user.id, user.tfaSecret), code);
+  if (step >= 0) { tfaNoteStep_(user.id, step); tfaClearFails_(user.id); return ''; }
+  if (tfaRcIndex_(user, code) >= 0) { tfaClearFails_(user.id); return ''; }
+  tfaFail_(user.id);
+  return 'twofa_invalid_code';
+}
+function tfaClear_(u) {
+  delete u.tfaOn; delete u.tfaSecret; delete u.tfaAt; delete u.tfaCodes; delete u.tfaPending; delete u.tfaPendingExp;
+}
+function actionTwofaDisable_(req, user) {
+  var bad = tfaPasswordAndCode_(req, user);
+  if (bad) return { ok: false, error: bad };
+  tfaClear_(user);
+  writeRow(SHEETS.USERS, user);
+  logAudit_('twofa_disabled', user.id, null);
+  var s = tfaStatusOf_(user); s.ok = true; return s;
+}
+function actionTwofaNewCodes_(req, user) {
+  var bad = tfaPasswordAndCode_(req, user);
+  if (bad) return { ok: false, error: bad };
+  var codes = tfaNewCodes_(user.id);
+  user.tfaCodes = codes.hashes;
+  writeRow(SHEETS.USERS, user);
+  logAudit_('twofa_new_codes', user.id, null);
+  var s = tfaStatusOf_(user); s.ok = true; s.recoveryCodes = codes.shown; return s;
+}
+// a lost phone: an admin switches it off for someone else (never for themself), and their sessions end
+function actionAdminResetTwoFactor_(req, user) {
+  requireAdmin_(user);
+  var target = getById_(SHEETS.USERS, req.id);
+  if (!target) return { ok: false, error: 'not_found' };
+  if (target.id === user.id) return { ok: false, error: 'cannot_change_self' };
+  if (target.tfaOn !== true && !target.tfaPending) return { ok: false, error: 'twofa_not_on' };
+  tfaClear_(target);
+  bumpEpoch_(target);
+  writeRow(SHEETS.USERS, target);
+  tfaClearFails_(target.id);
+  logAudit_('admin_twofa_reset', user.id, target.id);
+  return { ok: true, user: publicUser_(target) };
 }

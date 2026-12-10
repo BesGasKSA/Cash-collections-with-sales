@@ -1935,6 +1935,8 @@ function actionMeta_(req, user) {
     products = products.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'unitCost' && k !== 'emptyCost') o[k] = p[k]; }); return o; });
     stockItems = stockItems.map(function (s) { var o = {}; safeOwnKeys_(s).forEach(function (k) { if (k !== 'unitCost' && k !== 'gasCost' && k !== 'cylinderCost') o[k] = s[k]; }); return o; });
   }
+  // whether someone has two-factor sign-in is theirs and the admin's to know (2026-12-10)
+  if (user.role !== 'admin') users.forEach(function (u) { if (u.id !== user.id) delete u.twofaOn; });
   if (isCompanyWide_(user.role) && user.role !== 'admin' && user.role !== 'finance') {
     // the deputy, the accountant and operations see people, not their sign-in
     // names or iqama numbers (security review 2026-10-04)
