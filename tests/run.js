@@ -5956,6 +5956,18 @@ console.log('--- correcting a receipt recorded wrong ---');
   check(ctx.readSheet(SHEETS.AUDIT).some(function (x) { return x.action === 'receipt_corrected' && String(x.detail).indexOf('rcA') === 0; }), 'the correction is in the audit trail');
   W(Object.assign(row('rcdep'), { reconciled: true }));
   check(call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcC', receivedAmount: 300, reason: 'x' }).error === 'receipt_passed_on', 'a deposit matched to the bank cannot lose a request');
+  // A deposit that used or left credit (2026-12-10): the requests it covers are overDeposit.heldAmount, not its bank amount.
+  // Credit used: the bank got 80, 20 came from an earlier deposit's credit, the request of 100 is fully banked.
+  W({ id: 'rcdep2', kind: 'deposit', status: 'completed', fromUserId: col.id, amount: 80, overBanked: -20, overDeposit: { heldAmount: 100, by: -20, creditBefore: 20 }, createdAt: at, sourceHandoffIds: ['rcD'] });
+  W({ id: 'rcD', kind: 'cluster_to_collector', status: 'confirmed', toUserId: col.id, fromUserId: 'someone', confirmedBy: col.id, amount: 100, receivedAmount: 100, originalAmount: 120, shortfall: 20, consumedBy: 'rcdep2', createdAt: at });
+  var rD = call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcD', receivedAmount: 90, reason: 'counted again' });
+  check(rD.ok && row('rcD').consumedBy === 'rcdep2' && Math.abs(Number(row('rcdep2').overBanked) - 10) < 0.005, 'credit used: a request fully banked with credit can be corrected down and stays in its deposit, 10 over (' + (rD.error || row('rcdep2').overBanked) + ')');
+  // Credit left over: the bank got 150 for a request of 100, 50 carried as credit. That 50 is already the collector's credit.
+  W({ id: 'rcdep3', kind: 'deposit', status: 'completed', fromUserId: col.id, amount: 150, overBanked: 50, overDeposit: { heldAmount: 100, by: 50, creditBefore: 0 }, partialDeposit: { due: 300, typed: 150 }, createdAt: at, sourceHandoffIds: ['rcE'] });
+  W({ id: 'rcE', kind: 'cluster_to_collector', status: 'confirmed', toUserId: col.id, fromUserId: 'someone', confirmedBy: col.id, amount: 100, receivedAmount: 100, originalAmount: 120, shortfall: 20, consumedBy: 'rcdep3', createdAt: at });
+  check(call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcE', receivedAmount: 120, reason: 'x' }).error === 'receipt_part_banked', 'credit left: raising the request past what the deposit covered is refused, the credit is not spent twice');
+  var rE = call({ action: 'adminCorrectReceipt', token: adminTok, id: 'rcE', receivedAmount: 90, reason: 'counted again' });
+  check(rE.ok && Math.abs(Number(row('rcdep3').overBanked) - 10) < 0.005 && row('rcdep3').overDeposit.by === 50, 'credit left: corrected down, the deposit shows 10 over its request and keeps its 50 credit apart (' + (rE.error || row('rcdep3').overBanked) + ')');
 })();
 
 console.log('--- the same date gives the same figures on every screen (2026-10-15) ---');

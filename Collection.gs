@@ -2553,7 +2553,11 @@ function actionAdminCorrectReceipt_(req, user) {
   // the collector still holds. Part of it banked would count that part twice: refused.
   var room = 0, stays = false;
   if (dep) {
-    room = Number(dep.amount || 0);
+    // what the deposit covered of its requests: a deposit that used credit (bank got less) or left credit (bank got
+    // more) keeps that credit apart in overDeposit, so the room is its requests' amount, never its bank amount
+    // (2026-12-10: with the bank amount, a request banked partly with credit could not be corrected down, and a
+    // collector's leftover credit could be spent a second time as room for a correction up)
+    room = dep.overDeposit && dep.overDeposit.heldAmount != null ? Number(dep.overDeposit.heldAmount) : Number(dep.amount || 0);
     (dep.sourceHandoffIds || []).forEach(function (id) { if (id === h.id) return; var o = getById_(SHEETS.HANDOFFS, id); if (o) room -= Number(o.amount || 0); });
     // what left the deposit earlier stays banked under it
     (dep.correctedOut || []).forEach(function (c) {
