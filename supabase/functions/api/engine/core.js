@@ -22,7 +22,8 @@ export const HEADER = Object.freeze(['id', 'data', 'updatedAt']);
 const MAX_ATTEMPTS = 12;
 
 // CacheService keys every instance must share (security state); everything else is local.
-const SHARED_CACHE = [/^lock_/, /^fail_/, /^fpwait_/, /^fp_hour_/, /^push_reg_/, /^push_test_/, /^TR_CATCHUP_RUNNING$/, /^trf:/];
+// two-step sign-in's strikes, lock and last used step (2026-12-10) are security state too
+const SHARED_CACHE = [/^lock_/, /^fail_/, /^tfa(fail|lock|step)_/, /^fpwait_/, /^fp_hour_/, /^push_reg_/, /^push_test_/, /^TR_CATCHUP_RUNNING$/, /^trf:/];
 export function isSharedCacheKey(k) { return SHARED_CACHE.some((r) => r.test(k)); }
 // TXSEQ_<prefix>_<year> live in app.tx_counters, not in settings
 const TXSEQ = /^TXSEQ_([A-Z]{3})_(\d{4})$/;
