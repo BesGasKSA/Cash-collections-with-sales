@@ -4214,6 +4214,17 @@ function actionMyPendingActions_(req, user) {
         remaining = { amount: r2(coh.remaining), notHanded: r2(sg.notHanded), inBatch: 0, transit: r2(Number(sg.carBranch || 0) + Number(sg.branchArea || 0) + Number(sg.onway || 0) + Number(sg.deputy || 0)),
           held: r2(sg.held), oldestHeld: oldest || null,
           stages: { entered: r2(sg.notHanded), branch: r2(sg.carBranch), area: r2(sg.branchArea), deputy: r2(sg.deputy), collectorWay: r2(sg.onway), collector: r2(sg.held), short: r2(coh.short) } };
+        // collectors' open deposit credit (2026-12-10, the owner: its own line under Remaining). A part or over
+        // deposit banks money tied to no request yet (overDeposit.by); it closes requests at the collector's next
+        // deposit. Remaining still counts those requests, so the bank already holds this much of it.
+        var cBy = Object.create(null);
+        readSheetRO_(SHEETS.HANDOFFS).forEach(function (d) {
+          if (d && d.kind === 'deposit' && d.status !== 'voided' && d.overDeposit) cBy[d.fromUserId] = (cBy[d.fromUserId] || 0) + Number(d.overDeposit.by || 0);
+        });
+        var credit = 0, creditBy = [];
+        Object.keys(cBy).forEach(function (u) { var v = r2(cBy[u]); if (Math.abs(v) > 0.004) { credit += v; creditBy.push({ userId: u, amount: v }); } });
+        creditBy.sort(function (x, y) { return y.amount - x.amount; });
+        remaining.credit = r2(credit); remaining.creditBy = creditBy; remaining.toBank = r2(remaining.amount - credit);
         try { rc.put(rk, JSON.stringify(remaining), 600); } catch (eC) { /* too big or no cache: fine */ }
       }
     } catch (x) { console.error('remaining: ' + x); }

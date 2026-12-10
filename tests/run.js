@@ -9789,6 +9789,13 @@ console.log('\n--- deposit: the city accountant confirms or rejects it (2026-12-
   held('caH3', 900, 'caLR');
   var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'CA3' });
   check(d3.ok && d3.handoff.partialFlag && call({ action: 'listHandoffs', token: col }).myCredit === 600, 'city acct: a part deposit closes the 400 and carries 600 credit (' + JSON.stringify(d3.error) + ')');
+  // the header's Remaining names the collectors' open credit as its own line (2026-12-10, the owner)
+  var expCr = 0; ctx.readSheet(SHEETS.HANDOFFS).forEach(function (x) { if (x.kind === 'deposit' && x.status !== 'voided' && x.overDeposit) expCr += Number(x.overDeposit.by || 0); });
+  var remC = (call({ action: 'myPendingActions', token: fin }).remaining) || {};
+  var mine = (remC.creditBy || []).filter(function (x) { return x.userId === 'caCol'; })[0];
+  check(Math.abs(remC.credit - Math.round(expCr * 100) / 100) < 0.005 && mine && mine.amount === 600 && Math.abs(remC.toBank - Math.round((remC.amount - remC.credit) * 100) / 100) < 0.005,
+    'remaining: the open deposit credit is its own figure, per collector, and still to bank = remaining - credit (' + JSON.stringify({ c: remC.credit, e: expCr, by: remC.creditBy, a: remC.amount, t: remC.toBank }) + ')');
+  check(!(call({ action: 'myPendingActions', token: col }).remaining || {}).creditBy, 'remaining: a collector is not sent the other collectors\' credit');
   check(d3.handoff.acct.ids.length === 0 && call({ action: 'confirmDeposit', token: fin, id: d3.handoff.id, decision: 'reject', note: 'amount differs' }).ok && call({ action: 'listHandoffs', token: col }).myCredit === 0 && call({ action: 'collectorLedger', token: col }).heldAmount === 1300,
     'city acct: it closed the Jeddah request, so finance decides; rejecting it removes the credit and both requests are his again');
   // a deposit already matched to the bank is not rejected
