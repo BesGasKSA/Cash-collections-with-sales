@@ -264,13 +264,15 @@ function actionAdminDiscoverOdoo_(req, user) {
   } catch (e) { out.ok = false; out.error = odooErr_(e); out.detail = String(e && e.message || '').slice(0, 300); }
   setScriptProp_('ODOO_DISCOVERY', JSON.stringify(out));
   logAudit_('odoo_discover', user.id, out.ok ? (out.shops || []).length + ' shops, ' + (out.products || []).length + ' products, ' + (out.warehouses || []).length + ' warehouses' : out.error);
-  return out.ok ? { ok: true, discovery: out, map: odooJson_('ODOO_MAP') || { shops: {}, products: {} } } : { ok: false, error: out.error, detail: out.detail };
+  var map0 = odooJson_('ODOO_MAP') || { shops: {}, products: {} };
+  return out.ok ? { ok: true, discovery: out, map: map0, analyticGuess: odooAnalyticGuesses_(out, map0) } : { ok: false, error: out.error, detail: out.detail };
 }
 
 // The matching screen: the last discovery and the saved matches.
 function actionAdminGetOdooMap_(req, user) {
   if (!user || (user.role !== 'admin' && user.role !== 'finance')) return { ok: false, error: 'forbidden' };
-  return { ok: true, discovery: odooJson_('ODOO_DISCOVERY'), map: odooJson_('ODOO_MAP') || { shops: {}, products: {} } };
+  var disc = odooJson_('ODOO_DISCOVERY'), map = odooJson_('ODOO_MAP') || { shops: {}, products: {} };
+  return { ok: true, discovery: disc, map: map, analyticGuess: odooAnalyticGuesses_(disc, map) };
 }
 
 // {shops: {odooShopId: locationId | ''}, products: {odooProductId: productId | ''}}; each id must exist in the app.
@@ -298,7 +300,7 @@ function actionAdminSaveOdooMap_(req, user) {
   if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs) || !merge(next.analytics, d.analytics, locs)) return { ok: false, error: 'invalid_input' };
   var save = { shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), analytics: Object.assign({}, next.analytics), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
   setScriptProp_('ODOO_MAP', JSON.stringify(save));
-  logAudit_('odoo_map', user.id, Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
+  logAudit_('odoo_map', user.id, Object.keys(save.analytics).length + ' analytic accounts, ' + Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
   return { ok: true, map: save };
 }
 
@@ -318,22 +320,67 @@ function actionAdminSaveOdooMap_(req, user) {
 
 var ODOO_VAR_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
 
-function odooTokens_(s) { return normalizeName_(String(s || '')).split(/[^a-z0-9؀-ۿ]+/i).filter(function (w) { return w.length >= 3; }); }
-// The app branch an Odoo analytic account stands for: saved match, then the matched warehouse with the same name, then a
-// unique name match against the branches themselves. null when nothing or more than one fits.
-function odooAnalyticBranch_(aid, aname, map, locs, disc) {
-  if (map.analytics && map.analytics[aid] !== undefined) return map.analytics[aid] || null;
-  var at = odooTokens_(aname);
-  function score(name) { var t = odooTokens_(name); return t.filter(function (w) { return at.indexOf(w) >= 0; }).length; }
-  var whs = (disc && disc.warehouses) || [], best = null, bestS = 0, tie = false;
-  whs.forEach(function (w) {
-    var lid = map.warehouses && map.warehouses[w.id]; if (!lid) return;
-    var s = score(w.name); if (s > bestS) { best = lid; bestS = s; tie = false; } else if (s && s === bestS && lid !== best) tie = true;
+// Words of a name, for matching: normalized, letters and digits apart ("qassim2" is qassim + 2), Arabic "ال" taken off
+// ("الاجياد" and "اجياد" are one word), Latin "al" dropped. Numbers are kept apart: "العارض 2" is not "العارض".
+function odooWords_(s) {
+  var t = normalizeName_(String(s || '')).replace(/([0-9])([^0-9\s])/g, '$1 $2').replace(/([^0-9\s])([0-9])/g, '$1 $2');
+  var words = [], nums = [];
+  t.split(/[^a-z0-9؀-ۿ]+/i).forEach(function (w) {
+    if (!w) return;
+    if (/^[0-9]+$/.test(w)) { nums.push(String(Number(w))); return; }
+    if (/^ال./.test(w) && w.length > 4) w = w.slice(2);
+    if (w.length >= 3 && words.indexOf(w) < 0) words.push(w);
   });
-  if (best && !tie) return best;
-  best = null; bestS = 0; tie = false;
-  locs.forEach(function (l) { var s = score(l.name); if (s > bestS) { best = l.id; bestS = s; tie = false; } else if (s && s === bestS) tie = true; });
-  return best && !tie ? best : null;
+  return { words: words, nums: nums };
+}
+function odooTokens_(s) { return odooWords_(s).words; }
+// The words that say where, not which branch: every city name (Makkah's two branches share "مكة"), and "حي".
+function odooCityWords_(locs) {
+  var set = Object.create(null); set['حي'] = 1; set['branch'] = 1; set['فرع'] = 1;
+  var names = []; locs.forEach(function (l) { if (l.city) names.push(l.city); });
+  try { readSheet(SHEETS.CITIES).forEach(function (c) { if (c && c.name) names.push(c.name); }); } catch (e) {}
+  names.forEach(function (n) { odooWords_(n).words.forEach(function (w) { set[w] = 1; }); });
+  return set;
+}
+// The app branch an Odoo analytic account stands for, when nobody matched it by hand (2026-12-10, the owner saw
+// العكيشية's sales counted on الاجياد and العارض 1's on العارض2). Every matched warehouse and every branch name is a
+// candidate. A candidate scores the words it shares with the account, city words left out, and only if both carry
+// the same number (none counts as 1, so "Al-Ared" is العارض 1 and "Al-Ared 2" is العارض2). The best branch wins only
+// when no other branch scores as much; otherwise nothing, and the account stays on its own line for the admin to match.
+function odooGuessBranch_(aname, locs, map, disc, cityWords) {
+  var cw = cityWords || odooCityWords_(locs), A = odooWords_(aname);
+  var aw = A.words.filter(function (w) { return !cw[w]; }), an = A.nums.length ? A.nums.slice().sort().join(',') : '1';
+  if (!aw.length) return null;
+  var cands = [];
+  ((disc && disc.warehouses) || []).forEach(function (w) { var lid = map.warehouses && map.warehouses[w.id]; if (lid) cands.push({ lid: lid, W: odooWords_(w.name) }); });
+  function numOf(W) { return W.nums.length ? W.nums.slice().sort().join(',') : '1'; }
+  locs.forEach(function (l) { if (l.active !== false) cands.push({ lid: l.id, W: odooWords_(l.name) }); });
+  cands = cands.filter(function (c) { return numOf(c.W) === an; });
+  // among the names with the same number, a word shared by two branches ("Arar" on three warehouses) says nothing
+  var owners = Object.create(null);
+  cands.forEach(function (c) { c.W.words.forEach(function (w) { var o = owners[w] || (owners[w] = Object.create(null)); o[c.lid] = 1; }); });
+  function telling(w) { return !cw[w] && owners[w] && Object.keys(owners[w]).length === 1; }
+  var best = Object.create(null);
+  cands.forEach(function (c) {
+    var sc = c.W.words.filter(function (w) { return telling(w) && aw.indexOf(w) >= 0; }).length;
+    if (sc && (!best[c.lid] || sc > best[c.lid])) best[c.lid] = sc;
+  });
+  var top = null, topS = 0, tie = false;
+  Object.keys(best).forEach(function (lid) { var sc = best[lid]; if (sc > topS) { top = lid; topS = sc; tie = false; } else if (sc === topS) tie = true; });
+  return top && !tie ? top : null;
+}
+// Saved match first (an empty one means "no branch"), then the guess.
+function odooAnalyticBranch_(aid, aname, map, locs, disc, cityWords) {
+  if (map.analytics && map.analytics[aid] !== undefined) return map.analytics[aid] || null;
+  return odooGuessBranch_(aname, locs, map, disc, cityWords);
+}
+// The guesses for every analytic account the discovery saw, for the matching screen.
+function odooAnalyticGuesses_(disc, map) {
+  var out = {}, rows = disc && disc.probe && Array.isArray(disc.probe.byAnalytic) ? disc.probe.byAnalytic : [];
+  if (!rows.length) return out;
+  var locs = readSheet(SHEETS.LOCATIONS), cw = odooCityWords_(locs);
+  rows.forEach(function (a) { if (a && a.id != null) { var g = odooGuessBranch_(a.name, locs, map || {}, disc, cw); if (g) out[a.id] = g; } });
+  return out;
 }
 
 function odooDayOf_(g, key) {
@@ -376,12 +423,13 @@ function actionOdooVariance_(req, user) {
   for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
   var odooTotal = { amount: 0, qty: 0 };
   // cells: key branchKey|productKey and branchKey|day
-  var BP = Object.create(null), BD = Object.create(null), names = Object.create(null), anMatch = Object.create(null), unAn = Object.create(null);
+  var BP = Object.create(null), BD = Object.create(null), names = Object.create(null), anMatch = Object.create(null), unAn = Object.create(null), fromAn = Object.create(null), cityW = odooCityWords_(locs);
   function branchKey(an) {
     if (!an) return 'odoo:none';
     var aid = an[0];
-    if (!(aid in anMatch)) anMatch[aid] = odooAnalyticBranch_(String(aid), an[1], map, locs, disc);
+    if (!(aid in anMatch)) anMatch[aid] = odooAnalyticBranch_(String(aid), an[1], map, locs, disc, cityW);
     var lid = anMatch[aid];
+    if (lid) { var fl = fromAn[lid] || (fromAn[lid] = []); if (fl.indexOf(an[1]) < 0) fl.push(an[1]); }
     if (!lid) { unAn[aid] = an[1]; names['odoo:a' + aid] = an[1]; return 'odoo:a' + aid; }
     return lid;
   }
@@ -441,7 +489,7 @@ function actionOdooVariance_(req, user) {
   var branches = Object.keys(byB).map(function (k) {
     var o = fin(byB[k]), l = locBy[k];
     o.key = k; o.name = nameOfB(k); o.city = l ? l.city || '' : ''; o.clusterId = l ? l.clusterId || null : null;
-    o.clusterName = l && clusters[l.clusterId] ? clusters[l.clusterId].name : ''; o.matched = !!l; return o;
+    o.clusterName = l && clusters[l.clusterId] ? clusters[l.clusterId].name : ''; o.matched = !!l; o.odooNames = fromAn[k] || []; return o;
   }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
   var products = Object.keys(byP).map(function (k) { var o = fin(byP[k]); o.key = k; o.name = nameOfP(k); o.matched = !!prods[k]; o.noProduct = k === 'app:none'; return o; })
     .sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
