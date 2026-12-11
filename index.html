@@ -2230,6 +2230,12 @@
   @keyframes jrPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--green) 45%, transparent);}50%{box-shadow:0 0 0 6px color-mix(in srgb, var(--green) 0%, transparent);}}
   @media (prefers-reduced-motion:reduce){ .jr-s.now .jr-dot,.el-stage.s-wait .el-sd{animation:none;} }
   .rules{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;font-size:.8438rem;line-height:1.75;}
+  .pm-table{width:100%;border-collapse:collapse;font-size:13px;} .pm-table th{font-size:12px;white-space:nowrap;} .pm-table td,.pm-table th{padding:7px 6px;border-bottom:1px solid var(--line,#E4E8E2);}
+  .pm-wrap{overflow-x:auto;} .pm-table td:first-child{min-width:230px;} .pm-c{text-align:center;} .pm-lockd{opacity:.55;cursor:help;} .pm-y{color:var(--ok);font-weight:700;} .pm-cb{width:18px;height:18px;accent-color:var(--green);cursor:pointer;}
+  .pm-dirty{background:#FFF6DA;} .pm-why{font-size:11.5px;color:var(--muted,#6B756D);display:flex;gap:4px;align-items:center;margin-top:2px;} .pm-why .ic2{width:12px;height:12px;}
+  tr.pm-ed .pm-lbl{font-weight:700;} .pm-bar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px;margin-top:8px;background:#FFFDF5;border:1px solid #F0DFA6;border-radius:10px;z-index:3;} .pm-bar .pm-n{margin-inline-end:auto;font-weight:700;}
+  .pm-tools{margin-top:10px;} .pm-pv details{border:1px solid var(--line,#E4E8E2);border-radius:10px;margin:6px 0;padding:0 10px;} .pm-pv summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-weight:700;}
+  .pm-rc{font-weight:500;color:var(--muted,#6B756D);font-size:12.5px;} .pm-gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding-bottom:10px;} .pm-gt{font-weight:700;margin-bottom:4px;} .pm-gs ul{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.7;} .pm-fxt{font-size:11px;color:var(--muted,#6B756D);}
   .rules-card h2{display:flex;align-items:center;gap:8px;} .rules-card h2 svg{width:17px;height:17px;stroke:var(--green);fill:none;stroke-width:2.2;}
   @media (max-width:900px){
     .el-head{display:none;}
@@ -10153,30 +10159,31 @@ function navItemsForRole_(){
   var role = state.user.role;
   var items = [['home','nav_home']];
   var isCompanyWideRole = ['admin','finance','accountant','operations_manager','deputy_operations_manager'].indexOf(role)>=0;
-  if (isCompanyWideRole) items.push(['dashboard','nav_dashboard']);
-  if (['store_manager','driver','branch_worker','cluster_manager','admin','deputy_operations_manager','finance','accountant','operations_manager'].indexOf(role)>=0) items.push(['entries','nav_entries']);
+  // the screens follow the admin's permissions table (meta.perms, 2026-12-11); permHas_ falls back to today's roles
+  if (permHas_('scr_dashboard')) items.push(['dashboard','nav_dashboard']);
+  if (permHas_('scr_entries')) items.push(['entries','nav_entries']);
   if ((role==='cluster_manager' || role==='admin') && state.meta && state.meta.config && state.meta.config.areaManagerBulkUploadEnabled) items.push(['areaBulk','nav_areaBulk']);
   // the Operations Manager checks area requests alongside the Deputy (2026-10-07)
-  if (role==='deputy_operations_manager' || role==='operations_manager' || role==='admin') items.push(['deputyReview','nav_deputyReview']);
+  if (permHas_('deputy_validate') || permHas_('deputy_approve')) items.push(['deputyReview','nav_deputyReview']);
   items.push(['handoffs','nav_handoffs']);
   // every role follows the cash to the bank, each within its own reach (2026-10-11)
-  items.push(['collections','nav_collections']);
+  if (permHas_('scr_collections')) items.push(['collections','nav_collections']);
   // every collections report, same reach as the Collections screen (2026-10-15)
-  items.push(['colReports','nav_colReports']);
-  if (['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'].indexOf(role)>=0) items.push(['report','nav_report']);
+  if (permHas_('scr_colReports')) items.push(['colReports','nav_colReports']);
+  if (permHas_('scr_report')) items.push(['report','nav_report']);
   // periods side by side, for those who read the sales report (2026-10-15)
-  if (['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'].indexOf(role)>=0) items.push(['comparison','nav_comparison']);
-  if (['admin','finance','deputy_operations_manager'].indexOf(role)>=0) items.push(['reconciliation','nav_reconciliation']);
+  if (permHas_('scr_comparison')) items.push(['comparison','nav_comparison']);
+  if (permHas_('reconcile_view')) items.push(['reconciliation','nav_reconciliation']);
   // Odoo sales against the app, live (2026-12-09)
-  if (['admin','finance','accountant','operations_manager','deputy_operations_manager'].indexOf(role)>=0) items.push(['odooVar','nav_odooVar']);
-  if (['admin','finance','accountant','operations_manager','deputy_operations_manager'].indexOf(role)>=0) items.push(['odooPvs','nav_odooPvs']);
-  if (['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'].indexOf(role)>=0) items.push(['inventory','nav_inventory']);
+  if (permHas_('odoo')) items.push(['odooVar','nav_odooVar']);
+  if (permHas_('odoo')) items.push(['odooPvs','nav_odooPvs']);
+  if (permHas_('scr_inventory')) items.push(['inventory','nav_inventory']);
   // profit and costs: the admin, finance and the accountant (a salary is in there)
-  if (['admin','finance','accountant'].indexOf(role)>=0) items.push(['profit','nav_profit']);
+  if (permHas_('profit_view')) items.push(['profit','nav_profit']);
   // the monthly IFRS statement of profit or loss, straight from the menu (the owner could not find it, 2026-12-02)
-  if (['admin','finance','accountant'].indexOf(role)>=0) items.push(['ifrs','nav_ifrs']);
+  if (permHas_('profit_view')) items.push(['ifrs','nav_ifrs']);
   // credit customers: balances, statements, invoices (2026-10-06)
-  if (isCompanyWideRole) items.push(['customers','nav_customers']);
+  if (permHas_('scr_customers')) items.push(['customers','nav_customers']);
   items.push(['risk','nav_risk']);
   // every module is the admin's and the finance manager's; user accounts
   // are the admin's alone, on a screen of their own
@@ -10937,6 +10944,8 @@ function renderShell(){
   watchCollapsibles_(body);
   if (state.lastAnimatedScreen !== state.screen) { state.lastAnimatedScreen = state.screen; watchEntrance_(body); }
   var renderers = { home: renderHome, dashboard: renderDashboard, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
+  // a menu screen the admin's table takes from this role is not drawn, even from a link (2026-12-11)
+  if (PERM_GATED_SCREENS_[state.screen] && !navItems.some(function(it){ return it[0] === state.screen; })) { state.screen = 'home'; body.innerHTML = ''; }
   (renderers[state.screen] || renderHome)(body);
   // the bell, the hero and (once per sign-in) the welcome popup read one list
   refreshPending_(state.pendKicked ? null : { popup: true });
@@ -26028,7 +26037,7 @@ function handoffItem(h, showConfirm, showResolve){
   // the collector sees it: validate, or send it back with a reason
   if (h.status === 'pending_deputy'){
     var me = state.user.id, myRole = state.user.role;
-    var mayValidate = (myRole === 'deputy_operations_manager' || myRole === 'operations_manager' || myRole === 'admin') && [h.fromUserId, h.toUserId, h.createdBy].indexOf(me) < 0;
+    var mayValidate = permHas_('deputy_validate') && [h.fromUserId, h.toUserId, h.createdBy].indexOf(me) < 0;
     actions.parentNode.insertBefore(el('<div class="ho-onlyrecv">'+icon_('clock')+'<span>'+esc(t('dp_waiting'))+'</span></div>'), actions);
     if (mayValidate){
       var vb = el('<button class="btn">'+icon_('check')+esc(t('dp_validate'))+'</button>');
@@ -29254,7 +29263,7 @@ function renderHandoffs(body){
       hFilter.count(visible.length, res.handoffs.length);
       var pending = visible.filter(function(h){
         if (h.status==='pending' && (h.toUserId===state.user.id || role==='admin')) return true;
-        return h.status==='pending_deputy' && (role==='deputy_operations_manager' || role==='operations_manager' || role==='admin');
+        return h.status==='pending_deputy' && permHas_('deputy_validate');
       });
       var disputed = visible.filter(function(h){ return h.status==='disputed'; });
       // a disputed one has its own card for admin and finance: not listed twice
@@ -29264,7 +29273,7 @@ function renderHandoffs(body){
       try {
         var hv = hFilter.values(), hp = sdPrev_(hv.from, hv.to);
         // the same rule as the pending card below: addressed to me (an admin sees all), and the deputy's queue for the deputy roles
-        var pendOf = function(h){ if (h.status === 'pending' && (h.toUserId === state.user.id || role === 'admin')) return true; return h.status === 'pending_deputy' && (role === 'deputy_operations_manager' || role === 'operations_manager' || role === 'admin'); };
+        var pendOf = function(h){ if (h.status === 'pending' && (h.toUserId === state.user.id || role === 'admin')) return true; return h.status === 'pending_deputy' && permHas_('deputy_validate'); };
         sdMount_(waitBox, sdWithScope_(sdHoModel_(visible, hp ? res.handoffs.filter(function(h){ return hFilter.match(hNorm(h), hp); }) : null, hv.from || null, hv.to || null, hp, pendOf), { clusterId: hv.area || '', locationId: hv.branch || '' }, visible.map(function(h){ return h.locationId; }), !hv.from && !hv.to));
       } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
 
@@ -30010,7 +30019,7 @@ function renderReport(body){
 
       // finance/accountant/operations manager get the audit trail here —
       // admin has its own dedicated tab under "nav_admin" already.
-      if (['finance','accountant','operations_manager'].indexOf(state.user.role) >= 0){
+      if (state.user.role !== 'admin' && permHas_('audit')){
         var auditCard = el('<div class="card"><h2>'+esc(t('admin_audit'))+'</h2><div id="rAudit">'+esc(t('loading'))+'</div></div>');
         out.appendChild(auditCard);
         api('listAudit', { limit: 100 }).then(function(res2){
@@ -31359,7 +31368,7 @@ function plGet_(action, params){
   return api(action, params).then(function(res){ if (res && res.ok) PL_CACHE_[k] = { res: res, at: Date.now() }; return res; });
 }
 function plDirty_(){ PL_CACHE_ = {}; }
-function plCanSee_(){ return ['admin', 'finance', 'accountant'].indexOf(state.user.role) >= 0; }
+function plCanSee_(){ return permHas_('profit_view'); }
 function plMonthAdd_(m, n){ var i = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n, mo = i % 12 + 1; return Math.floor(i / 12) + '-' + (mo < 10 ? '0' : '') + mo; }
 // The months the costs tab covers (2026-10-14): a custom range of two or more months is read as
 // exactly those months (at most 12); one month, or a month picked from the list, keeps the
@@ -32727,7 +32736,7 @@ function renderProfit(body){
   plDirty_();
   var meta = state.meta || {}, today = localToday_(), thisMonth = today.slice(0, 7);
   if (!PL_.month) PL_.month = thisMonth;
-  var canEdit = state.user.role === 'admin' || state.user.role === 'finance';
+  var canEdit = permHas_('costs_edit');
   var monthOpts = [];
   // a period chosen yesterday means the same period today
   if (PL_.custom && PL_.preset === 'all') PL_.to = localToday_();
@@ -34276,56 +34285,198 @@ function startWarmUp_(){
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') warmUp_(); });
 }
 
-// Mirrors the server's actual checks — COMPANY_WIDE_ROLES and
-// requireAdmin_/requireAdminOrFinance_ in Admin.gs and Collection.gs. If
-// those change, update this table in the same commit so it never drifts
-// into a stale separate document.
+// ---------- The permissions matrix, edited by the admin (2026-12-11, the owner) ----------
+// Rows with `pk` are the server's table (PERM_DEFS_ in Admin.gs, sent in listMeta as meta.perms): the admin ticks
+// and unticks them and the server enforces it. Every other row is fixed in code and shown with the reason. With an
+// older server (no meta.perms) the screen is read-only and menus use PERM_FALLBACK_, today's behaviour.
 var PERM_ROLES = ['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager','collector','driver','branch_worker'];
+var PERM_CW_C_ = ['admin','finance','accountant','operations_manager','deputy_operations_manager'];
+var PERM_RPT_C_ = PERM_CW_C_.concat(['cluster_manager','store_manager']);
+var PERM_FALLBACK_ = {
+  reconcile_view: ['admin','finance','deputy_operations_manager'], audit: PERM_CW_C_, risk_view: PERM_CW_C_,
+  profit_view: ['admin','finance','accountant'], costs_edit: ['admin','finance'], odoo: PERM_CW_C_,
+  deputy_validate: ['admin','operations_manager','deputy_operations_manager'], deputy_approve: ['admin','operations_manager','deputy_operations_manager'],
+  scr_dashboard: PERM_CW_C_, scr_entries: PERM_CW_C_.concat(['cluster_manager','store_manager','driver','branch_worker']),
+  scr_collections: PERM_ROLES, scr_colReports: PERM_ROLES, scr_report: PERM_RPT_C_, scr_comparison: PERM_RPT_C_,
+  scr_inventory: PERM_RPT_C_, scr_customers: PERM_CW_C_
+};
+function permLive_(){ var p = state.meta && state.meta.perms; return p && p.eff && p.defs ? p : null; }
+function permEff_(key){ var p = permLive_(); if (p && Object.prototype.hasOwnProperty.call(p.eff, key)) return p.eff[key] || []; return PERM_FALLBACK_[key] || []; }
+function permHas_(key){ return !!(state.user && permEff_(key).indexOf(state.user.role) >= 0); }
+// g: 'scr' a screen, 'act' an action. why: the reason a fixed row cannot change.
 var PERM_ROWS = [
-  { key:'perm_home', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager','collector','driver','branch_worker'] },
-  { key:'perm_home_company', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager'] },
-  { key:'perm_entries', roles:['admin','cluster_manager','store_manager','driver','branch_worker'] },
-  { key:'perm_voidOwn', roles:['admin','cluster_manager','store_manager','driver','branch_worker'] },
-  { key:'perm_handover', roles:['admin','cluster_manager','store_manager','driver'] },
-  { key:'perm_confirmReceipt', roles:['cluster_manager','store_manager','collector'] },
-  { key:'perm_flagOnBehalf', roles:['admin'] },
-  { key:'perm_deposit', roles:['collector'] },
-  { key:'perm_area_bulk_upload', roles:['admin','cluster_manager'] },
-  { key:'perm_deputy_approve', roles:['admin','operations_manager','deputy_operations_manager'] },
-  { key:'perm_deputyValidate', roles:['admin','operations_manager','deputy_operations_manager'] },
-  { key:'perm_handoffs_own', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager','collector','driver','branch_worker'] },
-  { key:'perm_handoffs_all', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager'] },
-  { key:'perm_report_own', roles:['cluster_manager'] },
-  { key:'perm_report_all', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager'] },
-  { key:'perm_audit', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager'] },
-  { key:'perm_resolve', roles:['admin','finance'] },
-  { key:'perm_secondApproval', roles:['admin','finance'] },
-  { key:'perm_reconcile', roles:['admin','finance'] },
-  { key:'perm_reconcileView', roles:['admin','finance','deputy_operations_manager'] },
-  { key:'perm_entriesView', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'] },
-  { key:'perm_risk_report', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager','collector','driver','branch_worker'] },
-  { key:'perm_risk_view', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager'] },
-  { key:'perm_profit_view', roles:['admin','finance','accountant'] },
-  { key:'perm_costs_edit', roles:['admin','finance'] },
-  { key:'perm_manage', roles:['admin','finance'] },
-  { key:'perm_users', roles:['admin'] },
-  { key:'perm_goLive', roles:['admin','finance'] }
+  { key:'perm_home', g:'scr', roles:PERM_ROLES, why:'always' },
+  { key:'perm_home_company', g:'scr', pk:'scr_dashboard' },
+  { key:'perm_scr_entries', g:'scr', pk:'scr_entries' },
+  { key:'perm_entries', g:'act', roles:['admin','cluster_manager','store_manager','driver','branch_worker'], why:'chain' },
+  { key:'perm_voidOwn', g:'act', roles:['admin','cluster_manager','store_manager','driver','branch_worker'], why:'chain' },
+  { key:'perm_handover', g:'act', roles:['admin','cluster_manager','store_manager','driver'], why:'chain' },
+  { key:'perm_confirmReceipt', g:'act', roles:['cluster_manager','store_manager','collector'], why:'receiver' },
+  { key:'perm_flagOnBehalf', g:'act', roles:['admin'], why:'admin' },
+  { key:'perm_deposit', g:'act', roles:['collector'], why:'chain' },
+  { key:'perm_area_bulk_upload', g:'act', roles:['admin','cluster_manager'], why:'chain' },
+  { key:'perm_deputy_approve', g:'act', pk:'deputy_approve' },
+  { key:'perm_deputyValidate', g:'act', pk:'deputy_validate' },
+  { key:'perm_handoffs_own', g:'scr', roles:PERM_ROLES, why:'always' },
+  { key:'perm_handoffs_all', g:'scr', roles:PERM_CW_C_, why:'scopeRow' },
+  { key:'perm_scr_collections', g:'scr', pk:'scr_collections' },
+  { key:'perm_scr_colReports', g:'scr', pk:'scr_colReports' },
+  { key:'perm_scr_report', g:'scr', pk:'scr_report' },
+  { key:'perm_scr_comparison', g:'scr', pk:'scr_comparison' },
+  { key:'perm_report_own', g:'scr', roles:['cluster_manager','store_manager'], why:'scopeRow' },
+  { key:'perm_report_all', g:'scr', roles:PERM_CW_C_, why:'scopeRow' },
+  { key:'perm_audit', g:'scr', pk:'audit' },
+  { key:'perm_resolve', g:'act', roles:['admin','finance'], why:'money' },
+  { key:'perm_secondApproval', g:'act', roles:['admin','finance'], why:'money' },
+  { key:'perm_reconcile', g:'act', roles:['admin','finance'], why:'money' },
+  { key:'perm_reconcileView', g:'scr', pk:'reconcile_view' },
+  { key:'perm_entriesView', g:'scr', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'], why:'scopeRow' },
+  { key:'perm_odoo', g:'scr', pk:'odoo' },
+  { key:'perm_scr_inventory', g:'scr', pk:'scr_inventory' },
+  { key:'perm_scr_customers', g:'scr', pk:'scr_customers' },
+  { key:'perm_risk_report', g:'act', roles:PERM_ROLES, why:'always' },
+  { key:'perm_risk_view', g:'scr', pk:'risk_view' },
+  { key:'perm_profit_view', g:'scr', pk:'profit_view' },
+  { key:'perm_costs_edit', g:'act', pk:'costs_edit' },
+  { key:'perm_manage', g:'scr', roles:['admin','finance'], why:'settings' },
+  { key:'perm_users', g:'scr', roles:['admin'], why:'users' },
+  { key:'perm_goLive', g:'act', roles:['admin','finance'], why:'settings' }
 ];
-
+var PM_DRAFT_ = {};   // 'key|role' -> true/false, not saved yet
+// the menu screens renderShell will not draw for a role whose menu leaves them out
+var PERM_GATED_SCREENS_ = { dashboard:1, entries:1, deputyReview:1, collections:1, colReports:1, report:1, comparison:1, reconciliation:1, odooVar:1, odooPvs:1, inventory:1, profit:1, ifrs:1, customers:1 };
+function pmRowRoles_(row){ return row.pk ? permEff_(row.pk) : row.roles; }
+function pmLock_(row, role){
+  if (!row.pk) return row.why || 'chain';
+  var p = permLive_(); if (!p || !p.defs[row.pk]) return 'old';
+  return (p.defs[row.pk].locks || {})[role] || null;
+}
+function pmOn_(row, role){
+  var k = row.pk + '|' + role;
+  if (row.pk && Object.prototype.hasOwnProperty.call(PM_DRAFT_, k)) return PM_DRAFT_[k];
+  return pmRowRoles_(row).indexOf(role) >= 0;
+}
+function pmChanges_(){
+  return Object.keys(PM_DRAFT_).map(function(k){ var a = k.split('|'); return { key: a[0], role: a[1], on: PM_DRAFT_[k] }; })
+    .filter(function(c){ return permEff_(c.key).indexOf(c.role) >= 0 !== c.on; });
+}
+function pmRowOf_(pk){ return PERM_ROWS.filter(function(r){ return r.pk === pk; })[0]; }
+function pmLabel_(pk){ var r = pmRowOf_(pk); return r ? t(r.key) : pk; }
+function pmChangeText_(c){ return pmLabel_(c.key) + ' · ' + roleLabel(c.role) + ': ' + t(c.on ? 'pm_off' : 'pm_on') + ' → ' + t(c.on ? 'pm_on' : 'pm_off'); }
+function pmErr_(res){
+  if (res.error === 'perm_conflict') return t('pm_conflict');
+  if (res.error === 'perm_locked') return t('pm_locked');
+  if (res.error === 'perm_needs') return t('pm_needs').replace('{a}', pmLabel_(res.key)).replace('{b}', pmLabel_(res.needs)).replace('{r}', roleLabel(res.role));
+  return errMsg_(res);
+}
+function pmSheets_(history){
+  var head = [t('perm_screen')].concat(PERM_ROLES.map(roleLabel));
+  var sheets = [{ name: t('admin_permissions'), rows: [head].concat(PERM_ROWS.map(function(row){
+    return [t(row.key)].concat(PERM_ROLES.map(function(r){ return pmRowRoles_(row).indexOf(r) >= 0 ? '✓' : '—'; }));
+  })) }];
+  var piv = [[t('pm_role'), t('pm_group'), t('pm_cell')]];
+  PERM_ROLES.forEach(function(r){
+    ['scr','act'].forEach(function(g){ PERM_ROWS.forEach(function(row){ if (row.g === g && pmRowRoles_(row).indexOf(r) >= 0) piv.push([roleLabel(r), t(g === 'scr' ? 'pm_screens' : 'pm_actions'), t(row.key)]); }); });
+  });
+  sheets.push({ name: t('pm_pivot'), rows: piv });
+  if (history && history.length) sheets.push({ name: t('pm_history'), rows: [[t('pm_when'), t('pm_by'), t('pm_cell'), t('pm_role'), t('pm_change')]].concat(history.map(function(h){ var x = pmParse_(h.detail); return [fmtStamp_(h.at), userName(h.userId), pmLabel_(x.key), roleLabel(x.role), x.text]; })) });
+  return sheets;
+}
+// "key | role: on → off (reset) | v3"
+function pmParse_(d){
+  var m = /^([a-z_]+) \| ([a-z_]+): (on|off) → (on|off)( \(reset\))?/.exec(String(d || ''));
+  if (!m) return { key: '', role: '', text: String(d || '') };
+  return { key: m[1], role: m[2], reset: !!m[5], text: t(m[3] === 'on' ? 'pm_on' : 'pm_off') + ' → ' + t(m[4] === 'on' ? 'pm_on' : 'pm_off') + (m[5] ? ' (' + t('pm_resetTag') + ')' : '') };
+}
 function renderAdminPermissions(content){
-  var table = el('<table><thead><tr><th>'+esc(t('perm_screen'))+'</th>' +
-    PERM_ROLES.map(function(r){ return '<th>'+esc(roleLabel(r))+'</th>'; }).join('') +
-    '</tr></thead><tbody>' +
-    PERM_ROWS.map(function(row){
-      return '<tr><td>'+esc(t(row.key))+'</td>' +
-        PERM_ROLES.map(function(r){ return '<td style="text-align:center;">'+(row.roles.indexOf(r)>=0 ? '<span style="color:var(--ok);font-weight:700;">✓</span>' : '<span class="muted">—</span>')+'</td>'; }).join('') +
-        '</tr>';
-    }).join('') +
-    '</tbody></table>');
-  var card = el('<div class="card"><h2>'+esc(t('admin_permissions'))+'</h2></div>');
-  card.appendChild(table);
-  card.appendChild(el('<small class="hint">'+esc(t('perm_note'))+'</small>'));
+  var live = permLive_(), canEdit = !!live && state.user.role === 'admin';
+  var hist = [];
+  var card = el('<div class="card pm-card no-collapse"><h2>'+esc(t('admin_permissions'))+'</h2>' +
+    '<p class="muted pm-hint">'+esc(t(canEdit ? 'pm_editHint' : (live ? 'perm_note' : 'pm_oldServer')))+'</p><div class="pm-wrap"></div>' +
+    (canEdit ? '<div class="pm-bar" hidden><span class="pm-n"></span><button type="button" class="btn secondary pm-discard">'+esc(t('pm_discard'))+'</button><button type="button" class="btn pm-save">'+esc(t('pm_save'))+'</button></div>' : '') +
+    '<small class="hint">'+esc(t('pm_menuNote'))+'</small>' +
+    (canEdit ? '<div class="pm-tools"><button type="button" class="btn secondary pm-reset">'+esc(t('pm_reset'))+'</button></div>' : '') + '</div>');
+  function draw(){
+    var html = '<table class="pm-table" data-nosort><thead><tr><th>'+esc(t('perm_screen'))+'</th>' +
+      PERM_ROLES.map(function(r){ return '<th>'+esc(roleLabel(r))+'</th>'; }).join('') + '</tr></thead><tbody>' +
+      PERM_ROWS.map(function(row){
+        var rowWhy = !row.pk ? '<div class="pm-why">'+icon_('key')+esc(t('pm_why_' + row.why))+'</div>' : '';
+        return '<tr class="'+(row.pk ? 'pm-ed' : 'pm-fx')+'"><td><div class="pm-lbl">'+esc(t(row.key))+'</div>'+rowWhy+'</td>' +
+          PERM_ROLES.map(function(r){
+            var on = pmOn_(row, r), lock = pmLock_(row, r);
+            if (canEdit && row.pk && !lock) {
+              var dirty = Object.prototype.hasOwnProperty.call(PM_DRAFT_, row.pk + '|' + r) && (permEff_(row.pk).indexOf(r) >= 0) !== on;
+              return '<td class="pm-c'+(dirty ? ' pm-dirty' : '')+'"><input type="checkbox" class="pm-cb" data-k="'+row.pk+'" data-r="'+r+'"'+(on ? ' checked' : '')+' aria-label="'+esc(t(row.key)+' · '+roleLabel(r))+'"></td>';
+            }
+            var title = row.pk && lock && lock !== 'old' ? ' title="'+esc(t('pm_fixed')+': '+t('pm_why_' + lock))+'"' : '';
+            return '<td class="pm-c pm-lockd"'+title+'>'+(on ? '<span class="pm-y">✓</span>' : '<span class="muted">—</span>')+'</td>';
+          }).join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+    qs('.pm-wrap', card).innerHTML = html;
+    if (canEdit) {
+      var n = pmChanges_().length, bar = qs('.pm-bar', card);
+      bar.hidden = !n; qs('.pm-n', bar).textContent = t('pm_nChanges').replace('{n}', n);
+    }
+    drawPivot();
+  }
+  card.addEventListener('change', function(e){
+    var cb = e.target.closest && e.target.closest('.pm-cb'); if (!cb) return;
+    PM_DRAFT_[cb.dataset.k + '|' + cb.dataset.r] = cb.checked;
+    draw();
+  });
+  function after(res, okMsg){
+    if (res.meta) state.meta = res.meta;
+    if (!res.ok) {
+      if (res.error === 'perm_conflict') { PM_DRAFT_ = {}; api('listMeta', {}).then(function(m){ if (m.ok) state.meta = m; render(); }); }
+      toastRaw_(pmErr_(res), 'err'); return;
+    }
+    PM_DRAFT_ = {}; toastRaw_(t(okMsg), 'ok'); render();
+  }
+  if (canEdit) {
+    qs('.pm-discard', card).addEventListener('click', function(){ PM_DRAFT_ = {}; draw(); });
+    qs('.pm-save', card).addEventListener('click', function(){
+      var ch = pmChanges_(); if (!ch.length) return;
+      if (!confirm(t('pm_confirm') + '\n\n' + ch.map(pmChangeText_).join('\n'))) return;
+      var b = this; b.disabled = true;
+      api('adminSetPermissions', { version: live.version, changes: ch }).then(function(res){ b.disabled = false; after(res, 'pm_saved'); });
+    });
+    qs('.pm-reset', card).addEventListener('click', function(){
+      if (!confirm(t('pm_confirmReset'))) return;
+      var b = this; b.disabled = true;
+      api('adminSetPermissions', { version: live.version, reset: true }).then(function(res){ b.disabled = false; after(res, 'pm_saved'); });
+    });
+  }
+  card.insertBefore(exButtons_(function(){ return pmSheets_(hist); }, function(){ return t('admin_permissions'); }), qs('.pm-wrap', card));
   content.appendChild(card);
+
+  // who may open and do what, role by role (the owner: "pivot tables by user roles")
+  var pc = el('<div class="card pm-pivot no-collapse"><h2>'+icon_('users')+esc(t('pm_pivot'))+'</h2><div class="pm-pv"></div></div>');
+  function drawPivot(){
+    var box = qs('.pm-pv', pc), open = {};
+    qsa('details[data-r]', box).forEach(function(d){ if (d.open) open[d.dataset.r] = 1; });
+    box.innerHTML = PERM_ROLES.map(function(r){
+      var scr = PERM_ROWS.filter(function(row){ return row.g === 'scr' && pmOn_(row, r); }), act = PERM_ROWS.filter(function(row){ return row.g === 'act' && pmOn_(row, r); });
+      function list(rows, g){ return '<div class="pm-g"><div class="pm-gt">'+esc(t(g))+' <b>'+rows.length+'</b></div><ul>'+rows.map(function(row){ return '<li>'+esc(t(row.key))+(row.pk ? '' : ' <span class="pm-fxt">'+esc(t('pm_fixed'))+'</span>')+'</li>'; }).join('')+'</ul></div>'; }
+      return '<details data-r="'+r+'"'+(open[r] ? ' open' : '')+'><summary><span class="pm-rn">'+esc(roleLabel(r))+'</span><span class="pm-rc">'+esc(t('pm_count').replace('{s}', scr.length).replace('{a}', act.length))+'</span></summary>' +
+        '<div class="pm-gs">'+list(scr, 'pm_screens')+list(act, 'pm_actions')+'</div></details>';
+    }).join('');
+  }
+  content.appendChild(pc);
+  draw();
+
+  if (canEdit) {
+    var hc = el('<div class="card pm-hist"><h2>'+icon_('clock')+esc(t('pm_history'))+'</h2><div class="pm-hl muted">'+esc(t('loading'))+'</div></div>');
+    content.appendChild(hc);
+    api('adminGetPermissions', {}, { silent: true }).then(function(res){
+      var box = qs('.pm-hl', hc);
+      if (!res.ok) { box.textContent = errMsg_(res); return; }
+      hist = res.history || [];
+      if (!hist.length) { box.textContent = t('pm_noHistory'); return; }
+      box.classList.remove('muted');
+      box.innerHTML = '<table><thead><tr><th>'+esc(t('pm_when'))+'</th><th>'+esc(t('pm_by'))+'</th><th>'+esc(t('pm_cell'))+'</th><th>'+esc(t('pm_role'))+'</th><th>'+esc(t('pm_change'))+'</th></tr></thead><tbody>' +
+        hist.map(function(h){ var x = pmParse_(h.detail); return '<tr><td>'+esc(fmtStamp_(h.at))+'</td><td>'+esc(userName(h.userId))+'</td><td>'+esc(pmLabel_(x.key))+'</td><td>'+esc(x.role ? roleLabel(x.role) : '')+'</td><td>'+esc(x.text)+'</td></tr>'; }).join('') + '</tbody></table>';
+    });
+  }
   // the rules the ticks above do not show: who may NOT act, and when a
   // figure stops being changeable at all
   var rules = ['rule_lock','rule_void','rule_dayClosed','rule_noFuture','rule_deputy','rule_receiverOnly','rule_selfApproval','rule_disputeSettle',
@@ -34334,6 +34485,38 @@ function renderAdminPermissions(content){
   rules.forEach(function(k){ qs('.rules', rc2).appendChild(el('<li>'+esc(t(k))+'</li>')); });
   content.appendChild(rc2);
 }
+(function(){
+  var X = {
+    en: { perm_scr_entries:'Entries screen', perm_scr_collections:'Collections screen', perm_scr_colReports:'Collection reports screen', perm_scr_report:'Sales report screen', perm_scr_comparison:'Comparison screen', perm_scr_inventory:'Stock screen', perm_scr_customers:'Customers screen', perm_odoo:'Odoo screens (sales and purchases against the app)',
+      pm_editHint:'Tick or untick a cell, then Save. Grey cells are fixed by the money-chain rules; hover one to see why.', pm_save:'Save changes', pm_discard:'Discard', pm_reset:'Reset to defaults', pm_nChanges:'{n} change(s) not saved',
+      pm_confirm:'Save these permission changes? They take effect at once.', pm_confirmReset:'Put every editable cell back to its default? This is recorded in the history.', pm_saved:'Permissions saved',
+      pm_conflict:'Someone saved the permissions in the meantime. The table was reloaded; check it and save again.', pm_locked:'That cell is fixed and cannot change.', pm_needs:'"{a}" needs "{b}" for {r}.',
+      pm_history:'Change history', pm_noHistory:'No changes yet', pm_by:'By', pm_when:'When', pm_cell:'Permission', pm_role:'Role', pm_group:'Group', pm_change:'Change', pm_on:'allowed', pm_off:'not allowed', pm_resetTag:'reset',
+      pm_oldServer:'Editing needs the newest server; the table is read-only until it is deployed.', pm_fixed:'Fixed',
+      pm_why_admin:'The admin keeps it, so nobody can be locked out.', pm_why_chain:'Part of the money chain: only the person in the chain acts.', pm_why_scope:'Not for this role: the server does not serve this data to it.', pm_why_acts:'Always on: this role acts on it, so it must see it.',
+      pm_why_receiver:'Only the receiver confirms a receipt.', pm_why_money:'Stays with admin and finance (nobody approves their own).', pm_why_users:'Users and passwords stay with the admin.', pm_why_always:'Everyone has this.', pm_why_settings:'Settings and master data are fixed in code.', pm_why_old:'Needs the newest server.', pm_why_scopeRow:'Which data each role sees follows its place in the chain.',
+      pm_pivot:'Access by role', pm_screens:'Screens', pm_actions:'Actions', pm_count:'{s} screens · {a} actions', pm_menuNote:'Screen rows hide the screen in the app; what each role may read is still checked by the server for its role.' },
+    ar: { perm_scr_entries:'شاشة الإدخالات', perm_scr_collections:'شاشة التحصيل', perm_scr_colReports:'شاشة تقارير التحصيل', perm_scr_report:'شاشة تقرير المبيعات', perm_scr_comparison:'شاشة المقارنة', perm_scr_inventory:'شاشة المخزون', perm_scr_customers:'شاشة العملاء', perm_odoo:'شاشات أودو (المبيعات والمشتريات مقابل النظام)',
+      pm_editHint:'ضع علامة أو أزلها في الخلية ثم احفظ. الخلايا الرمادية ثابتة بقواعد سلسلة النقد؛ مرّر عليها لترى السبب.', pm_save:'حفظ التغييرات', pm_discard:'تجاهل', pm_reset:'إعادة الافتراضي', pm_nChanges:'{n} تغيير غير محفوظ',
+      pm_confirm:'حفظ تغييرات الصلاحيات هذه؟ تسري فوراً.', pm_confirmReset:'إعادة كل خلية قابلة للتعديل إلى وضعها الافتراضي؟ يُسجَّل ذلك في السجل.', pm_saved:'حُفظت الصلاحيات',
+      pm_conflict:'حفظ شخص آخر الصلاحيات في الأثناء. أُعيد تحميل الجدول؛ راجعه واحفظ مرة أخرى.', pm_locked:'هذه الخلية ثابتة ولا يمكن تغييرها.', pm_needs:'"{a}" تحتاج "{b}" لـ {r}.',
+      pm_history:'سجل التغييرات', pm_noHistory:'لا تغييرات بعد', pm_by:'بواسطة', pm_when:'الوقت', pm_cell:'الصلاحية', pm_role:'الدور', pm_group:'المجموعة', pm_change:'التغيير', pm_on:'مسموح', pm_off:'غير مسموح', pm_resetTag:'إعادة افتراضي',
+      pm_oldServer:'التعديل يحتاج أحدث نسخة من الخادم؛ الجدول للعرض فقط حتى تُنشر.', pm_fixed:'ثابت',
+      pm_why_admin:'تبقى لمدير النظام حتى لا يُغلق أحد على نفسه.', pm_why_chain:'جزء من سلسلة النقد: يتصرف فيها صاحب الدور في السلسلة فقط.', pm_why_scope:'ليست لهذا الدور: الخادم لا يقدّم له هذه البيانات.', pm_why_acts:'دائماً مفعّلة: هذا الدور يعمل عليها فلا بد أن يراها.',
+      pm_why_receiver:'المستلم وحده يؤكد الاستلام.', pm_why_money:'تبقى لمدير النظام والمالية (لا أحد يعتمد ما يخصه).', pm_why_users:'المستخدمون وكلمات المرور لمدير النظام وحده.', pm_why_always:'متاحة للجميع.', pm_why_settings:'الإعدادات والبيانات الأساسية ثابتة في النظام.', pm_why_old:'تحتاج أحدث نسخة من الخادم.', pm_why_scopeRow:'البيانات التي يراها كل دور تتبع موقعه في السلسلة.',
+      pm_pivot:'الصلاحيات حسب الدور', pm_screens:'الشاشات', pm_actions:'الإجراءات', pm_count:'{s} شاشة · {a} إجراء', pm_menuNote:'صفوف الشاشات تخفي الشاشة في التطبيق؛ وما يحق لكل دور قراءته يتحقق منه الخادم حسب دوره.' },
+    ur: { perm_scr_entries:'اندراج کی اسکرین', perm_scr_collections:'وصولی کی اسکرین', perm_scr_colReports:'وصولی رپورٹس کی اسکرین', perm_scr_report:'سیلز رپورٹ کی اسکرین', perm_scr_comparison:'موازنہ کی اسکرین', perm_scr_inventory:'اسٹاک کی اسکرین', perm_scr_customers:'گاہکوں کی اسکرین', perm_odoo:'اوڈو اسکرینیں (ایپ کے مقابلے میں فروخت اور خریداری)',
+      pm_editHint:'خانے پر نشان لگائیں یا ہٹائیں، پھر محفوظ کریں۔ سرمئی خانے رقم کی زنجیر کے اصولوں سے طے ہیں؛ وجہ دیکھنے کے لیے ان پر ماؤس لے جائیں۔', pm_save:'تبدیلیاں محفوظ کریں', pm_discard:'منسوخ', pm_reset:'ڈیفالٹ پر واپس', pm_nChanges:'{n} تبدیلی محفوظ نہیں',
+      pm_confirm:'یہ اجازت کی تبدیلیاں محفوظ کریں؟ یہ فوراً لاگو ہوں گی۔', pm_confirmReset:'ہر قابلِ ترمیم خانہ ڈیفالٹ پر واپس کریں؟ یہ تاریخ میں درج ہوگا۔', pm_saved:'اجازتیں محفوظ ہو گئیں',
+      pm_conflict:'اس دوران کسی اور نے اجازتیں محفوظ کیں۔ جدول دوبارہ لوڈ ہوا؛ دیکھ کر پھر محفوظ کریں۔', pm_locked:'یہ خانہ طے شدہ ہے اور بدلا نہیں جا سکتا۔', pm_needs:'"{a}" کو {r} کے لیے "{b}" درکار ہے۔',
+      pm_history:'تبدیلیوں کی تاریخ', pm_noHistory:'ابھی کوئی تبدیلی نہیں', pm_by:'از', pm_when:'وقت', pm_cell:'اجازت', pm_role:'کردار', pm_group:'گروپ', pm_change:'تبدیلی', pm_on:'اجازت ہے', pm_off:'اجازت نہیں', pm_resetTag:'ڈیفالٹ',
+      pm_oldServer:'ترمیم کے لیے نیا سرور درکار ہے؛ تب تک جدول صرف دیکھنے کے لیے ہے۔', pm_fixed:'طے شدہ',
+      pm_why_admin:'ایڈمن کے پاس رہتی ہے تاکہ کوئی خود کو بند نہ کرے۔', pm_why_chain:'رقم کی زنجیر کا حصہ: صرف زنجیر میں موجود شخص عمل کرتا ہے۔', pm_why_scope:'اس کردار کے لیے نہیں: سرور یہ ڈیٹا اسے نہیں دیتا۔', pm_why_acts:'ہمیشہ آن: یہ کردار اس پر عمل کرتا ہے، اس لیے اسے دیکھنا ضروری ہے۔',
+      pm_why_receiver:'صرف وصول کنندہ وصولی کی تصدیق کرتا ہے۔', pm_why_money:'ایڈمن اور فنانس کے پاس رہتی ہے (کوئی اپنا کام منظور نہیں کرتا)۔', pm_why_users:'صارفین اور پاس ورڈ صرف ایڈمن کے پاس۔', pm_why_always:'سب کے لیے دستیاب۔', pm_why_settings:'سیٹنگز اور بنیادی ڈیٹا نظام میں طے ہیں۔', pm_why_old:'نیا سرور درکار ہے۔', pm_why_scopeRow:'ہر کردار جو ڈیٹا دیکھتا ہے وہ زنجیر میں اس کی جگہ کے مطابق ہے۔',
+      pm_pivot:'کردار کے لحاظ سے رسائی', pm_screens:'اسکرینیں', pm_actions:'کارروائیاں', pm_count:'{s} اسکرینیں · {a} کارروائیاں', pm_menuNote:'اسکرین کی قطاریں ایپ میں اسکرین چھپاتی ہیں؛ ہر کردار کیا پڑھ سکتا ہے یہ سرور اس کے کردار کے مطابق جانچتا ہے۔' }
+  };
+  Object.keys(X).forEach(function(lg){ if (L[lg]) Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
 
 // A temporary password for an account without email, shown once to the
 // admin who hands it over with the iqama number.
