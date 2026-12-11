@@ -10365,6 +10365,13 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   var off = call({ action: 'adminSetPermissions', token: T.admin, version: 5, changes: [{ key: 'deputy_validate', role: 'operations_manager', on: false }, { key: 'deputy_validate', role: 'deputy_operations_manager', on: false }] });
   var pAdm = call({ action: 'myPendingActions', token: T.admin });
   check(off.ok && (pAdm.items || []).some(function (i) { return i.kind === 'deputy_validate'; }), 'perm: with no request checker left, the admin gets the checks');
+  // screens in the menu: the owner takes one from a role and gives it back; never to a role the server does not serve
+  var s1 = call({ action: 'adminSetPermissions', token: T.admin, version: 6, changes: [{ key: 'scr_report', role: 'store_manager', on: false }, { key: 'scr_dashboard', role: 'accountant', on: false }] });
+  var mm = call({ action: 'listMeta', token: T.store_manager }).perms;
+  check(s1.ok && mm.eff.scr_report.indexOf('store_manager') < 0 && mm.eff.scr_dashboard.indexOf('accountant') < 0 && mm.defs.scr_report.menu, 'perm: a screen is taken from a role, and every role is told');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: a screen is never given to a role the server does not serve');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_entries', role: 'driver', on: false }] }).error === 'perm_locked', 'perm: the driver keeps the entry screen');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'store_manager', on: true }] }).ok, 'perm: and given back');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

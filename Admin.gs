@@ -123,7 +123,15 @@ function requireCompanyWide_(user) {
 // with config.permVersion counting saves. A stored value is read only for an
 // editable cell, so a tampered row cannot open a fixed one.
 var PERM_HQ_ = ['finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
-var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo', 'deputy_validate', 'deputy_approve'];
+var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo', 'deputy_validate', 'deputy_approve',
+  'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers'];
+// The screens in the menu (scr_*, the owner the same day: "my decision which role opens which screen"):
+// the app hides a screen a role may not open and will not show it. What each role may READ is still the
+// server's role-based scope, so a screen can be taken from a role that has it today and given back,
+// never given to a role the server does not serve (menu: true marks these rows for the screen).
+var PERM_CW_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
+var PERM_RPT_ = PERM_CW_.concat(['cluster_manager', 'store_manager']);
+var PERM_EVERY_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
 var PERM_DEFS_ = {
   // seeing the bank reconciliation; finance imports and matches it, so it always sees it
   reconcile_view: { roles: ['admin', 'finance', 'deputy_operations_manager'], edit: ['accountant', 'operations_manager', 'deputy_operations_manager'], fixed: { finance: 'acts' } },
@@ -138,7 +146,17 @@ var PERM_DEFS_ = {
   // checking the area manager's request to the collector; the admin stands in when no one else may
   deputy_validate: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
   // approving or rejecting an area manager's uploaded day (area batch)
-  deputy_approve: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ }
+  deputy_approve: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
+  scr_dashboard: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ },
+  // the branch, its cars and the area manager enter their days here: fixed for them
+  scr_entries: { menu: true, roles: PERM_CW_.concat(['cluster_manager', 'store_manager', 'driver', 'branch_worker']), edit: PERM_HQ_ },
+  scr_collections: { menu: true, roles: PERM_EVERY_, edit: PERM_EVERY_.slice(1) },
+  scr_colReports: { menu: true, roles: PERM_EVERY_, edit: PERM_EVERY_.slice(1) },
+  scr_report: { menu: true, roles: PERM_RPT_, edit: PERM_RPT_.slice(1) },
+  scr_comparison: { menu: true, roles: PERM_RPT_, edit: PERM_RPT_.slice(1) },
+  // the branch and area managers count stock and record purchases there: fixed for them
+  scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_ },
+  scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
 function permDef_(key) { return typeof key === 'string' && hasOwn_(PERM_DEFS_, key) ? PERM_DEFS_[key] : null; }
@@ -148,7 +166,9 @@ function permLockReason_(key, role) {
   if (!d || PERM_ALL_ROLES_.indexOf(role) < 0) return 'unknown';
   if (role === 'admin') return 'admin';
   if (d.fixed && hasOwn_(d.fixed, role)) return d.fixed[role];
-  if (d.edit.indexOf(role) < 0) return 'chain';
+  if (d.edit.indexOf(role) < 0) return d.menu && d.roles.indexOf(role) < 0 ? 'scope' : 'chain';
+  // a screen is taken away and given back, never given to a role the server does not serve
+  if (d.menu && d.roles.indexOf(role) < 0) return 'scope';
   return null;
 }
 function permOverrides_(cfg) {
@@ -186,7 +206,7 @@ function permMeta_() {
   PERM_KEYS_.forEach(function (k) {
     var d = PERM_DEFS_[k], locks = {};
     PERM_ALL_ROLES_.forEach(function (r) { var why = permLockReason_(k, r); if (why) locks[r] = why; });
-    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null };
+    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu };
   });
   return { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
 }
