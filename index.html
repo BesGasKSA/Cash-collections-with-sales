@@ -2618,6 +2618,7 @@
   .rp-table th:first-child,.rp-table td:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:1;box-shadow:-1px 0 0 var(--border-soft) inset;}
   .rp-table tfoot td:first-child{background:var(--bg);}
   .rp-table tr.pf-row{cursor:pointer;}
+  tr.pf-row.us-back td{background:var(--accent-soft, #e6f2ea);transition:background .6s;}
   .rp-empty{padding:12px;}
   .pv-acts{display:flex;gap:6px;flex-wrap:wrap;}
   .pv-path{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;font-size:.7813rem;color:var(--muted);}
@@ -9639,7 +9640,7 @@ function logout(all){
   SB_SCROLL_ = 0;
   sharedClear_(); ENT_SINCE_ = null; ENT_LF_ = null; HO_RECENT_ = 5;
   FIRST_DAY_ = '';
-  try { MS_HIST_INIT_ = false; MS_SUB_ = null; adminProfile = null; } catch (e) {}
+  try { MS_HIST_INIT_ = false; MS_SUB_ = null; adminProfile = null; US_LIST_ = null; } catch (e) {}
   // this device stops receiving the person's notifications (while the session can still say so)
   try { pnOnLogout_(all === true); } catch (e) {}
   try { HF_STATE_ = {}; DP_STATE_ = {}; AU_STATE_ = {}; } catch (e) {}
@@ -34296,9 +34297,10 @@ function renderAdminUsers(content){
     tbody.appendChild(tr);
 
     // the person's own page holds the edit form, links and history
-    editBtn.addEventListener('click', function(e){ e.stopPropagation(); openProfile_('user', u.id); });
+    editBtn.addEventListener('click', function(e){ e.stopPropagation(); usKeep_(u.id); openProfile_('user', u.id); });
     tr.classList.add('pf-row');
-    tr.addEventListener('click', function(e){ if (!e.target.closest('button')) openProfile_('user', u.id); });
+    tr.dataset.uid = u.id;
+    tr.addEventListener('click', function(e){ if (!e.target.closest('button')) { usKeep_(u.id); openProfile_('user', u.id); } });
   });
   var usEmpty = qs('.ent-empty', listCard);
   function usDraw(){
@@ -34314,9 +34316,28 @@ function renderAdminUsers(content){
     usEmpty.hidden = shown > 0;
     qs('.us-count', listCard).textContent = t('lf_showing').replace('{n}', shown).replace('{total}', inChip);
   }
+  // back from a person's page: the same search, filters and row as before (2026-12-11, the owner)
+  function usKeep_(uid){
+    var areaSel = qs('.usArea', listCard);
+    US_LIST_ = { q: qs('.usQ', listCard).value, role: qs('.usRole', listCard).value, area: areaSel ? areaSel.value : '', uid: uid };
+  }
+  if (US_LIST_) {
+    qs('.usQ', listCard).value = US_LIST_.q || '';
+    qs('.usRole', listCard).value = US_LIST_.role || '';
+    if (qs('.usArea', listCard)) qs('.usArea', listCard).value = US_LIST_.area || '';
+  }
   qsa('.usQ, .usRole, .usArea', listCard).forEach(function(x){ x.addEventListener('input', usDraw); x.addEventListener('change', usDraw); });
   usDraw();
+  var backTo = US_LIST_ && US_LIST_.uid;
+  if (backTo) {
+    US_LIST_.uid = null;
+    setTimeout(function(){
+      var row = qsa('tr.pf-row', tbody).filter(function(x){ return x.dataset.uid === backTo; })[0];
+      if (row && !row.hidden) try { row.scrollIntoView({ block: 'center' }); row.classList.add('us-back'); setTimeout(function(){ row.classList.remove('us-back'); }, 1600); } catch (e) {}
+    }, 0);
+  }
 }
+var US_LIST_ = null;
 // The areas a person works in, whatever their part: managing one, collecting
 // for its branches, running a store or driving a car there.
 function userAreaIds_(userId){
