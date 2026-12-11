@@ -5019,11 +5019,6 @@ function actionHeldCashTrend_(req, user) {
   var spanDays = Math.round((new Date(endDay + 'T12:00:00Z') - new Date(startDay + 'T12:00:00Z')) / 86400000) + 1;
   var weekly = spanDays > 62;
 
-  function isoDateOffset_(daysAgo) {
-    var d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    return d.toISOString().slice(0, 10);
-  }
 
   var createdAtById = {};
   allH.forEach(function (h) { createdAtById[h.id] = h.kind === 'deposit' ? depBankedAt_(h) : h.createdAt; });
@@ -5036,8 +5031,10 @@ function actionHeldCashTrend_(req, user) {
     return {
       holderId: h.toUserId,
       amount: Number(h.amount || 0),
-      fromDay: String(heldFromAt).slice(0, 10),
-      untilDay: untilAt ? String(untilAt).slice(0, 10) : null
+      // Riyadh days, as the dates below are (2026-12-11 review: the UTC day put a receipt or deposit made between
+      // midnight and 03:00 Riyadh on the day before)
+      fromDay: riyadhDay_(heldFromAt),
+      untilDay: untilAt ? riyadhDay_(untilAt) : null
     };
   }).filter(function (w) { return w; });
 

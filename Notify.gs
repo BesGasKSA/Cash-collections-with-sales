@@ -233,7 +233,7 @@ function nmCarries_(h, c) {
   (Array.isArray(h.sourceHandoffIds) ? h.sourceHandoffIds : []).forEach(function (id) {
     var s = nmById_(SHEETS.HANDOFFS, id); if (!s) return;
     var p = nmPlace_(s);
-    rows.push([s.txNo || '', String(s.confirmedAt || s.createdAt || '').slice(0, 10), p.branch || nmName_(s.fromUserId), Number(s.amount || 0)]);
+    rows.push([s.txNo || '', riyadhDay_(s.confirmedAt || s.createdAt || ''), p.branch || nmName_(s.fromUserId), Number(s.amount || 0)]);
   });
   return rows;
 }

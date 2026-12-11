@@ -5697,6 +5697,12 @@ console.log('--- dashboard filters: handovers, held cash, comparison, trend, sho
   check(trLong.ok && trLong.dates.length <= 16 && trLong.weekly === true && trLong.dates[trLong.dates.length - 1] === dayN(0), 'held trend: a long period is shown by week');
   var trMid = call({ action: 'getHeldCashTrend', token: adminTok, dateFrom: dayN(61), dateTo: dayN(0) });
   check(trMid.ok && trMid.dates.length === 62 && !trMid.weekly, 'held trend: 62 days is still daily');
+  // a receipt at 01:30 Riyadh is that Riyadh day's, not the UTC day before (2026-12-11 review)
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'trTz1', kind: 'cluster_to_collector', status: 'confirmed', amount: 50, toUserId: 'trTzU', fromUserId: 'trTzF',
+    handoffDate: dayN(1), createdAt: dayN(1) + 'T20:00:00Z', confirmedAt: dayN(1) + 'T22:30:00Z' });
+  var trTz = call({ action: 'getHeldCashTrend', token: adminTok, dateFrom: dayN(3), dateTo: dayN(0) });
+  check(heldOn(trTz, dayN(1), 'trTzU') === 0 && heldOn(trTz, dayN(0), 'trTzU') === 50, 'held trend: days are Riyadh days (' + heldOn(trTz, dayN(1), 'trTzU') + ' / ' + heldOn(trTz, dayN(0), 'trTzU') + ')');
+  ctx.writeRow(SHEETS.HANDOFFS, Object.assign(ctx.getById_(SHEETS.HANDOFFS, 'trTz1'), { status: 'voided' }));
 
   // shortfall by entrant takes the same filters
   var sfAll = call({ action: 'getShortfallByEntrant', token: adminTok });
