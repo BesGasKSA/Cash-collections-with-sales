@@ -4423,6 +4423,10 @@ check(ltE.ok && ltE.entry.note.length <= 1000, 'a note is kept to 1000 character
 var ltR = call({ action: 'createRiskItem', token: adminTok, type: ctx.RISK_TYPES[0], title: ltLong, description: ltLong + ltLong });
 check(ltR.ok && ltR.item.title.length <= 200 && ltR.item.description.length <= 4000, 'a report\'s title and text too');
 
+(function () {
+  var rc = vm.createContext({}); vm.runInContext(clientFn_('rdIso_'), rc);
+  check(rc.rdIso_ && rc.rdIso_('2026-12-10T22:30:00Z') === '2026-12-11' && rc.rdIso_('2026-12-10T20:59:00Z') === '2026-12-10' && rc.rdIso_('') === '', 'client rdIso_: a timestamp\'s Riyadh day (2026-12-11 review)');
+})();
 console.log('--- the collector pivot: collector > area > branch > day > request ---');
 var cpCtx = vm.createContext({});
 var cpSrc = clientFn_('hoDay_') + clientFn_('collectPivotTree_');

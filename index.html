@@ -15359,7 +15359,7 @@ function bhExpected_(pf, endDay){
     if (pf.locationId && l.id !== pf.locationId) return false;
     if (pf.clusterId && l.clusterId !== pf.clusterId) return false;
     if (pf.city && l.city !== pf.city) return false;
-    if (l.createdAt && endDay && String(l.createdAt).slice(0, 10) > endDay) return false;
+    if (l.createdAt && endDay && rdIso_(l.createdAt) > endDay) return false;
     return true;
   });
 }
@@ -15446,7 +15446,7 @@ function branchBoard_(entries, opts){
     for (var d = first; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) cols.push(dpIso_(d));
     list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.sales - a.sales; });
     var max = 0, missing = 0;
-    var born = {}; expect.forEach(function(l){ if (l.createdAt) born[l.id] = String(l.createdAt).slice(0, 10); });
+    var born = {}; expect.forEach(function(l){ if (l.createdAt) born[l.id] = rdIso_(l.createdAt); });
     list.forEach(function(b){
       b.reported = cols.filter(function(c){ return b.days[c] != null; }).length;
       var due = lvl === 'branch' && born[b.loc] ? cols.filter(function(c){ return c >= born[b.loc]; }).length : cols.length;
@@ -17212,7 +17212,7 @@ function sdDpModel_(reqs, batches){
   var bAmt = function(b){ return Number((b.breakdown || {}).netCashOwed || 0); };
   var rAmt = reqs.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0), bSum = batches.reduce(function(s, b){ return s + bAmt(b); }, 0);
   var all = reqs.map(function(h){ return { area: h.clusterId, day: hoDay_(h), v: Number(h.amount || 0), at: h.createdAt, h: h }; })
-    .concat(batches.map(function(b){ return { area: b.clusterId, day: String(b.handoffDate || b.createdAt || '').slice(0, 10), v: bAmt(b), at: b.resubmittedAt || b.createdAt }; }));
+    .concat(batches.map(function(b){ return { area: b.clusterId, day: b.handoffDate ? String(b.handoffDate).slice(0, 10) : rdIso_(b.createdAt), v: bAmt(b), at: b.resubmittedAt || b.createdAt }; }));
   var oldAt = all.reduce(function(o, x){ return x.at && (!o || x.at < o) ? x.at : o; }, null), oldD = oldAt ? sdDaysAgo_(oldAt) : 0;
   var opR = function(title, list){ return list.length ? function(){ cardDrawer_({ title: title, items: hoItems_(list) }); } : null; };
   var kpis = [
@@ -17244,8 +17244,8 @@ function sdAbModel_(batches, onOpen){
     { k: 'abRej', label: t('sd_k_abRej'), v: rej.length, kind: 'int', down: true, open: onOpen },
     { k: 'abOkAmt', label: t('sd_k_abOkAmt'), v: ok.reduce(function(s, b){ return s + amt(b); }, 0), kind: 'money', strong: true, open: onOpen }
   ];
-  var ds = batches.map(function(b){ return String(b.handoffDate || b.createdAt || '').slice(0, 10); }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
-  ok.forEach(function(b){ var d = String(b.handoffDate || b.createdAt || '').slice(0, 10); byDay[d] = (byDay[d] || 0) + amt(b); });
+  var ds = batches.map(function(b){ return b.handoffDate ? String(b.handoffDate).slice(0, 10) : rdIso_(b.createdAt); }).filter(Boolean).sort(), days = sdDays_(ds[0], ds[ds.length - 1], 31), byDay = {};
+  ok.forEach(function(b){ var d = b.handoffDate ? String(b.handoffDate).slice(0, 10) : rdIso_(b.createdAt); byDay[d] = (byDay[d] || 0) + amt(b); });
   var counts = [];
   if (rej.length) counts.push({ key: 'abRej', n: rej.length, tone: 'bad', open: onOpen });
   if (wait.length) counts.push({ key: 'abWait', n: wait.length, vars: { a: money(wait.reduce(function(s, b){ return s + amt(b); }, 0)) }, open: onOpen });
@@ -18846,7 +18846,7 @@ function renderCollectorHome_(body){
     groups.forEach(function(g){
       if (g.list.length === 1 || blindOn_() || g.list.some(function(x){ return x.blind || x.diffRequest; })) { g.list.forEach(function(x){ rc.appendChild(oneCard(x)); }); return; }
       var tot = sum(g.list), days = {}, dayKeys = [];
-      g.list.forEach(function(h){ var d = h.handoffDate || String(h.createdAt || '').slice(0, 10); if (!days[d]) { days[d] = { n: 0, a: 0 }; dayKeys.push(d); } days[d].n++; days[d].a += Number(h.amount || 0); });
+      g.list.forEach(function(h){ var d = hoDay_(h); if (!days[d]) { days[d] = { n: 0, a: 0 }; dayKeys.push(d); } days[d].n++; days[d].a += Number(h.amount || 0); });
       dayKeys.sort();
       var gc = el('<article class="ch-card ch-grp">' +
         '<div class="ch-top"><div><b>'+esc(place(g.list[0]))+'</b><span>'+esc(t('ch_grpN').replace('{n}', g.list.length))+'</span></div><div class="ch-amt num">'+money(tot)+'</div></div>' +
@@ -25301,6 +25301,9 @@ function hoRevisionBlock_(h){
 // The one date rule on every screen (2026-10-15): a handover, request, deposit or area batch is
 // placed in a period by the business day of its entries, handoffDate (the server sends it on every
 // row, worked out from the entries for a row saved before it existed), never by the day it was made.
+// A timestamp's Riyadh day (UTC+3 all year), as the server's riyadhDay_ (2026-12-11 review: a UTC slice put
+// anything made between midnight and 03:00 Riyadh on the day before)
+function rdIso_(iso){ var ms = Date.parse(iso); return isNaN(ms) ? String(iso || '').slice(0, 10) : new Date(ms + 3 * 3600000).toISOString().slice(0, 10); }
 // Only a row with no handoffDate at all falls back to its creation day in Riyadh (UTC+3 all year).
 function hoDay_(h){
   if (!h) return '';
@@ -25653,7 +25656,7 @@ function depConfirmCard_(){
     if (!pend) flags += '<span class="dcf-flag'+(d.acct.status === 'rejected' ? ' bad' : '')+'">'+esc(t(d.acct.status === 'confirmed' ? 'dc_confirmed' : 'dc_rejected'))+(d.acct.note ? ': '+esc(d.acct.note) : '')+'</span>';
     var r = el('<div class="dcf-row'+(pend ? '' : ' dcf-done')+'">' +
       '<div class="dcf-top"><div><div class="dcf-amt" dir="ltr">'+esc(money(d.amount))+'</div><div class="dcf-meta">'+esc(userName(d.fromUserId))+' · '+esc(d.txNo || '')+'</div></div>' +
-      '<div class="dcf-meta" dir="ltr">'+esc(d.bankReference || '')+' · '+esc(fmtDay_(d.bankDate || String(d.createdAt || '').slice(0, 10)))+'</div></div>' +
+      '<div class="dcf-meta" dir="ltr">'+esc(d.bankReference || '')+' · '+esc(fmtDay_(d.bankDate || rdIso_(d.createdAt)))+'</div></div>' +
       '<div>'+flags+'</div>' +
       (d.attachmentId ? '<button type="button" class="btn ghost dcf-see">'+esc(t('dc_slip'))+'</button><div class="dcf-slip"></div>' : '') +
       (pend ? '<div class="dcf-act"><input class="dcf-note" maxlength="1000" placeholder="'+esc(t('dc_note'))+'" aria-label="'+esc(t('dc_note'))+'">' +
@@ -29835,7 +29838,7 @@ function renderReconciliation(body){
       } else {
         res.unmatchedDeposits.forEach(function(d){
           var row = el('<div class="list-item">' +
-            '<div class="top"><div class="amount">'+money(d.amount)+'</div><div class="muted">'+esc((d.createdAt||'').slice(0,10))+' · '+esc(d.bankReference||'—')+'</div></div>' +
+            '<div class="top"><div class="amount">'+money(d.amount)+'</div><div class="muted">'+esc(rdIso_(d.createdAt))+' · '+esc(d.bankReference||'—')+'</div></div>' +
             '<div class="field"><label>'+esc(t('recon_matchManually'))+'</label><select class="reconLineSel"><option value="">'+esc(t('recon_pickLine'))+'</option>' +
               res.unmatchedLines.map(function(l){ return '<option value="'+l.id+'">'+esc(l.date)+' — '+money(l.amount)+' — '+esc(l.reference||'—')+'</option>'; }).join('') +
             '</select></div>' +
@@ -33810,7 +33813,7 @@ function renderRisk(body){
       if (!res.ok){ wrap.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
       // the smart dashboard (2026-10-26): the items the bar lets through
       try {
-        var sdItems = res.items.filter(function(it){ return riskFilter.match({ date: (it.createdAt||'').slice(0,10), status: it.status, people: [it.reportedBy],
+        var sdItems = res.items.filter(function(it){ return riskFilter.match({ date: rdIso_(it.createdAt), status: it.status, people: [it.reportedBy],
           text: [it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status), t('risk_severity_'+it.severity), it.resolutionNote].join(' ') }); });
         sdMount_(body, sdRiskModel_(sdItems, function(){ try { listCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e3) {} }), body.firstChild);
       } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
@@ -33819,7 +33822,7 @@ function renderRisk(body){
       var statusClass = { open:'pending', in_progress:'rejected', resolved:'confirmed' };
       var riskShown = res.items.filter(function(it){
         return riskFilter.match({
-          date: (it.createdAt||'').slice(0,10), status: it.status, people: [it.reportedBy],
+          date: rdIso_(it.createdAt), status: it.status, people: [it.reportedBy],
           text: [it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status),
             t('risk_severity_'+it.severity), it.resolutionNote].join(' ')
         });
