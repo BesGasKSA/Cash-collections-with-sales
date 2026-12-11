@@ -35,7 +35,7 @@ var COST_LEVEL_FIELD_ = { location: 'ovhLocation', cluster: 'ovhCluster', city: 
 
 // Costs and profit are read by the admin, finance and the accountant; a
 // salary is in there. Only admin and finance write (requireManager_).
-function costCanRead_(user) { return COST_ROLES_.indexOf(user.role) >= 0; }
+function costCanRead_(user) { return can_(user, 'profit_view'); }
 function requireCostRead_(user) { if (!costCanRead_(user)) throw new Error('forbidden'); }
 // prices as typed at the branches hold VAT unless the setting says otherwise
 function salesIncludeVat_() { return config_().salesIncludeVat !== false; }
@@ -472,7 +472,7 @@ function actionListCosts_(req, user) {
 }
 
 function actionSaveCostLine_(req, user) {
-  requireManager_(user);
+  requirePerm_(user, 'costs_edit');
   var c = costCheckLine_(req);
   if (c.error) return { ok: false, error: c.error };
   return costLocked_(function () {
@@ -502,7 +502,7 @@ function costChange_(old, fromMonth, amount, user, batch) {
   return { ended: ended, line: line };
 }
 function actionChangeCostLine_(req, user) {
-  requireManager_(user);
+  requirePerm_(user, 'costs_edit');
   var from = String(req.fromMonth == null ? '' : req.fromMonth), amount = costAmount_(req.amount);
   if (!costMonthOk_(from)) return { ok: false, error: 'invalid_month' };
   if (amount == null) return { ok: false, error: 'amount_required' };
@@ -521,7 +521,7 @@ function actionChangeCostLine_(req, user) {
 }
 
 function actionEndCostLine_(req, user) {
-  requireManager_(user);
+  requirePerm_(user, 'costs_edit');
   var to = String(req.toMonth == null ? '' : req.toMonth);
   if (!costMonthOk_(to)) return { ok: false, error: 'invalid_month' };
   return costLocked_(function () {
@@ -547,7 +547,7 @@ function actionEndCostLine_(req, user) {
 }
 
 function actionVoidCostLine_(req, user) {
-  requireManager_(user);
+  requirePerm_(user, 'costs_edit');
   var reason = String(req.reason || '').trim();
   if (!reason) return { ok: false, error: 'reason_required' };
   return costLocked_(function () {
@@ -565,7 +565,7 @@ function actionVoidCostLine_(req, user) {
 // already there with the same amount is skipped, with another amount it is a
 // change from that month, so the same sheet can go in again without harm.
 function actionImportCostLines_(req, user) {
-  requireManager_(user);
+  requirePerm_(user, 'costs_edit');
   var month = String(req.month == null ? '' : req.month), oneOff = req.oneOff === true;
   // a month's figures from the ledger (2026-11-25): one-month lines marked actual, which replace
   // running lines of the same item that month and are the basis of the next months' estimate

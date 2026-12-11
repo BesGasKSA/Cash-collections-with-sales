@@ -390,7 +390,7 @@ function odooDayOf_(g, key) {
 }
 
 function actionOdooVariance_(req, user) {
-  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  if (!can_(user, 'odoo')) return { ok: false, error: 'forbidden' };
   var c = odooConn_();
   if (!c) return { ok: false, error: 'odoo_not_set' };
   var from = String(req.dateFrom || ''), to = String(req.dateTo || '');
@@ -623,7 +623,7 @@ function pvsSaleOf_(e, from, to, prods) {
 }
 
 function actionOdooPurchVsSold_(req, user) {
-  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  if (!can_(user, 'odoo')) return { ok: false, error: 'forbidden' };
   var c = odooConn_();
   if (!c) return { ok: false, error: 'odoo_not_set' };
   var per = pvsPeriod_(req); if (per.error) return { ok: false, error: per.error };
@@ -725,7 +725,7 @@ function actionOdooPurchVsSold_(req, user) {
 
 // The lines behind one cell (branch key, product key): every Odoo receipt and return, and every app sale line.
 function actionOdooPurchVsSoldLines_(req, user) {
-  if (!user || ODOO_VAR_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
+  if (!can_(user, 'odoo')) return { ok: false, error: 'forbidden' };
   var c = odooConn_();
   if (!c) return { ok: false, error: 'odoo_not_set' };
   var per = pvsPeriod_(req); if (per.error) return { ok: false, error: per.error };

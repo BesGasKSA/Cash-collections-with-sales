@@ -10218,5 +10218,153 @@ console.log('--- two-factor sign-in (2026-12-10) ---');
   var dp = call({ action: 'login', email: '٢٧٧٧٠٠٠١٢٣', password: 'Secret#2026' });
   check(dp.error === 'twofa_required' && call({ action: 'loginTwoFactor', challenge: dp.challenge, code: codeAt(e4.key, 1) }).ok, '2fa: and signs in with the iqama number and a code');
 })();
+console.log('--- the permissions matrix is edited by the admin, and the server follows it (2026-12-11) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS, salt = ctx.randomSalt_();
+  function call(payload) { try { return ctx.route_(payload); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  var ROLES = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
+  var U = {};
+  ROLES.forEach(function (r) {
+    U[r] = { id: 'pm-' + r, name: 'PM ' + r, email: 'pm-' + r + '@bestgas.sa', role: r, active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false };
+    ctx.writeRow(SHEETS.USERS, U[r]);
+  });
+  function tok(r) { return call({ action: 'login', email: 'pm-' + r + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  var T = {}; ROLES.forEach(function (r) { T[r] = tok(r); });
+  // one representative server action per editable row; "allowed" = not refused as forbidden
+  var PROBE = {
+    reconcile_view: function (u) { return ctx.actionReconciliationSummary_({}, u); },
+    audit: function (u) { return ctx.actionListAudit_({}, u); },
+    risk_view: function (u) { return ctx.actionListRiskItems_({}, u); },
+    profit_view: function (u) { return ctx.actionListCosts_({}, u); },
+    costs_edit: function (u) { return ctx.actionVoidCostLine_({ id: 'nope', reason: 'x' }, u); },
+    odoo: function (u) { return ctx.actionOdooVariance_({}, u); },
+    deputy_validate: function (u) { return ctx.actionDeputyValidateHandoff_({ id: 'nope' }, u); },
+    deputy_approve: function (u) { return ctx.actionDeputyApproveBatch_({ id: 'nope' }, u); }
+  };
+  function allowed(key, role) {
+    ctx.resetExecMemo_();
+    try { var res = PROBE[key](U[role]); return !(res && res.error === 'forbidden'); }
+    catch (e) { return String(e && e.message) !== 'forbidden'; }
+  }
+  function who(key) { return ROLES.filter(function (r) { return allowed(key, r); }); }
+  // what the code allowed before the table existed, recorded on the untouched branch (d965813)
+  var GOLDEN = {
+    reconcile_view: ['admin', 'finance', 'deputy_operations_manager'],
+    audit: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
+    risk_view: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
+    profit_view: ['admin', 'finance', 'accountant'],
+    costs_edit: ['admin', 'finance'],
+    odoo: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
+    deputy_validate: ['admin', 'operations_manager', 'deputy_operations_manager'],
+    deputy_approve: ['admin', 'operations_manager', 'deputy_operations_manager']
+  };
+  Object.keys(GOLDEN).forEach(function (k) {
+    var got = who(k);
+    check(JSON.stringify(got) === JSON.stringify(GOLDEN[k]), 'perm: with nothing saved, ' + k + ' is exactly as before (' + got.join(',') + ')');
+  });
+  var meta = call({ action: 'listMeta', token: T.driver });
+  check(meta.ok && meta.perms && meta.perms.version === 0 && JSON.stringify(meta.perms.eff.audit) === JSON.stringify(GOLDEN.audit), 'perm: every role gets the table in listMeta');
+  check(meta.perms.defs.audit.locks.admin === 'admin' && meta.perms.defs.audit.locks.driver === 'chain' && !meta.perms.defs.audit.locks.accountant, 'perm: the table says which cells are fixed and why');
+
+  // only the admin edits it; the admin's check is fixed in code, never read from the table
+  ['finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'collector'].forEach(function (r) {
+    var res = call({ action: 'adminSetPermissions', token: T[r], version: 0, changes: [{ key: 'audit', role: 'accountant', on: false }] });
+    check(!res.ok && res.error === 'forbidden', 'perm: ' + r + ' cannot change the table');
+    check(!call({ action: 'adminGetPermissions', token: T[r] }).ok, 'perm: ' + r + ' cannot read the editing view');
+  });
+  var g0 = call({ action: 'adminGetPermissions', token: T.admin });
+  check(g0.ok && g0.perms.version === 0 && Array.isArray(g0.history) && !g0.history.length, 'perm: the admin reads the table and an empty history');
+
+  // locked cells cannot be changed through the API, whatever is sent
+  [['audit', 'admin', false], ['audit', 'driver', true], ['deputy_validate', 'cluster_manager', true], ['deputy_approve', 'collector', true],
+   ['reconcile_view', 'finance', false], ['risk_view', 'finance', false], ['profit_view', 'store_manager', true], ['odoo', 'admin', false]].forEach(function (c) {
+    var res = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: c[0], role: c[1], on: c[2] }] });
+    check(!res.ok && res.error === 'perm_locked', 'perm: ' + c[0] + ' / ' + c[1] + ' is fixed (' + res.error + ')');
+  });
+  ['users', 'manage', 'confirm_receipt', 'deposit', '__proto__', 'constructor'].forEach(function (k) {
+    var res = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: k, role: 'finance', on: true }] });
+    check(!res.ok && res.error === 'invalid_input', 'perm: no such editable row "' + k + '"');
+  });
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: 'audit', role: 'superuser', on: true }] }).error === 'invalid_input', 'perm: an unknown role is refused');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: 'audit', role: 'accountant', on: 'yes' }] }).error === 'invalid_input', 'perm: on must be true or false');
+  // one locked cell in a batch refuses the whole batch
+  var mixed = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: 'audit', role: 'accountant', on: false }, { key: 'audit', role: 'store_manager', on: true }] });
+  check(mixed.error === 'perm_locked' && allowed('audit', 'accountant'), 'perm: all or nothing: nothing was saved');
+  // a tampered config row cannot open a fixed cell
+  ctx.resetExecMemo_();
+  var cfgT = ctx.configRW_(); cfgT.permissions = { audit: { driver: true, admin: false }, users: { finance: true } }; ctx.writeRow(SHEETS.CONFIG, cfgT);
+  check(!allowed('audit', 'driver') && allowed('audit', 'admin'), 'perm: a stored value for a fixed cell is ignored');
+  ctx.resetExecMemo_();
+  cfgT = ctx.configRW_(); delete cfgT.permissions; ctx.writeRow(SHEETS.CONFIG, cfgT);
+
+  // an unticked cell is refused on the server, a ticked one allowed
+  var a1 = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [
+    { key: 'audit', role: 'accountant', on: false }, { key: 'reconcile_view', role: 'accountant', on: true },
+    { key: 'deputy_validate', role: 'operations_manager', on: false }, { key: 'odoo', role: 'deputy_operations_manager', on: false },
+    { key: 'profit_view', role: 'operations_manager', on: true }] });
+  check(a1.ok && a1.changed === 5 && a1.perms.version === 1, 'perm: the admin saves five cells (' + JSON.stringify(a1).slice(0, 120) + ')');
+  check(!allowed('audit', 'accountant') && call({ action: 'listAudit', token: T.accountant }).error === 'forbidden', 'perm: unticked audit: the accountant is refused by the server');
+  check(allowed('reconcile_view', 'accountant') && call({ action: 'getReconciliation', token: T.accountant }).ok, 'perm: ticked reconciliation view: the accountant reads it');
+  check(call({ action: 'importBankStatement', token: T.accountant, rows: [] }).error === 'forbidden', 'perm: seeing the reconciliation is not acting on it');
+  check(!allowed('deputy_validate', 'operations_manager') && allowed('deputy_validate', 'deputy_operations_manager'), 'perm: unticked request checks: the operations manager is refused, the deputy still acts');
+  check(allowed('deputy_approve', 'operations_manager'), 'perm: the area batches are their own row');
+  check(call({ action: 'odooVariance', token: T.deputy_operations_manager }).error === 'forbidden', 'perm: unticked Odoo: refused');
+  check(call({ action: 'getProfitReport', token: T.operations_manager, dateFrom: '2026-03-01', dateTo: '2026-03-31' }).ok, 'perm: ticked profit: the operations manager reads the profit report');
+  check(call({ action: 'listMeta', token: T.operations_manager }).costTypes, 'perm: and gets the cost types with it');
+  // the to-do list follows: the operations manager no longer sees request checks
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'pmH', kind: 'cluster_to_collector', status: 'pending_deputy', fromUserId: 'pm-cluster_manager', toUserId: 'pm-collector', amount: 10, createdAt: new Date().toISOString() });
+  var pOps = call({ action: 'myPendingActions', token: T.operations_manager }), pDep = call({ action: 'myPendingActions', token: T.deputy_operations_manager });
+  check(!(pOps.items || []).some(function (i) { return i.kind === 'deputy_validate'; }) && (pDep.items || []).some(function (i) { return i.kind === 'deputy_validate'; }), 'perm: the to-do list follows the table');
+  // the cached answer follows the change too
+  var c1 = call({ action: 'getReconciliation', token: T.operations_manager });
+  check(c1.error === 'forbidden', 'perm: the operations manager does not see the reconciliation by default');
+  var a2 = call({ action: 'adminSetPermissions', token: T.admin, version: 1, changes: [{ key: 'reconcile_view', role: 'operations_manager', on: true }] });
+  check(a2.ok && call({ action: 'getReconciliation', token: T.operations_manager }).ok, 'perm: ticked: now he does');
+  var a3 = call({ action: 'adminSetPermissions', token: T.admin, version: 2, changes: [{ key: 'reconcile_view', role: 'operations_manager', on: false }] });
+  check(a3.ok && call({ action: 'getReconciliation', token: T.operations_manager }).error === 'forbidden', 'perm: unticked again: refused, no cached answer served');
+
+  // a stale screen cannot overwrite a newer save
+  var stale = call({ action: 'adminSetPermissions', token: T.admin, version: 1, changes: [{ key: 'audit', role: 'finance', on: false }] });
+  check(stale.error === 'perm_conflict' && stale.version === 3, 'perm: a save from an older version is refused');
+  // editing costs needs seeing them
+  var nd = call({ action: 'adminSetPermissions', token: T.admin, version: 3, changes: [{ key: 'costs_edit', role: 'operations_manager', on: true }, { key: 'profit_view', role: 'operations_manager', on: false }] });
+  check(nd.error === 'perm_needs' && nd.needs === 'profit_view', 'perm: editing costs without seeing them is refused');
+  var nd2 = call({ action: 'adminSetPermissions', token: T.admin, version: 3, changes: [{ key: 'profit_view', role: 'finance', on: false }] });
+  check(nd2.error === 'perm_needs' && nd2.role === 'finance', 'perm: finance cannot lose profit while it edits costs');
+  var ce = call({ action: 'adminSetPermissions', token: T.admin, version: 3, changes: [{ key: 'costs_edit', role: 'finance', on: false }] });
+  check(ce.ok && !allowed('costs_edit', 'finance') && allowed('costs_edit', 'admin'), 'perm: costs editing taken from finance, the admin keeps it');
+  // the self-checks stay: the deputy never validates a request he is a party to
+  ctx.writeRow(SHEETS.HANDOFFS, { id: 'pmH2', kind: 'cluster_to_collector', status: 'pending_deputy', fromUserId: 'pm-cluster_manager', toUserId: 'pm-collector', createdBy: 'pm-deputy_operations_manager', amount: 10, createdAt: new Date().toISOString() });
+  ctx.resetExecMemo_();
+  check(ctx.actionDeputyValidateHandoff_({ id: 'pmH2' }, U.deputy_operations_manager).error === 'conflict_of_interest', 'perm: a ticked approver is still never a party');
+
+  // every change is audited, one row per cell, with who and from what to what
+  var hist = call({ action: 'adminGetPermissions', token: T.admin });
+  var rows = ctx.readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === 'permission_changed'; });
+  check(rows.length === 8 && rows.every(function (a) { return a.userId === 'pm-admin' && / → /.test(a.detail); }), 'perm: eight cells changed, eight audit rows (' + rows.length + ')');
+  check(rows.some(function (a) { return a.detail.indexOf('audit | accountant: on → off') === 0; }), 'perm: the row names the cell and both states');
+  check(hist.ok && hist.history.length === 8, 'perm: the editing view lists the history');
+  // nothing changed: nothing written
+  var same = call({ action: 'adminSetPermissions', token: T.admin, version: 4, changes: [{ key: 'audit', role: 'accountant', on: false }] });
+  check(same.ok && same.changed === 0 && call({ action: 'adminGetPermissions', token: T.admin }).perms.version === 4, 'perm: a save that changes nothing writes nothing');
+
+  // settings saved in between keep the table, and the table keeps the settings
+  check(call({ action: 'adminSetConfig', token: T.admin, data: { staleThresholdHours: 30 } }).ok, 'perm: a settings change');
+  ctx.resetExecMemo_();
+  check(!allowed('audit', 'accountant') && ctx.config_().staleThresholdHours === 30, 'perm: the settings save kept the table');
+
+  // reset: every editable cell back to its default, audited
+  var rs = call({ action: 'adminSetPermissions', token: T.admin, version: 4, reset: true });
+  check(rs.ok && rs.changed === 6, 'perm: reset puts the changed cells back (' + rs.changed + ')');
+  Object.keys(GOLDEN).forEach(function (k) { check(JSON.stringify(who(k)) === JSON.stringify(GOLDEN[k]), 'perm: after reset ' + k + ' is as before'); });
+  check(ctx.readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === 'permission_changed' && / \(reset\)/.test(a.detail); }).length === 6, 'perm: the reset is audited cell by cell');
+  ctx.resetExecMemo_();
+  check(!ctx.config_().permissions || !Object.keys(ctx.config_().permissions).length, 'perm: nothing stored after a reset');
+
+  // removing every approver but the admin leaves the admin to act: nothing is orphaned
+  var off = call({ action: 'adminSetPermissions', token: T.admin, version: 5, changes: [{ key: 'deputy_validate', role: 'operations_manager', on: false }, { key: 'deputy_validate', role: 'deputy_operations_manager', on: false }] });
+  var pAdm = call({ action: 'myPendingActions', token: T.admin });
+  check(off.ok && (pAdm.items || []).some(function (i) { return i.kind === 'deputy_validate'; }), 'perm: with no request checker left, the admin gets the checks');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

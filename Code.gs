@@ -1329,6 +1329,9 @@ function route_(req) {
     adminImportCustomers: function () { return withMeta_(actionAdminImportCustomers_(req, user), req, user); },
     adminImportEntities: function () { return withMeta_(actionAdminImportEntities_(req, user), req, user); },
     adminSetConfig: function () { return withMeta_(actionAdminSetConfig_(req, user), req, user); },
+    // the permissions matrix, edited by the admin (2026-12-11, Admin.gs)
+    adminGetPermissions: function () { return actionAdminGetPermissions_(req, user); },
+    adminSetPermissions: function () { return withMeta_(actionAdminSetPermissions_(req, user), req, user); },
     adminSaveTranslation: function () { return withMeta_(actionAdminSaveTranslation_(req, user), req, user); },
     adminFillTranslations: function () { return withMeta_(actionAdminFillTranslations_(req, user), req, user); },
     // starts a fresh round of testing by archiving the movement tabs —
@@ -1347,6 +1350,8 @@ function route_(req) {
 
   if (!hasOwn_(handlers, action)) throw new Error('unknown_action');
 
+  // a row of the admin's permissions table is checked before any cached answer is served
+  permGateAction_(action, user);
   var cacheable = hasOwn_(CACHEABLE_READ_ACTIONS_, action);
   var respKey = null, cache = null, bySheet = null;
   if (cacheable && !hasOwn_(RESP_GLOBAL_KEY_, action)) {

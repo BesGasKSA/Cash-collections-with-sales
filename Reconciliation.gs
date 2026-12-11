@@ -19,7 +19,8 @@ function requireReconciliationAccess_(user) {
 // Seeing the reconciliation is wider than acting on it: the Deputy
 // Operations Manager reviews it too, but only Admin/Finance import and match.
 function requireReconciliationView_(user) {
-  if (user.role !== 'admin' && user.role !== 'finance' && user.role !== 'deputy_operations_manager') throw new Error('forbidden');
+  // who sees it beside admin and finance is the admin's table (2026-12-11, PERM_DEFS_ in Admin.gs)
+  if (!can_(user, 'reconcile_view')) throw new Error('forbidden');
 }
 
 function unmatchedDeposits_() {

@@ -2035,7 +2035,7 @@ function actionAreaBulkBatchDetail_(req, user) {
 // *data* is accurate before any cash claim exists; forcing this through that
 // machinery would permanently no-op the shortfall path for every bulk batch.
 function actionDeputyApproveBatch_(req, user) {
-  if (!isAreaApprover_(user.role) && user.role !== 'admin') return { ok: false, error: 'forbidden' };
+  if (!can_(user, 'deputy_approve')) return { ok: false, error: 'forbidden' };
   var batch = getById_(SHEETS.AREA_BULK_BATCHES, req.id);
   if (!batch) return { ok: false, error: 'not_found' };
   // 'approving' is a run that stopped half-way (a timeout on a big batch):
@@ -2136,7 +2136,7 @@ function actionDeputyApproveBatch_(req, user) {
 // old rejected rows floating in the unconsumed pool while the corrected
 // resubmit creates a brand new set of entries for the same real-world cash.
 function actionDeputyRejectBatch_(req, user) {
-  if (!isAreaApprover_(user.role) && user.role !== 'admin') return { ok: false, error: 'forbidden' };
+  if (!can_(user, 'deputy_approve')) return { ok: false, error: 'forbidden' };
   var batch = getById_(SHEETS.AREA_BULK_BATCHES, req.id);
   if (!batch) return { ok: false, error: 'not_found' };
   if (batch.status !== 'pending_deputy') return { ok: false, error: 'not_pending' };
@@ -2161,7 +2161,7 @@ function actionDeputyRejectBatch_(req, user) {
 
 function notifyDeputyPendingBatch_(batch) {
   readSheet(SHEETS.USERS).filter(function (u) {
-    return (isAreaApprover_(u.role) || u.role === 'admin' || u.role === 'finance') && nmReach_(u) && u.id !== batch.uploadedBy;
+    return (permRoleHas_('deputy_approve', u.role) || u.role === 'finance') && nmReach_(u) && u.id !== batch.uploadedBy;
   }).forEach(function (u) { nmBatchMail_(u, 'batch_pending', batch, { open: 'deputy_batch' }); });
 }
 
@@ -2334,9 +2334,13 @@ function escalateLargeAmount_(handoff, skip) {
 // or the Operations Manager, whichever acts first; an admin stands in. Never a party
 // to the handover (deputyHandoffGuard_).
 var AREA_APPROVER_ROLES_ = ['deputy_operations_manager', 'operations_manager'];
-function isAreaApprover_(role) { return AREA_APPROVER_ROLES_.indexOf(role) >= 0; }
+// who beside the admin checks the requests is the admin's table since 2026-12-11 (deputy_validate, Admin.gs);
+// AREA_APPROVER_ROLES_ is its default
+function isAreaApprover_(role) { return role !== 'admin' && permRoleHas_('deputy_validate', role); }
+// the area batches the same way (deputy_approve); the admin stands in while nobody else may
+function isBatchApprover_(role) { return role !== 'admin' && permRoleHas_('deputy_approve', role); }
 function requireDeputy_(user) {
-  if (!isAreaApprover_(user.role) && user.role !== 'admin') throw new Error('forbidden');
+  if (!permRoleHas_('deputy_validate', user.role)) throw new Error('forbidden');
 }
 function deputyHandoffGuard_(h, user) {
   if (!h) return 'not_found';
@@ -4069,6 +4073,9 @@ function actionMyPendingActions_(req, user) {
   var users = readSheet(SHEETS.USERS);
   var activeDeputy = users.some(function (u) { return isAreaApprover_(u.role) && u.active !== false; });
   var isDeputy = isAreaApprover_(user.role) || (user.role === 'admin' && !activeDeputy);
+  // area batches follow their own row of the admin's table (deputy_approve)
+  var activeBatchDeputy = users.some(function (u) { return isBatchApprover_(u.role) && u.active !== false; });
+  var isBatchDeputy = isBatchApprover_(user.role) || (user.role === 'admin' && !activeBatchDeputy);
   var clusters = readSheet(SHEETS.CLUSTERS);
 
   handoffs.forEach(function (h) {
@@ -4097,7 +4104,7 @@ function actionMyPendingActions_(req, user) {
   var batches = readSheet(SHEETS.AREA_BULK_BATCHES);
   batches.forEach(function (b) {
     var net = Number((b.breakdown || {}).netCashOwed || 0);
-    if (isDeputy && (b.status === 'pending_deputy' || b.status === 'approving') && b.uploadedBy !== user.id) {
+    if (isBatchDeputy && (b.status === 'pending_deputy' || b.status === 'approving') && b.uploadedBy !== user.id) {
       add('deputy_batch', { count: 1, amount: net, refId: b.id, since: b.createdAt });
     }
     if (b.status === 'deputy_rejected' && b.uploadedBy === user.id) {
@@ -4182,7 +4189,7 @@ function actionMyPendingActions_(req, user) {
     var toConf = readSheet(SHEETS.HANDOFFS).filter(function (d) { return d && d.kind === 'deposit' && d.acct && d.acct.status === 'pending' && d.status === 'completed' && depCanConfirm_(d, user) && (user.role !== 'admin' || !(d.acct.ids || []).length); });
     if (toConf.length) add('deposit_confirm', { count: toConf.length, amount: toConf.reduce(function (s, d) { return s + Number(d.amount || 0); }, 0), refId: 'all', since: toConf.map(function (d) { return d.createdAt; }).sort()[0] });
   }
-  if (isMoney) {
+  if (isMoney && can_(user, 'risk_view')) {
     var risks = readSheet(SHEETS.RISK_ITEMS).filter(function (r) { return r.severity === 'high' && r.status === 'open'; });
     if (risks.length) add('risk_high', { count: risks.length, since: risks.map(function (r) { return r.createdAt; }).filter(Boolean).sort()[0] });
   }
@@ -5065,7 +5072,7 @@ function actionHeldCashTrend_(req, user) {
 // order 'old' lists the oldest first. Returns audit (at most limit rows),
 // matched (rows passing the filters) and total (the whole log).
 function actionListAudit_(req, user) {
-  requireCompanyWide_(user);
+  requirePerm_(user, 'audit');
   var dayRe = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
   var from = req.dateFrom ? String(req.dateFrom) : '', to = req.dateTo ? String(req.dateTo) : '';
   if ((from && !dayRe.test(from)) || (to && !dayRe.test(to))) return { ok: false, error: 'invalid_date' };

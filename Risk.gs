@@ -36,7 +36,7 @@ function actionCreateRiskItem_(req, user) {
 }
 
 function actionListRiskItems_(req, user) {
-  requireCompanyWide_(user);
+  requirePerm_(user, 'risk_view');
   var rows = readSheet(SHEETS.RISK_ITEMS);
   if (req.status) rows = rows.filter(function (r) { return r.status === req.status; });
   if (req.type) rows = rows.filter(function (r) { return r.type === req.type; });
