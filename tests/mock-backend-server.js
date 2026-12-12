@@ -230,4 +230,8 @@ http.createServer(function (req, res) {
     res.end(data);
   });
   // this machine only: never the local network (security review 2026-10-04)
-}).listen(PORT, '127.0.0.1', function () { console.log('serving on 127.0.0.1:' + PORT); });
+}).listen(PORT, '127.0.0.1', function () {
+  // BGC_TFA_REQUIRED=1: admin and finance must set up two-step sign-in, as live (seeding above ran without it)
+  if (process.env.BGC_TFA_REQUIRED) { ctx.TFA_REQUIRED_ROLES_ = ['admin', 'finance']; console.log('two-step sign-in required for admin and finance'); }
+  console.log('serving on 127.0.0.1:' + PORT);
+});

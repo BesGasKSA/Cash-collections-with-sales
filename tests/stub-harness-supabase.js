@@ -192,7 +192,8 @@ function buildContext() {
 module.exports = {
   buildContext: function () { var c = buildContext(); c.PURCHASE_GATE_FROM_ = '2099-01-01';
     // admin and finance must use two-step sign-in (Code.gs TFA_REQUIRED_ROLES_). Off in the test builds, which sign in as
-    // admin hundreds of times with a password; tests/run.js turns it on for its own section, BGC_TFA_REQUIRED=1 for the mock
-    c.TFA_REQUIRED_ROLES_ = process.env.BGC_TFA_REQUIRED ? ['admin', 'finance'] : []; return c; },
+    // admin hundreds of times with a password; tests/run.js turns it on for its own section, and the mock
+    // server after its seeding with BGC_TFA_REQUIRED=1
+    c.TFA_REQUIRED_ROLES_ = []; return c; },
   STATS: STATS
 };
