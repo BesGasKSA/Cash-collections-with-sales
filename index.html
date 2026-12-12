@@ -4980,6 +4980,22 @@
   .acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
   .acc-row small{display:block;color:var(--muted,#6b6b63);font-size:.8rem;margin-top:3px;}
   .acc-row .btn{flex:none;}
+  /* two-step sign-in (2026-12-10) */
+  .acc-mfa{margin-top:14px;flex-wrap:wrap;}
+  .mfa-acts{display:flex;gap:8px;flex-wrap:wrap;}
+  .mfa-pill{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:700;vertical-align:middle;}
+  .mfa-pill.on{background:#e3f3e8;color:#1d6b3a;} .mfa-pill.off{background:#efefe9;color:#5d5d55;}
+  .mfa-steps{margin:0 0 10px;padding-inline-start:20px;line-height:1.6;}
+  .mfa-qr{width:200px;height:200px;margin:6px auto 10px;padding:8px;background:#fff;border:1px solid var(--line,#e3e3dc);border-radius:12px;display:grid;place-items:center;}
+  .mfa-qr svg{width:100%;height:100%;display:block;}
+  .mfa-key{margin:0 0 12px;} .mfa-key summary{cursor:pointer;color:var(--brand,#1d6b3a);font-size:.88rem;}
+  .mfa-keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;} .mfa-keyrow code{font-size:.95rem;letter-spacing:.04em;word-break:break-all;background:#f4f4ef;padding:6px 8px;border-radius:8px;}
+  .mfa-acct{font-size:.8rem;margin-top:4px;}
+  input.mfa-code{font-size:1.35rem;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums;} input.mfa-code.rc{letter-spacing:.12em;text-transform:uppercase;}
+  .mfa-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:8px 0 4px;padding-inline-start:24px;} .mfa-codes code{font-size:.95rem;letter-spacing:.06em;}
+  .mfa-who{margin:-4px 0 10px;font-weight:600;opacity:.8;word-break:break-all;}
+  .us-mfa{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:6px;font-size:.68rem;font-weight:700;background:#e3f3e8;color:#1d6b3a;vertical-align:middle;}
+  @media (max-width:520px){ .mfa-codes{grid-template-columns:1fr;} .acc-mfa .mfa-acts{width:100%;} .acc-mfa .mfa-acts .btn{flex:1;} }
   .acc-lang{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg-soft,#f1f0ea);padding:4px;border-radius:12px;}
   .acc-lang button{all:unset;box-sizing:border-box;min-height:42px;border-radius:10px;display:grid;place-items:center;font-weight:700;cursor:pointer;color:var(--muted,#6b6b63);}
   .acc-lang button.on{background:#fff;color:var(--primary,#1f5135);box-shadow:0 2px 8px rgba(20,28,22,.1);}
@@ -6950,7 +6966,7 @@ var L = {
     forgotPasswordSent:'إذا كان البريد مسجلاً لدينا، ستصلك كلمة مرور مؤقتة جديدة خلال لحظات.',
     forgotPasswordThrottled:'تم إرسال الطلب بالفعل قبل قليل — يرجى الانتظار نصف دقيقة قبل المحاولة مرة أخرى، والتحقق من مجلد الرسائل غير المرغوب فيها.',
     sendReset:'إرسال', backToLogin:'العودة لتسجيل الدخول', appTagline:'تحصيل النقدية والموافقات',
-    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية', cpw_title:'تغيير كلمة المرور', cpw_confirm:'تأكيد كلمة المرور الجديدة', cpw_hint:'8 أحرف على الأقل. ستُسجَّل خارج النظام على أجهزتك الأخرى.', cpw_mismatch:'كلمتا المرور الجديدتان غير متطابقتين', cpw_same:'كلمة المرور الجديدة هي نفسها الحالية', cpw_needCurrent:'أدخل كلمة المرور الحالية', cpw_done:'تم تغيير كلمة المرور', acc_title:'حسابي', acc_profile:'الملف الشخصي', acc_security:'الدخول والأمان', acc_prefs:'التفضيلات', acc_notif:'الإشعارات', acc_number:'الرقم الوظيفي', acc_role:'الدور', acc_email:'البريد الإلكتروني', acc_iqama:'رقم الإقامة', acc_phone:'الجوال', acc_branch:'الفرع', acc_area:'المنطقة', acc_password:'كلمة المرور', acc_pwHint:'غيّرها في أي وقت. سيتم تسجيل خروجك من أجهزتك الأخرى.', acc_change:'تغيير', acc_signin:'تسجّل الدخول بـ', acc_mailOn:'رسائل البريد: مفعّلة', acc_mailOff:'رسائل البريد: أوقفها مدير النظام', acc_editNote:'لتغيير الاسم أو البريد أو الجوال، اطلب ذلك من مدير النظام.', acc_open:'حسابي وكلمة المرور',
+    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية', cpw_title:'تغيير كلمة المرور', cpw_confirm:'تأكيد كلمة المرور الجديدة', cpw_hint:'8 أحرف على الأقل. ستُسجَّل خارج النظام على أجهزتك الأخرى.', cpw_mismatch:'كلمتا المرور الجديدتان غير متطابقتين', cpw_same:'كلمة المرور الجديدة هي نفسها الحالية', cpw_needCurrent:'أدخل كلمة المرور الحالية', cpw_done:'تم تغيير كلمة المرور', acc_title:'حسابي', acc_profile:'الملف الشخصي', acc_security:'الدخول والأمان', acc_prefs:'التفضيلات', acc_notif:'الإشعارات', acc_number:'الرقم الوظيفي', acc_role:'الدور', acc_email:'البريد الإلكتروني', acc_iqama:'رقم الإقامة', acc_phone:'الجوال', acc_branch:'الفرع', acc_area:'المنطقة', acc_password:'كلمة المرور', acc_pwHint:'غيّرها في أي وقت. سيتم تسجيل خروجك من أجهزتك الأخرى.', acc_change:'تغيير', acc_signin:'تسجّل الدخول بـ', acc_mailOn:'رسائل البريد: مفعّلة', acc_mailOff:'رسائل البريد: أوقفها مدير النظام', acc_editNote:'لتغيير الاسم أو البريد أو الجوال، اطلب ذلك من مدير النظام.', acc_open:'حسابي وكلمة المرور', mfa_title:'التحقق بخطوتين', mfa_on:'مفعّل', mfa_off:'غير مفعّل', mfa_hintOff:'بعد كلمة المرور، يُطلب رمز من تطبيق المصادقة على جوالك. يبقى حسابك آمنًا حتى لو عرف أحد كلمة مرورك.', mfa_hintOn:'مفعّل منذ {d}. متبقٍّ {n} من رموز الاسترداد.', mfa_turnOn:'تفعيل', mfa_turnOff:'إيقاف', mfa_newCodes:'رموز استرداد جديدة', mfa_setupT:'تفعيل التحقق بخطوتين', mfa_s1:'ثبّت Google Authenticator أو Microsoft Authenticator على جوالك.', mfa_s2:'في التطبيق، أضف حسابًا وامسح هذا الرمز.', mfa_s3:'اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.', mfa_cantScan:'لا يمكنك المسح؟ اكتب هذا المفتاح في التطبيق بدلًا من ذلك', mfa_keyCopied:'تم نسخ المفتاح', mfa_needPw:'أدخل كلمة المرور الحالية للبدء.', mfa_continue:'متابعة', mfa_code:'رمز من 6 أرقام', mfa_verify:'تحقّق وفعّل', mfa_codesT:'رموز الاسترداد الخاصة بك', mfa_codesHint:'إذا فقدت جوالك، يُدخلك كل رمز مرة واحدة. احفظها في مكان آمن. لن تظهر مرة أخرى.', mfa_copy:'نسخ', mfa_copied:'تم النسخ', mfa_download:'تنزيل', mfa_saved:'حفظتها', mfa_offT:'إيقاف التحقق بخطوتين', mfa_offHint:'أدخل كلمة المرور ورمزًا من التطبيق، أو رمز استرداد.', mfa_codeOrRc:'رمز من التطبيق أو رمز استرداد', mfa_newT:'رموز استرداد جديدة', mfa_newHint:'ستتوقف رموز الاسترداد القديمة عن العمل. أدخل كلمة المرور ورمزًا من التطبيق.', mfa_done:'تم تفعيل التحقق بخطوتين', mfa_offDone:'تم إيقاف التحقق بخطوتين', mfa_loginT:'أدخل الرمز', mfa_loginHint:'افتح تطبيق المصادقة واكتب الرمز المكوّن من 6 أرقام الخاص بـ Best Gas.', mfa_useRc:'استخدم رمز استرداد بدلًا من ذلك', mfa_useApp:'استخدم رمز التطبيق بدلًا من ذلك', mfa_rcLabel:'رمز الاسترداد', mfa_rcLeft:'دخلت برمز استرداد. متبقٍّ {n}.', mfa_back:'العودة إلى الدخول', mfa_lostPhone:'فقدت جوالك؟ استخدم رمز استرداد، أو اطلب من مدير النظام إيقافه.', mfa_adminLbl:'التحقق بخطوتين', mfa_adminReset:'إيقاف التحقق بخطوتين', mfa_adminConfirm:'إيقاف التحقق بخطوتين لـ {name}؟ سيُسجَّل خروجه ويمكنه بعدها الدخول بكلمة المرور فقط.', mfa_adminDone:'تم إيقاف التحقق بخطوتين', mfa_needCode:'أدخل الرمز', err_mfaInvalid:'الرمز غير صحيح أو انتهت صلاحيته. جرّب أحدث رمز.', err_mfaExpired:'انتهت مهلة هذه الخطوة. سجّل الدخول مرة أخرى.', err_mfaSetupExp:'انتهت مهلة الإعداد. ابدأ من جديد.', err_mfaAlreadyOn:'التحقق بخطوتين مفعّل بالفعل.', err_mfaNotOn:'التحقق بخطوتين غير مفعّل.',
     save:'حفظ', cancel:'إلغاء', logout:'خروج', language:'اللغة',
     nav_home:'الرئيسية', nav_entries:'الإدخالات', nav_areaBulk:'رفع دفعة المنطقة', nav_deputyReview:'اعتمادات نائب مدير العمليات', nav_handoffs:'التسليمات', nav_report:'تقرير المبيعات', nav_admin:'الإدارة', nav_notifications:'الإشعارات — تسليمات بانتظارك',
     nav_reconciliation:'التسوية البنكية', recon_title:'التسوية البنكية', recon_hint:'حمّل كشف الحساب البنكي (Excel أو CSV، الأعمدة date, amount, reference) لمطابقة الإيداعات المُسجّلة تلقائياً بما وصل فعلياً للبنك.',
@@ -7141,7 +7157,7 @@ var L = {
     forgotPasswordSent:'If that email is registered, a new temporary password is on its way.',
     forgotPasswordThrottled:'You already asked a moment ago — wait about 30 seconds before trying again, and check your spam folder.',
     sendReset:'Send', backToLogin:'Back to sign in', appTagline:'Cash Collection & Approvals',
-    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password', cpw_title:'Change password', cpw_confirm:'Confirm new password', cpw_hint:'At least 8 characters. Your other devices will be signed out.', cpw_mismatch:'The two new passwords do not match', cpw_same:'The new password is the same as the current one', cpw_needCurrent:'Enter your current password', cpw_done:'Password changed', acc_title:'My account', acc_profile:'Profile', acc_security:'Sign-in and security', acc_prefs:'Preferences', acc_notif:'Notifications', acc_number:'Employee number', acc_role:'Role', acc_email:'Email', acc_iqama:'Iqama number', acc_phone:'Phone', acc_branch:'Branch', acc_area:'Area', acc_password:'Password', acc_pwHint:'Change it any time. Your other devices will be signed out.', acc_change:'Change', acc_signin:'Signs in with', acc_mailOn:'Emails: on', acc_mailOff:'Emails: stopped by the admin', acc_editNote:'To change your name, email or phone, ask the admin.', acc_open:'My account and password',
+    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password', cpw_title:'Change password', cpw_confirm:'Confirm new password', cpw_hint:'At least 8 characters. Your other devices will be signed out.', cpw_mismatch:'The two new passwords do not match', cpw_same:'The new password is the same as the current one', cpw_needCurrent:'Enter your current password', cpw_done:'Password changed', acc_title:'My account', acc_profile:'Profile', acc_security:'Sign-in and security', acc_prefs:'Preferences', acc_notif:'Notifications', acc_number:'Employee number', acc_role:'Role', acc_email:'Email', acc_iqama:'Iqama number', acc_phone:'Phone', acc_branch:'Branch', acc_area:'Area', acc_password:'Password', acc_pwHint:'Change it any time. Your other devices will be signed out.', acc_change:'Change', acc_signin:'Signs in with', acc_mailOn:'Emails: on', acc_mailOff:'Emails: stopped by the admin', acc_editNote:'To change your name, email or phone, ask the admin.', acc_open:'My account and password', mfa_title:'Two-step sign-in', mfa_on:'On', mfa_off:'Off', mfa_hintOff:'After your password, ask for a code from an authenticator app on your phone. Your account stays safe even if someone learns the password.', mfa_hintOn:'On since {d}. {n} recovery codes left.', mfa_turnOn:'Turn on', mfa_turnOff:'Turn off', mfa_newCodes:'New recovery codes', mfa_setupT:'Turn on two-step sign-in', mfa_s1:'Install Google Authenticator or Microsoft Authenticator on your phone.', mfa_s2:'In the app, add an account and scan this code.', mfa_s3:'Type the 6-digit code the app shows.', mfa_cantScan:'Can\'t scan? Type this key in the app instead', mfa_keyCopied:'Key copied', mfa_needPw:'Enter your current password to begin.', mfa_continue:'Continue', mfa_code:'6-digit code', mfa_verify:'Verify and turn on', mfa_codesT:'Your recovery codes', mfa_codesHint:'If you lose your phone, each code signs you in once. Keep them somewhere safe. They will not be shown again.', mfa_copy:'Copy', mfa_copied:'Copied', mfa_download:'Download', mfa_saved:'I have saved them', mfa_offT:'Turn off two-step sign-in', mfa_offHint:'Enter your password and a code from the app, or a recovery code.', mfa_codeOrRc:'Code from the app or a recovery code', mfa_newT:'New recovery codes', mfa_newHint:'Your old recovery codes will stop working. Enter your password and a code from the app.', mfa_done:'Two-step sign-in is on', mfa_offDone:'Two-step sign-in is off', mfa_loginT:'Enter the code', mfa_loginHint:'Open your authenticator app and type the 6-digit code for Best Gas.', mfa_useRc:'Use a recovery code instead', mfa_useApp:'Use the code from the app instead', mfa_rcLabel:'Recovery code', mfa_rcLeft:'You signed in with a recovery code. {n} left.', mfa_back:'Back to sign-in', mfa_lostPhone:'Lost your phone? Use a recovery code, or ask the admin to switch it off.', mfa_adminLbl:'Two-step sign-in', mfa_adminReset:'Switch off two-step sign-in', mfa_adminConfirm:'Switch off two-step sign-in for {name}? They will be signed out and can then sign in with their password only.', mfa_adminDone:'Two-step sign-in switched off', mfa_needCode:'Enter the code', err_mfaInvalid:'The code is wrong or has expired. Try the newest code.', err_mfaExpired:'This step timed out. Please sign in again.', err_mfaSetupExp:'Setup timed out. Please start again.', err_mfaAlreadyOn:'Two-step sign-in is already on.', err_mfaNotOn:'Two-step sign-in is not on.',
     save:'Save', cancel:'Cancel', logout:'Log out', language:'Language',
     nav_home:'Home', nav_entries:'Entries', nav_areaBulk:'Area Bulk Upload', nav_deputyReview:'Deputy approvals', nav_handoffs:'Handoffs', nav_report:'Sales Report', nav_admin:'Admin', nav_notifications:'Notifications — handoffs awaiting you',
     nav_reconciliation:'Bank Reconciliation', recon_title:'Bank Reconciliation', recon_hint:'Upload the bank statement (Excel or CSV, columns date, amount, reference) to automatically match recorded deposits against what actually arrived at the bank.',
@@ -7328,7 +7344,7 @@ var L = {
     forgotPasswordSent:'اگر یہ ای میل رجسٹرڈ ہے، تو تھوڑی دیر میں نیا عارضی پاس ورڈ آپ کو مل جائے گا۔',
     forgotPasswordThrottled:'یہ درخواست ابھی ابھی بھیجی جا چکی ہے — دوبارہ کوشش کرنے سے پہلے تقریباً 30 سیکنڈ انتظار کریں، اور اسپام فولڈر بھی چیک کریں۔',
     sendReset:'بھیجیں', backToLogin:'لاگ ان پر واپس جائیں', appTagline:'نقد وصولی اور منظوری کا نظام',
-    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ', cpw_title:'پاس ورڈ تبدیل کریں', cpw_confirm:'نئے پاس ورڈ کی تصدیق کریں', cpw_hint:'کم از کم 8 حروف۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', cpw_mismatch:'دونوں نئے پاس ورڈ ایک جیسے نہیں', cpw_same:'نیا پاس ورڈ موجودہ پاس ورڈ جیسا ہی ہے', cpw_needCurrent:'موجودہ پاس ورڈ درج کریں', cpw_done:'پاس ورڈ تبدیل ہو گیا', acc_title:'میرا اکاؤنٹ', acc_profile:'پروفائل', acc_security:'لاگ اِن اور سیکیورٹی', acc_prefs:'ترجیحات', acc_notif:'اطلاعات', acc_number:'ملازم نمبر', acc_role:'کردار', acc_email:'ای میل', acc_iqama:'اقامہ نمبر', acc_phone:'فون', acc_branch:'برانچ', acc_area:'ایریا', acc_password:'پاس ورڈ', acc_pwHint:'اسے کسی بھی وقت تبدیل کریں۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', acc_change:'تبدیل کریں', acc_signin:'لاگ اِن بذریعہ', acc_mailOn:'ای میلز: فعال', acc_mailOff:'ای میلز: ایڈمن نے بند کی ہیں', acc_editNote:'نام، ای میل یا فون تبدیل کرنے کے لیے ایڈمن سے کہیں۔', acc_open:'میرا اکاؤنٹ اور پاس ورڈ',
+    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ', cpw_title:'پاس ورڈ تبدیل کریں', cpw_confirm:'نئے پاس ورڈ کی تصدیق کریں', cpw_hint:'کم از کم 8 حروف۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', cpw_mismatch:'دونوں نئے پاس ورڈ ایک جیسے نہیں', cpw_same:'نیا پاس ورڈ موجودہ پاس ورڈ جیسا ہی ہے', cpw_needCurrent:'موجودہ پاس ورڈ درج کریں', cpw_done:'پاس ورڈ تبدیل ہو گیا', acc_title:'میرا اکاؤنٹ', acc_profile:'پروفائل', acc_security:'لاگ اِن اور سیکیورٹی', acc_prefs:'ترجیحات', acc_notif:'اطلاعات', acc_number:'ملازم نمبر', acc_role:'کردار', acc_email:'ای میل', acc_iqama:'اقامہ نمبر', acc_phone:'فون', acc_branch:'برانچ', acc_area:'ایریا', acc_password:'پاس ورڈ', acc_pwHint:'اسے کسی بھی وقت تبدیل کریں۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', acc_change:'تبدیل کریں', acc_signin:'لاگ اِن بذریعہ', acc_mailOn:'ای میلز: فعال', acc_mailOff:'ای میلز: ایڈمن نے بند کی ہیں', acc_editNote:'نام، ای میل یا فون تبدیل کرنے کے لیے ایڈمن سے کہیں۔', acc_open:'میرا اکاؤنٹ اور پاس ورڈ', mfa_title:'دو مرحلہ لاگ اِن', mfa_on:'فعال', mfa_off:'غیر فعال', mfa_hintOff:'پاس ورڈ کے بعد آپ کے فون کی تصدیقی ایپ سے کوڈ مانگا جائے گا۔ اگر کسی کو پاس ورڈ معلوم ہو جائے تب بھی اکاؤنٹ محفوظ رہتا ہے۔', mfa_hintOn:'{d} سے فعال۔ {n} بحالی کوڈ باقی ہیں۔', mfa_turnOn:'فعال کریں', mfa_turnOff:'بند کریں', mfa_newCodes:'نئے بحالی کوڈ', mfa_setupT:'دو مرحلہ لاگ اِن فعال کریں', mfa_s1:'اپنے فون پر Google Authenticator یا Microsoft Authenticator انسٹال کریں۔', mfa_s2:'ایپ میں اکاؤنٹ شامل کریں اور یہ کوڈ اسکین کریں۔', mfa_s3:'ایپ میں دکھایا گیا 6 ہندسوں کا کوڈ لکھیں۔', mfa_cantScan:'اسکین نہیں ہو رہا؟ اس کے بجائے یہ کلید ایپ میں لکھیں', mfa_keyCopied:'کلید کاپی ہو گئی', mfa_needPw:'شروع کرنے کے لیے موجودہ پاس ورڈ درج کریں۔', mfa_continue:'جاری رکھیں', mfa_code:'6 ہندسوں کا کوڈ', mfa_verify:'تصدیق کریں اور فعال کریں', mfa_codesT:'آپ کے بحالی کوڈ', mfa_codesHint:'فون گم ہونے پر ہر کوڈ ایک بار لاگ اِن کرتا ہے۔ انہیں محفوظ جگہ رکھیں۔ یہ دوبارہ نہیں دکھائے جائیں گے۔', mfa_copy:'کاپی', mfa_copied:'کاپی ہو گیا', mfa_download:'ڈاؤن لوڈ', mfa_saved:'میں نے محفوظ کر لیے', mfa_offT:'دو مرحلہ لاگ اِن بند کریں', mfa_offHint:'اپنا پاس ورڈ اور ایپ کا کوڈ یا بحالی کوڈ درج کریں۔', mfa_codeOrRc:'ایپ کا کوڈ یا بحالی کوڈ', mfa_newT:'نئے بحالی کوڈ', mfa_newHint:'پرانے بحالی کوڈ کام کرنا بند کر دیں گے۔ اپنا پاس ورڈ اور ایپ کا کوڈ درج کریں۔', mfa_done:'دو مرحلہ لاگ اِن فعال ہو گیا', mfa_offDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_loginT:'کوڈ درج کریں', mfa_loginHint:'اپنی تصدیقی ایپ کھولیں اور Best Gas کا 6 ہندسوں کا کوڈ لکھیں۔', mfa_useRc:'اس کے بجائے بحالی کوڈ استعمال کریں', mfa_useApp:'اس کے بجائے ایپ کا کوڈ استعمال کریں', mfa_rcLabel:'بحالی کوڈ', mfa_rcLeft:'آپ نے بحالی کوڈ سے لاگ اِن کیا۔ {n} باقی ہیں۔', mfa_back:'لاگ اِن پر واپس', mfa_lostPhone:'فون گم ہو گیا؟ بحالی کوڈ استعمال کریں، یا ایڈمن سے اسے بند کرنے کو کہیں۔', mfa_adminLbl:'دو مرحلہ لاگ اِن', mfa_adminReset:'دو مرحلہ لاگ اِن بند کریں', mfa_adminConfirm:'{name} کے لیے دو مرحلہ لاگ اِن بند کریں؟ وہ لاگ آؤٹ ہو جائیں گے اور پھر صرف پاس ورڈ سے لاگ اِن کر سکیں گے۔', mfa_adminDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_needCode:'کوڈ درج کریں', err_mfaInvalid:'کوڈ غلط ہے یا ختم ہو چکا ہے۔ تازہ ترین کوڈ آزمائیں۔', err_mfaExpired:'اس مرحلے کا وقت ختم ہو گیا۔ دوبارہ لاگ اِن کریں۔', err_mfaSetupExp:'سیٹ اپ کا وقت ختم ہو گیا۔ دوبارہ شروع کریں۔', err_mfaAlreadyOn:'دو مرحلہ لاگ اِن پہلے سے فعال ہے۔', err_mfaNotOn:'دو مرحلہ لاگ اِن فعال نہیں ہے۔',
     save:'محفوظ کریں', cancel:'منسوخ کریں', logout:'لاگ آؤٹ', language:'زبان',
     nav_home:'ہوم', nav_entries:'اندراجات', nav_areaBulk:'ایریا بلک اپ لوڈ', nav_deputyReview:'ایریا بیچ منظوری', nav_handoffs:'ترسیل', nav_report:'سیلز رپورٹ', nav_admin:'ایڈمن', nav_notifications:'اطلاعات — آپ کی زیر التواء ترسیل',
     nav_reconciliation:'بینک مطابقت', recon_title:'بینک مطابقت', recon_hint:'بینک اسٹیٹمنٹ (Excel یا CSV) اپ لوڈ کریں تاکہ درج شدہ جمع رقوم خودکار طور پر اصل بینک ریکارڈ سے ملائی جائیں۔',
@@ -9174,6 +9190,8 @@ function doLogin(){
   var siPage = qs('.brand-page.si'); if (siPage) siPage.classList.remove('shake');
   api('login', { email: email, password: pw }, { timeoutMs: 70000 }).then(function(res){
     btn.disabled = false;
+    // two-step sign-in: the password was right, a code comes next (2026-12-10)
+    if (res && res.error === 'twofa_required' && res.challenge) { mfaLoginStep_(res.challenge, email); return; }
     if (!res.ok) {
       var box = qs('#loginMsg');
       var txt = res.error === 'invite_pending' || res.error === 'network' || res.error === 'timeout' || res.error === 'server_error' ? errMsg_(res) : t(res.error==='locked'?'locked':'invalidCredentials');
@@ -9182,6 +9200,11 @@ function doLogin(){
       if (siPage && siPage.parentNode) { void siPage.offsetWidth; siPage.classList.add('shake', 'si-still'); try { qs('#loginPw').focus({ preventScroll: true }); qs('#loginPw').select(); } catch (e) {} }
       return;
     }
+    loginDone_(res);
+  });
+}
+// a session handed back by the server: by the password, or by the code step after it
+function loginDone_(res){
     siWon_(res.user);
     state.user = res.user;
     if (res.previousLoginAt) localStorage.setItem('bgc_lastLogin', res.previousLoginAt);
@@ -9199,7 +9222,6 @@ function doLogin(){
     // it still works through loadMetaAndRender).
     if (res.meta && res.meta.ok) { state.meta = res.meta; saveSession_(); render(); }
     else loadMetaAndRender();
-  });
 }
 
 // User + reference data kept locally so reopening the app draws the shell
@@ -9702,6 +9724,7 @@ function acctPanel_(){
     var l = btn.getAttribute('data-l'); if (l === state.lang) return;
     close(); setLang(l); api('setLanguage', { language: l }, { silent: true }); render(); setTimeout(acctPanel_, 0);
   }); });
+  try { mfaAccountRow_(qs('.accPw', ov).closest('.acc-sec')); } catch (e) {}
   try { var pn = pnControl_(); if (!pn.hidden) qs('.acc-notif', ov).appendChild(pn); } catch (e) {}
   try { var body = qs('.acc-body', ov); body.appendChild(waPairSec_('acc-sec')); } catch (e) {}
   document.body.appendChild(ov);
@@ -9748,6 +9771,223 @@ function chPwDialog_(){
   document.body.appendChild(ov);
   wirePasswordEye_(ov);
   setTimeout(function(){ var c = qs('#cpwCur', ov); if (c) c.focus(); }, 30);
+}
+
+// ---------------- two-step sign-in (2026-12-10, the owner) ----------------
+// TOTP from an authenticator app (Google / Microsoft Authenticator), as Google, Microsoft and Odoo offer it:
+// turned on from My account (the current password, then a QR code and one code to prove the app works, then
+// ten one-time recovery codes shown once), turned off or given new recovery codes with the password and a code.
+// Sign-in: a correct password on such an account answers twofa_required with a short challenge, and the code
+// step (mfaLoginStep_) trades it for the session. The QR is drawn here, never by an outside service: the key
+// must not leave the page. An older server without these actions answers unknown_action: the section hides.
+var MFA_QR_URL_ = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+var MFA_QR_SRI_ = 'sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==';
+ERROR_KEYS_.twofa_invalid_code = 'err_mfaInvalid'; ERROR_KEYS_.twofa_expired = 'err_mfaExpired'; ERROR_KEYS_.twofa_setup_expired = 'err_mfaSetupExp';
+ERROR_KEYS_.twofa_already_on = 'err_mfaAlreadyOn'; ERROR_KEYS_.twofa_not_on = 'err_mfaNotOn';
+function mfaFill_(s, o){ Object.keys(o).forEach(function(k){ s = s.split('{' + k + '}').join(String(o[k])); }); return s; }
+function mfaErr_(r){ return r && r.error === 'locked' ? t('locked') : errMsg_(r); }
+// Arabic and Persian digits typed on a phone keyboard count as the same code
+function mfaDigits_(v){ return String(v || '').replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); }); }
+function mfaCodeField_(id, labelKey, rc){
+  return '<div class="field"><label for="'+id+'">'+esc(t(labelKey))+'</label><input id="'+id+'" class="mfa-code'+(rc ? ' rc' : '')+'" dir="ltr" ' +
+    (rc ? 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11"' : 'type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6"') + '></div>';
+}
+// one small dialog shape for every 2FA step
+function mfaDialog_(titleKey){
+  var ov = el('<div class="pa-ov sc-ov mfa-ov" role="dialog" aria-modal="true" aria-labelledby="mfaT" data-noexport><div class="pa-bg"></div><div class="pa-card">' +
+    '<div class="pa-top"><span class="pa-bell">'+icon_('key')+'</span><div><div class="pa-hi">'+esc(t('mfa_title'))+'</div><h2 id="mfaT">'+esc(t(titleKey))+'</h2></div><button type="button" class="pa-x" aria-label="'+esc(t('cancel'))+'">×</button></div>' +
+    '<div class="hp-body mfa-body"></div><div class="pa-foot sc-foot mfa-foot"></div></div></div>');
+  function close(){ document.removeEventListener('keydown', key); ov.remove(); if (d.onClose) d.onClose(); }
+  function key(e){ if (e.key === 'Escape' && !d.sticky) close(); }
+  document.addEventListener('keydown', key);
+  qs('.pa-bg', ov).addEventListener('click', function(){ if (!d.sticky) close(); }); qs('.pa-x', ov).addEventListener('click', close);
+  document.body.appendChild(ov);
+  var d = { ov: ov, body: qs('.mfa-body', ov), foot: qs('.mfa-foot', ov), close: close,
+    msg: function(text){ var m = qs('.mfaMsg', ov); if (m) m.innerHTML = text ? '<div class="msg err">'+esc(text)+'</div>' : ''; },
+    buttons: function(list){ d.foot.innerHTML = ''; list.forEach(function(b){ var x = el('<button type="button" class="btn'+(b.cls ? ' ' + b.cls : '')+'">'+esc(t(b.key))+'</button>'); x.addEventListener('click', function(){ b.go(x); }); d.foot.appendChild(x); }); } };
+  return d;
+}
+// enter submits, and typing clears the refusal
+function mfaWire_(d, go){
+  qsa('input', d.body).forEach(function(i){
+    i.addEventListener('input', function(){ i.classList.remove('f-bad'); d.msg(''); });
+    i.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  });
+}
+function mfaBusy_(btn, on){ if (btn) btn.disabled = !!on; }
+function mfaOnce_(go){ var busy = false; return function(){ if (busy) return; busy = true; var r = go(function(){ busy = false; }); if (!r) busy = false; }; }
+// the recovery codes, shown once: copy, download, then "I have saved them"
+function mfaCodesView_(d, codes){
+  d.sticky = true;
+  qs('#mfaT', d.ov).textContent = t('mfa_codesT');
+  d.body.innerHTML = '<p class="muted">'+esc(t('mfa_codesHint'))+'</p><ol class="mfa-codes" dir="ltr">' + codes.map(function(c){ return '<li><code>'+esc(c)+'</code></li>'; }).join('') + '</ol>';
+  var text = 'Best Gas — ' + t('mfa_codesT') + '\n' + (state.user ? (state.user.email || state.user.iqamaId || state.user.name) + '\n' : '') + '\n' + codes.join('\n') + '\n';
+  d.buttons([
+    { key: 'mfa_copy', cls: 'secondary', go: function(b){ try { navigator.clipboard.writeText(text).then(function(){ b.textContent = t('mfa_copied'); }); } catch (e) {} } },
+    { key: 'mfa_download', cls: 'secondary', go: function(){ try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'best-gas-recovery-codes.txt'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) {} } },
+    { key: 'mfa_saved', go: function(){ d.close(); } }
+  ]);
+  setTimeout(function(){ var b = qs('.mfa-foot .btn:last-child', d.ov); if (b) b.focus(); }, 30);
+}
+function mfaSetState_(on){ if (state.user) { state.user.twofaOn = !!on; saveSession_(); } }
+// turn on: password, then the QR and one code, then the recovery codes
+function mfaSetupDialog_(after){
+  var d = mfaDialog_('mfa_setupT');
+  d.onClose = after;
+  function stepPw(){
+    d.body.innerHTML = '<form class="mfa-form" autocomplete="on" onsubmit="return false"><input type="text" name="username" autocomplete="username" value="'+esc((state.user && (state.user.email || state.user.iqamaId)) || '')+'" hidden>' +
+      '<p class="muted">'+esc(t('mfa_needPw'))+'</p><div class="field"><label for="mfaPw">'+esc(t('currentPassword'))+'</label><input id="mfaPw" type="password" autocomplete="current-password"></div><div class="mfaMsg" role="alert"></div></form>';
+    wirePasswordEye_(d.body);
+    var go = mfaOnce_(function(done){
+      var pw = qs('#mfaPw', d.ov).value.trim(), b = qs('.mfa-foot .btn:last-child', d.ov);
+      if (!pw) { d.msg(t('cpw_needCurrent')); return false; }
+      mfaBusy_(b, true);
+      return api('twofaSetupStart', { currentPassword: pw }).then(function(r){
+        mfaBusy_(b, false); done();
+        if (r && r.ok) return stepScan(r);
+        d.msg(mfaErr_(r)); qs('#mfaPw', d.ov).classList.add('f-bad'); qs('#mfaPw', d.ov).focus();
+      });
+    });
+    mfaWire_(d, go);
+    d.buttons([{ key: 'cancel', cls: 'secondary', go: function(){ d.close(); } }, { key: 'mfa_continue', go: go }]);
+    setTimeout(function(){ var i = qs('#mfaPw', d.ov); if (i) i.focus(); }, 30);
+  }
+  function stepScan(r){
+    var key4 = String(r.key || '').replace(/(.{4})/g, '$1 ').trim();
+    d.body.innerHTML = '<ol class="mfa-steps"><li>'+esc(t('mfa_s1'))+'</li><li>'+esc(t('mfa_s2'))+'</li></ol>' +
+      '<div class="mfa-qr" aria-hidden="true"><span class="spinner"></span></div>' +
+      '<details class="mfa-key"><summary>'+esc(t('mfa_cantScan'))+'</summary><div class="mfa-keyrow"><code dir="ltr">'+esc(key4)+'</code><button type="button" class="btn secondary mfaCopyKey">'+esc(t('mfa_copy'))+'</button></div>' +
+        '<div class="muted mfa-acct" dir="ltr">'+esc(r.issuer || 'Best Gas')+' · '+esc(r.account || '')+'</div></details>' +
+      '<ol class="mfa-steps" start="3"><li>'+esc(t('mfa_s3'))+'</li></ol>' + mfaCodeField_('mfaCode', 'mfa_code') + '<div class="mfaMsg" role="alert"></div>';
+    var qr = qs('.mfa-qr', d.ov);
+    loadLib_(MFA_QR_URL_, MFA_QR_SRI_).then(function(){
+      var q = window.qrcode(0, 'M'); q.addData(r.uri); q.make();
+      qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    }).catch(function(){ qr.hidden = true; var k = qs('.mfa-key', d.ov); if (k) k.open = true; });
+    qs('.mfaCopyKey', d.ov).addEventListener('click', function(){ try { navigator.clipboard.writeText(r.key).then(function(){ toast('mfa_keyCopied', 'ok'); }); } catch (e) {} });
+    var go = mfaOnce_(function(done){
+      var code = mfaDigits_(qs('#mfaCode', d.ov).value).replace(/\D/g, ''), b = qs('.mfa-foot .btn:last-child', d.ov);
+      if (code.length !== 6) { d.msg(t('mfa_needCode')); return false; }
+      mfaBusy_(b, true);
+      return api('twofaSetupConfirm', { code: code }).then(function(res){
+        mfaBusy_(b, false); done();
+        if (res && res.ok) { mfaSetState_(true); toast('mfa_done', 'ok'); return mfaCodesView_(d, res.recoveryCodes || []); }
+        if (res && res.error === 'twofa_setup_expired') { stepPw(); d.msg(mfaErr_(res)); return; }
+        d.msg(mfaErr_(res)); var c = qs('#mfaCode', d.ov); c.classList.add('f-bad'); c.select();
+      });
+    });
+    mfaWire_(d, go);
+    qs('#mfaCode', d.ov).addEventListener('input', function(e){ var v = mfaDigits_(e.target.value).replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; if (v.length === 6) go(); });
+    d.buttons([{ key: 'cancel', cls: 'secondary', go: function(){ d.close(); } }, { key: 'mfa_verify', go: go }]);
+    setTimeout(function(){ var i = qs('#mfaCode', d.ov); if (i) i.focus(); }, 30);
+  }
+  stepPw();
+}
+// turn off, or new recovery codes: the password and a code from the app or a recovery code
+function mfaConfirmDialog_(mode, after){
+  var off = mode === 'off', d = mfaDialog_(off ? 'mfa_offT' : 'mfa_newT');
+  d.onClose = after;
+  d.body.innerHTML = '<form class="mfa-form" autocomplete="on" onsubmit="return false"><input type="text" name="username" autocomplete="username" value="'+esc((state.user && (state.user.email || state.user.iqamaId)) || '')+'" hidden>' +
+    '<p class="muted">'+esc(t(off ? 'mfa_offHint' : 'mfa_newHint'))+'</p>' +
+    '<div class="field"><label for="mfaPw">'+esc(t('currentPassword'))+'</label><input id="mfaPw" type="password" autocomplete="current-password"></div>' +
+    '<div class="field"><label for="mfaCode">'+esc(t('mfa_codeOrRc'))+'</label><input id="mfaCode" class="mfa-code rc" dir="ltr" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="11"></div>' +
+    '<div class="mfaMsg" role="alert"></div></form>';
+  wirePasswordEye_(d.body);
+  var go = mfaOnce_(function(done){
+    var pw = qs('#mfaPw', d.ov).value.trim(), code = mfaDigits_(qs('#mfaCode', d.ov).value).trim(), b = qs('.mfa-foot .btn:last-child', d.ov);
+    if (!pw) { d.msg(t('cpw_needCurrent')); qs('#mfaPw', d.ov).focus(); return false; }
+    if (!code) { d.msg(t('mfa_needCode')); qs('#mfaCode', d.ov).focus(); return false; }
+    mfaBusy_(b, true);
+    return api(off ? 'twofaDisable' : 'twofaNewCodes', { currentPassword: pw, code: code }).then(function(r){
+      mfaBusy_(b, false); done();
+      if (r && r.ok) {
+        if (off) { mfaSetState_(false); toast('mfa_offDone', 'ok'); d.close(); return; }
+        return mfaCodesView_(d, r.recoveryCodes || []);
+      }
+      d.msg(mfaErr_(r)); var f = qs(r && r.error === 'wrong_current_password' ? '#mfaPw' : '#mfaCode', d.ov); f.classList.add('f-bad'); f.focus();
+    });
+  });
+  mfaWire_(d, go);
+  d.buttons([{ key: 'cancel', cls: 'secondary', go: function(){ d.close(); } }, { key: off ? 'mfa_turnOff' : 'mfa_newCodes', cls: off ? 'danger' : '', go: go }]);
+  setTimeout(function(){ var i = qs('#mfaPw', d.ov); if (i) i.focus(); }, 30);
+}
+// the row in My account › Sign-in and security; stays hidden until the server answers, and against a server
+// without two-step sign-in
+function mfaAccountRow_(host){
+  var row = el('<div class="acc-row acc-mfa" hidden></div>');
+  host.appendChild(row);
+  function draw(s){
+    row.hidden = false;
+    row.innerHTML = '<div><b>'+esc(t('mfa_title'))+' <span class="mfa-pill '+(s.on ? 'on' : 'off')+'">'+esc(t(s.on ? 'mfa_on' : 'mfa_off'))+'</span></b>' +
+      '<small>'+esc(s.on ? mfaFill_(t('mfa_hintOn'), { d: s.since ? fmtStamp_(s.since).slice(0, 10) : '—', n: s.recoveryLeft }) : t('mfa_hintOff'))+'</small>' +
+      (s.on ? '<small>'+esc(t('mfa_lostPhone'))+'</small>' : '') + '</div><div class="mfa-acts"></div>';
+    var acts = qs('.mfa-acts', row);
+    function btn(key, cls, go){ var b = el('<button type="button" class="btn '+cls+'">'+esc(t(key))+'</button>'); b.addEventListener('click', go); acts.appendChild(b); }
+    if (s.on) {
+      btn('mfa_newCodes', 'secondary', function(){ mfaConfirmDialog_('codes', load); });
+      btn('mfa_turnOff', 'secondary', function(){ mfaConfirmDialog_('off', load); });
+    } else btn('mfa_turnOn', '', function(){ mfaSetupDialog_(load); });
+  }
+  function load(){ api('twofaStatus', {}, { silent: true }).then(function(r){ if (r && r.ok && row.isConnected) draw(r); }); }
+  load();
+}
+// the sign-in page's code step, after a correct password
+function mfaLoginStep_(challenge, login){
+  var card = qs('.login-card'); if (!card) return;
+  var rc = false;
+  function draw(){
+    card.innerHTML = '<p class="si-h" role="heading" aria-level="2">'+esc(t(rc ? 'mfa_rcLabel' : 'mfa_loginT'))+'</p>' +
+      '<p class="si-sub">'+esc(rc ? t('mfa_lostPhone') : t('mfa_loginHint'))+'</p>' +
+      '<p class="mfa-who"><bdi dir="ltr">'+esc(login)+'</bdi></p><div id="loginMsg" role="alert"></div>' +
+      '<form onsubmit="return false">' + mfaCodeField_('mfaLoginCode', rc ? 'mfa_rcLabel' : 'mfa_code', rc) + '</form>' +
+      '<button class="btn" id="mfaLoginGo"><span>'+esc(t('signIn'))+'</span></button>' +
+      '<button type="button" class="login-forgot" id="mfaAlt">'+esc(t(rc ? 'mfa_useApp' : 'mfa_useRc'))+'</button>' +
+      '<button type="button" class="login-forgot" id="mfaBack">'+esc(t('mfa_back'))+'</button>';
+    var inp = qs('#mfaLoginCode');
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    inp.addEventListener('input', function(){
+      qs('#loginMsg').innerHTML = ''; inp.classList.remove('f-bad');
+      if (!rc) { var v = mfaDigits_(inp.value).replace(/\D/g, ''); if (v !== inp.value) inp.value = v; if (v.length === 6) go(); }
+    });
+    qs('#mfaLoginGo').addEventListener('click', go);
+    qs('#mfaAlt').addEventListener('click', function(){ rc = !rc; draw(); });
+    qs('#mfaBack').addEventListener('click', function(){ renderLogin(); });
+    setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 30);
+  }
+  var busy = false;
+  function go(){
+    if (busy) return;
+    var inp = qs('#mfaLoginCode'), code = mfaDigits_(inp.value).trim();
+    if (!code) { qs('#loginMsg').innerHTML = '<div class="msg err">'+esc(t('mfa_needCode'))+'</div>'; return; }
+    busy = true; var b = qs('#mfaLoginGo'); b.disabled = true;
+    api('loginTwoFactor', { challenge: challenge, code: code }, { timeoutMs: 70000 }).then(function(res){
+      busy = false; b.disabled = false;
+      if (res && res.ok) {
+        if (res.recoveryLeft != null) setTimeout(function(){ showToast_(mfaFill_(t('mfa_rcLeft'), { n: res.recoveryLeft }), 'ok'); }, 1500);
+        return loginDone_(res);
+      }
+      if (res && res.error === 'twofa_expired') { renderLogin(); var m = qs('#loginMsg'); if (m) m.innerHTML = '<div class="msg err">'+esc(t('err_mfaExpired'))+'</div>'; var le = qs('#loginEmail'); if (le) le.value = login; return; }
+      qs('#loginMsg').innerHTML = '<div class="msg err">'+esc(mfaErr_(res))+'</div>';
+      inp.classList.add('f-bad'); try { inp.select(); } catch (e) {}
+    });
+  }
+  draw();
+}
+// the admin's switch-off on a person's page (a lost phone); never their own
+function mfaAdminRow_(r, host, after){
+  if (!r || !r.twofaOn || (state.user && r.id === state.user.id)) return;
+  var b = el('<button type="button" class="btn secondary">'+esc(t('mfa_adminReset'))+'</button>');
+  b.addEventListener('click', function(){
+    if (!confirm(mfaFill_(t('mfa_adminConfirm'), { name: r.name }))) return;
+    b.disabled = true;
+    api('adminResetTwoFactor', { id: r.id }).then(function(res){
+      b.disabled = false;
+      if (!res || !res.ok) { toastRaw_(errMsg_(res), 'err'); return; }
+      toast('mfa_adminDone', 'ok');
+      if (after) after(res);
+    });
+  });
+  host.appendChild(b);
 }
 
 // ---------------- change password (forced) ----------------
@@ -34241,7 +34481,7 @@ function renderAdminUsers(content){
       '<td class="us-name ent-name"><b>'+esc(u.name)+'</b><span>'+esc(u.email || u.iqamaId || '')+'</span></td>' +
       '<td data-label="'+esc(t('admin_role'))+'">'+esc(roleLabel(u.role))+'</td>' +
       '<td data-label="'+esc(t('admin_cluster'))+'">'+esc(areaNames || '—')+'</td>' +
-      '<td data-label="'+esc(t('us_status'))+'"><span class="us-badge '+st+'">'+esc(t('us_'+st))+'</span>'+(sub?'<span class="us-sub">'+esc(sub)+'</span>':'')+'</td>' +
+      '<td data-label="'+esc(t('us_status'))+'"><span class="us-badge '+st+'">'+esc(t('us_'+st))+'</span>'+(u.twofaOn ? '<span class="us-mfa" title="'+esc(t('mfa_title'))+'">2FA</span>' : '')+(sub?'<span class="us-sub">'+esc(sub)+'</span>':'')+'</td>' +
       '<td data-label="'+esc(t('us_lastLogin'))+'">'+last+'</td>' +
       '<td data-label="'+esc(t('admin_iqamaId'))+'">'+esc(u.iqamaId||'—')+'</td><td class="col-actions"></td></tr>');
     tr.dataset.text = normName_([u.name, u.email, u.code, u.iqamaId, roleLabel(u.role), areaNames].join(' '));
@@ -36423,6 +36663,7 @@ function renderAdminProfile(content, kind, id){
     }; };
     // the invitation / password button belongs on the person's page too
     var pending = st === 'invited' || st === 'invite_expired';
+    mfaAdminRow_(r, qs('.pf-actions', details), function(res){ refreshMetaThen(function(){ renderAdmin(qs('#screenBody')); }, res); });
     var mailBtn = el('<button type="button" class="btn secondary">'+esc(t(pending ? 'us_resend' : 'admin_resetPw'))+'</button>');
     qs('.pf-actions', details).appendChild(mailBtn);
     mailBtn.addEventListener('click', function(){
