@@ -4586,7 +4586,9 @@ function actionSalesReport_(req, user) {
   // their own area's; everyone company-wide sees all of it. The scoping
   // below is what keeps the filters honest — a filter the client sends for
   // someone else's branch simply narrows an already-scoped set.
-  if (!isCompanyWide_(user.role) && user.role !== 'cluster_manager' && user.role !== 'store_manager') {
+  // another role reads it once the admin gives it a screen built on it, scoped to its branches (permBranchIds_)
+  var rptGranted = !isCompanyWide_(user.role) && user.role !== 'cluster_manager' && user.role !== 'store_manager';
+  if (rptGranted && !permAnyScreen_(user, ['scr_dashboard', 'scr_report', 'scr_comparison'])) {
     return { ok: false, error: 'forbidden' };
   }
 
@@ -4610,6 +4612,10 @@ function actionSalesReport_(req, user) {
   if (user.role === 'store_manager') {
     var myStore = storeOfManager_(user.id);
     entries = myStore ? entries.filter(function (e) { return e.locationId === myStore.locationId; }) : [];
+  }
+  if (rptGranted) {
+    var grantLocs = permBranchIds_(user) || [];
+    entries = entries.filter(function (e) { return grantLocs.indexOf(e.locationId) >= 0; });
   }
 
   if (req.clusterId) {

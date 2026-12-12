@@ -10369,9 +10369,29 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   var s1 = call({ action: 'adminSetPermissions', token: T.admin, version: 6, changes: [{ key: 'scr_report', role: 'store_manager', on: false }, { key: 'scr_dashboard', role: 'accountant', on: false }] });
   var mm = call({ action: 'listMeta', token: T.store_manager }).perms;
   check(s1.ok && mm.eff.scr_report.indexOf('store_manager') < 0 && mm.eff.scr_dashboard.indexOf('accountant') < 0 && mm.defs.scr_report.menu, 'perm: a screen is taken from a role, and every role is told');
-  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: a screen is never given to a role the server does not serve');
-  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_entries', role: 'driver', on: false }] }).error === 'perm_locked', 'perm: the driver keeps the entry screen');
-  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'store_manager', on: true }] }).ok, 'perm: and given back');
+  // a screen given to a role that lacks it: its reads answer, scoped to that role's branches (2026-12-12, the owner)
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'pm-L1', name: 'PM one', collectorUserId: 'pm-collector' });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'pm-L2', name: 'PM two' });
+  ctx.writeRow(SHEETS.CARS, { id: 'pm-C1', label: 'PM car', locationId: 'pm-L1', driverUserId: 'pm-driver' });
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'pm-E1', locationId: 'pm-L1', sourceType: 'car', sourceId: 'pm-C1', date: '2026-12-01', cashSales: 100, enteredBy: 'pm-driver' });
+  ctx.writeRow(SHEETS.ENTRIES, { id: 'pm-E2', locationId: 'pm-L2', sourceType: 'store', sourceId: 'x', date: '2026-12-01', cashSales: 900, enteredBy: 'pm-store_manager' });
+  check(call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a driver without the report screen is refused the report');
+  check(call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a collector without the stock screen is refused the stock report');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'driver', on: true }, { key: 'scr_inventory', role: 'collector', on: true }] }).ok, 'perm: a screen is given to a role that lacks it');
+  var dr = call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' });
+  var drIds = (dr.entries || []).map(function (e) { return e.id; });
+  check(dr.ok && drIds.indexOf('pm-E1') >= 0 && drIds.indexOf('pm-E2') < 0, 'perm: the driver given the report reads his own branch only (' + JSON.stringify(drIds) + ')');
+  check(call({ action: 'getSalesReport', token: T.branch_worker, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a role not given the screen is still refused');
+  var cr = call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01' });
+  check(cr.ok, 'perm: the collector given the stock screen reads it (' + cr.error + ')');
+  check(call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01', locationId: 'pm-L2' }).ok !== true || ctx.permBranchIds_(U.collector).indexOf('pm-L2') < 0, 'perm: the collector reads only the branches he collects');
+  check(JSON.stringify(ctx.permBranchIds_(U.collector)) === '["pm-L1"]' && JSON.stringify(ctx.permBranchIds_(U.driver)) === '["pm-L1"]', 'perm: a granted role\'s branches are its own');
+  ['scr_customers', 'reconcile_view', 'profit_view', 'odoo', 'risk_view'].forEach(function (k) {
+    check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: k, role: 'driver', on: true }] }).error === 'perm_locked', 'perm: ' + k + ' (company-wide data) is never given to a branch role');
+  });
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: the entry screen is never given outside the chain');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'driver', on: false }] }).error === 'perm_locked', 'perm: the driver keeps the entry screen');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_report', role: 'store_manager', on: true }] }).ok, 'perm: and given back');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

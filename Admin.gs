@@ -144,15 +144,15 @@ var PERM_DEFS_ = {
   deputy_validate: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
   // approving or rejecting an area manager's uploaded day (area batch)
   deputy_approve: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
-  scr_dashboard: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ },
+  scr_dashboard: { menu: true, grant: true, roles: PERM_CW_, edit: PERM_EVERY_.slice(1) },
   // the branch, its cars and the area manager enter their days here: fixed for them
   scr_entries: { menu: true, roles: PERM_CW_.concat(['cluster_manager', 'store_manager', 'driver', 'branch_worker']), edit: PERM_HQ_ },
   scr_collections: { menu: true, roles: PERM_EVERY_, edit: PERM_EVERY_.slice(1) },
   scr_colReports: { menu: true, roles: PERM_EVERY_, edit: PERM_EVERY_.slice(1) },
-  scr_report: { menu: true, roles: PERM_RPT_, edit: PERM_RPT_.slice(1) },
-  scr_comparison: { menu: true, roles: PERM_RPT_, edit: PERM_RPT_.slice(1) },
+  scr_report: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
+  scr_comparison: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
   // the branch and area managers count stock and record purchases there: fixed for them
-  scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_ },
+  scr_inventory: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
   scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
@@ -164,10 +164,33 @@ function permLockReason_(key, role) {
   if (role === 'admin') return 'admin';
   if (d.fixed && hasOwn_(d.fixed, role)) return d.fixed[role];
   if (d.edit.indexOf(role) < 0) return d.menu && d.roles.indexOf(role) < 0 ? 'scope' : 'chain';
-  // a screen is taken away and given back, never given to a role the server does not serve
-  if (d.menu && d.roles.indexOf(role) < 0) return 'scope';
+  // a screen is taken away and given back; given to a new role only where the server scopes its reads (grant: true)
+  if (d.menu && !d.grant && d.roles.indexOf(role) < 0) return 'scope';
   return null;
 }
+// The branches a role reads when the admin gives it a screen it does not have by default (2026-12-12,
+// the owner: "so i can give screen access by me"): an area manager his areas, a branch manager his branch,
+// a collector the branches he collects, a driver or branch worker the branch of his car or POS.
+// null = every branch (company-wide roles); [] = none.
+function permBranchIds_(user) {
+  if (isCompanyWide_(user.role)) return null;
+  var me = user.id, locs = readSheet(SHEETS.LOCATIONS), out = {};
+  if (user.role === 'cluster_manager') locs.forEach(function (l) { if (clusterManagerOwnsCluster_(me, l.clusterId)) out[l.id] = 1; });
+  else if (user.role === 'store_manager') readSheet(SHEETS.STORES).forEach(function (s) { if (s.storeManagerUserId === me && s.locationId) out[s.locationId] = 1; });
+  else if (user.role === 'collector') locs.forEach(function (l) { if (branchCollector_(l.id) === me) out[l.id] = 1; });
+  else {
+    var cars = readSheet(SHEETS.CARS), stores = readSheet(SHEETS.STORES);
+    cars.forEach(function (c) { if (c.driverUserId === me && c.locationId) out[c.locationId] = 1; });
+    readSheet(SHEETS.POS).forEach(function (p) {
+      if (p.assignedUserId !== me) return;
+      var own = p.ownerType === 'car' ? cars : stores;
+      for (var i = 0; i < own.length; i++) if (own[i].id === p.ownerId) { if (own[i].locationId) out[own[i].locationId] = 1; break; }
+    });
+  }
+  return Object.keys(out);
+}
+// whether the admin has given this role one of these screens
+function permAnyScreen_(user, keys) { for (var i = 0; i < keys.length; i++) if (can_(user, keys[i])) return true; return false; }
 function permOverrides_(cfg) {
   var p = (cfg || config_()).permissions;
   return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
