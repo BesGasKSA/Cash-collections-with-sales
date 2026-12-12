@@ -9239,6 +9239,9 @@ function loginDone_(res){
 // instantly instead of waiting on whoami + listMeta before showing anything.
 function saveSession_(){
   try {
+    // admin and finance: the sign-in lasts while this tab or app is open (the owner, 2026-12-12)
+    if (state.user && state.user.twofaRequired) { localStorage.setItem('bgc_tabOnly', '1'); sessionStorage.setItem('bgc_tabAlive', '1'); }
+    else if (state.user) localStorage.removeItem('bgc_tabOnly');
     if (state.user) localStorage.setItem('bgc_user', JSON.stringify(state.user));
     if (state.meta) localStorage.setItem('bgc_meta', JSON.stringify(state.meta));
   } catch (e) {}
@@ -9272,8 +9275,21 @@ function draftSweep_(){
     });
   } catch (e) {}
 }
+// Admin and finance (the owner, 2026-12-12): reopening the app or the tab asks for the password
+// and the code again. A reload keeps the tab's sessionStorage, so it stays signed in; a new tab or
+// a reopened app has none, and its sign-in is dropped before anything is drawn. Push stays on.
+function tabEndedAtStart_(){
+  try {
+    if (localStorage.getItem('bgc_tabOnly') !== '1' || sessionStorage.getItem('bgc_tabAlive') === '1') return false;
+    ['bgc_token', 'bgc_user', 'bgc_meta', 'bgc_lastLogin', 'bgc_tabOnly'].forEach(function(k){ localStorage.removeItem(k); });
+  } catch (e) { return false; }
+  try { clearScreenCache_(); } catch (e) {}
+  state.token = ''; state.user = null; state.meta = null;
+  return true;
+}
 function restoreSession_(){
   draftSweep_();
+  if (tabEndedAtStart_()) return false;
   if (idleStaleAtStart_()) return false;
   try {
     var u = localStorage.getItem('bgc_user'), m = localStorage.getItem('bgc_meta');
@@ -9696,6 +9712,7 @@ function logout(all){
   localStorage.removeItem('bgc_lastLogin');
   localStorage.removeItem('bgc_user');
   localStorage.removeItem('bgc_meta');
+  localStorage.removeItem('bgc_tabOnly');
   clearScreenCache_();
   render();
 }
