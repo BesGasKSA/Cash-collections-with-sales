@@ -84,9 +84,6 @@ function metaTranslations_(user) {
     return o;
   });
 }
-// The settings screen and everything on it (master data, imports, settings, archive): the admin
-// alone (the owner, 2026-12-11: "the users and settings screen only me, no one else"). Finance
-// had it from 2026-09-29 to 2026-12-11.
 function requireManager_(user) {
   if (user.role !== 'admin' && user.role !== 'finance') throw new Error('forbidden');
 }
@@ -326,8 +323,6 @@ function actionAdminCreateUser_(req, user) {
   if (phoneError_(d)) return { ok: false, error: 'invalid_phone' };
   if (d.role === 'collector' && !waNumber_(d.phone)) return { ok: false, error: 'phone_required' };
   if (!validRole_(d.role)) return { ok: false, error: 'role_required' };
-  // the company has one admin, the owner (2026-12-11): the role is never given to anyone else
-  if (d.role === 'admin') return { ok: false, error: 'admin_reserved' };
   if (email && userByEmail_(email)) return { ok: false, error: 'email_exists' };
   if (iq && userByIqama_(iq)) return { ok: false, error: 'iqama_exists' };
   if (!email) return createIqamaUser_(d, iq, user);
@@ -636,9 +631,6 @@ function actionAdminUpdateUser_(req, user) {
   var target = getById_(SHEETS.USERS, req.id);
   if (!target) return { ok: false, error: 'not_found' };
   var d = req.data || {};
-  // the one admin's account is changed by that admin alone, and the role goes to nobody else (2026-12-11)
-  if (target.role === 'admin' && target.id !== user.id) return { ok: false, error: 'admin_protected' };
-  if (d.role === 'admin' && target.role !== 'admin') return { ok: false, error: 'admin_reserved' };
   if (d.name != null) {
     if (!String(d.name).trim()) return { ok: false, error: 'name_required' };
     target.name = d.name;
@@ -746,7 +738,6 @@ function actionAdminResetPassword_(req, user) {
   requireAdmin_(user);
   var target = getById_(SHEETS.USERS, req.id);
   if (!target) return { ok: false, error: 'not_found' };
-  if (target.role === 'admin' && target.id !== user.id) return { ok: false, error: 'admin_protected' };
   if (!String(target.email || '').trim()) {
     // nothing to email: the admin reads the new password off the screen
     var t2 = readablePassword_(), s2 = randomSalt_();
