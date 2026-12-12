@@ -10401,6 +10401,7 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
     check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: k, role: 'driver', on: true }] }).error === 'perm_locked', 'perm: ' + k + ' (company-wide data) is never given to a branch role');
   });
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: the entry screen is never given outside the chain');
+  check(ctx.permLockReason_('scr_inventory', 'driver') === 'costs' && ctx.permLockReason_('scr_inventory', 'collector') === 'costs' && ctx.permLockReason_('scr_inventory', 'store_manager') === 'stock' && ctx.permLockReason_('scr_customers', 'driver') === 'scope', 'perm: the stock screen says why it is fixed (unit costs; branch stock kept there)');
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'driver', on: false }] }).error === 'perm_locked', 'perm: the driver keeps the entry screen');
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_report', role: 'store_manager', on: true }] }).ok, 'perm: and given back');
   // a screen's own reads are refused on the server once the screen is taken away, and answer again when it is given back

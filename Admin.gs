@@ -156,7 +156,7 @@ var PERM_DEFS_ = {
   scr_comparison: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
   // the branch and area managers count stock and record purchases there: fixed for them
   // stock carries unit costs, kept from drivers, branch workers and collectors; area and branch managers record their stock there
-  scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_ },
+  scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_, why: { on: 'stock', off: 'costs' } },
   scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
@@ -167,6 +167,8 @@ function permLockReason_(key, role) {
   if (!d || PERM_ALL_ROLES_.indexOf(role) < 0) return 'unknown';
   if (role === 'admin') return 'admin';
   if (d.fixed && hasOwn_(d.fixed, role)) return d.fixed[role];
+  // a row may name its own reason for a role outside its edit list: why it stays on, or off
+  if (d.edit.indexOf(role) < 0 && d.why) return d.roles.indexOf(role) >= 0 ? d.why.on : d.why.off;
   if (d.edit.indexOf(role) < 0) return d.menu && d.roles.indexOf(role) < 0 ? 'scope' : 'chain';
   // a screen is taken away and given back; given to a new role only where the server scopes its reads (grant: true)
   if (d.menu && !d.grant && d.roles.indexOf(role) < 0) return 'scope';
