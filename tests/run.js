@@ -10404,5 +10404,72 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   check(call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: the report given and taken away again is refused (no cached answer)');
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 10, reset: true }).ok && call({ action: 'collectionsData', token: T.driver }).ok && call({ action: 'getCustomerBalances', token: T.accountant }).ok, 'perm: given back by a reset, the reads answer again');
 })();
+console.log('--- two-factor sign-in required for admin and finance (2026-12-12) ---');
+(function () {
+  var keep = ctx.TFA_REQUIRED_ROLES_;
+  ctx.TFA_REQUIRED_ROLES_ = ['admin', 'finance'];
+  function mkUser(email, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: ctx.Utilities.getUuid(), name: 'TFR ' + role, email: email, role: role, active: true, language: 'en', salt: salt, pass: ctx.hashPw_('Secret#2026', salt), inviteStatus: 'active' });
+  }
+  function codeAt(b32, dStep) { return ctx.totp_(ctx.base32Decode_(b32), Math.floor(Date.now() / 1000) + 30 * (dStep || 0), 6); }
+  function unstep(id) { delete ctx._debug.cache['tfastep_' + id]; }
+  function enable(tok, id) {
+    var st = call({ action: 'twofaSetupStart', token: tok, currentPassword: 'Secret#2026' });
+    unstep(id);
+    var cf = call({ action: 'twofaSetupConfirm', token: st.token || tok, code: codeAt(st.key) });
+    return { ok: !!(st.ok && cf.ok), key: st.key, token: cf.token, codes: cf.recoveryCodes };
+  }
+  function signIn(email, key, id) {
+    var r = call({ action: 'login', email: email, password: 'Secret#2026' });
+    if (r.error !== 'twofa_required') return r;
+    unstep(id);
+    return call({ action: 'loginTwoFactor', challenge: r.challenge, code: codeAt(key, 1) });
+  }
+  var fin = mkUser('tfr.finance@bestgas.sa', 'finance'), adm = mkUser('tfr.admin@bestgas.sa', 'admin'), sm = mkUser('tfr.store@bestgas.sa', 'store_manager');
+
+  // a finance account with only a password gets a session that reaches the setup and nothing else
+  var l = call({ action: 'login', email: fin.email, password: 'Secret#2026' });
+  check(l.ok && l.token && l.user.twofaRequired === true && l.user.twofaOn === false && !l.meta, '2fa required: finance signs in without 2FA, gets no company data, and is told to set it up');
+  check(call({ action: 'listEntries', token: l.token }).error === 'twofa_setup_required', '2fa required: the session reaches no data');
+  check(call({ action: 'listMeta', token: l.token }).error === 'twofa_setup_required', '2fa required: not even the reference data');
+  check(call({ action: 'adminCreateUser', token: l.token, data: { name: 'X', email: 'x.tfr@bestgas.sa', role: 'driver' } }).error === 'twofa_setup_required', '2fa required: and no admin action');
+  var bs = call({ action: 'bootstrap', token: l.token });
+  check(bs.ok && bs.user.twofaRequired === true && bs.meta === null, '2fa required: bootstrap answers the person only, without meta');
+  check(call({ action: 'twofaStatus', token: l.token }).required === true, '2fa required: the status says it is required');
+  var on = enable(l.token, fin.id);
+  check(on.ok && on.codes && on.codes.length === 10, '2fa required: the setup itself works inside the gate');
+  check(call({ action: 'listEntries', token: on.token }).ok, '2fa required: once on, the same device works normally');
+  check(call({ action: 'login', email: fin.email, password: 'Secret#2026' }).error === 'twofa_required', '2fa required: from then on the password alone gives no session');
+  unstep(fin.id);
+  check(call({ action: 'twofaDisable', token: on.token, currentPassword: 'Secret#2026', code: codeAt(on.key, 1) }).error === 'twofa_required_role', '2fa required: finance cannot turn it off');
+  check(ctx.getById_(SHEETS.USERS, fin.id).tfaOn === true, '2fa required: and it stays on');
+  unstep(fin.id);
+  check(call({ action: 'twofaNewCodes', token: on.token, currentPassword: 'Secret#2026', code: codeAt(on.key, 1) }).ok, '2fa required: new recovery codes still work');
+
+  // other roles are not touched
+  var sl = call({ action: 'login', email: sm.email, password: 'Secret#2026' });
+  check(sl.ok && sl.user.twofaRequired === false && call({ action: 'listEntries', token: sl.token }).ok, '2fa required: a branch manager is not asked');
+
+  // an admin is gated the same way; once on, they reset the finance user's 2FA, who is gated again
+  var al = call({ action: 'login', email: adm.email, password: 'Secret#2026' });
+  check(call({ action: 'adminResetTwoFactor', token: al.token, id: fin.id }).error === 'twofa_setup_required', '2fa required: an admin without 2FA cannot reset anyone');
+  var aon = enable(al.token, adm.id);
+  check(aon.ok, '2fa required: the admin sets it up');
+  check(call({ action: 'adminResetTwoFactor', token: aon.token, id: fin.id }).ok, '2fa required: an admin with 2FA resets a lost phone');
+  var fl = call({ action: 'login', email: fin.email, password: 'Secret#2026' });
+  check(fl.ok && call({ action: 'listEntries', token: fl.token }).error === 'twofa_setup_required', '2fa required: after a reset, finance must set it up again before anything else');
+
+  // a role change reaches the next request: a branch manager made finance is gated at once
+  var smRow = ctx.getById_(SHEETS.USERS, sm.id); smRow.role = 'finance'; ctx.writeRow(SHEETS.USERS, smRow);
+  check(call({ action: 'listEntries', token: sl.token }).error === 'twofa_setup_required', '2fa required: someone made finance is gated on their next request');
+  // a temporary password is changed first, then 2FA is set up
+  var tmp = mkUser('tfr.temp@bestgas.sa', 'admin'); var tr = ctx.getById_(SHEETS.USERS, tmp.id); tr.mustChangePw = true; ctx.writeRow(SHEETS.USERS, tr);
+  var tl = call({ action: 'login', email: tmp.email, password: 'Secret#2026' });
+  check(call({ action: 'twofaSetupStart', token: tl.token, currentPassword: 'Secret#2026' }).error === 'first_login_change', '2fa required: a temporary password is changed before the 2FA setup');
+  var tc = call({ action: 'changePassword', token: tl.token, newPassword: 'Secret#2027' });
+  check(tc.ok && call({ action: 'listEntries', token: tc.token || tl.token }).error === 'twofa_setup_required', '2fa required: then the 2FA setup comes next');
+  ctx.TFA_REQUIRED_ROLES_ = keep;
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

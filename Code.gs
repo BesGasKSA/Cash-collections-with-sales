@@ -910,7 +910,7 @@ function publicUser_(u) {
     active: u.active !== false, language: userLang_(u),
     locationId: u.locationId || null, clusterId: u.clusterId || null,
     mustChangePw: !!u.mustChangePw, iqamaId: u.iqamaId || null, phone: u.phone || null, noEmail: u.noEmail === true,
-    status: userStatus_(u), lastLoginAt: u.lastLoginAt || null, pushOn: u.pushOn !== false, twofaOn: u.tfaOn === true,
+    status: userStatus_(u), lastLoginAt: u.lastLoginAt || null, pushOn: u.pushOn !== false, twofaOn: u.tfaOn === true, twofaRequired: tfaRequired_(u),
     invitedAt: u.invitedAt || null, acceptedAt: u.acceptedAt || null,
     activatedAt: u.activatedAt || null, inviteExpiresAt: u.inviteExpiresAt || null
   };
@@ -1139,6 +1139,10 @@ function route_(req) {
   var newToken = renewToken_(user.id, session.hardExp, epochOf_(user));
   // a temporary sign-in is changed before anything else (security review 2026-10-04)
   if (user.mustChangePw && ['whoami', 'bootstrap', 'changePassword', 'setLanguage', 'logout'].indexOf(action) < 0) return { ok: false, error: 'first_login_change', token: newToken };
+  // admin and finance set up two-step sign-in before anything else (the owner, 2026-12-12): until then the session
+  // reaches only the setup itself, and bootstrap answers without the company's reference data
+  var tfaGate = tfaRequired_(user) && user.tfaOn !== true;
+  if (tfaGate && TFA_GATE_ACTIONS_.indexOf(action) < 0) return { ok: false, error: 'twofa_setup_required', token: newToken };
 
   var handlers = {
     // self-service
@@ -1146,7 +1150,7 @@ function route_(req) {
     logout: function () { return actionLogout_(req, user); },
     // Reopening the app used to be whoami then listMeta: two round trips
     // before anything could render. One call returns both.
-    bootstrap: function () { var meta = actionMeta_(req, user); return { ok: true, user: publicUser_(user), meta: meta }; },
+    bootstrap: function () { if (tfaGate) return { ok: true, user: publicUser_(user), meta: null }; var meta = actionMeta_(req, user); return { ok: true, user: publicUser_(user), meta: meta }; },
     setLanguage: function () { return actionSetLanguage_(req, user); },
     changePassword: function () { return actionChangePassword_(req, user); },
     // two-factor sign-in, each person's own (2026-12-10)
@@ -1507,7 +1511,7 @@ function finishLogin_(req, user, viaReset, lt0, lms, how) {
   var token = issueToken_(user.id, epochOf_(user));
   // Reference data rides along with the login reply, so the client can
   // render straight away instead of making a second round trip for listMeta.
-  var meta = loginMeta_(req, user, lms);
+  var meta = (tfaRequired_(user) && user.tfaOn !== true) ? null : loginMeta_(req, user, lms);
   lms.meta = Date.now() - lt0;
   // the sign-in's own timings stay on the audit trail, so a slow one can be read afterwards
   logAudit_('login', user.id, (how ? how + '; ' : '') + 'ms verify ' + lms.verify + ', write ' + lms.write + ', data ' + lms.meta + ' (' + lms.metaCache + ')');
@@ -1808,7 +1812,7 @@ function actionLoginTwoFactor_(req) {
 }
 
 function tfaStatusOf_(u) {
-  return { on: u.tfaOn === true, since: u.tfaOn === true ? (u.tfaAt || null) : null, recoveryLeft: u.tfaOn === true ? (Array.isArray(u.tfaCodes) ? u.tfaCodes.length : 0) : 0 };
+  return { required: tfaRequired_(u), on: u.tfaOn === true, since: u.tfaOn === true ? (u.tfaAt || null) : null, recoveryLeft: u.tfaOn === true ? (Array.isArray(u.tfaCodes) ? u.tfaCodes.length : 0) : 0 };
 }
 function actionTwofaStatus_(req, user) { var s = tfaStatusOf_(user); s.ok = true; return s; }
 
@@ -1864,6 +1868,7 @@ function tfaClear_(u) {
   delete u.tfaOn; delete u.tfaSecret; delete u.tfaAt; delete u.tfaCodes; delete u.tfaPending; delete u.tfaPendingExp;
 }
 function actionTwofaDisable_(req, user) {
+  if (tfaRequired_(user)) return { ok: false, error: 'twofa_required_role' };
   var bad = tfaPasswordAndCode_(req, user);
   if (bad) return { ok: false, error: bad };
   tfaClear_(user);
@@ -1894,3 +1899,9 @@ function actionAdminResetTwoFactor_(req, user) {
   logAudit_('admin_twofa_reset', user.id, target.id);
   return { ok: true, user: publicUser_(target) };
 }
+
+// Roles that must use two-step sign-in (the owner, 2026-12-12). Kept here, not in Admin.gs, so a role
+// change needs nothing else: the next request of a newly made admin or finance user is gated.
+var TFA_REQUIRED_ROLES_ = ['admin', 'finance'];
+var TFA_GATE_ACTIONS_ = ['whoami', 'bootstrap', 'setLanguage', 'logout', 'changePassword', 'twofaStatus', 'twofaSetupStart', 'twofaSetupConfirm'];
+function tfaRequired_(u) { return !!u && TFA_REQUIRED_ROLES_.indexOf(u.role) >= 0; }
