@@ -1891,6 +1891,7 @@ function actionAdminResetTwoFactor_(req, user) {
   var target = getById_(SHEETS.USERS, req.id);
   if (!target) return { ok: false, error: 'not_found' };
   if (target.id === user.id) return { ok: false, error: 'cannot_change_self' };
+  if (target.role === 'admin') return { ok: false, error: 'admin_protected' };
   if (target.tfaOn !== true && !target.tfaPending) return { ok: false, error: 'twofa_not_on' };
   tfaClear_(target);
   bumpEpoch_(target);

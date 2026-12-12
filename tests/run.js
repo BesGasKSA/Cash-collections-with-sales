@@ -2643,13 +2643,22 @@ var posNamed = call({ action: 'adminSaveEntity', token: adminTok, kind: 'pos', d
 check(posNamed.ok && posNamed.entity.holderName === 'Test Holder' && posNamed.entity.holderIqama === '2000000001', 'a device saves with its holder\'s name and iqama');
 check(call({ action: 'adminSaveEntity', token: adminTok, kind: 'pos', data: { ownerType: 'car', ownerId: car.entity.id, label: 'No holder' } }).error === 'holder_required', 'but it still needs a holder, by account or by name');
 
-console.log('--- the finance manager runs every module; user accounts stay with the admin ---');
-var finArea = call({ action: 'adminSaveEntity', token: financeTok, kind: 'zone', data: { city: 'Riyadh', name: 'Finance Zone' } });
-check(finArea.ok, 'finance adds master data');
-check(call({ action: 'adminImportEntities', token: financeTok, kind: 'product', rows: [{ data: { name: 'Finance Import', type: 'goods' } }] }).ok, 'finance imports master data from Excel');
-check(call({ action: 'adminDeleteEntity', token: financeTok, kind: 'zone', id: finArea.entity.id }).ok, 'finance deletes master data');
-check(call({ action: 'adminSetConfig', token: financeTok, data: { secondApprovalThreshold: call({ action: 'listMeta', token: adminTok }).config.secondApprovalThreshold } }).ok, 'finance changes the settings');
-check(call({ action: 'adminImportCustomers', token: financeTok, rows: [{ name: 'Finance Customer', city: 'Riyadh' }] }).ok, 'finance imports customers');
+console.log('--- settings, master data and users are the admin\'s alone; there is one admin (the owner, 2026-12-11) ---');
+check(call({ action: 'adminSaveEntity', token: financeTok, kind: 'zone', data: { city: 'Riyadh', name: 'Finance Zone' } }).error === 'forbidden', 'finance no longer adds master data');
+check(call({ action: 'adminImportEntities', token: financeTok, kind: 'product', rows: [{ data: { name: 'Finance Import', type: 'goods' } }] }).error === 'forbidden', 'or imports it');
+check(call({ action: 'adminSetConfig', token: financeTok, data: { secondApprovalThreshold: 0 } }).error === 'forbidden', 'or changes the settings');
+check(call({ action: 'adminImportCustomers', token: financeTok, rows: [{ name: 'Finance Customer', city: 'Riyadh' }] }).error === 'forbidden', 'or imports customers');
+var finArea = call({ action: 'adminSaveEntity', token: adminTok, kind: 'zone', data: { city: 'Riyadh', name: 'Admin Zone' } });
+check(finArea.ok && call({ action: 'adminDeleteEntity', token: adminTok, kind: 'zone', id: finArea.entity.id }).ok, 'the admin still keeps master data');
+check(call({ action: 'adminCreateUser', token: adminTok, data: { name: 'Second Admin', email: 'second.admin@bestgas.sa', role: 'admin' } }).error === 'admin_reserved', 'nobody is made an admin');
+check(call({ action: 'adminUpdateUser', token: adminTok, id: ali.id, data: { role: 'admin' } }).error === 'admin_reserved', 'nobody is promoted to admin');
+(function () {
+  var other = { id: 'other-admin-x', name: 'Old Admin', email: 'old.admin@bestgas.sa', role: 'admin', active: true };
+  ctx.writeRow(SHEETS.USERS, other);
+  check(call({ action: 'adminUpdateUser', token: adminTok, id: other.id, data: { name: 'Changed' } }).error === 'admin_protected', 'one admin cannot change another admin\'s account');
+  check(call({ action: 'adminResetPassword', token: adminTok, id: other.id }).error === 'admin_protected', 'or reset its password');
+  var o2 = ctx.getById_(SHEETS.USERS, other.id); o2.active = false; ctx.writeRow(SHEETS.USERS, o2);
+})();
 check(call({ action: 'adminCreateUser', token: financeTok, data: { name: 'Nope', email: 'nope.fin@bestgas.sa', role: 'driver' } }).error === 'forbidden', 'but only the admin creates users');
 check(call({ action: 'adminUpdateUser', token: financeTok, id: ali.id, data: { name: 'Renamed' } }).error === 'forbidden', 'or changes them');
 check(call({ action: 'adminResetPassword', token: financeTok, id: ali.id }).error === 'forbidden', 'or resets their passwords');
@@ -8579,13 +8588,13 @@ console.log('--- the sweep: nothing lost, nothing doubled (2026-10-30) ---');
   [['pos', 'swP'], ['car', 'swK'], ['store', 'swS'], ['location', 'swL'], ['cluster', 'swA']].forEach(function (x) {
     if (x[0] === 'pos') ctx.writeRow(SHEETS.ENTRIES, { id: 'swE3', date: '2026-10-11', sourceType: 'pos', sourceId: 'swP', locationId: 'swL', cashSales: 5, consumedBy: 'gone', enteredBy: 'swDrv', createdAt: at });
     if (x[0] === 'car') ctx.writeRow(SHEETS.ENTRIES, { id: 'swE4', date: '2026-10-11', sourceType: 'car', sourceId: 'swK', locationId: 'swL', cashSales: 5, consumedBy: 'gone', enteredBy: 'swDrv', createdAt: at });
-    check(call({ action: 'adminDeleteEntity', token: finTok, kind: x[0], id: x[1] }).error === 'has_children', 'a ' + x[0] + ' with transactions stays on file');
+    check(call({ action: 'adminDeleteEntity', token: adminTok, kind: x[0], id: x[1] }).error === 'has_children', 'a ' + x[0] + ' with transactions stays on file');
   });
 
   // a branch made by mistake, with only cancelled rows, can still go
   ctx.writeRow(SHEETS.LOCATIONS, { id: 'swMis', name: 'Mistake', city: 'Riyadh', clusterId: 'swA', collectorUserId: 'swCol' });
   ctx.writeRow(SHEETS.ENTRIES, { id: 'swV', date: '2026-10-11', sourceType: 'store', sourceId: 'zz', locationId: 'swMis', cashSales: 5, voided: true, voidReason: 'x', enteredBy: 'swDrv', createdAt: at });
-  check(call({ action: 'adminDeleteEntity', token: finTok, kind: 'location', id: 'swMis' }).ok, 'cancelled rows alone do not hold a record');
+  check(call({ action: 'adminDeleteEntity', token: adminTok, kind: 'location', id: 'swMis' }).ok, 'cancelled rows alone do not hold a record');
 
   // bank statements
   ctx.writeRow(SHEETS.HANDOFFS, { id: 'swB1', kind: 'deposit', status: 'completed', fromUserId: 'swCol', amount: 777, createdAt: at, confirmedAt: at, sourceEntryIds: [], sourceHandoffIds: [] });
@@ -8599,7 +8608,7 @@ console.log('--- the sweep: nothing lost, nothing doubled (2026-10-30) ---');
 
   // find any number
   ctx.writeRow(SHEETS.ENTRIES, Object.assign(E('swE1'), { txNo: 'DAY-2026-000900' }));
-  var tr = call({ action: 'traceNumber', token: finTok, no: ' day-2026-000900 ' });
+  var tr = call({ action: 'traceNumber', token: adminTok, no: ' day-2026-000900 ' });
   check(tr.ok && tr.live.length === 1 && tr.live[0].id === 'swE1', 'a live number is found');
   ctx.writeRow(SHEETS.ARCHIVE_RUNS, { id: 'swRun', dateFrom: 'a', dateTo: 'b', reason: 'old round', by: 'swAdmin', at: at, status: 'archived' });
   ctx.writeRow(SHEETS.ARCHIVED_ROWS, { runId: 'swRun', kind: 'row', sheet: SHEETS.ENTRIES, rowId: 'gone1', data: JSON.stringify({ id: 'gone1', txNo: 'DAY-2026-000901', date: '2026-10-01', cashSales: 9 }) });
