@@ -152,7 +152,8 @@ var PERM_DEFS_ = {
   scr_report: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
   scr_comparison: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
   // the branch and area managers count stock and record purchases there: fixed for them
-  scr_inventory: { menu: true, grant: true, roles: PERM_RPT_, edit: PERM_EVERY_.slice(1) },
+  // stock carries unit costs, kept from drivers, branch workers and collectors; area and branch managers record their stock there
+  scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_ },
   scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
@@ -231,9 +232,13 @@ function permMeta_() {
   return { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
 }
 // The actions behind the editable rows, checked before a cached answer is served too
-var PERM_ACTION_GATE_ = { getReconciliation: 'reconcile_view', listAudit: 'audit', listRiskItems: 'risk_view', listCosts: 'profit_view', getCostReport: 'profit_view', getProfitReport: 'profit_view' };
+// a screen's own reads follow its row too (2026-12-12): unticked, the server refuses them as well.
+// Reads that several screens share (getSalesReport, getDashboardAll, the stock reads, listEntries) stay
+// open to the roles that have them by default, since Home and other screens use them.
+var PERM_ACTION_GATE_ = { getReconciliation: ['reconcile_view'], listAudit: ['audit'], listRiskItems: ['risk_view'], listCosts: ['profit_view'], getCostReport: ['profit_view'], getProfitReport: ['profit_view'],
+  collectionsData: ['scr_collections', 'scr_colReports'], collectionReports: ['scr_colReports'], getCustomerBalances: ['scr_customers'], getCustomerStatement: ['scr_customers'] };
 function permGateAction_(action, user) {
-  if (hasOwn_(PERM_ACTION_GATE_, action)) requirePerm_(user, PERM_ACTION_GATE_[action]);
+  if (hasOwn_(PERM_ACTION_GATE_, action) && !permAnyScreen_(user, PERM_ACTION_GATE_[action])) throw new Error('forbidden');
 }
 function permHistory_() {
   return readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === 'permission_changed'; })

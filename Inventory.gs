@@ -77,8 +77,6 @@ function invBranches_(user) {
 function invReadBranches_(user) {
   if (isCompanyWide_(user.role)) return null;
   if (user.role === 'cluster_manager' || user.role === 'store_manager') return invBranches_(user);
-  // given the stock screen by the admin (2026-12-12): its own branches, read only
-  if (can_(user, 'scr_inventory')) return permBranchIds_(user) || [];
   return false;
 }
 // a real calendar date, as YYYY-MM-DD

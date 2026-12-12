@@ -10376,22 +10376,33 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   ctx.writeRow(SHEETS.ENTRIES, { id: 'pm-E1', locationId: 'pm-L1', sourceType: 'car', sourceId: 'pm-C1', date: '2026-12-01', cashSales: 100, enteredBy: 'pm-driver' });
   ctx.writeRow(SHEETS.ENTRIES, { id: 'pm-E2', locationId: 'pm-L2', sourceType: 'store', sourceId: 'x', date: '2026-12-01', cashSales: 900, enteredBy: 'pm-store_manager' });
   check(call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a driver without the report screen is refused the report');
-  check(call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a collector without the stock screen is refused the stock report');
-  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'driver', on: true }, { key: 'scr_inventory', role: 'collector', on: true }] }).ok, 'perm: a screen is given to a role that lacks it');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 7, changes: [{ key: 'scr_report', role: 'driver', on: true }] }).ok, 'perm: a screen is given to a role that lacks it');
   var dr = call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' });
   var drIds = (dr.entries || []).map(function (e) { return e.id; });
   check(dr.ok && drIds.indexOf('pm-E1') >= 0 && drIds.indexOf('pm-E2') < 0, 'perm: the driver given the report reads his own branch only (' + JSON.stringify(drIds) + ')');
   check(call({ action: 'getSalesReport', token: T.branch_worker, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: a role not given the screen is still refused');
-  var cr = call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01' });
-  check(cr.ok, 'perm: the collector given the stock screen reads it (' + cr.error + ')');
-  check(call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01', locationId: 'pm-L2' }).ok !== true || ctx.permBranchIds_(U.collector).indexOf('pm-L2') < 0, 'perm: the collector reads only the branches he collects');
+  check(call({ action: 'getInventoryReport', token: T.collector, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: the stock screen (it carries unit costs) is never given to a collector');
+  var dd = call({ action: 'getDashboardAll', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' });
+  var ddIds = dd.ok ? (dd.report.entries || []).map(function (e) { return e.id; }) : [];
+  check(dd.ok && ddIds.indexOf('pm-E1') >= 0 && ddIds.indexOf('pm-E2') < 0, 'perm: the driver given the report reads his branch on the dashboard bundle too (' + (dd.error || JSON.stringify(ddIds)) + ')');
+  var dl = call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01', locationId: 'pm-L2' });
+  check(dl.ok && !(dl.entries || []).some(function (e) { return e.locationId === 'pm-L2'; }), 'perm: asking for another branch gives the driver nothing of it');
   check(JSON.stringify(ctx.permBranchIds_(U.collector)) === '["pm-L1"]' && JSON.stringify(ctx.permBranchIds_(U.driver)) === '["pm-L1"]', 'perm: a granted role\'s branches are its own');
-  ['scr_customers', 'reconcile_view', 'profit_view', 'odoo', 'risk_view'].forEach(function (k) {
+  ['scr_customers', 'scr_inventory', 'reconcile_view', 'profit_view', 'odoo', 'risk_view'].forEach(function (k) {
     check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: k, role: 'driver', on: true }] }).error === 'perm_locked', 'perm: ' + k + ' (company-wide data) is never given to a branch role');
   });
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: the entry screen is never given outside the chain');
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'driver', on: false }] }).error === 'perm_locked', 'perm: the driver keeps the entry screen');
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_report', role: 'store_manager', on: true }] }).ok, 'perm: and given back');
+  // a screen's own reads are refused on the server once the screen is taken away, and answer again when it is given back
+  var before = { col: call({ action: 'collectionsData', token: T.driver }).ok, rep: call({ action: 'collectionReports', token: T.store_manager }).ok, cus: call({ action: 'getCustomerBalances', token: T.accountant }).ok };
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 9, changes: [{ key: 'scr_collections', role: 'driver', on: false }, { key: 'scr_colReports', role: 'driver', on: false }, { key: 'scr_colReports', role: 'store_manager', on: false }, { key: 'scr_customers', role: 'accountant', on: false }, { key: 'scr_report', role: 'driver', on: false }] }).ok, 'perm: screens taken away');
+  check(before.col && before.rep && before.cus, 'perm: the screen reads answer before (' + JSON.stringify(before) + ')');
+  check(call({ action: 'collectionsData', token: T.driver }).error === 'forbidden', 'perm: Collections taken away: its read is refused on the server');
+  check(call({ action: 'collectionReports', token: T.store_manager }).error === 'forbidden', 'perm: Collection reports taken away: its read is refused on the server');
+  check(call({ action: 'getCustomerBalances', token: T.accountant }).error === 'forbidden', 'perm: Customers taken away: its read is refused on the server');
+  check(call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01' }).error === 'forbidden', 'perm: the report given and taken away again is refused (no cached answer)');
+  check(call({ action: 'adminSetPermissions', token: T.admin, version: 10, reset: true }).ok && call({ action: 'collectionsData', token: T.driver }).ok && call({ action: 'getCustomerBalances', token: T.accountant }).ok, 'perm: given back by a reset, the reads answer again');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
