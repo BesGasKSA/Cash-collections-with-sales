@@ -10945,7 +10945,7 @@ function renderShell(){
   if (state.lastAnimatedScreen !== state.screen) { state.lastAnimatedScreen = state.screen; watchEntrance_(body); }
   var renderers = { home: renderHome, dashboard: renderDashboard, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
   // a menu screen the admin's table takes from this role is not drawn, even from a link (2026-12-11)
-  if (PERM_GATED_SCREENS_[state.screen] && !navItems.some(function(it){ return it[0] === state.screen; })) { state.screen = 'home'; body.innerHTML = ''; }
+  if (permTakenScreen_(state.screen)) { state.screen = 'home'; body.innerHTML = ''; }
   (renderers[state.screen] || renderHome)(body);
   // the bell, the hero and (once per sign-in) the welcome popup read one list
   refreshPending_(state.pendKicked ? null : { popup: true });
@@ -34344,7 +34344,14 @@ var PERM_ROWS = [
 ];
 var PM_DRAFT_ = {};   // 'key|role' -> true/false, not saved yet
 // the menu screens renderShell will not draw for a role whose menu leaves them out
-var PERM_GATED_SCREENS_ = { dashboard:1, entries:1, deputyReview:1, collections:1, colReports:1, report:1, comparison:1, reconciliation:1, odooVar:1, odooPvs:1, inventory:1, profit:1, ifrs:1, customers:1 };
+var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo'], odooPvs:['odoo'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
+// only a screen the role has by default and the admin's table took away: nothing else changes how screens open
+function permTakenScreen_(screen){
+  var keys = Object.prototype.hasOwnProperty.call(PERM_GATED_SCREENS_, screen) ? PERM_GATED_SCREENS_[screen] : null;
+  if (!keys || !state.user) return false;
+  var role = state.user.role;
+  return keys.some(function(k){ return (PERM_FALLBACK_[k] || []).indexOf(role) >= 0; }) && !keys.some(function(k){ return permHas_(k); });
+}
 function pmRowRoles_(row){ return row.pk ? permEff_(row.pk) : row.roles; }
 function pmLock_(row, role){
   if (!row.pk) return row.why || 'chain';
@@ -34392,7 +34399,7 @@ function renderAdminPermissions(content){
   var live = permLive_(), canEdit = !!live && state.user.role === 'admin';
   var hist = [];
   var card = el('<div class="card pm-card no-collapse"><h2>'+esc(t('admin_permissions'))+'</h2>' +
-    '<p class="muted pm-hint">'+esc(t(canEdit ? 'pm_editHint' : (live ? 'perm_note' : 'pm_oldServer')))+'</p><div class="pm-wrap"></div>' +
+    '<p class="muted pm-hint">'+esc(t(canEdit ? 'pm_editHint' : (live ? 'perm_note' : 'pm_oldServer')))+'</p><div class="pm-wrap" data-noexport></div>' +
     (canEdit ? '<div class="pm-bar" hidden><span class="pm-n"></span><button type="button" class="btn secondary pm-discard">'+esc(t('pm_discard'))+'</button><button type="button" class="btn pm-save">'+esc(t('pm_save'))+'</button></div>' : '') +
     '<small class="hint">'+esc(t('pm_menuNote'))+'</small>' +
     (canEdit ? '<div class="pm-tools"><button type="button" class="btn secondary pm-reset">'+esc(t('pm_reset'))+'</button></div>' : '') + '</div>');
@@ -34493,7 +34500,7 @@ function renderAdminPermissions(content){
       pm_conflict:'Someone saved the permissions in the meantime. The table was reloaded; check it and save again.', pm_locked:'That cell is fixed and cannot change.', pm_needs:'"{a}" needs "{b}" for {r}.',
       pm_history:'Change history', pm_noHistory:'No changes yet', pm_by:'By', pm_when:'When', pm_cell:'Permission', pm_role:'Role', pm_group:'Group', pm_change:'Change', pm_on:'allowed', pm_off:'not allowed', pm_resetTag:'reset',
       pm_oldServer:'Editing needs the newest server; the table is read-only until it is deployed.', pm_fixed:'Fixed',
-      pm_why_admin:'The admin keeps it, so nobody can be locked out.', pm_why_chain:'Part of the money chain: only the person in the chain acts.', pm_why_scope:'Not for this role: the server does not serve this data to it.', pm_why_acts:'Always on: this role acts on it, so it must see it.',
+      pm_why_admin:'The admin keeps it, so nobody can be locked out.', pm_why_chain:'Part of the money chain: only the person in the chain acts.', pm_why_scope:'Company-wide data: head-office roles only.', pm_why_acts:'Always on: this role acts on it, so it must see it.',
       pm_why_receiver:'Only the receiver confirms a receipt.', pm_why_money:'Stays with admin and finance (nobody approves their own).', pm_why_users:'Users and passwords stay with the admin.', pm_why_always:'Everyone has this.', pm_why_settings:'Settings and master data are fixed in code.', pm_why_old:'Needs the newest server.', pm_why_scopeRow:'Which data each role sees follows its place in the chain.',
       pm_pivot:'Access by role', pm_screens:'Screens', pm_actions:'Actions', pm_count:'{s} screens · {a} actions', pm_menuNote:'Screen rows hide the screen in the app; what each role may read is still checked by the server for its role.' },
     ar: { perm_scr_entries:'شاشة الإدخالات', perm_scr_collections:'شاشة التحصيل', perm_scr_colReports:'شاشة تقارير التحصيل', perm_scr_report:'شاشة تقرير المبيعات', perm_scr_comparison:'شاشة المقارنة', perm_scr_inventory:'شاشة المخزون', perm_scr_customers:'شاشة العملاء', perm_odoo:'شاشات أودو (المبيعات والمشتريات مقابل النظام)',
@@ -34502,7 +34509,7 @@ function renderAdminPermissions(content){
       pm_conflict:'حفظ شخص آخر الصلاحيات في الأثناء. أُعيد تحميل الجدول؛ راجعه واحفظ مرة أخرى.', pm_locked:'هذه الخلية ثابتة ولا يمكن تغييرها.', pm_needs:'"{a}" تحتاج "{b}" لـ {r}.',
       pm_history:'سجل التغييرات', pm_noHistory:'لا تغييرات بعد', pm_by:'بواسطة', pm_when:'الوقت', pm_cell:'الصلاحية', pm_role:'الدور', pm_group:'المجموعة', pm_change:'التغيير', pm_on:'مسموح', pm_off:'غير مسموح', pm_resetTag:'إعادة افتراضي',
       pm_oldServer:'التعديل يحتاج أحدث نسخة من الخادم؛ الجدول للعرض فقط حتى تُنشر.', pm_fixed:'ثابت',
-      pm_why_admin:'تبقى لمدير النظام حتى لا يُغلق أحد على نفسه.', pm_why_chain:'جزء من سلسلة النقد: يتصرف فيها صاحب الدور في السلسلة فقط.', pm_why_scope:'ليست لهذا الدور: الخادم لا يقدّم له هذه البيانات.', pm_why_acts:'دائماً مفعّلة: هذا الدور يعمل عليها فلا بد أن يراها.',
+      pm_why_admin:'تبقى لمدير النظام حتى لا يُغلق أحد على نفسه.', pm_why_chain:'جزء من سلسلة النقد: يتصرف فيها صاحب الدور في السلسلة فقط.', pm_why_scope:'بيانات على مستوى الشركة: لأدوار الإدارة العامة فقط.', pm_why_acts:'دائماً مفعّلة: هذا الدور يعمل عليها فلا بد أن يراها.',
       pm_why_receiver:'المستلم وحده يؤكد الاستلام.', pm_why_money:'تبقى لمدير النظام والمالية (لا أحد يعتمد ما يخصه).', pm_why_users:'المستخدمون وكلمات المرور لمدير النظام وحده.', pm_why_always:'متاحة للجميع.', pm_why_settings:'الإعدادات والبيانات الأساسية ثابتة في النظام.', pm_why_old:'تحتاج أحدث نسخة من الخادم.', pm_why_scopeRow:'البيانات التي يراها كل دور تتبع موقعه في السلسلة.',
       pm_pivot:'الصلاحيات حسب الدور', pm_screens:'الشاشات', pm_actions:'الإجراءات', pm_count:'{s} شاشة · {a} إجراء', pm_menuNote:'صفوف الشاشات تخفي الشاشة في التطبيق؛ وما يحق لكل دور قراءته يتحقق منه الخادم حسب دوره.' },
     ur: { perm_scr_entries:'اندراج کی اسکرین', perm_scr_collections:'وصولی کی اسکرین', perm_scr_colReports:'وصولی رپورٹس کی اسکرین', perm_scr_report:'سیلز رپورٹ کی اسکرین', perm_scr_comparison:'موازنہ کی اسکرین', perm_scr_inventory:'اسٹاک کی اسکرین', perm_scr_customers:'گاہکوں کی اسکرین', perm_odoo:'اوڈو اسکرینیں (ایپ کے مقابلے میں فروخت اور خریداری)',
@@ -34511,7 +34518,7 @@ function renderAdminPermissions(content){
       pm_conflict:'اس دوران کسی اور نے اجازتیں محفوظ کیں۔ جدول دوبارہ لوڈ ہوا؛ دیکھ کر پھر محفوظ کریں۔', pm_locked:'یہ خانہ طے شدہ ہے اور بدلا نہیں جا سکتا۔', pm_needs:'"{a}" کو {r} کے لیے "{b}" درکار ہے۔',
       pm_history:'تبدیلیوں کی تاریخ', pm_noHistory:'ابھی کوئی تبدیلی نہیں', pm_by:'از', pm_when:'وقت', pm_cell:'اجازت', pm_role:'کردار', pm_group:'گروپ', pm_change:'تبدیلی', pm_on:'اجازت ہے', pm_off:'اجازت نہیں', pm_resetTag:'ڈیفالٹ',
       pm_oldServer:'ترمیم کے لیے نیا سرور درکار ہے؛ تب تک جدول صرف دیکھنے کے لیے ہے۔', pm_fixed:'طے شدہ',
-      pm_why_admin:'ایڈمن کے پاس رہتی ہے تاکہ کوئی خود کو بند نہ کرے۔', pm_why_chain:'رقم کی زنجیر کا حصہ: صرف زنجیر میں موجود شخص عمل کرتا ہے۔', pm_why_scope:'اس کردار کے لیے نہیں: سرور یہ ڈیٹا اسے نہیں دیتا۔', pm_why_acts:'ہمیشہ آن: یہ کردار اس پر عمل کرتا ہے، اس لیے اسے دیکھنا ضروری ہے۔',
+      pm_why_admin:'ایڈمن کے پاس رہتی ہے تاکہ کوئی خود کو بند نہ کرے۔', pm_why_chain:'رقم کی زنجیر کا حصہ: صرف زنجیر میں موجود شخص عمل کرتا ہے۔', pm_why_scope:'پوری کمپنی کا ڈیٹا: صرف ہیڈ آفس کے کرداروں کے لیے۔', pm_why_acts:'ہمیشہ آن: یہ کردار اس پر عمل کرتا ہے، اس لیے اسے دیکھنا ضروری ہے۔',
       pm_why_receiver:'صرف وصول کنندہ وصولی کی تصدیق کرتا ہے۔', pm_why_money:'ایڈمن اور فنانس کے پاس رہتی ہے (کوئی اپنا کام منظور نہیں کرتا)۔', pm_why_users:'صارفین اور پاس ورڈ صرف ایڈمن کے پاس۔', pm_why_always:'سب کے لیے دستیاب۔', pm_why_settings:'سیٹنگز اور بنیادی ڈیٹا نظام میں طے ہیں۔', pm_why_old:'نیا سرور درکار ہے۔', pm_why_scopeRow:'ہر کردار جو ڈیٹا دیکھتا ہے وہ زنجیر میں اس کی جگہ کے مطابق ہے۔',
       pm_pivot:'کردار کے لحاظ سے رسائی', pm_screens:'اسکرینیں', pm_actions:'کارروائیاں', pm_count:'{s} اسکرینیں · {a} کارروائیاں', pm_menuNote:'اسکرین کی قطاریں ایپ میں اسکرین چھپاتی ہیں؛ ہر کردار کیا پڑھ سکتا ہے یہ سرور اس کے کردار کے مطابق جانچتا ہے۔' }
   };
