@@ -2870,11 +2870,28 @@ function actionRecordDeposit_(req, user) {
   // collector moved off their area since, who would otherwise be left holding
   // cash nobody can move.
 
+  // A deposit recorded for a collector who left (2026-12-13, the owner): the Hail and Hafr Al-Batin collectors left
+  // with cash still on their balance that they had already banked. Only an admin, with a reason, the bank reference
+  // and the slip. The deposit is the collector's own (fromUserId, his cash, his order of bank days); the admin is
+  // createdBy, so he can neither confirm nor reconcile it, and every check below runs on the collector's cash.
+  var holder = user, onBehalf = null;
+  if (req.forUserId != null && req.forUserId !== '' && String(req.forUserId) !== user.id) {
+    if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
+    var who = getById_(SHEETS.USERS, String(req.forUserId));
+    if (!who) return { ok: false, error: 'not_found' };
+    var obReason = String(req.onBehalfReason == null ? '' : req.onBehalfReason).trim();
+    if (!req.dryRun) {
+      if (!obReason || obReason.length > 300) return { ok: false, error: 'on_behalf_reason_required' };
+      if (!String(req.bankReference == null ? '' : req.bankReference).trim()) return { ok: false, error: 'on_behalf_reference_required' };
+    }
+    holder = { id: who.id, role: who.role };
+    onBehalf = { by: user.id, reason: obReason.slice(0, 300), at: new Date().toISOString(), holderActive: who.active !== false };
+  }
   // what the collector received from area managers, and from other collectors (2026-10-11)
-  var cb = collectorBalance_(user.id), held = cb.held;
+  var cb = collectorBalance_(holder.id), held = cb.held;
   if (!held.length) return { ok: false, error: 'no_held_cash' };
   // an old deposit (2026-12-09): only what he had received by the end of the bank day
-  var late = depLateDay_(req, user.id, readSheet(SHEETS.HANDOFFS));
+  var late = depLateDay_(req, holder.id, readSheet(SHEETS.HANDOFFS));
   if (late.error) { var le = { ok: false, error: late.error }; if (late.last) le.last = late.last; if (late.max) le.max = late.max; return le; }
   var bankDay = late.day, lateReason = '';
   if (bankDay) {
@@ -2954,7 +2971,7 @@ function actionRecordDeposit_(req, user) {
   var deposit = {
     id: Utilities.getUuid(),
     kind: 'deposit',
-    fromUserId: user.id,
+    fromUserId: holder.id,
     toUserId: null,
     amount: amount,
     breakdown: breakdown,
@@ -2970,6 +2987,7 @@ function actionRecordDeposit_(req, user) {
     confirmedBy: user.id,
     heldDays: heldDays
   };
+  if (onBehalf) { deposit.createdBy = user.id; deposit.onBehalf = onBehalf; }
   // the receipt as the app read it on the depositor's phone (2026-12-07). A receipt that does not
   // match what was typed, or that could not be read, never stops the deposit: it is recorded,
   // flagged, and management is told.
@@ -2980,11 +2998,11 @@ function actionRecordDeposit_(req, user) {
   // the bank got the typed amount: above what was held it is a credit (overBanked), below it a credit used
   if (Math.abs(overBy) > 0.005) { deposit.amount = Math.round((amount + overBy) * 100) / 100; deposit.overBanked = overBy; deposit.overDeposit = { heldAmount: Math.round(amount * 100) / 100, by: overBy, creditBefore: cb.credit }; }
   // the city accountant who must confirm it (2026-12-09)
-  try { deposit.acct = depAcctFor_(deposit, user.id); } catch (eAc) { deposit.acct = { status: 'pending', ids: [], cities: [] }; }
+  try { deposit.acct = depAcctFor_(deposit, holder.id); } catch (eAc) { deposit.acct = { status: 'pending', ids: [], cities: [] }; }
   if (partial) {
     // the last day his running balance was zero before this deposit: a balance never cleared is a float, whatever the request dates say
     var lz = null;
-    try { (actionCollectorLedger_({ limit: 2000 }, { id: user.id, role: 'collector' }).rows || []).some(function (r) { if (r.balance <= 0.005) { lz = r.day; return true; } return false; }); } catch (eZ) { lz = null; }
+    try { (actionCollectorLedger_({ limit: 2000 }, { id: holder.id, role: 'collector' }).rows || []).some(function (r) { if (r.balance <= 0.005) { lz = r.day; return true; } return false; }); } catch (eZ) { lz = null; }
     partial.lastZeroDay = lz; deposit.partialDeposit = partial; deposit.partialFlag = true;
   }
   if (bankDay) { deposit.bankDate = bankDay; deposit.backdated = true; deposit.lateReason = lateReason.slice(0, 300); deposit.recordedDay = todayRiyadh_(); }
@@ -2994,6 +3012,7 @@ function actionRecordDeposit_(req, user) {
   else if (overBy < -0.005) { try { logAudit_('deposit_credit_used', user.id, deposit.id + ' ' + overBy); } catch (eO) {} }
   linkRows_(SHEETS.HANDOFFS, deposit.sourceHandoffIds, deposit.id);
   logAudit_('record_deposit', user.id, deposit.id);
+  if (onBehalf) { try { logAudit_('deposit_on_behalf', user.id, deposit.id + ' for ' + holder.id + ': ' + onBehalf.reason); } catch (eOb) {} }
   hoAuditDate_(deposit, user);
   if (deposit.backdated) {
     try { logAudit_('deposit_backdated', user.id, deposit.id + ' banked ' + bankDay + ' recorded ' + deposit.recordedDay); } catch (eB) {}
@@ -3063,7 +3082,7 @@ function depConfirmRow_(d) {
   return { id: d.id, txNo: d.txNo || '', fromUserId: d.fromUserId, amount: Number(d.amount || 0), bankReference: d.bankReference || '', bankDate: d.bankDate || null,
     createdAt: d.createdAt, attachmentId: d.attachmentId || null, receiptFlag: !!d.receiptFlag, receiptCheck: d.receiptCheck || null,
     partialDeposit: d.partialDeposit || null, backdated: !!d.backdated, lateReason: d.lateReason || '', reconciled: !!d.reconciled,
-    status: d.status, acct: d.acct, overDeposit: d.overDeposit || null, heldDays: d.heldDays || [] };
+    status: d.status, acct: d.acct, overDeposit: d.overDeposit || null, heldDays: d.heldDays || [], onBehalf: d.onBehalf || null };
 }
 function actionListDepositsToConfirm_(req, user) {
   if (user.role !== 'admin' && DEP_CONFIRM_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };

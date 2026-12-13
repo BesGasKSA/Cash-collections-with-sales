@@ -9934,6 +9934,44 @@ console.log('\n--- deposit: old requests confirmed late still belong to the bank
   var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 200, attachmentId: slip(), bankReference: 'A2' });
   check(d2.ok && call({ action: 'collectorLedger', token: col }).balance === 0, 'late confirm: the rest goes in as an ordinary deposit today');
 })();
+console.log('\n--- deposit: an admin records the deposit of a collector who left (2026-12-13, Hail and Hafr Al-Batin) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('obAdm', 'admin'); mk('obAdm2', 'admin'); mk('obFin', 'finance'); mk('obAm', 'cluster_manager'); mk('obCol', 'collector'); mk('obCol2', 'collector');
+  var adm = tok('obAdm'), adm2 = tok('obAdm2'), fin = tok('obFin'), col = tok('obCol'), col2 = tok('obCol2'), today = ctx.todayRiyadh_();
+  function day(n) { return new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  function held(id, amount, d) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'obAm', toUserId: 'obCol', createdBy: 'obAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: d + 'T06:00:00.000Z', confirmedAt: d + 'T07:00:00.000Z', handoffDate: d }); }
+  function slip(t) { return call({ action: 'uploadEntryPhoto', token: t, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  held('obH1', 700, day(-10)); held('obH2', 300, day(-9));
+  var dr = call({ action: 'recordDeposit', token: adm, dryRun: true, forUserId: 'obCol', bankDate: day(-8) });
+  check(dr.ok && dr.heldAmount === 1000 && dr.dueAmount === 1000 && dr.bankDate === day(-8), 'on behalf: the admin\'s dry run shows the collector\'s cash as of the bank day (' + JSON.stringify({ e: dr.error, h: dr.heldAmount }) + ')');
+  check(call({ action: 'recordDeposit', token: fin, dryRun: true, forUserId: 'obCol' }).error === 'forbidden', 'on behalf: finance cannot record it');
+  check(call({ action: 'recordDeposit', token: col2, dryRun: true, forUserId: 'obCol' }).error === 'forbidden', 'on behalf: another collector cannot record it');
+  check(call({ action: 'recordDeposit', token: adm, dryRun: true, forUserId: 'nobody' }).error === 'not_found', 'on behalf: an unknown person is refused');
+  check(call({ action: 'recordDeposit', token: adm, dryRun: true, forUserId: 'obCol2' }).error === 'no_held_cash', 'on behalf: a collector holding nothing has nothing to bank');
+  var base = { action: 'recordDeposit', token: adm, forUserId: 'obCol', depositAmount: 1000, bankDate: day(-8), lateReason: 'banked before leaving' };
+  check(call(Object.assign({}, base, { attachmentId: slip(adm), bankReference: 'HAIL-1' })).error === 'on_behalf_reason_required', 'on behalf: the reason is required');
+  check(call(Object.assign({}, base, { attachmentId: slip(adm), onBehalfReason: 'left the company' })).error === 'on_behalf_reference_required', 'on behalf: the bank reference is required');
+  check(call(Object.assign({}, base, { bankReference: 'HAIL-1', onBehalfReason: 'left the company' })).error === 'deposit_needs_photo', 'on behalf: the slip is required');
+  check(call(Object.assign({}, base, { attachmentId: slip(col), bankReference: 'HAIL-1', onBehalfReason: 'left the company' })).error === 'invalid_photo', 'on behalf: the slip must be the admin\'s own upload');
+  check(call(Object.assign({}, base, { attachmentId: slip(adm), bankReference: 'HAIL-1', onBehalfReason: 'left the company', bankDate: day(-11) })).error === 'no_held_cash_on_date', 'on behalf: a bank day before the cash reached him is refused');
+  check(call(Object.assign({}, base, { attachmentId: slip(adm), bankReference: 'HAIL-1', onBehalfReason: 'left the company', depositAmount: 1500 })).error === 'deposit_over_limit', 'on behalf: more than he held is refused');
+  var d = call(Object.assign({}, base, { attachmentId: slip(adm), bankReference: 'HAIL-1', onBehalfReason: 'left the company' }));
+  var hd = d.handoff || {};
+  check(d.ok && hd.fromUserId === 'obCol' && hd.createdBy === 'obAdm' && hd.onBehalf && hd.onBehalf.by === 'obAdm' && hd.onBehalf.reason === 'left the company' && hd.amount === 1000 && hd.bankDate === day(-8) && hd.backdated === true,
+    'on behalf: recorded in the collector\'s name, entered by the admin, on its bank day (' + JSON.stringify(d.error || [hd.fromUserId, hd.createdBy]) + ')');
+  var lg = call({ action: 'collectorLedger', token: adm, userId: 'obCol' });
+  check(lg.ok && lg.balance === 0 && lg.heldAmount === 0, 'on behalf: his balance is now zero');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_on_behalf' && a.userId === 'obAdm' && String(a.detail).indexOf('obCol') >= 0; }) || ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_on_behalf'; }), 'on behalf: audited');
+  check(call({ action: 'confirmDeposit', token: adm, id: hd.id, decision: 'confirm' }).error === 'conflict_of_interest', 'on behalf: the admin who entered it cannot confirm it');
+  var cf = call({ action: 'confirmDeposit', token: adm2, id: hd.id, decision: 'confirm' });
+  check(cf.ok, 'on behalf: another admin (or the city accountant) confirms it (' + JSON.stringify(cf.error) + ')');
+  var off = call({ action: 'adminUpdateUser', token: adm, id: 'obCol', data: { name: 'obCol', email: 'obCol@bestgas.sa', role: 'collector', phone: '0501234567', active: false } });
+  check(off.ok, 'on behalf: with nothing held, the collector who left can now be deactivated (' + JSON.stringify(off.error) + ')');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});
