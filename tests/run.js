@@ -773,7 +773,8 @@ check(!trendForbidden.ok && trendForbidden.error === 'forbidden', 'a store manag
 var trend = call({ action: 'getHeldCashTrend', token: adminTok });
 check(trend.ok, 'admin can see the held-cash trend');
 check(trend.dates.length === 14, 'the trend covers a 14-day window');
-check(trend.dates[trend.dates.length - 1] === isoOffset(0), "the trend's last day is today");
+// today in Riyadh, as the server counts it (UTC's date is a day behind from midnight to 3 am Riyadh time)
+check(trend.dates[trend.dates.length - 1] === ctx.todayRiyadh_(), "the trend's last day is today");
 var todaySnapshot = trend.series[trend.series.length - 1];
 check(todaySnapshot.byHolder[sara.id] >= 500, "today's snapshot shows Sara currently holding the newly confirmed cash");
 var yesterdaySnapshot = trend.series[trend.series.length - 2];
