@@ -9117,8 +9117,12 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
 
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
-  var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
-  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
+  // the company card first (once a day), then the tap list with its header and footer
+  var mr = menu.replies[menu.replies.length - 1] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
+  check(menu.replies.length === 2 && menu.replies[0].type === 'image' && /og-card\.png$/.test(menu.replies[0].image.link) && mr.interactive.header.type === 'text' && !!mr.interactive.footer.text,
+    'whatsapp: the menu opens with the company card, a header and a footer');
+  check(hook('966500000005', 'hello').replies.length === 1, 'whatsapp: the company card comes once a day, not with every menu');
+  check(menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
     mrows.length === 7 && mrows[5].id === 'i:monthly:en' && mrows[6].id === 'i:full:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
     'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
@@ -9372,6 +9376,15 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/7,777/.test(pkb.text) && pkb.text.indexOf('1,111') < 0, 'whatsapp: a branch picked gives that branch\'s sales (' + flat(pkb.text) + ')');
   var pkr = hook('966500000009', null, { tap: 'p:today:en:#city:Riyadh' });
   check(/1,111/.test(pkr.text) && pkr.text.indexOf('7,777') < 0, 'whatsapp: a city picked gives that city\'s sales (' + flat(pkr.text) + ')');
+  // cash and pending ask too: cash for a place is that place's collections, pending keeps that place's items
+  var pkCash = hook('966500000009', '2'), pkCashIt = (pkCash.replies[pkCash.replies.length - 1] || {}).interactive || {};
+  check(pkCashIt.type === 'list' && pkCashIt.action.sections[0].rows[0].id === 'p:cash:en:all', 'whatsapp: cash from the menu asks whole company or a city (' + flat(pkCash.text) + ')');
+  check(/Your cash/.test(hook('966500000009', null, { tap: 'p:cash:en:all' }).text), 'whatsapp: cash for the whole company is the cash answer');
+  var pkCr = hook('966500000009', null, { tap: 'p:cash:en:#city:Riyadh' });
+  check(/Riyadh/.test(pkCr.text) && !/Your cash/.test(pkCr.text), 'whatsapp: cash for a city is that city\'s collections (' + flat(pkCr.text) + ')');
+  var pkPa = hook('966500000009', null, { tap: 'p:pending:en:#loc:waLB' });
+  check(/WaBranch-Bravo/.test(pkPa.text) && pkPa.text.indexOf('1,234') < 0, 'whatsapp: pending for a branch keeps only that branch (' + flat(pkPa.text) + ')');
+  check(ctx.waAiTidy_('**A**\n- x\n\n\n\n## B\n* y').split('\n').join('|') === '*A*||▸ x||*B*|▸ y', 'whatsapp assistant: markdown becomes WhatsApp marks with air between blocks');
   var mo = hook('966500000009', null, { tap: 'p:monthly:en:all' });
   check(/Sales month by month|المبيعات شهراً بشهر/.test(mo.text) && (/last 12 months|آخر 12 شهراً/.test(mo.text)), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
   check(ctx.waIntent_('monthly sales 6') === 'monthly' && ctx.waIntent_('compare month') === 'compare' && ctx.waMonthsAsked_('مبيعات شهرية ٦') === 6, 'whatsapp: monthly words and a number of months');
@@ -9392,7 +9405,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // a person who has sent nothing yet: twenty answers, the twenty-first gets "slow down", then nothing
   var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000012', 'hi').replies.length);
   var total = counts.reduce(function (s, n) { return s + n; }, 0);
-  check(total === 21 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+  check(total === 22 && counts[0] === 2 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
 
   // part 1: alerts reach collectors on the notice template
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
