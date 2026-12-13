@@ -244,6 +244,7 @@ function waHandleMessage_(m, c) {
     pickCities = String(pick[4]);
     reply = waPickText_(who, lang, pickFor, pickCities);
   } else if (pick) {
+    if (intent === 'cash' && pick[4] !== 'all') intent = 'collect';
     reply = waAnswer_(who, intent, card, pick[4] === 'all' ? '' : pick[4]);
   } else if ((tap || /^\s*[0-9٠-٩۰-۹]+\s*$/.test(String(text || ''))) && WA_PICK_INTENTS_.indexOf(intent) >= 0 && waPickCities_(who).length > 1) {
     // a sales question tapped from the menu, by someone who sees more than one city: whole company or which city
@@ -275,7 +276,7 @@ function waHandleMessage_(m, c) {
   // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
   var r = null, rich = '';
-  if (intent === 'help') { r = waSendMenu_(m.from, who, reply); rich = 'list'; }
+  if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'list'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
@@ -294,7 +295,7 @@ function waHandleMessage_(m, c) {
 // A sales question tapped from the menu by someone who sees more than one city asks first: the whole company
 // or a city; a city then asks: the whole city or one of its branches. Meta allows 10 rows in a list, so a city
 // list shows the 9 with the most branches and a branch list the first 9; any other is typed by name.
-var WA_PICK_INTENTS_ = ['today', 'yday', 'monthly', 'full', 'collect', 'compare'];
+var WA_PICK_INTENTS_ = ['today', 'yday', 'monthly', 'full', 'collect', 'compare', 'cash', 'pending'];
 var WA_PICK_T_ = {
   ar: { q: 'لأي نطاق تريد {what}؟', qc: '{what} في {city}: المدينة كاملة أم فرع منها؟', all: 'الشركة كاملة', allD: 'كل المدن والفروع',
     city: 'المدينة كاملة', cityD: 'كل فروع {city}', br: 'عدد الفروع', btn: 'اختر', cities: 'المدن', branches: 'الفروع',
@@ -389,11 +390,30 @@ function waIconTitle_(k, title, max) {
   var rtl = /[\u0600-\u06FF]/.test(t) ? WA_RLM_ : '';
   return rtl + ic + ' ' + waCut_(t, max - ic.length - 1 - rtl.length);
 }
-function waSendMenu_(to, user, body) {
+// the company card above the menu (the owner, 2026-12-14: "add spaces with co logo"): Meta's tap list cannot carry
+// a picture, so the logo goes as its own picture just before it, only when the person wrote (a tap on Menu
+// does not repeat it), and once a day per person
+var WA_LOGO_URL_ = 'assets/og-card.png';
+var WA_BRAND_ = { ar: '🔥 الناقل الأفضل للغاز', en: '🔥 Best Gas', ur: '🔥 بیسٹ گیس' };
+var WA_FOOT_ = { ar: 'Best Gas · تحصيل النقدية', en: 'Best Gas · Cash Collection', ur: 'Best Gas · کیش کلیکشن' };
+function waSendMenu_(to, user, body, withLogo) {
   var lang = userLang_(user), T = waT_(lang);
+  if (withLogo) {
+    try {
+      // once a day per person: the card is a greeting, not part of every menu
+      var lc = CacheService.getScriptCache(), lk = 'walogo_' + user.id;
+      if (lc.get(lk)) throw 0;
+      lc.put(lk, '1', 72000);
+      var hiL = String(fill_(T.hi, { name: firstName_(user.name) })).split('\n')[0];
+      waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image',
+        image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + WA_LOGO_URL_, caption: '*' + hiL.replace(/\s*👋\s*$/, '') + '* 👋' } });
+    } catch (eL) {}
+  }
   var rows = waMenuFor_(user).map(function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
-    interactive: { type: 'list', body: { text: waCut_(fill_(T.hi, { name: firstName_(user.name) }).replace(/[:：]\s*$/, '') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + T.stopHint, 1024) },
+    interactive: { type: 'list', header: { type: 'text', text: waCut_(WA_BRAND_[lang] || WA_BRAND_.en, 60) },
+      body: { text: waCut_(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' }).replace(/[:：]\s*$/, '').replace('\n', '\n\n') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + '_' + T.stopHint + '_', 1024) },
+      footer: { text: waCut_(WA_FOOT_[lang] || WA_FOOT_.en, 60) },
       action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
 }
 // the card's address: the figures themselves, signed, drawn by the server (server/wa-card.mjs) when Meta
@@ -1089,13 +1109,21 @@ function waAnswer_(user, intent, out, text) {
   try {
     if (intent === 'pending') {
       var pa = actionMyPendingActions_({}, user), by = Object.create(null), order = [];
-      ((pa && pa.items) || []).forEach(function (it) {
+      var pPlace = text ? waPlace_(user, text) : null, pLocs = null;
+      if (pPlace) {
+        pLocs = Object.create(null);
+        readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) {
+          if (l && l.id && (pPlace.locationId ? l.id === pPlace.locationId : pPlace.clusterId ? l.clusterId === pPlace.clusterId : l.city === pPlace.city)) pLocs[l.id] = 1;
+        });
+      }
+      ((pa && pa.items) || []).filter(function (it) { return !pLocs || (it.locationId && pLocs[it.locationId]); }).forEach(function (it) {
         if (!by[it.kind]) { by[it.kind] = { count: 0, amount: 0 }; order.push(it.kind); }
         by[it.kind].count += Number(it.count || 0); by[it.kind].amount += Number(it.amount || 0);
       });
+      if (pPlace) lines.push('📍 *' + pPlace.name + '*', '');
       if (!order.length) lines.push(T.pending0);
       else {
-        lines.push(T.pendingH);
+        lines.push('*' + String(T.pendingH).replace(/[:：]\s*$/, '') + '*', '');
         order.forEach(function (k) { var x = by[k]; lines.push('• ' + (T.kinds[k] || k) + ': ' + x.count + (x.amount > 0.004 ? ' — ' + waMoney_(x.amount) + ' ' + T.sar : '')); });
       }
       var nAll = order.reduce(function (s2, k) { return s2 + by[k].count; }, 0);
@@ -1112,7 +1140,7 @@ function waAnswer_(user, intent, out, text) {
         if (h.kind === 'deposit' && h.fromUserId === user.id && h.status !== 'voided' && h.createdAt && riyadhDayOf_(new Date(h.createdAt)) === today) depToday += Number(h.amount || 0);
       });
       var toRec = (d.pendingForMe || []).filter(function (h) { return h.toUserId === user.id; });
-      lines.push(T.cashH);
+      lines.push('*' + String(T.cashH).replace(/[:：]\s*$/, '') + '*', '');
       lines.push('• ' + T.heldNow + ': ' + waMoney_(d.heldAmount) + ' ' + T.sar);
       lines.push('• ' + T.toReceive + ': ' + toRec.length + (toRec.length ? ' — ' + waMoney_(toRec.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0)) + ' ' + T.sar : ''));
       lines.push('• ' + T.gotToday + ': ' + waMoney_(gotToday) + ' ' + T.sar);
@@ -2197,6 +2225,7 @@ function waAiSystem_(user, lang) {
     'You are talking with ' + (user.name || 'a user') + ', role: ' + (user.role || '') + '. Today in Riyadh is ' + todayRiyadh_() + ', yesterday was ' + yesterdayRiyadh_() + '. Weeks run Sunday to Saturday; when the person says "this week" or "last week" without dates, use the last 7 days ending yesterday and the 7 days before.',
     'Answer only from what the tools return. The tools already limit the data to what this person may see; if a tool says not_allowed, say plainly that it is outside their role. Never guess or invent a figure, a branch or a name. If the question is not about the system\'s data, say briefly what you can help with.',
     'Reply in ' + langName + ', the language the person wrote in. Write for WhatsApp: *bold* for headings and key figures, short lines, a few fitting emoji, no markdown tables, no # headings, no links. Amounts in SAR with thousands separators and two decimals.',
+    'Layout, always: first line a fitting emoji and the subject in *bold*; an empty line; the direct answer in one or two short lines with the key figure in *bold*; an empty line; then each part as its own block: an emoji and a *bold* heading on its own line, then one point per line starting with "▸ ", label then value ("▸ Riyadh: *12,450.00 SAR* ▲ 8%"); an empty line between blocks; at most 5 points in a block. Before the outlook put a line of ━━━━━━━━━━ on its own. Never write a wall of text: no line longer than about 90 characters, no paragraph longer than two lines.',
     'Shape the answer like a short management report and a conversation at once: one line with the direct answer first, then the figures that matter, changes in % with ▲/▼ when you compare, the top items, and end with one or two sentences of insight (what stands out, what to check) and, when useful, a short question offering the next step. Keep it under 2,500 characters.',
     'Think like a sharp finance analyst. Gather what you need in as few rounds as possible: call several tools at once when they do not depend on each other. When a period is asked for, also fetch the period of the same length just before it and compare, unless the person asked for one figure only. Look for what is unusual: a branch far above or below the rest, a day with no sales, a weekday pattern (daily_sales gives averages by weekday), stock below zero, cash held too long, a thin margin. Name the cause when the data shows it, and say when it does not.',
     'Charts: when a ranking of several items or a trend over days reads better as a picture, call send_chart once (bars for a ranking up to 15 items, columns for a series up to 31 points) with figures taken exactly from tool results. The picture reaches the person before your text, so the text refers to it briefly instead of repeating every number.',
@@ -2206,6 +2235,38 @@ function waAiSystem_(user, lang) {
     'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.',
     'When you used propose_action, skip the outlook and recommendations. Otherwise always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
   ].join('\n');
+}
+
+// The assistant's text as WhatsApp shows it best (the owner, 2026-12-14: "padding space and a great design"):
+// markdown turned into WhatsApp marks, "-"/"*" bullets into "▸", a heading (a bold line, or one ending in ":")
+// set apart by an empty line above and below, no more than one empty line anywhere.
+function waAiTidy_(t) {
+  var lines = String(t || '').replace(/\r/g, '').split('\n').map(function (l) {
+    l = l.replace(/\s+$/, '');
+    l = l.replace(/^\s{0,3}#{1,6}\s+(.+)$/, '*$1*');       // # heading
+    l = l.replace(/\*\*([^*\n]+)\*\*/g, '*$1*');          // **bold**
+    l = l.replace(/__([^_\n]+)__/g, '_$1_');
+    l = l.replace(/^\s*[-*•]\s+/, '▸ ');                    // bullets
+    l = l.replace(/^\s*\|?\s*-{3,}[-|\s]*$/, '━━━━━━━━━━');  // table rules and --- become the divider
+    return l;
+  });
+  var isHead = function (l) { var x = l.trim(); return x && x.length <= 70 && (/^(\S+\s+)?\*[^*]+\*:?$/.test(x) || (/[:：]$/.test(x) && !/^▸/.test(x))); };
+  var out = [];
+  lines.forEach(function (l, i) {
+    var head = isHead(l) && i > 0, rule = l.trim() === '━━━━━━━━━━';
+    if ((head || rule) && out.length && out[out.length - 1] !== '') out.push('');
+    out.push(l);
+    if (rule) out.push('');
+  });
+  var res = [];
+  out.forEach(function (l, i) {
+    if (l === '' && (!res.length || res[res.length - 1] === '')) return;
+    res.push(l);
+    // a heading's points start right under it; a body line after a heading's block keeps its own space
+    if (i > 0 && isHead(out[i - 1]) && i === 1 && l !== '') res.splice(res.length - 1, 0, '');
+  });
+  while (res.length && res[res.length - 1] === '') res.pop();
+  return res.join('\n');
 }
 
 // The server runs this in read mode after the webhook: no sheet writes here.
@@ -2262,6 +2323,7 @@ function waAiAnswer_(job) {
     break;
   }
   if (!reply) reply = waAiT_(lang).fail;
+  reply = waAiTidy_(reply);
   reply = waDir_(reply, lang);
   // WhatsApp takes 4,096 characters a message: two parts at most, split on a line
   var parts = [], rest = reply;
