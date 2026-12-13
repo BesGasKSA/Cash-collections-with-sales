@@ -297,10 +297,10 @@ function waHandleMessage_(m, c) {
 var WA_PICK_INTENTS_ = ['today', 'yday', 'monthly', 'full', 'collect', 'compare'];
 var WA_PICK_T_ = {
   ar: { q: 'لأي نطاق تريد {what}؟', qc: '{what} في {city}: المدينة كاملة أم فرع منها؟', all: 'الشركة كاملة', allD: 'كل المدن والفروع',
-    city: 'المدينة كاملة', cityD: 'كل فروع {city}', br: 'فروع', btn: 'اختر', cities: 'المدن', branches: 'الفروع',
+    city: 'المدينة كاملة', cityD: 'كل فروع {city}', br: 'عدد الفروع', btn: 'اختر', cities: 'المدن', branches: 'الفروع',
     more: 'أو اكتب اسم المدينة أو الفرع.', txt: 'أرسل اسم المدينة أو الفرع، أو "{all}".' },
   en: { q: 'Which scope for {what}?', qc: '{what} in {city}: the whole city or one branch?', all: 'Whole company', allD: 'Every city and branch',
-    city: 'Whole city', cityD: 'Every branch in {city}', br: 'branches', btn: 'Choose', cities: 'Cities', branches: 'Branches',
+    city: 'Whole city', cityD: 'Every branch in {city}', br: 'Branches', btn: 'Choose', cities: 'Cities', branches: 'Branches',
     more: 'Or type a city or branch name.', txt: 'Send a city or branch name, or "{all}".' },
   ur: { q: '{what} کس دائرے کے لیے؟', qc: '{city} میں {what}: پورا شہر یا ایک برانچ؟', all: 'پوری کمپنی', allD: 'تمام شہر اور برانچیں',
     city: 'پورا شہر', cityD: '{city} کی تمام برانچیں', br: 'برانچیں', btn: 'منتخب کریں', cities: 'شہر', branches: 'برانچیں',
@@ -340,7 +340,7 @@ function waSendPick_(to, user, lang, intent, city) {
   } else {
     var cs = waPickCities_(user);
     rows = [{ id: id('p', 'all'), title: waCut_('\uD83C\uDF10 ' + P.all, 24), description: waCut_(P.allD, 72) }]
-      .concat(cs.slice(0, 9).map(function (c) { return { id: id('c', c), title: waCut_('\uD83D\uDCCD ' + waTrName_(c, lang), 24), description: waCut_(by[c].length + ' ' + P.br, 72) }; }));
+      .concat(cs.slice(0, 9).map(function (c) { return { id: id('c', c), title: waCut_('\uD83D\uDCCD ' + waTrName_(c, lang), 24), description: waCut_(P.br + ': ' + by[c].length, 72) }; }));
     title = P.cities;
     body = fill_(P.q, { what: what }) + (cs.length > 9 ? '\n' + P.more : '');
   }
