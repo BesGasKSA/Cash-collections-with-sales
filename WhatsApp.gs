@@ -394,6 +394,9 @@ function waIconTitle_(k, title, max) {
 // a picture, so the logo goes as its own picture just before it, only when the person wrote (a tap on Menu
 // does not repeat it), and once a day per person
 var WA_LOGO_URL_ = 'assets/og-card.png';
+var WA_MENU_GROUP_KEYS_ = [['pending', 'cash', 'collect'], ['today', 'yday', 'monthly'], ['report', 'full', 'compare']];
+var WA_MENU_GROUPS_ = { ar: ['💵 النقدية والتحصيل', '📈 المبيعات', '📊 التقارير والمقارنة'], en: ['💵 Cash & collections', '📈 Sales', '📊 Reports & comparison'],
+  ur: ['💵 نقد اور وصولی', '📈 فروخت', '📊 رپورٹیں اور موازنہ'] };
 var WA_BRAND_ = { ar: '🔥 الناقل الأفضل للغاز', en: '🔥 Best Gas', ur: '🔥 بیسٹ گیس' };
 var WA_FOOT_ = { ar: 'Best Gas · تحصيل النقدية', en: 'Best Gas · Cash Collection', ur: 'Best Gas · کیش کلیکشن' };
 function waSendMenu_(to, user, body, withLogo) {
@@ -409,12 +412,21 @@ function waSendMenu_(to, user, body, withLogo) {
         image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + WA_LOGO_URL_, caption: '*' + hiL.replace(/\s*👋\s*$/, '') + '* 👋' } });
     } catch (eL) {}
   }
-  var rows = waMenuFor_(user).map(function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; });
+  // the rows in groups (the owner, 2026-12-14): collections, sales, reports and comparison; a number sent still
+  // picks the row by its place in the menu (WA_MENU_), whatever group shows it
+  var mine = waMenuFor_(user), row = function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; };
+  var G = WA_MENU_GROUPS_[lang] || WA_MENU_GROUPS_.en, seen = Object.create(null);
+  var sections = WA_MENU_GROUP_KEYS_.map(function (g, gi) {
+    var ks = g.filter(function (k) { return mine.indexOf(k) >= 0; }); ks.forEach(function (k) { seen[k] = 1; });
+    return ks.length ? { title: waCut_(G[gi], 24), rows: ks.map(row) } : null;
+  }).filter(Boolean);
+  var rest = mine.filter(function (k) { return !seen[k]; });
+  if (rest.length) sections.push({ title: waCut_(T.listTitle, 24), rows: rest.map(row) });
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
     interactive: { type: 'list', header: { type: 'text', text: waCut_(WA_BRAND_[lang] || WA_BRAND_.en, 60) },
       body: { text: waCut_(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' }).replace(/[:：]\s*$/, '').replace('\n', '\n\n') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + '_' + T.stopHint + '_', 1024) },
       footer: { text: waCut_(WA_FOOT_[lang] || WA_FOOT_.en, 60) },
-      action: { button: waCut_(T.listBtn, 20), sections: [{ title: waCut_(T.listTitle, 24), rows: rows }] } } });
+      action: { button: waCut_(T.listBtn, 20), sections: sections } } });
 }
 // the card's address: the figures themselves, signed, drawn by the server (server/wa-card.mjs) when Meta
 // fetches <WA_CARD_URL>/<data>.<sig>.png. The first version kept them in the cache under an id, and the
