@@ -9358,10 +9358,21 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(mbc.text.indexOf('9,876') < 0 && mbc.text.indexOf('1,234') < 0, 'whatsapp: an area manager\'s own cash is his, not his collector\'s (' + flat(mbc.text) + ')');
 
   // the admin sees the company
-  var ad = hook('966500000009', '3');
+  var ad = hook('966500000009', null, { tap: 'p:today:en:all' });
   check(/9,998\.00/.test(ad.text) && ad.text.indexOf('Alpha') >= 0 && ad.text.indexOf('Bravo') >= 0, 'whatsapp: the admin sees every branch (' + flat(ad.text) + ')');
   // sales month by month (the owner, 2026-12-08): menu row 6, a number of months, the same ledger as the day reports
-  var mo = hook('966500000009', '6');
+  // the place picker (the owner, 2026-12-14): a sales question picked from the menu by someone who sees more than
+  // one city asks first: the whole company or a city; a city asks: the whole city or one of its branches
+  var pk = hook('966500000009', '6'), pkIt = (pk.replies[0] || {}).interactive || {}, pkRows = ((pkIt.action || {}).sections || [{ rows: [] }])[0].rows;
+  check(pkIt.type === 'list' && pkRows[0].id === 'p:monthly:en:all' && pkRows.some(function (r) { return r.id === 'c:monthly:en:Riyadh'; }) && pkRows.some(function (r) { return r.id === 'c:monthly:en:Jeddah'; })
+    && pkRows.length <= 10 && pkRows.every(function (r) { return r.title.length <= 24 && r.id.length <= 200; }), 'whatsapp: monthly sales from the menu ask whole company or a city (' + flat(pk.text) + ')');
+  var pkc = hook('966500000009', null, { tap: 'c:today:en:Riyadh' }), pkcRows = (((pkc.replies[0] || {}).interactive || {}).action || { sections: [{ rows: [] }] }).sections[0].rows;
+  check(pkcRows.length === 2 && pkcRows[0].id === 'p:today:en:#city:Riyadh' && pkcRows[1].id === 'p:today:en:#loc:waLA', 'whatsapp: a city asks whole city or one of its branches (' + flat(pkc.text) + ')');
+  var pkb = hook('966500000009', null, { tap: 'p:today:en:#loc:waLB' });
+  check(/7,777/.test(pkb.text) && pkb.text.indexOf('1,111') < 0, 'whatsapp: a branch picked gives that branch\'s sales (' + flat(pkb.text) + ')');
+  var pkr = hook('966500000009', null, { tap: 'p:today:en:#city:Riyadh' });
+  check(/1,111/.test(pkr.text) && pkr.text.indexOf('7,777') < 0, 'whatsapp: a city picked gives that city\'s sales (' + flat(pkr.text) + ')');
+  var mo = hook('966500000009', null, { tap: 'p:monthly:en:all' });
   check(/Sales month by month|المبيعات شهراً بشهر/.test(mo.text) && (/last 12 months|آخر 12 شهراً/.test(mo.text)), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
   check(ctx.waIntent_('monthly sales 6') === 'monthly' && ctx.waIntent_('compare month') === 'compare' && ctx.waMonthsAsked_('مبيعات شهرية ٦') === 6, 'whatsapp: monthly words and a number of months');
   var msp = ctx.waMonthSpans_(3);

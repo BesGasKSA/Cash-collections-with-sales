@@ -221,6 +221,12 @@ function waHandleMessage_(m, c) {
   if (tap) { intent = WA_MENU_ALL_.indexOf(tap[1]) >= 0 || tap[1] === 'help' ? tap[1] : 'help'; lang = tap[2]; }
   var xact = /^x:(yes|no):(ar|en|ur)$/.exec(String(text || ''));
   if (xact) lang = xact[2];
+  // the place picker's rows: c:<intent>:<lang>:<city> opens that city's branches, p:<intent>:<lang>:<place>
+  // answers for the place (all, #city:<name> or #loc:<id>)
+  var pick = /^([cp]):([a-z]+):(ar|en|ur):([\s\S]{1,180})$/.exec(String(text || ''));
+  if (pick && WA_PICK_INTENTS_.indexOf(pick[2]) < 0) pick = null;
+  if (pick) { lang = pick[3]; intent = pick[2]; }
+  var pickFor = '', pickCities = null;
   var who = waAsLang_(user, lang);
   if (c.pairing && !waIsPaired_(user)) {
     // pairing on: the number is trusted only after its owner sends the code the app shows them
@@ -233,6 +239,16 @@ function waHandleMessage_(m, c) {
   } else if (xact) {
     intent = 'action';
     reply = waActDo_(user, xact[1] === 'yes', lang);
+  } else if (pick && pick[1] === 'c') {
+    pickFor = intent; intent = 'pick';
+    pickCities = String(pick[4]);
+    reply = waPickText_(who, lang, pickFor, pickCities);
+  } else if (pick) {
+    reply = waAnswer_(who, intent, card, pick[4] === 'all' ? '' : pick[4]);
+  } else if ((tap || /^\s*[0-9٠-٩۰-۹]+\s*$/.test(String(text || ''))) && WA_PICK_INTENTS_.indexOf(intent) >= 0 && waPickCities_(who).length > 1) {
+    // a sales question tapped from the menu, by someone who sees more than one city: whole company or which city
+    pickFor = intent; intent = 'pick';
+    reply = waPickText_(who, lang, pickFor, null);
   } else if (m.type === 'audio' && m.audio && m.audio.id) {
     // a voice note: the server downloads and transcribes it, then the assistant answers in the language spoken
     if (waVoiceOn_(c)) {
@@ -260,6 +276,7 @@ function waHandleMessage_(m, c) {
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
   var r = null, rich = '';
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply); rich = 'list'; }
+  else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
     // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
@@ -271,6 +288,64 @@ function waHandleMessage_(m, c) {
   if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
   logAudit_('whatsapp_bot', user.id, intent + offNote + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
+}
+
+// ---------- The place picker (the owner, 2026-12-14) ----------
+// A sales question tapped from the menu by someone who sees more than one city asks first: the whole company
+// or a city; a city then asks: the whole city or one of its branches. Meta allows 10 rows in a list, so a city
+// list shows the 9 with the most branches and a branch list the first 9; any other is typed by name.
+var WA_PICK_INTENTS_ = ['today', 'yday', 'monthly', 'full', 'collect', 'compare'];
+var WA_PICK_T_ = {
+  ar: { q: 'لأي نطاق تريد {what}؟', qc: '{what} في {city}: المدينة كاملة أم فرع منها؟', all: 'الشركة كاملة', allD: 'كل المدن والفروع',
+    city: 'المدينة كاملة', cityD: 'كل فروع {city}', br: 'عدد الفروع', btn: 'اختر', cities: 'المدن', branches: 'الفروع',
+    more: 'أو اكتب اسم المدينة أو الفرع.', txt: 'أرسل اسم المدينة أو الفرع، أو "{all}".' },
+  en: { q: 'Which scope for {what}?', qc: '{what} in {city}: the whole city or one branch?', all: 'Whole company', allD: 'Every city and branch',
+    city: 'Whole city', cityD: 'Every branch in {city}', br: 'Branches', btn: 'Choose', cities: 'Cities', branches: 'Branches',
+    more: 'Or type a city or branch name.', txt: 'Send a city or branch name, or "{all}".' },
+  ur: { q: '{what} کس دائرے کے لیے؟', qc: '{city} میں {what}: پورا شہر یا ایک برانچ؟', all: 'پوری کمپنی', allD: 'تمام شہر اور برانچیں',
+    city: 'پورا شہر', cityD: '{city} کی تمام برانچیں', br: 'برانچیں', btn: 'منتخب کریں', cities: 'شہر', branches: 'برانچیں',
+    more: 'یا شہر یا برانچ کا نام لکھیں۔', txt: 'شہر یا برانچ کا نام بھیجیں، یا "{all}"۔' }
+};
+// the active branches by city
+function waPickBranches_(user) {
+  // company-wide roles only: everyone else's answers are already scoped to their own branches
+  var by = Object.create(null);
+  if (!user || !isCompanyWide_(user.role)) return by;
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) {
+    if (!l || !l.id || l.active === false || !l.city) return;
+    (by[l.city] = by[l.city] || []).push(l);
+  });
+  return by;
+}
+function waPickCities_(user) {
+  var by = waPickBranches_(user);
+  return Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || (a < b ? -1 : 1); });
+}
+function waPickText_(user, lang, intent, city) {
+  var P = WA_PICK_T_[lang] || WA_PICK_T_.en, T = waT_(lang), what = String(T.btn[intent] || intent);
+  var by = waPickBranches_(user);
+  var names = city ? (by[city] || []).map(function (l) { return waTrName_(l.name, lang); }) : waPickCities_(user).map(function (c) { return waTrName_(c, lang); });
+  return (city ? fill_(P.qc, { what: what, city: waTrName_(city, lang) }) : fill_(P.q, { what: what })) + '\n\n' + names.map(function (n) { return '• ' + n; }).join('\n') + '\n\n' + fill_(P.txt, { all: city ? waTrName_(city, lang) : P.all });
+}
+function waSendPick_(to, user, lang, intent, city) {
+  var P = WA_PICK_T_[lang] || WA_PICK_T_.en, T = waT_(lang), what = String(T.btn[intent] || intent);
+  var id = function (k, v) { return waCut_(k + ':' + intent + ':' + lang + ':' + v, 200); };
+  var by = waPickBranches_(user), rows, title, body;
+  if (city) {
+    var cn = waTrName_(city, lang), brs = (by[city] || []).slice().sort(function (a, b) { return String(a.name) < String(b.name) ? -1 : 1; });
+    rows = [{ id: id('p', '#city:' + city), title: waCut_('\uD83C\uDFD9\uFE0F ' + P.city, 24), description: waCut_(fill_(P.cityD, { city: cn }), 72) }]
+      .concat(brs.slice(0, 9).map(function (l) { return { id: id('p', '#loc:' + l.id), title: waCut_('\uD83C\uDFEA ' + waTrName_(l.name, lang), 24) }; }));
+    title = P.branches;
+    body = fill_(P.qc, { what: what, city: cn }) + (brs.length > 9 ? '\n' + P.more : '');
+  } else {
+    var cs = waPickCities_(user);
+    rows = [{ id: id('p', 'all'), title: waCut_('\uD83C\uDF10 ' + P.all, 24), description: waCut_(P.allD, 72) }]
+      .concat(cs.slice(0, 9).map(function (c) { return { id: id('c', c), title: waCut_('\uD83D\uDCCD ' + waTrName_(c, lang), 24), description: waCut_(P.br + ': ' + by[c].length, 72) }; }));
+    title = P.cities;
+    body = fill_(P.q, { what: what }) + (cs.length > 9 ? '\n' + P.more : '');
+  }
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
+    interactive: { type: 'list', body: { text: waCut_(body, 1024) }, action: { button: waCut_(P.btn, 20), sections: [{ title: waCut_(title, 24), rows: rows }] } } });
 }
 
 // ---------- The designed reply: buttons, a tap list, a picture card ----------
@@ -603,6 +678,12 @@ function waEqRows_(sd, G, T) {
 // null. The report scopes it anyway, so naming another area's branch only gives an empty answer.
 function waPlace_(user, text) {
   var raw = String(text || '');
+  var byId = /^\s*#(city|loc):(.+?)\s*$/.exec(raw);
+  if (byId) {
+    if (byId[1] === 'city') return { city: byId[2], locationId: null, clusterId: null, name: waTrName_(byId[2], userLang_(user)) };
+    var hit = readSheetRO_(SHEETS.LOCATIONS).filter(function (l) { return l && l.id === byId[2]; })[0];
+    return hit ? { city: null, locationId: hit.id, clusterId: null, name: waTrName_(hit.name, userLang_(user)) } : null;
+  }
   if (!raw || /^\s*[0-9٠-٩۰-۹]+\s*$/.test(raw)) return null;
   // each word loses the Arabic article and its joined prepositions ("بالرياض", "للنسيم", "والخبر" = "رياض",
   // "نسيم", "خبر"), and a record's name loses the words branch/area/city ("فرع النسيم" is found by "النسيم")
