@@ -1005,7 +1005,13 @@ function waCollectLines_(user, T, lang, p, place) {
     }
   }
   out.push('', LINE);
-  return { lines: out, total: total, dep: dep, rem: rem, open: sum(open, amt), stages: where || [], byCol: colL, byLoc: locL };
+  // for the dashboard picture: what was sent each of the last 30 days, the open cash by age, the counts
+  var days = Object.create(null), d30 = waAddDays_(p.to, -29);
+  live.forEach(function (r) { var d = dayOf(r); if (d >= d30 && d <= p.to && r.stage !== 'returned') days[d] = (days[d] || 0) + Number(r.blind ? r.sentAmount : r.amount || 0); });
+  var ages = [0, 0, 0, 0], tday = todayRiyadh_();
+  open.forEach(function (r) { var a = waDays_(dayOf(r) || tday, tday) - 1; ages[a <= 1 ? 0 : a <= 3 ? 1 : a <= 7 ? 2 : 3] += amt(r); });
+  return { lines: out, total: total, dep: dep, rem: rem, open: sum(open, amt), stages: where || [], byCol: colL, byLoc: locL,
+    days: days, ages: ages, n: inP.length, openN: open.length, holders: colL.length, shortT: shortT, to: p.to };
 }
 function waPrevDay_(day) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 // "▲ 12.5% vs the day before"; nothing when the day before had no sales
@@ -1217,6 +1223,65 @@ function waSalesBlocks_(sd, T, lang) {
   if (sd && sd.products && sd.products.length) B.push({ k: 'bars', t: P.prod, q: 1, items: sd.products.slice(0, 10).map(function (p) { return [p.name, waAiR2_(p.units)]; }) });
   return B;
 }
+// Collections and cash as full dashboards (the owner, 2026-12-14: "do the same full dashboard for cash and collections")
+var WA_CDASH_ = {
+  ar: { tSent: 'المرسل', tDep: 'المودع', tOpen: 'غير مودع (الكل)', holders: 'محصلون معهم نقد', rate: 'نسبة الإيداع', banked: 'مودع', reqs: 'طلبات', short: 'العجز', sent30: 'التحصيل المرسل آخر 30 يوماً', ages: 'النقد غير المودع حسب العمر', a: ['يوم أو أقل', '٢-٣ أيام', '٤-٧ أيام', 'أكثر من أسبوع'], spark: 'آخر 30 يوماً', toRec: 'بانتظار استلامي', got: 'استلمت اليوم', depT: 'أودعت اليوم', disp: 'خلافات', notDep: 'غير مودع في الشركة' },
+  en: { tSent: 'Sent', tDep: 'Banked', tOpen: 'Not banked, all', rate: 'Banked rate', banked: 'banked', reqs: 'requests', holders: 'Holding cash', short: 'Shortfall', sent30: 'Collections sent, last 30 days', ages: 'Cash not banked, by age', a: ['1 day or less', '2-3 days', '4-7 days', 'Over a week'], spark: 'Last 30 days', toRec: 'Waiting for me', got: 'Received today', depT: 'Banked today', disp: 'Disputes', notDep: 'Not banked, company' },
+  ur: { tSent: 'بھیجی گئی', tDep: 'جمع شدہ', tOpen: 'غیر جمع، کل', rate: 'جمع کی شرح', banked: 'جمع', reqs: 'درخواستیں', holders: 'نقد والے', short: 'کمی', sent30: 'بھیجی گئی وصولی، آخری 30 دن', ages: 'غیر جمع شدہ نقد، عمر کے لحاظ سے', a: ['ایک دن یا کم', '2-3 دن', '4-7 دن', 'ایک ہفتے سے زیادہ'], spark: 'آخری 30 دن', toRec: 'میرا انتظار', got: 'آج وصول', depT: 'آج جمع', disp: 'تنازعات', notDep: 'کمپنی میں غیر جمع' } };
+function waCollectSpark_(col) {
+  var a = []; for (var i = 29; i >= 0; i--) a.push(Math.round(Number((col.days || {})[waAddDays_(col.to, -i)] || 0))); return a;
+}
+// the charts under a collections or cash dashboard: stages, 30 days, by collector, by branch, by age
+function waCollectCharts_(col, T, lang) {
+  var C = WA_CDASH_[lang] || WA_CDASH_.en, R = function (n) { return Math.round(Number(n || 0)); }, m = waMoney_, B = waCollectBlocks_(col, T);
+  var sp = waCollectSpark_(col), tot = sp.reduce(function (t, v) { return t + v; }, 0);
+  if (tot > 0) B.splice(1, 0, { k: 'cols', t: C.sent30, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30),
+    items: sp.map(function (v, i) { var d = waAddDays_(col.to, i - 29); return [d.slice(8, 10) + '.' + d.slice(5, 7), v]; }) });
+  if (col.open > 0.004) B.push({ k: 'bars', t: C.ages, n: T.cAllOpen + '  ' + m(col.open), items: col.ages.map(function (v, i) { return [C.a[i], R(v)]; }).filter(function (x) { return x[1] > 0; }) });
+  return B;
+}
+function waCollectDash_(col, T, lang, title, sub) {
+  var C = WA_CDASH_[lang] || WA_CDASH_.en, m = waMoney_, rate = col.total > 0.004 ? col.dep / col.total * 100 : null;
+  var B = [{ k: 'hero', label: T.cRem, value: m(col.rem), unit: T.sar, note: rate == null ? '' : rate.toFixed(1) + '% ' + C.banked, dir: rate == null ? '' : rate >= 80 ? 'up' : 'down',
+    side: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)]], spark: waCollectSpark_(col), sparkLabel: C.spark }];
+  B.push({ k: 'tiles', items: [[C.tSent, m(col.total), col.n + ' ' + C.reqs, ''], [C.tDep, m(col.dep), '', ''], [C.rate, rate == null ? '—' : rate.toFixed(1) + '%', '', rate == null ? '' : rate >= 80 ? 'up' : 'warn'],
+    [C.tOpen, m(col.open), col.openN + ' ' + C.reqs, ''], [C.holders, String(col.holders), '', ''], [C.short, m(col.shortT), '', col.shortT > 0.004 ? 'down' : 'ok']] });
+  waCollectCharts_(col, T, lang).forEach(function (b) { B.push(b); });
+  var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  return { page: 1, lang: lang, title: title, sub: sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
+}
+// What is waiting on the person, as a full dashboard (the owner, 2026-12-14: "do the same full dashboard for pending")
+var WA_PDASH_ = {
+  ar: { h: 'ما ينتظرك', items: 'بنود', money: 'مبالغ معلقة', oldest: 'أقدم بند', d: 'يوم', hrs: 'ساعة', byKind: 'المبالغ حسب النوع', nKind: 'العدد حسب النوع', byBr: 'المبالغ المعلقة حسب الفرع', ages: 'منذ متى ينتظر', a: ['أقل من يوم', '١-٢ يوم', '٣-٧ أيام', 'أكثر من أسبوع'], none: 'لا شيء ينتظرك الآن' },
+  en: { h: 'Waiting for you', items: 'items', money: 'Money waiting', oldest: 'Oldest item', d: 'days', hrs: 'hours', byKind: 'Amount by type', nKind: 'Count by type', byBr: 'Money waiting, by branch', ages: 'How long it has waited', a: ['Under a day', '1-2 days', '3-7 days', 'Over a week'], none: 'Nothing is waiting for you' },
+  ur: { h: 'آپ کا انتظار', items: 'آئٹم', money: 'زیر التوا رقم', oldest: 'سب سے پرانا', d: 'دن', hrs: 'گھنٹے', byKind: 'قسم کے لحاظ سے رقم', nKind: 'قسم کے لحاظ سے تعداد', byBr: 'برانچ کے لحاظ سے زیر التوا رقم', ages: 'کب سے انتظار', a: ['ایک دن سے کم', '1-2 دن', '3-7 دن', 'ایک ہفتے سے زیادہ'], none: 'کچھ بھی انتظار میں نہیں' } };
+function waPendDash_(items, order, by, T, lang, place) {
+  var P = WA_PDASH_[lang] || WA_PDASH_.en, m = waMoney_, R = function (n) { return Math.round(Number(n || 0)); };
+  var nAll = 0, amt = 0, now = Date.now(), oldest = 0, ages = [0, 0, 0, 0], br = Object.create(null), locs = Object.create(null);
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) { if (l && l.id) locs[l.id] = l; });
+  items.forEach(function (it) {
+    var n = Number(it.count || 0), a = Number(it.amount || 0); nAll += n; amt += a;
+    var t = it.since ? new Date(it.since).getTime() : NaN, h = isNaN(t) ? 0 : Math.max(0, (now - t) / 3600000);
+    if (h > oldest) oldest = h;
+    ages[h < 24 ? 0 : h < 72 ? 1 : h < 192 ? 2 : 3] += n;
+    if (a > 0.004 && it.locationId) { var nm = waTrName_((locs[it.locationId] || {}).name || '—', lang); br[nm] = (br[nm] || 0) + a; }
+  });
+  var oldTxt = oldest >= 48 ? Math.floor(oldest / 24) + ' ' + P.d : Math.round(oldest) + ' ' + P.hrs;
+  var B = [{ k: 'hero', label: P.h + (place ? ' · ' + place.name : ''), value: String(nAll), unit: P.items, note: nAll ? P.oldest + ': ' + oldTxt : P.none,
+    dir: nAll ? (oldest >= 72 ? 'down' : 'up') : 'up', side: [[P.money, m(amt)], [P.oldest, nAll ? oldTxt : '—']], spark: [] }];
+  if (order.length) {
+    B.push({ k: 'tiles', items: order.slice(0, 6).map(function (k) { var x = by[k];
+      return [T.kinds[k] || k, String(x.count), x.amount > 0.004 ? m(x.amount) + ' ' + T.sar : '', x.count ? 'warn' : 'ok']; }) });
+    var ka = order.filter(function (k) { return by[k].amount > 0.004; });
+    if (ka.length) B.push({ k: 'bars', t: P.byKind, n: P.money + '  ' + m(amt), items: ka.sort(function (x, y) { return by[y].amount - by[x].amount; }).map(function (k) { return [T.kinds[k] || k, R(by[k].amount)]; }) });
+    B.push({ k: 'bars', t: P.nKind, items: order.slice().sort(function (x, y) { return by[y].count - by[x].count; }).map(function (k) { return [T.kinds[k] || k, by[k].count]; }) });
+    var bk = Object.keys(br).sort(function (x, y) { return br[y] - br[x]; }).slice(0, 8);
+    if (bk.length > 1) B.push({ k: 'bars', t: P.byBr, items: bk.map(function (k) { return [k, R(br[k])]; }) });
+    B.push({ k: 'bars', t: P.ages, items: ages.map(function (v, i) { return [P.a[i], v]; }).filter(function (x) { return x[1] > 0; }) });
+  }
+  return { page: 1, lang: lang, title: P.h, sub: T.cardSub + ' · ' + waDayShort_(todayRiyadh_()), unit: '',
+    foot: fill_(T.fAsOf, { time: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm') }), b: B };
+}
 function waCollectBlocks_(col, T) {
   var R = function (n) { return Math.round(Number(n || 0)); }, m = waMoney_, B = [];
   if (!col) return B;
@@ -1256,6 +1321,7 @@ function waAnswer_(user, intent, out, text) {
         if (!by[it.kind]) { by[it.kind] = { count: 0, amount: 0 }; order.push(it.kind); }
         by[it.kind].count += Number(it.count || 0); by[it.kind].amount += Number(it.amount || 0);
       });
+      var pItems = ((pa && pa.items) || []).filter(function (it) { return !pLocs || (it.locationId && pLocs[it.locationId]); });
       if (pPlace) lines.push('📍 *' + pPlace.name + '*', '');
       if (!order.length) lines.push(T.pending0);
       else {
@@ -1265,6 +1331,7 @@ function waAnswer_(user, intent, out, text) {
       var nAll = order.reduce(function (s2, k) { return s2 + by[k].count; }, 0);
       card(T.pendingH, todayRiyadh_(), String(nAll), '', order.length ? T.sPending : waHeadPlain_(T.pending0),
         order.slice(0, 4).map(function (k) { return [T.kinds[k] || k, String(by[k].count)]; }));
+      try { out.page = waPendDash_(pItems, order, by, T, lang, pPlace); } catch (ePD) { out.page = null; }
       out.extra = [{ k: 'list', t: T.fPend, items: order.length ? order.map(function (k) { var x = by[k]; return [T.kinds[k] || k, String(x.count), x.amount > 0.004 ? waMoney_(x.amount) + ' ' + T.sar : '']; }) : [[T.fNoPend, '']] }];
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'cash') {
@@ -1290,7 +1357,20 @@ function waAnswer_(user, intent, out, text) {
         (user.role === 'collector' || depToday) ? [T.depToday, waMoney_(depToday)] : null,
         (d.disputedInvolvingMe || []).length ? [T.disputes, String(d.disputedInvolvingMe.length)] : null,
         d.companyOutstanding != null ? [T.notDep, waMoney_(d.companyOutstanding)] : null]);
-      try { out.extra = waCollectBlocks_(waCollectLines_(user, T, lang, waPeriod_('', T), null), T); } catch (eX) { out.extra = null; }
+      var cashCol = null; try { cashCol = waCollectLines_(user, T, lang, waPeriod_('', T), null); out.extra = waCollectBlocks_(cashCol, T); } catch (eX) { out.extra = null; }
+      try {
+        var CC = WA_CDASH_[lang] || WA_CDASH_.en, ndp = (d.disputedInvolvingMe || []).length;
+        var cB = [{ k: 'hero', label: T.heldNow, value: waMoney_(d.heldAmount), unit: T.sar, note: '', dir: '',
+          side: [[CC.toRec + (toRec.length ? ' (' + toRec.length + ')' : ''), waMoney_(toRecAmt)], [CC.got, waMoney_(gotToday)]], spark: cashCol ? waCollectSpark_(cashCol) : [], sparkLabel: CC.spark }];
+        var cT = [[CC.toRec, waMoney_(toRecAmt), toRec.length + ' ' + CC.reqs, toRec.length ? 'warn' : 'ok'], [CC.got, waMoney_(gotToday), '', ''], [CC.depT, waMoney_(depToday), '', '']];
+        cT.push([CC.disp, String(ndp), '', ndp ? 'down' : 'ok']);
+        if (cashCol) cT.push([CC.tOpen, waMoney_(cashCol.open), cashCol.openN + ' ' + CC.reqs, '']);
+        if (d.companyOutstanding != null) cT.push([CC.notDep, waMoney_(d.companyOutstanding), '', '']);
+        cB.push({ k: 'tiles', items: cT });
+        if (cashCol) waCollectCharts_(cashCol, T, lang).forEach(function (b) { cB.push(b); });
+        out.page = { page: 1, lang: lang, title: String(T.cashH).replace(/[:：]\s*$/, ''), sub: T.cardSub + ' · ' + waDayShort_(today), unit: T.sar,
+          foot: fill_(T.fAsOf, { time: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm') }), b: cB };
+      } catch (eCP) { out.page = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'report') {
       var f = waFigures_(user, todayRiyadh_());
@@ -1330,6 +1410,7 @@ function waAnswer_(user, intent, out, text) {
         [T.cSent, waMoney_(cl.total)], [T.cDep, waMoney_(cl.dep)], [T.cRem, waMoney_(cl.rem)], [T.cAllOpen, waMoney_(cl.open)]],
         cl.total > 0.004 ? cl.dep / cl.total : null);
       out.extra = waCollectBlocks_(cl, T);
+      try { out.page = waCollectDash_(cl, T, lang, T.colH + (plc ? ' · ' + plc.name : ''), T.cardSub + ' · ' + waPeriodText_(pc)); } catch (eCD) { out.page = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'full') {
       var fp = waFullPage_(user, T, lang);

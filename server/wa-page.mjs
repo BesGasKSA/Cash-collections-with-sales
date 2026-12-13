@@ -135,7 +135,7 @@ export function pageSvg(spec) {
   for (const b of (spec.b || [])) {
     // the hero: the headline figure huge on a dark panel, its change, a 30-day line under it and two side figures
     if (b.k === 'hero') {
-      const hx0 = PM, hw = PW - 2 * PM, hh = 330, hy = y;
+      const hx0 = PM, hw = PW - 2 * PM, hh = (b.spark || []).length > 2 ? 330 : 236, hy = y;
       out += rect(hx0, hy, hw, hh, 'url(#gHero)', 26, ' filter="url(#sh)"');
       out += `<circle cx="${rtl ? hx0 + 60 : hx0 + hw - 60}" cy="${hy + 40}" r="160" fill="#FFFFFF" fill-opacity="0.04"/><circle cx="${rtl ? hx0 + 60 : hx0 + hw - 60}" cy="${hy + 40}" r="100" fill="#FFFFFF" fill-opacity="0.04"/>`;
       const ins = (d) => rtl ? hx0 + hw - 40 - d : hx0 + 40 + d;
@@ -188,7 +188,7 @@ export function pageSvg(spec) {
         } else out += `<circle cx="${bxc}" cy="${byc}" r="28" fill="${tcol}" fill-opacity="0.12"/>` + icon(iconOf(it[0]), bxc, byc, 30, tcol === BAR ? BRAND : tcol);
         const ts = rtl ? x + tw - 26 : x + 26, label = cut(it[0], Math.floor((tw - 52) / 11));
         out += tx(ts, ty + 46, 20, MUTED, aS, label);
-        const v = cut(it[1], 18), size = Math.min(42, Math.floor((tw - 52) / Math.max(1, numW(v, 1))));
+        const v = cut(it[1], 18), size = Math.min(42, Math.floor((tw - 136) / Math.max(1, numW(v, 1))));
         out += /[؀-ۿ]/.test(v) ? tx(ts, ty + 104, Math.min(size, 34), INK, aS, v, 800) : num(ts, ty + 104, size, INK, aS, v, 800);
         if (it[2]) {
           const col = TONE[it[3]] || MUTED;

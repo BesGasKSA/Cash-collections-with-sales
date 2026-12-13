@@ -9305,7 +9305,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
     // every menu answer carries a full page picture built from the same reads
     ['pending', 'cash', 'collect', 'monthly', 'yday'].forEach(function (k) {
       var o = {}; ctx.waAnswer_(ctx.readSheetRO_(ctx.SHEETS.USERS).filter(function (x) { return x.role === 'admin'; })[0], k, o, '');
-      check(!o.spec || (o.page && o.page.page === 1 && o.page.b.length >= 1 && o.page.b[0].k === 'tiles'), 'whatsapp: the ' + k + ' answer carries a full page');
+      check(!o.spec || (o.page && o.page.page === 1 && o.page.b.length >= 1 && (o.page.b[0].k === 'tiles' || o.page.b[0].k === 'hero')),'whatsapp: the ' + k + ' answer carries a full page');
     });
   })();
   (function () {
