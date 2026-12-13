@@ -9074,7 +9074,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
       if (m.text) return m.text.body;
       var it = m.interactive; if (!it) return '';
       return [it.body && it.body.text].concat(((it.action || {}).buttons || []).map(function (b) { return b.reply.title; }),
-        (((it.action || {}).sections || [])[0] || { rows: [] }).rows.map(function (r) { return r.title + ' ' + r.description; })).join('\n');
+        [].concat.apply([], ((it.action || {}).sections || []).map(function (s) { return s.rows || []; })).map(function (r) { return r.title + ' ' + r.description; })).join('\n');
     };
     return { res: JSON.parse(r._text), replies: out, text: out.map(words).join('\n'), to: out.map(function (m) { return m.to; }) };
   }
@@ -9159,12 +9159,13 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
   check(!((hook('966500000005', '2').replies[0] || {}).interactive || {}).header, 'whatsapp: no signing key, no picture');
   ctx.setScriptProp_('WA_CARD_KEY', CARD_KEY);
-  var pc = hook('966500000005', '2'), ph = ((pc.replies[0] || {}).interactive || {}).header || {};
-  var spec = cardOf(ph.image && ph.image.link) || {};
-  check(ph.type === 'image' && spec.s && spec.t > 0 && spec.s.unit === 'SAR' && spec.s.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
-    'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
-  var arc = hook('966500000005', 'رصيدي'), arl = (((arc.replies[0] || {}).interactive || {}).header || { image: {} }).image.link;
-  check((cardOf(arl) || { s: {} }).s.lang === 'ar' && /نقديتك/.test((cardOf(arl) || { s: {} }).s.title), 'whatsapp: an Arabic question gets an Arabic card');
+  // since 2026-12-08 the picture is the answer's full page, sent first as its own image; the buttons follow
+  var picOf = function (r) { var x = r.replies[0] || {}; return x.type === 'image' ? x.image.link : (((x.interactive || {}).header || {}).image || {}).link; };
+  var pc = hook('966500000005', '2'), spec = cardOf(picOf(pc)) || {}, specJ = JSON.stringify(spec);
+  check(pc.replies.length === 2 && pc.replies[0].type === 'image' && (pc.replies[1].interactive || {}).type === 'button' && specJ.indexOf('1,234.50') >= 0 && specJ.indexOf('9,876') < 0,
+    'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + specJ.slice(0, 240) + ')');
+  var arc = hook('966500000005', 'رصيدي'), arJ = JSON.stringify(cardOf(picOf(arc)) || {});
+  check(/"lang":"ar"/.test(arJ) && /نقديتك/.test(arJ), 'whatsapp: an Arabic question gets an Arabic card (' + arJ.slice(0, 160) + ')');
   // the full report (2026-12-08): one picture, its spec gzipped in the link, its summary the caption
   var fr = hook('966500000005', '7'), fi = (fr.replies[0] || {}).image || {}, fspec = cardOf(fi.link) || { s: {} };
   var fkinds = (fspec.s.b || []).map(function (b) { return b.k; });
@@ -9350,7 +9351,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
       check(vu && /Outlook/.test(vu.lines.join('\n')), 'whatsapp outlook: an Urdu reader gets it in English');
       var vd = ctx.waAiTool_(adm, 'outlook', {}, { lang: 'en' });
       check(vd.data && vd.data.weekTrend && vd.data.weekTrend.changePct === 30 && vd.data.recommendations.length >= 1 && vd.data.branchWeekOnWeek.biggestDrop[0] === 'Alpha', 'whatsapp outlook: the assistant has it as a tool (' + JSON.stringify(vd).slice(0, 200) + ')');
-      check(/Always end the answer with a short outlook/.test(ctx.waAiSystem_(adm, 'en')) && /نظرة سريعة/.test(ctx.waAiSystem_(adm, 'ar')), 'whatsapp outlook: the assistant is told to end every answer with it');
+      check(/always end the answer with a short outlook/i.test(ctx.waAiSystem_(adm, 'en')) && /نظرة سريعة/.test(ctx.waAiSystem_(adm, 'ar')), 'whatsapp outlook: the assistant is told to end every answer with it');
     } finally { ctx.waSalesRange_ = realRange; }
     // no history at all: it says so, and still recommends
     var vn = ctx.waVision_({ id: 'nobody', role: 'collector', name: 'N' }, 'en', null, { held: 0, pendingN: 0 });
