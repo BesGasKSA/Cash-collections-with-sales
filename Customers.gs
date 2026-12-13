@@ -47,10 +47,20 @@ function actionRecordCustomerPayment_(req, user) {
   if (!isFinite(amount) || amount <= 0 || amount > 100000000) return { ok: false, error: 'invalid_amount' };
   var ref = String(req.ref || '').trim().slice(0, 120);
   if (!ref) return { ok: false, error: 'deposit_needs_reference' };
-  var row = writeRow(SHEETS.CUSTOMER_PAYMENTS, { customerId: cu.id, date: date, amount: r2_(amount), method: 'bank', ref: ref,
-    note: String(req.note || '').trim().slice(0, 500), enteredBy: user.id, createdAt: new Date().toISOString(), voided: false });
-  logAudit_('customer_payment', user.id, cu.id + ' ' + row.amount + ' ' + (row.txNo || ''));
-  return { ok: true, payment: row };
+  // one bank transfer is one payment (bug study 2026-12-09): a second tap or a retry after a lost reply wrote it
+  // again and the customer's balance went down twice. Checked and written under the lock.
+  var lock = scriptLock_();
+  lock.waitLock(30000);
+  try {
+    freshenExec_();
+    var refKey = ref.replace(/\s+/g, '').toUpperCase();
+    var dup = readSheet(SHEETS.CUSTOMER_PAYMENTS).filter(function (p) { return !p.voided && p.customerId === cu.id && String(p.ref || '').replace(/\s+/g, '').toUpperCase() === refKey; })[0];
+    if (dup) return { ok: false, error: 'payment_exists', existingTxNo: dup.txNo || '' };
+    var row = writeRow(SHEETS.CUSTOMER_PAYMENTS, { customerId: cu.id, date: date, amount: r2_(amount), method: 'bank', ref: ref,
+      note: String(req.note || '').trim().slice(0, 500), enteredBy: user.id, createdAt: new Date().toISOString(), voided: false });
+    logAudit_('customer_payment', user.id, cu.id + ' ' + row.amount + ' ' + (row.txNo || ''));
+    return { ok: true, payment: row };
+  } finally { try { lock.releaseLock(); } catch (e2) {} }
 }
 function actionVoidCustomerPayment_(req, user) {
   if (!custCanWrite_(user)) return { ok: false, error: 'forbidden' };

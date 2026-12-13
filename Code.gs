@@ -1146,6 +1146,15 @@ function route_(req) {
     setPushPref: function () { return actionSetPushPref_(req, user); },
     sendTestPush: function () { return actionSendTestPush_(req, user); },
     adminGetPushConfig: function () { return actionAdminGetPushConfig_(req, user); },
+    adminGetOdooConfig: function () { return actionAdminGetOdooConfig_(req, user); },
+    adminSetOdooConfig: function () { return actionAdminSetOdooConfig_(req, user); },
+    adminTestOdoo: function () { return actionAdminTestOdoo_(req, user); },
+    adminDiscoverOdoo: function () { return actionAdminDiscoverOdoo_(req, user); },
+    adminGetOdooMap: function () { return actionAdminGetOdooMap_(req, user); },
+    adminSaveOdooMap: function () { return actionAdminSaveOdooMap_(req, user); },
+    odooVariance: function () { return actionOdooVariance_(req, user); },
+    listDepositsToConfirm: function () { return actionListDepositsToConfirm_(req, user); },
+    confirmDeposit: function () { return withCashLock_(function () { return actionConfirmDeposit_(req, user); }); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
 
     // reference data
@@ -1182,6 +1191,7 @@ function route_(req) {
     // the command palette: read-only, the screens' own scope (2026-10-19)
     globalSearch: function () { return actionGlobalSearch_(req, user); },
     collectionsData: function () { return actionCollectionsData_(req, user); },
+    collectorLedger: function () { return actionCollectorLedger_(req, user); },
     collectionReports: function () { return actionCollectionReports_(req, user); },
     dataHealthCheck: function () { return actionDataHealthCheck_(req, user); },
     mailHealth: function () { return actionMailHealth_(req, user); },

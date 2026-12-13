@@ -4423,6 +4423,10 @@ check(ltE.ok && ltE.entry.note.length <= 1000, 'a note is kept to 1000 character
 var ltR = call({ action: 'createRiskItem', token: adminTok, type: ctx.RISK_TYPES[0], title: ltLong, description: ltLong + ltLong });
 check(ltR.ok && ltR.item.title.length <= 200 && ltR.item.description.length <= 4000, 'a report\'s title and text too');
 
+(function () {
+  var rc = vm.createContext({}); vm.runInContext(clientFn_('rdIso_'), rc);
+  check(rc.rdIso_ && rc.rdIso_('2026-12-10T22:30:00Z') === '2026-12-11' && rc.rdIso_('2026-12-10T20:59:00Z') === '2026-12-10' && rc.rdIso_('') === '', 'client rdIso_: a timestamp\'s Riyadh day (2026-12-11 review)');
+})();
 console.log('--- the collector pivot: collector > area > branch > day > request ---');
 var cpCtx = vm.createContext({});
 var cpSrc = clientFn_('hoDay_') + clientFn_('collectPivotTree_');
@@ -4966,6 +4970,8 @@ check(call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA
 check(call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: '2999-01-01', amount: 10, ref: 'x' }).error === 'future_date', 'and cannot be dated in the future');
 var cuBank = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 500, ref: 'TRF-77' });
 check(cuBank.ok && /^CPY-\d{4}-\d{6}$/.test(cuBank.payment.txNo), 'finance records a bank transfer, numbered CPY-YYYY-NNNNNN (' + (cuBank.error || cuBank.payment.txNo) + ')');
+var cuDup = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 500, ref: ' trf-77 ' });
+check(cuDup.error === 'payment_exists' && cuDup.existingTxNo === cuBank.payment.txNo, 'bug study: the same bank transfer cannot be recorded twice for a customer (' + JSON.stringify(cuDup.error) + ')');
 var cuBad = call({ action: 'recordCustomerPayment', token: financeTok, customerId: cuA.id, date: jrToday, amount: 40, ref: 'WRONG' });
 check(call({ action: 'voidCustomerPayment', token: financeTok, id: cuBad.payment.id }).error === 'reason_required', 'voiding a payment needs a reason');
 check(call({ action: 'voidCustomerPayment', token: financeTok, id: cuBad.payment.id, reason: 'typed twice' }).ok, 'a wrong payment is voided, never deleted');
@@ -5336,10 +5342,19 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(call({ action: 'adminUpdateUser', token: adminTok, id: colX.id, data: { active: false } }).ok, 'X holds nothing and can be deactivated');
   call({ action: 'deputyValidateHandoff', token: walidTok, id: r2.handoff.id });
   check(call({ action: 'confirmHandoff', token: yTok, id: r2.handoff.id }).ok, 'Y receives the branch\'s next request');
-  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1499 }).error === 'deposit_amount_mismatch', 'a deposit whose typed amount is not the cash held is refused; he recounts');
+  check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 1299.99 }).error === 'deposit_needs_photo', 'a part deposit still needs its slip');
   check(call({ action: 'recordDeposit', token: yTok, bankReference: 'CC-Y-1', depositAmount: 0 }).error === 'deposit_amount_required', 'a zero amount is refused');
-  var dep = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1500 });
-  check(dep.ok && Math.abs(dep.handoff.amount - 1500) < 0.005, 'Y banks both: what X handed over and what the branch sent (got ' + (dep.handoff && dep.handoff.amount) + ')');
+  // up to 30 SAR more, only when the slip read on the phone shows the same amount (2026-12-09, the owner)
+  var rcOk = function (a) { return { status: 'match', readAmount: a, amountOk: true, referenceOk: true, dateOk: true }; };
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1520 }).error === 'deposit_over_needs_slip', 'over-dep: more than held without a slip reading is refused');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1520, receiptCheck: rcOk(1510) }).error === 'deposit_over_needs_slip', 'over-dep: a slip showing another amount is refused');
+  var ovl = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1530.01, receiptCheck: rcOk(1530.01) });
+  check(ovl.error === 'deposit_over_limit' && ovl.max === 30 && Math.abs(ovl.held - 1500) < 0.005, 'over-dep: more than 30 above is refused even with a matching slip (' + ovl.error + ')');
+  var ovd = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-1', depositAmount: 1530, receiptCheck: rcOk(1530), dryRun: false });
+  check(ovd.ok && Math.abs(ovd.handoff.amount - 1530) < 0.005 && Math.abs(ovd.handoff.overBanked - 30) < 0.005 && ovd.handoff.overDeposit.heldAmount === 1500, 'over-dep: 30 above with a matching slip is banked, the extra kept as overBanked (' + (ovd.error || '') + ')');
+  check(ovd.ok && Math.abs(ovd.handoff.breakdown.netCashOwed - 1500) < 0.005, 'over-dep: the requests behind it are unchanged');
+  var dep = ovd;
+  check(dep.ok && Math.abs(dep.handoff.amount - dep.handoff.overBanked - 1500) < 0.005, 'Y banks both: what X handed over and what the branch sent (got ' + (dep.handoff && dep.handoff.amount) + ')');
   check(dep.ok && (dep.handoff.perCluster || []).filter(function (p) { return p.clusterId === area.id; }).reduce(function (s, p) { return s + Number(p.amount || 0); }, 0) === 1500, 'the deposit still names the area for every riyal');
   // still blocked: a collector holding cash cannot be deactivated
   var r3 = toArea(200); call({ action: 'deputyValidateHandoff', token: walidTok, id: r3.handoff.id }); call({ action: 'confirmHandoff', token: yTok, id: r3.handoff.id });
@@ -5359,6 +5374,22 @@ console.log('--- a branch changes collector; the old one keeps what he holds unt
   check(cdB.ok && cdB.requests.length === 3 && cdB.requests.every(function (r) { return r.locationId === loc.id; }), 'collections: the branch manager follows his own branch\'s cash');
   var cdY = call({ action: 'collectionsData', token: yTok });
   check(cdY.ok && cdY.requests.length === 3 && cdRow(cdY, r1.handoff.id).depositRef === 'CC-Y-1', 'collections: Y sees what reached him, X\'s request included, and his own bank reference');
+  // the running balance (2026-12-09): what he confirmed received, less what he banked or handed on
+  var lg = call({ action: 'collectorLedger', token: yTok });
+  check(lg.ok && Math.abs(lg.heldAmount - 200) < 0.005 && Math.abs(lg.credit - 30) < 0.005 && Math.abs(lg.balance - 170) < 0.005 && Math.abs(lg.ledgerBalance - 170) < 0.005,
+    'ledger: Y holds 200, has 30 credit from the deposit above, balance 170 (' + JSON.stringify(lg && { h: lg.heldAmount, c: lg.credit, b: lg.balance, l: lg.ledgerBalance }) + ')');
+  check(lg.ok && lg.rows[0].t === 'in' && Math.abs(lg.rows[0].balance - 170) < 0.005 && lg.rows.some(function (r) { return r.t === 'deposit' && Math.abs(r.amount + 1530) < 0.005 && Math.abs(r.extra - 30) < 0.005; }),
+    'ledger: newest first, the deposit shows the full 1,530 out with its 30 extra');
+  check(call({ action: 'collectorLedger', token: mgrTok, userId: colY.id }).error === 'forbidden', 'ledger: an area manager cannot read a collector ledger');
+  check(call({ action: 'collectorLedger', token: financeTok, userId: colY.id }).balance === lg.balance, 'ledger: finance reads it');
+  var ldry = call({ action: 'recordDeposit', token: yTok, dryRun: true });
+  check(ldry.ok && Math.abs(ldry.dueAmount - 170) < 0.005 && Math.abs(ldry.heldAmount - 200) < 0.005, 'ledger: the next deposit is due at 170, the credit taken off');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 200 }).error === 'deposit_over_needs_slip', 'ledger: banking the full 200 would be 30 over and needs the slip');
+  check(call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: -1 }).error === 'deposit_amount_required', 'ledger: a negative amount is refused');
+  var dep2 = call({ action: 'recordDeposit', token: yTok, attachmentId: depSlip(yTok), bankReference: 'CC-Y-2', depositAmount: 170 });
+  check(dep2.ok && Math.abs(dep2.handoff.amount - 170) < 0.005 && Math.abs(dep2.handoff.overBanked + 30) < 0.005, 'ledger: 170 banks the 200 held with the 30 credit used');
+  var lg2 = call({ action: 'collectorLedger', token: yTok });
+  check(lg2.ok && Math.abs(lg2.balance) < 0.005 && Math.abs(lg2.credit) < 0.005 && Math.abs(lg2.ledgerBalance) < 0.005, 'ledger: balance back to zero, no credit left (' + JSON.stringify(lg2 && { b: lg2.balance, c: lg2.credit }) + ')');
   check(cdRow(cdM, r1.handoff.id).depositHasSlip === null && cdRow(cdY, r1.handoff.id).depositHasSlip === true && cdRow(cdA, r1.handoff.id).depositHasSlip === true, 'collections: the slip flag (true: the deposit carries its slip) goes only to the depositor and company-wide roles');
   check(cdRow(cdM, r1.handoff.id).depositBy === colY.id, 'collections: the depositor is named');
   check(!call({ action: 'collectionsData' }).ok, 'collections: needs a sign-in');
@@ -9432,8 +9463,8 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: the dry run moves nothing');
 
   // 2. a receipt check never lets a wrong amount through: the typed amount must still be exactly what he holds
-  var bad = call({ action: 'recordDeposit', token: col, depositAmount: 1299.99, attachmentId: slip(), bankReference: 'FT1', receiptCheck: { status: 'match', amountOk: true } });
-  check(!bad.ok && bad.error === 'deposit_amount_mismatch' && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a wrong amount is still refused, whatever the receipt check says, and nothing moves');
+  var bad = call({ action: 'recordDeposit', token: col, dryRun: true, depositAmount: 1099.99, receiptCheck: { status: 'match', amountOk: true } });
+  check(bad.ok && bad.partial && bad.partial.settledCount === 1 && bad.partial.openCount === 2 && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: less than held is a part deposit, oldest first, and a preview moves nothing');
 
   // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
   var mb = ctx._debug.mailLog.length;
@@ -9486,6 +9517,239 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   check(d7.ok && cents(d7.handoff.amount) === 4000 && get('dkH9').consumedBy === d7.handoff.id, 'deposit check: the deposit stands when the days cannot be worked out');
 })();
 
+console.log('\n--- deposit: part of what is held, settled oldest first, the rest carried (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('sdAdm', 'admin'); mk('sdFin', 'finance'); mk('sdOps', 'operations_manager'); mk('sdAm', 'cluster_manager'); mk('sdCol', 'collector');
+  var col = tok('sdCol'), fin = tok('sdFin');
+  function held(id, amount, day) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  held('pdA', 1000, '2026-12-01'); held('pdB', 800, '2026-12-02'); held('pdC', 450, '2026-12-03');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
+  check(dr.ok && dr.fifo && dr.fifo.map(function (r) { return r.id; }).join(',') === 'pdA,pdB,pdC' && dr.dueAmount === 2250, 'part dep: the dry run lists his requests oldest first');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1500, attachmentId: slip(), bankReference: 'P1' });
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(d.ok && d.handoff.amount === 1500 && d.handoff.partialFlag === true && d.handoff.sourceHandoffIds.join(',') === 'pdA' && get('pdA').consumedBy === d.handoff.id && !get('pdB').consumedBy && !get('pdC').consumedBy,
+    'part dep: 1,500 closes only the oldest request (1,000); the 800 and 450 stay open (' + JSON.stringify(d.error || d.handoff.sourceHandoffIds) + ')');
+  check(lg.credit === 500 && lg.heldAmount === 1250 && lg.balance === 750 && lg.ledgerBalance === 750, 'part dep: 500 is carried as credit, he still owes 750 (' + JSON.stringify({ c: lg.credit, h: lg.heldAmount, b: lg.balance, l: lg.ledgerBalance }) + ')');
+  check(d.handoff.partialDeposit.owedAfter === 750 && d.handoff.partialDeposit.openCount === 2 && d.handoff.partialDeposit.lastZeroDay === null, 'part dep: the deposit says what is still owed, how many requests stay open, and that his balance was never zero since');
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(['sdAdm', 'sdFin', 'sdOps'].every(function (u) { return mails.indexOf(u + '@') >= 0; }) && mails.indexOf('sdCol@') < 0 && mails.indexOf('750') >= 0, 'part dep: admin, finance and operations are emailed what he still owes, not the collector');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_partial'; }), 'part dep: audited');
+  var hl = call({ action: 'listHandoffs', token: col });
+  check(hl.ok && hl.myCredit === 500, 'part dep: his list carries the credit, so "cash with me" is what he owes');
+  // below the oldest open request: nothing closes, the deposit still stands on the statement and matches the bank
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 100, attachmentId: slip(), bankReference: 'P2' });
+  var lg2 = call({ action: 'collectorLedger', token: col });
+  check(d2.ok && d2.handoff.sourceHandoffIds.length === 0 && !get('pdB').consumedBy && lg2.credit === 600 && lg2.balance === 650 && lg2.rows.some(function (r) { return r.id === d2.handoff.id && r.amount === -100; }),
+    'part dep: 100 closes nothing (800 is older and bigger), yet it is on the statement and the credit grows to 600 (' + JSON.stringify({ e: d2.error, c: lg2.credit, b: lg2.balance }) + ')');
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: ctx.todayRiyadh_(), amount: 100, reference: 'P2' }] });
+  check(get(d2.handoff.id).reconciled === true, 'part dep: the bank line matches a deposit that closed nothing');
+  // the rest clears everything, to the halala
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 650, attachmentId: slip(), bankReference: 'P3' });
+  var lg3 = call({ action: 'collectorLedger', token: col });
+  check(d3.ok && !d3.handoff.partialFlag && get('pdB').consumedBy === d3.handoff.id && get('pdC').consumedBy === d3.handoff.id && lg3.balance === 0 && lg3.ledgerBalance === 0 && lg3.credit === 0 && lg3.heldAmount === 0,
+    'part dep: 650 clears the rest, balance zero, credit zero (' + JSON.stringify({ e: d3.error, b: lg3.balance, l: lg3.ledgerBalance, c: lg3.credit }) + ')');
+  check(lg3.rows.every(function (r) { return r.balance >= -0.005; }) && lg3.received === 2250 && lg3.paidOut === 2250, 'part dep: received 2,250 = banked 2,250, the statement never below zero');
+  // next time: a part deposit names the last day his balance was zero
+  var nowI = new Date(Date.now() + 1000).toISOString(); ctx.writeRow(SHEETS.HANDOFFS, { id: 'pdD', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: 300, breakdown: { netCashOwed: 300 }, createdAt: nowI, confirmedAt: nowI, consumedBy: null });
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 200, attachmentId: slip(), bankReference: 'P4' });
+  check(d4.ok && d4.handoff.partialDeposit.lastZeroDay === ctx.todayRiyadh_(), 'part dep: the mail names the last day his balance was zero (' + JSON.stringify(d4.handoff && d4.handoff.partialDeposit) + ')');
+  // the 30 SAR over rule is unchanged
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 120, attachmentId: slip(), bankReference: 'P5' }).error === 'deposit_over_needs_slip', 'part dep: more than due still needs the slip read with the same amount');
+  // statement by period still works
+  check(call({ action: 'collectorLedger', token: col, dateFrom: '2026-12-08', dateTo: '2026-12-01' }).error === 'invalid_period', 'SOA: a reversed period is refused');
+  check(call({ action: 'collectorLedger', token: tok('sdAm'), userId: 'sdCol' }).error === 'forbidden', 'SOA: an area manager cannot read it');
+})();
+console.log('\n--- deposit: the city accountant confirms or rejects it (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('caAdm', 'admin'); mk('caFin', 'finance'); mk('caAcc', 'accountant'); mk('caAcc2', 'accountant'); mk('caAm', 'cluster_manager'); mk('caCol', 'collector'); mk('caOps', 'operations_manager');
+  var adm = tok('caAdm'), fin = tok('caFin'), acc = tok('caAcc'), acc2 = tok('caAcc2'), col = tok('caCol');
+  // the admin names the accountant once, on the city: every branch of that city is under him
+  ctx.writeRow(SHEETS.CITIES, { id: 'ciR', name: 'CaRiyadh' }); ctx.writeRow(SHEETS.CITIES, { id: 'ciJ', name: 'CaJeddah' });
+  check(call({ action: 'adminSaveEntity', token: adm, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caCol' } }).error === 'wrong_role', 'city acct: a collector cannot be the city accountant');
+  var sv = call({ action: 'adminSaveEntity', token: adm, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caAcc' } });
+  check(sv.ok, 'city acct: the admin names an accountant on the city (' + JSON.stringify(sv.error) + ')');
+  check(call({ action: 'adminSaveEntity', token: acc, kind: 'city', id: 'ciR', data: { id: 'ciR', name: 'CaRiyadh', accountantUserId: 'caAcc' } }).ok !== true, 'city acct: the accountant cannot assign himself');
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'caLR', name: 'BrR', city: 'CaRiyadh', collectorUserId: 'caCol', active: true });
+  ctx.writeRow(SHEETS.LOCATIONS, { id: 'caLJ', name: 'BrJ', city: 'CaJeddah', collectorUserId: 'caCol', active: true });
+  function held(id, amount, loc) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'caAm', toUserId: 'caCol', createdBy: 'caAm', locationId: loc, amount: amount, breakdown: { netCashOwed: amount }, createdAt: '2026-12-01T09:00:00.000Z', confirmedAt: '2026-12-01T10:00:00.000Z', handoffDate: '2026-12-01', consumedBy: null }); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  held('caH1', 700, 'caLR');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 700, attachmentId: slip(), bankReference: 'CA1' });
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(d.ok && d.handoff.acct && d.handoff.acct.status === 'pending' && d.handoff.acct.ids.join(',') === 'caAcc', 'city acct: a Riyadh deposit waits for the Riyadh accountant (' + JSON.stringify(d.error || d.handoff.acct) + ')');
+  check(mails.indexOf('caAcc@') >= 0 && mails.indexOf('caAcc2@') < 0 && mails.indexOf('caFin@') < 0, 'city acct: only the city accountant is emailed the deposit to confirm');
+  var lst = call({ action: 'listDepositsToConfirm', token: acc });
+  check(lst.ok && lst.deposits.length === 1 && lst.deposits[0].id === d.handoff.id, 'city acct: it is on his confirmation list');
+  check(call({ action: 'listDepositsToConfirm', token: acc2 }).deposits.length === 0, 'city acct: another accountant does not see it');
+  check(call({ action: 'listDepositsToConfirm', token: col }).error === 'forbidden', 'city acct: a collector has no confirmation list');
+  var pa = call({ action: 'myPendingActions', token: acc });
+  check(pa.ok && pa.items.some(function (i) { return i.kind === 'deposit_confirm' && i.count === 1 && i.amount === 700; }), 'city acct: his to-do list and bell show the deposit to confirm');
+  check(call({ action: 'confirmDeposit', token: fin, id: d.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: finance does not confirm a city that has its own accountant');
+  check(call({ action: 'confirmDeposit', token: acc2, id: d.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: another city accountant cannot confirm it');
+  check(call({ action: 'confirmDeposit', token: col, id: d.handoff.id, decision: 'confirm' }).error === 'conflict_of_interest', 'city acct: the collector cannot confirm his own deposit');
+  var c1 = call({ action: 'confirmDeposit', token: acc, id: d.handoff.id, decision: 'confirm', note: 'seen on statement' });
+  check(c1.ok && get(d.handoff.id).acct.status === 'confirmed' && get(d.handoff.id).acct.by === 'caAcc' && get(d.handoff.id).status === 'completed', 'city acct: the accountant confirms it');
+  check(call({ action: 'confirmDeposit', token: acc, id: d.handoff.id, decision: 'reject', note: 'x' }).error === 'already_decided', 'city acct: a decided deposit cannot be decided again');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_confirmed'; }), 'city acct: confirmation audited');
+  // a city with no accountant: finance confirms
+  held('caH2', 400, 'caLJ');
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 400, attachmentId: slip(), bankReference: 'CA2' });
+  check(d2.ok && d2.handoff.acct.ids.length === 0, 'city acct: a city with no accountant falls back to finance');
+  check(call({ action: 'confirmDeposit', token: acc, id: d2.handoff.id, decision: 'confirm' }).error === 'forbidden', 'city acct: the Riyadh accountant cannot confirm a Jeddah deposit');
+  // reject: needs a reason, sends the requests back to the collector, tells him and management
+  check(call({ action: 'confirmDeposit', token: fin, id: d2.handoff.id, decision: 'reject' }).error === 'note_required', 'city acct: a rejection needs a reason');
+  var mb2 = ctx._debug.mailLog.length;
+  var r2 = call({ action: 'confirmDeposit', token: fin, id: d2.handoff.id, decision: 'reject', note: 'not on the bank statement' });
+  var mails2 = JSON.stringify(ctx._debug.mailLog.slice(mb2));
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(r2.ok && r2.released === 1 && get(d2.handoff.id).status === 'voided' && !get('caH2').consumedBy && lg.heldAmount === 400 && lg.balance === 400,
+    'city acct: a rejected deposit is cancelled and its request is back with the collector (' + JSON.stringify({ e: r2.error, h: lg.heldAmount, b: lg.balance }) + ')');
+  check(mails2.indexOf('caCol@') >= 0 && mails2.indexOf('caAdm@') >= 0 && mails2.indexOf('caOps@') >= 0, 'city acct: the collector and management are told of the rejection');
+  check(call({ action: 'listHandoffs', token: col }).myCredit === 0, 'city acct: a rejected deposit leaves no credit behind');
+  // a part deposit's carried credit goes with it when rejected
+  held('caH3', 900, 'caLR');
+  var d3 = call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'CA3' });
+  check(d3.ok && d3.handoff.partialFlag && call({ action: 'listHandoffs', token: col }).myCredit === 600, 'city acct: a part deposit closes the 400 and carries 600 credit (' + JSON.stringify(d3.error) + ')');
+  check(d3.handoff.acct.ids.length === 0 && call({ action: 'confirmDeposit', token: fin, id: d3.handoff.id, decision: 'reject', note: 'amount differs' }).ok && call({ action: 'listHandoffs', token: col }).myCredit === 0 && call({ action: 'collectorLedger', token: col }).heldAmount === 1300,
+    'city acct: rejecting it removes the credit and both requests are his again');
+  // a deposit already matched to the bank is not rejected
+  held('caH4', 250, 'caLR');
+  var d4 = call({ action: 'recordDeposit', token: col, depositAmount: 1550, attachmentId: slip(), bankReference: 'CA4' });
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: ctx.todayRiyadh_(), amount: 1550, reference: 'CA4' }] });
+  check(d4.ok && get(d4.handoff.id).reconciled === true && call({ action: 'confirmDeposit', token: acc, id: d4.handoff.id, decision: 'reject', note: 'x' }).error === 'deposit_reconciled', 'city acct: a deposit matched to the bank cannot be rejected');
+  check(call({ action: 'confirmDeposit', token: adm, id: d4.handoff.id, decision: 'confirm' }).ok, 'city acct: the admin may confirm for an absent accountant');
+  // the 08:00 list: once a day, to the accountant who has deposits waiting
+  held('caH5', 50, 'caLR');
+  call({ action: 'recordDeposit', token: col, depositAmount: 50, attachmentId: slip(), bankReference: 'CA5' });
+  var mb3 = ctx._debug.mailLog.length;
+  var dg = ctx.depositConfirmDaily_();
+  var mails3 = JSON.stringify(ctx._debug.mailLog.slice(mb3));
+  check(dg.ok && dg.sent === 1 && mails3.indexOf('caAcc@') >= 0 && mails3.indexOf('caFin@') < 0, 'city acct: the morning list goes to the accountant with deposits waiting (' + JSON.stringify(dg) + ')');
+  check(ctx.depositConfirmDaily_().skipped === 'already_sent', 'city acct: the morning list is sent once a day');
+})();
+console.log('\n--- bug study (2026-12-09): a receipt correction never spends a deposit\'s carried credit ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('bsAdm', 'admin'); mk('bsAm', 'cluster_manager'); mk('bsCol', 'collector');
+  var adm = tok('bsAdm'), at = new Date().toISOString();
+  function W(h) { return ctx.writeRow(SHEETS.HANDOFFS, h); }
+  function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
+  // B was confirmed 50 of 100 declared; the deposit banked 80 = 50 + 30 carried as credit (used by his next deposit)
+  W({ id: 'bsB', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'bsAm', toUserId: 'bsCol', confirmedBy: 'bsCol', amount: 50, receivedAmount: 50, originalAmount: 100, shortfall: 50, consumedBy: 'bsD1', createdAt: at, breakdown: { netCashOwed: 50, shortfall: 50 } });
+  W({ id: 'bsD1', kind: 'deposit', status: 'completed', fromUserId: 'bsCol', amount: 80, overBanked: 30, overDeposit: { heldAmount: 50, by: 30, creditBefore: 0 }, sourceHandoffIds: ['bsB'], createdAt: at, confirmedAt: at });
+  var up = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsB', receivedAmount: 80, reason: 'counted again' });
+  check(up.error === 'receipt_part_banked' && get('bsB').amount === 50, 'bug study: the 30 credit is not this request\'s room; correcting 50 -> 80 is refused, never paid twice (' + JSON.stringify(up.error || up.handoff && up.handoff.amount) + ')');
+  var down = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsB', receivedAmount: 40, reason: 'counted again' });
+  check(down.ok && get('bsB').consumedBy === 'bsD1' && get('bsD1').overBanked === 40, 'bug study: corrected down it stays; overBanked = its spare 10 + the credit 30 (' + JSON.stringify(get('bsD1').overBanked) + ')');
+  // a deposit that used a credit: held C=100, credit 30 used, banked 70; C's room in it is 100
+  W({ id: 'bsC', kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'bsAm', toUserId: 'bsCol', confirmedBy: 'bsCol', amount: 100, receivedAmount: 100, originalAmount: 120, shortfall: 20, consumedBy: 'bsD2', createdAt: at, breakdown: { netCashOwed: 100, shortfall: 20 } });
+  W({ id: 'bsD2', kind: 'deposit', status: 'completed', fromUserId: 'bsCol', amount: 70, overBanked: -30, overDeposit: { heldAmount: 100, by: -30, creditBefore: 30 }, sourceHandoffIds: ['bsC'], createdAt: at, confirmedAt: at });
+  var c2 = call({ action: 'adminCorrectReceipt', token: adm, id: 'bsC', receivedAmount: 90, reason: 'counted again' });
+  check(c2.ok && get('bsC').consumedBy === 'bsD2', 'bug study: a request banked with a credit used keeps its full room; corrected down it stays in its deposit (' + JSON.stringify(c2.error) + ')');
+})();
+console.log('\n--- deposit: an old deposit recorded late, due as of its bank day (2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) {
+    var salt = ctx.randomSalt_();
+    return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false });
+  }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('ldAdm', 'admin'); mk('ldFin', 'finance'); mk('ldAm', 'cluster_manager'); mk('ldCol', 'collector');
+  var col = tok('ldCol'), fin = tok('ldFin');
+  var today = ctx.todayRiyadh_();
+  function day(n) { return new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  var D5 = day(-5), D3 = day(-3), D1 = day(-1);
+  function held(id, amount, d) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'ldAm', toUserId: 'ldCol', createdBy: 'ldAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: d + 'T06:00:00.000Z', confirmedAt: d + 'T07:00:00.000Z', handoffDate: d, consumedBy: null }); }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  // he banked 1,000 on D5 and forgot to record it; 500 came on D3
+  held('ldH1', 1000, D5); held('ldH2', 500, D3);
+  var p0 = call({ action: 'recordDeposit', token: col, dryRun: true, depositAmount: 500 });
+  check(p0.ok && p0.partial && p0.partial.settledCount === 0 && p0.partial.owedAfter === 1000, 'late dep: 500 today would close nothing, the forgotten 1,000 is the oldest');
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: D5 });
+  check(dr.ok && dr.bankDate === D5 && dr.dueAmount === 1000 && dr.heldAmount === 1000 && dr.heldCount === 1 && dr.laterHeld === 500 && dr.heldDays.length === 1 && dr.heldDays[0].day === D5,
+    'late dep: the dry run for the bank day shows only what was due by then (' + JSON.stringify({ d: dr.dueAmount, h: dr.heldAmount, n: dr.heldCount, l: dr.laterHeld, e: dr.error }) + ')');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(1) }).error === 'bank_date_future', 'late dep: a future bank day is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-61) }).error === 'bank_date_too_old', 'late dep: more than 60 days back is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: '2026-02-30' }).error === 'invalid_bank_date', 'late dep: a date that does not exist is refused');
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-7) }).error === 'no_held_cash_on_date', 'late dep: a day before any receipt has nothing to bank');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'L1', bankDate: D5 }).error === 'late_reason_required', 'late dep: the reason is required');
+  check(call({ action: 'recordDeposit', token: col, depositAmount: 1000, bankReference: 'L1', bankDate: D5, lateReason: 'forgot' }).error === 'deposit_needs_photo', 'late dep: the slip is still required');
+  var mb = ctx._debug.mailLog.length;
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1000, attachmentId: slip(), bankReference: 'L1', bankDate: D5, lateReason: 'Forgot to record it' });
+  var hd = d.handoff || {};
+  check(d.ok && hd.amount === 1000 && hd.bankDate === D5 && hd.backdated === true && hd.lateReason === 'Forgot to record it' && hd.recordedDay === today && hd.sourceHandoffIds.length === 1 && hd.sourceHandoffIds[0] === 'ldH1',
+    'late dep: it banks only D5\'s cash, with its bank day, reason and the day recorded (' + JSON.stringify(d.error || hd.sourceHandoffIds) + ')');
+  var H = ctx.readSheet(SHEETS.HANDOFFS);
+  check(H.filter(function (h) { return h.id === 'ldH1'; })[0].consumedBy === hd.id && !H.filter(function (h) { return h.id === 'ldH2'; })[0].consumedBy, 'late dep: D3\'s 500 stays held for the next deposit');
+  var mails = JSON.stringify(ctx._debug.mailLog.slice(mb));
+  check(mails.indexOf('ldAdm@') >= 0 && mails.indexOf('ldFin@') >= 0 && mails.indexOf('ldCol@') < 0 && mails.indexOf('Forgot to record it') >= 0, 'late dep: management is emailed with the reason, not the collector');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_backdated' && String(a.detail).indexOf(D5) >= 0; }), 'late dep: audited with its bank day');
+  // the order: a deposit dated before the latest one is refused
+  check(call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-6) }).error === 'bank_date_before_last', 'late dep: nothing can be dated before his latest deposit');
+  // the statement puts it on D5, before D3's receipt
+  var s = call({ action: 'collectorLedger', token: col });
+  var asc = s.rows.slice().reverse();
+  check(s.ok && asc.length === 3 && asc[0].id === 'ldH1' && asc[1].t === 'deposit' && asc[1].day === D5 && asc[1].backdated === true && asc[1].recordedDay === today && asc[1].balance === 0 && asc[2].id === 'ldH2' && asc[2].balance === 500,
+    'late dep: the statement shows it on its bank day, the running balance 1,000 > 0 > 500 (' + JSON.stringify(asc.map(function (r) { return [r.t, r.day, r.balance]; })) + ')');
+  var sp = call({ action: 'collectorLedger', token: col, dateTo: D5 });
+  check(sp.ok && sp.closing === 0 && sp.paidOut === 1000, 'late dep: a period ending on the bank day closes at zero');
+  // the bank line on D5 matches it, though it was recorded today
+  call({ action: 'importBankStatement', token: fin, rows: [{ date: D5, amount: 1000, reference: 'L1' }] });
+  check(ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === hd.id; })[0].reconciled === true, 'late dep: the bank statement line of its bank day matches it');
+  // now the 500, today, a little short: the deficit carries as for any deposit
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 350, attachmentId: slip(), bankReference: 'L2' });
+  var lg = call({ action: 'collectorLedger', token: col });
+  check(d2.ok && !d2.handoff.backdated && d2.handoff.partialDeposit && d2.handoff.partialDeposit.owedAfter === 150 && lg.balance === 150 && lg.heldAmount === 500 && lg.credit === 350, 'late dep: the next ordinary part deposit works; the 500 stays open with 350 credit (' + JSON.stringify({ e: d2.error, b: lg.balance, h: lg.heldAmount }) + ')');
+  // today's date is an ordinary deposit
+  held('ldH3', 200, today);
+  var dt = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: today });
+  check(dt.ok && dt.bankDate === null && dt.dueAmount === 350, 'late dep: today as the bank day is an ordinary deposit (' + JSON.stringify({ b: dt.bankDate, d: dt.dueAmount }) + ')');
+})();
+console.log('\n--- deposit: old requests confirmed late still belong to the bank day (Arar, 2026-12-09) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  mk('arAm', 'cluster_manager'); mk('arCol', 'collector');
+  var col = call({ action: 'login', email: 'arCol@bestgas.sa', password: 'Bootstrap#1' }).token, today = ctx.todayRiyadh_();
+  function day(n) { return new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  function req(id, amt, sent, confirmed) { ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'arAm', toUserId: 'arCol', createdBy: 'arAm', amount: amt, breakdown: { netCashOwed: amt }, createdAt: sent + 'T06:00:00.000Z', deputyValidatedAt: sent + 'T08:00:00.000Z', confirmedAt: confirmed + 'T07:00:00.000Z', handoffDate: sent, consumedBy: null }); }
+  // confirmed on time and banked late; then older requests confirmed only today
+  req('arA', 1000, day(-4), day(-4)); req('arB', 300, day(-6), today); req('arC', 200, day(-1), today);
+  var dr = call({ action: 'recordDeposit', token: col, dryRun: true, bankDate: day(-2) });
+  check(dr.ok && dr.heldAmount === 1300 && dr.heldCount === 2 && dr.laterHeld === 200, 'late confirm: a request sent before the bank day counts even though it was confirmed today (' + JSON.stringify({ e: dr.error, h: dr.heldAmount, n: dr.heldCount }) + ')');
+  var d = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'A1', bankDate: day(-2), lateReason: 'confirmed late' });
+  var s = call({ action: 'collectorLedger', token: col });
+  check(d.ok && s.rows.every(function (r) { return r.balance >= 0; }) && s.balance === 200, 'late confirm: the statement never dips below zero and 200 is still held (' + JSON.stringify(d.error || s.rows.map(function (r) { return [r.t, r.day, r.balance]; })) + ')');
+  // a second old deposit on the same bank day is allowed; today's ordinary deposit takes the rest
+  var d2 = call({ action: 'recordDeposit', token: col, depositAmount: 200, attachmentId: slip(), bankReference: 'A2' });
+  check(d2.ok && call({ action: 'collectorLedger', token: col }).balance === 0, 'late confirm: the rest goes in as an ordinary deposit today');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});

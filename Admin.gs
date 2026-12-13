@@ -690,6 +690,13 @@ function validateEntity_(kind, d) {
   if (kind === 'city') {
     if (!String(d.name || '').trim()) return 'name_required';
     if (cityDuplicateOf_(d.name, d.id)) return 'duplicate_city';
+    // the accountant who confirms the deposits of this city's branches (2026-12-09, the owner): finance team only
+    if (d.accountantUserId) {
+      var acc = getById_(SHEETS.USERS, String(d.accountantUserId));
+      if (!acc) return 'not_found';
+      if (acc.active === false) return 'inactive_user';
+      if (DEP_CONFIRM_ROLES_.indexOf(acc.role) < 0) return 'wrong_role';
+    }
     return null;
   }
   if (kind === 'location') {

@@ -1652,6 +1652,23 @@ should have history for the numbers changes in all areas; it's very sensitive".
 - **Collections scope**: a collector sees requests sent to him or held by him; an area
   manager his branches (and his own older multi-branch requests).
 
+## An old deposit recorded late (2026-12-09, the owner)
+
+- The collector banked on an earlier day and forgot to record it. `recordDeposit {bankDate, lateReason}` banks only the
+  held rows he had received by the end of that day (`riyadhDay_(confirmedAt) <= bankDate`); what came later stays held.
+  Due = that subset less his credit; the 200 short / 30 over rules apply to it. The slip is still required.
+- `bankDate` is a second date. `handoffDate` (business day of the sales, every report's filter) is unchanged.
+  `depBankedAt_` (end of the bank day in Riyadh) is when the cash left his hands: the statement, Collections'
+  `depositedAt`, the journey, the held-cash trend and the bank auto-match (Reconciliation.gs) read it.
+- Rules (`depLateDay_`): a real date, not future, at most `DEP_BACK_MAX_DAYS_` (60) back, not before his latest
+  deposit's bank day (`bank_date_before_last`: that deposit took every riyal received before it), a reason, and
+  cash received by then (`no_held_cash_on_date`). Today counts as an ordinary deposit.
+- Saved with `backdated`, `lateReason`, `recordedDay`; audited `deposit_backdated`; mailed `deposit_late` to admin,
+  finance, operations and the deputy. The dry run echoes `bankDate`, `heldCount`, `laterHeld`; the screen sends a
+  late deposit only when the dry run answered for that same day (an older server would bank everything as today).
+- Client: `depLateField_` (switch, day, reason) on the collector home's deposit sheet and the Handovers card;
+  `depDry_`; `depAssist_` reads the receipt's date against the bank day. Tests: "an old deposit recorded late".
+
 ## The Collections screen (التحصيل), every role (2026-10-11)
 
 - **Server** `collectionsData` (`actionCollectionsData_`, read-only, in the client's `READ_ACTIONS`):
