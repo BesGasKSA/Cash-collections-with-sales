@@ -522,7 +522,7 @@ function waMenuFor_(user) { return user && isCompanyWide_(user.role) ? WA_MENU_A
 var WA_X_ = {
   ar: { btn: { collect: 'تقرير التحصيل', compare: 'تقرير المقارنة', monthly: 'الشهرية والنمو', mtd: 'مبيعات الشهر حتى الآن', lastm: 'مبيعات الشهر الماضي' },
     menu: { mtd: 'من أول الشهر حتى أمس، مقارنة بنفس الأيام من الشهر الماضي', lastm: 'الشهر الماضي كاملاً، مقارنة بالشهر الذي قبله', collect: 'المُرسل للتحصيل، المودَع، المتبقي، ومع من', compare: 'المبالغ والكميات مقارنة بالفترة السابقة', monthly: 'المبيعات شهراً بشهر لآخر 12 شهراً مع نسبة التغيّر' },
-    mH: 'المبيعات شهراً بشهر', mShare: 'من الإجمالي', mGrowth: 'النمو', mAvgGrowth: 'متوسط النمو الشهري', mSpan: 'آخر {n} شهراً', mSpanFew: 'آخر {n} أشهر', mToDate: 'حتى {day}', mSameDays: 'مقابل نفس أيام الشهر السابق', mTotal: 'إجمالي الفترة', mBest: 'أعلى شهر', mAvg: 'متوسط الشهر الكامل', mNone: 'لا مبيعات في هذه الأشهر.', mHint: '💡 لعدد آخر من الأشهر: «مبيعات شهرية 6».',
+    mH: 'المبيعات شهراً بشهر', mShare: 'من الإجمالي', mNet: 'صافي النقد', mBanked: 'أودع في البنك', mNotBanked: 'لم يودع بعد', mGrowth: 'النمو', mAvgGrowth: 'متوسط النمو الشهري', mSpan: 'آخر {n} شهراً', mSpanFew: 'آخر {n} أشهر', mToDate: 'حتى {day}', mSameDays: 'مقابل نفس أيام الشهر السابق', mTotal: 'إجمالي الفترة', mBest: 'أعلى شهر', mAvg: 'متوسط الشهر الكامل', mNone: 'لا مبيعات في هذه الأشهر.', mHint: '💡 لعدد آخر من الأشهر: «مبيعات شهرية 6».',
     colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pLastM: 'الشهر الماضي', pMonthBefore: 'الشهر الذي قبله',
     pDayBefore: 'اليوم السابق', pPrevWeek: 'الـ7 أيام قبلها', pPrevMonth: 'نفس الأيام من الشهر الماضي',
     cSent: 'إجمالي طلبات التحصيل', cDep: 'أُودع في البنك', cRem: 'المتبقي', cBanked: 'نسبة الإيداع', cWhere: 'أين المتبقي الآن',
@@ -532,7 +532,7 @@ var WA_X_ = {
     place: 'النطاق', placeHint: '💡 حدّد مدينة أو فرعاً: «مبيعات الرياض»، «مقارنة فرع النسيم»، «تحصيل جدة». وللفترة: «مقارنة أسبوع»، «مقارنة شهر».' },
   en: { btn: { collect: 'Collection report', compare: 'Comparison report', monthly: 'Monthly and growth', mtd: 'Month to date', lastm: 'Last month sales' },
     menu: { mtd: 'From the 1st to yesterday, against the same days last month', lastm: 'The whole of last month, against the month before', collect: 'Sent for collection, banked, remaining, and who holds it', compare: 'Amounts and quantities against the period before', monthly: 'Sales month by month, last 12 months, with the change' },
-    mH: 'Sales month by month', mShare: 'of total', mGrowth: 'Growth', mAvgGrowth: 'Average monthly growth', mSpan: 'last {n} months', mSpanFew: 'last {n} months', mToDate: 'to {day}', mSameDays: 'vs the same days last month', mTotal: 'Period total', mBest: 'Best month', mAvg: 'Average full month', mNone: 'No sales in these months.', mHint: '💡 For another number of months: "monthly sales 6".',
+    mH: 'Sales month by month', mShare: 'of total', mNet: 'Net cash', mBanked: 'Banked', mNotBanked: 'Not banked yet', mGrowth: 'Growth', mAvgGrowth: 'Average monthly growth', mSpan: 'last {n} months', mSpanFew: 'last {n} months', mToDate: 'to {day}', mSameDays: 'vs the same days last month', mTotal: 'Period total', mBest: 'Best month', mAvg: 'Average full month', mNone: 'No sales in these months.', mHint: '💡 For another number of months: "monthly sales 6".',
     colH: 'Collection report', cmpH: 'Comparison report', pYday: 'yesterday', pToday: 'today', pWeek: 'last 7 days', pMonth: 'this month to yesterday', pLastM: 'last month', pMonthBefore: 'the month before',
     pDayBefore: 'the day before', pPrevWeek: 'the 7 days before', pPrevMonth: 'the same days last month',
     cSent: 'Collection requests, total', cDep: 'Banked', cRem: 'Remaining', cBanked: 'Banked share', cWhere: 'Where the remainder is now',
@@ -542,7 +542,7 @@ var WA_X_ = {
     place: 'Scope', placeHint: '💡 Name a city or a branch: "sales Riyadh", "compare branch Al Naseem", "collection Jeddah". For the period: "compare week", "compare month".' },
   ur: { btn: { collect: 'وصولی رپورٹ', compare: 'موازنہ رپورٹ', monthly: 'ماہانہ و ترقی', mtd: 'اس مہینے کی فروخت', lastm: 'پچھلے مہینے کی فروخت' },
     menu: { mtd: 'مہینے کی پہلی سے کل تک، پچھلے مہینے کے انہی دنوں کے مقابلے میں', lastm: 'پورا پچھلا مہینہ، اس سے پہلے والے مہینے کے مقابلے میں', collect: 'وصولی کے لیے بھیجی، جمع، باقی، اور کس کے پاس', compare: 'رقم اور مقدار پچھلی مدت کے مقابلے میں', monthly: 'ہر مہینے کی فروخت، پچھلے 12 مہینے، تبدیلی کے ساتھ' },
-    mH: 'مہینہ وار فروخت', mShare: 'کل کا حصہ', mGrowth: 'ترقی', mAvgGrowth: 'اوسط ماہانہ ترقی', mSpan: 'پچھلے {n} مہینے', mSpanFew: 'پچھلے {n} مہینے', mToDate: '{day} تک', mSameDays: 'پچھلے مہینے کے انہی دنوں کے مقابلے', mTotal: 'مدت کا کل', mBest: 'بہترین مہینہ', mAvg: 'مکمل مہینے کا اوسط', mNone: 'ان مہینوں میں فروخت نہیں۔', mHint: '💡 دوسری تعداد کے مہینوں کے لیے: «ماہانہ فروخت 6»۔',
+    mH: 'مہینہ وار فروخت', mShare: 'کل کا حصہ', mNet: 'خالص نقد', mBanked: 'بینک میں جمع', mNotBanked: 'ابھی جمع نہیں', mGrowth: 'ترقی', mAvgGrowth: 'اوسط ماہانہ ترقی', mSpan: 'پچھلے {n} مہینے', mSpanFew: 'پچھلے {n} مہینے', mToDate: '{day} تک', mSameDays: 'پچھلے مہینے کے انہی دنوں کے مقابلے', mTotal: 'مدت کا کل', mBest: 'بہترین مہینہ', mAvg: 'مکمل مہینے کا اوسط', mNone: 'ان مہینوں میں فروخت نہیں۔', mHint: '💡 دوسری تعداد کے مہینوں کے لیے: «ماہانہ فروخت 6»۔',
     colH: 'وصولی رپورٹ', cmpH: 'موازنہ رپورٹ', pYday: 'کل', pToday: 'آج', pWeek: 'پچھلے 7 دن', pMonth: 'اس مہینے کل تک', pLastM: 'پچھلا مہینہ', pMonthBefore: 'اس سے پہلے کا مہینہ',
     pDayBefore: 'اس سے پچھلا دن', pPrevWeek: 'اس سے پہلے کے 7 دن', pPrevMonth: 'پچھلے مہینے کے یہی دن',
     cSent: 'وصولی کی درخواستیں، کل', cDep: 'بینک میں جمع', cRem: 'باقی', cBanked: 'جمع کا تناسب', cWhere: 'باقی اب کہاں ہے',
@@ -868,13 +868,16 @@ function waMonthlyLines_(user, T, lang, n, place) {
   for (var i = 0; i < spans.length; i++) {
     var sd = waSalesRange_(user, spans[i].from, spans[i].to, place);
     if (!sd) return null;
-    rows.push({ s: spans[i], gross: sd.gross, net: sd.net, units: sd.products.reduce(function (t, p) { return t + p.units; }, 0) });
+    var coh = ((sd.rep || {}).cohort || {}).totals || {};
+    rows.push({ s: spans[i], gross: sd.gross, net: sd.net, banked: Number(coh.deposited || 0), left: Math.max(0, Number(coh.remaining || 0)), units: sd.products.reduce(function (t, p) { return t + p.units; }, 0) });
   }
   // the months before the first sale say nothing (the system went live in September 2026)
   while (rows.length && !(rows[0].gross > 0.004)) rows.shift();
   var span = (n >= 11 ? T.mSpan : T.mSpanFew).replace('{n}', n);
   out.push('*🗓️ ' + T.mH + '*' + (place ? '  ·  📍 ' + place.name : ''), '_' + span + ' (' + waDayShort_(spans[0].from) + ' – ' + waDayShort_(spans[spans.length - 1].to) + ')_');
-  var res = { lines: out, rows: rows, gross: 0, net: 0, units: 0, best: null };
+  var res = { lines: out, rows: rows, gross: 0, net: 0, banked: 0, left: 0, units: 0, best: null };
+  // the owner, 2026-12-14: "cash remaining" read as cash still out though it was banked; say all three
+  var cashLine = function (r) { return '      💵 ' + T.mNet + ':  ' + m(r.net) + '  ·  🏦 ' + T.mBanked + ':  ' + m(r.banked) + '  ·  ⏳ ' + T.mNotBanked + ':  ' + (r.left > 0.004 ? '*' + m(r.left) + '*' : '0.00 ✅'); };
   if (!rows.length) { out.push('', T.mNone); return res; }
   out.push('', LINE);
   // each month's share of the period's total (the owner, 2026-12-14: "% of the total to date")
@@ -887,13 +890,14 @@ function waMonthlyLines_(user, T, lang, n, place) {
     } else if (k > 0) chg = waPct_(r.gross, rows[k - 1].gross, T);
     out.push('', '▫️ *' + waMonthName_(r.s.ym, lang) + '*' + (r.s.partial ? '  _' + T.mToDate.replace('{day}', waDayShort_(r.s.to)) + '_' : ''),
       '      ' + T.gross + ':  *' + m(r.gross) + '*' + (chg ? '   ' + chg : ''),
-      '      ' + G.cashLeft + ':  ' + m(r.net) + '  ·  ' + G.qtyT + ':  ' + waQty_(r.units) + (shr ? '  ·  ' + T.mShare + ':  *' + shr + '*' : ''));
-    res.gross += r.gross; res.net += r.net; res.units += r.units;
+      cashLine(r),
+      '      ' + G.qtyT + ':  ' + waQty_(r.units) + (shr ? '  ·  ' + T.mShare + ':  *' + shr + '*' : ''));
+    res.gross += r.gross; res.net += r.net; res.banked += r.banked; res.left += r.left; res.units += r.units;
     if (!res.best || r.gross > res.best.gross) res.best = r;
   });
   var full = rows.filter(function (r) { return !r.s.partial; });
   out.push('', LINE, '*🧮 ' + T.mTotal + '*',
-    '      ' + T.gross + ':  *' + m(res.gross) + ' ' + T.sar + '*', '      ' + G.cashLeft + ':  ' + m(res.net), '      ' + G.qtyT + ':  ' + waQty_(res.units) + ' ' + G.unit);
+    '      ' + T.gross + ':  *' + m(res.gross) + ' ' + T.sar + '*', cashLine(res), '      ' + G.qtyT + ':  ' + waQty_(res.units) + ' ' + G.unit);
   out.push('', '🏆 ' + T.mBest + ':  *' + waMonthName_(res.best.s.ym, lang) + '*  (' + m(res.best.gross) + ')');
   if (full.length >= 2) out.push('📏 ' + T.mAvg + ':  ' + m(full.reduce(function (t, r) { return t + r.gross; }, 0) / full.length));
   // growth (the owner, 2026-12-14): first full month to the last, and the average change month on month
@@ -2023,8 +2027,8 @@ function waAiTool_(user, name, inp, ctx) {
       var mo = waMonthlyLines_(user, T, lang, nm >= 2 && nm <= 24 ? nm : 12, place);
       if (!mo) return { error: 'not_allowed: sales reports are not part of this person\'s role' };
       return { data: { place: place ? place.name : 'all I may see', currency: 'SAR',
-        months: mo.rows.map(function (r) { return { month: r.s.ym, from: r.s.from, to: r.s.to, inProgress: r.s.partial, grossSales: waAiR2_(r.gross), cashLeftToHandOver: waAiR2_(r.net), units: waAiR2_(r.units) }; }),
-        total: { grossSales: waAiR2_(mo.gross), cashLeftToHandOver: waAiR2_(mo.net), units: waAiR2_(mo.units) } } };
+        months: mo.rows.map(function (r) { return { month: r.s.ym, from: r.s.from, to: r.s.to, inProgress: r.s.partial, grossSales: waAiR2_(r.gross), netCash: waAiR2_(r.net), banked: waAiR2_(r.banked), notBankedYet: waAiR2_(r.left), units: waAiR2_(r.units) }; }),
+        total: { grossSales: waAiR2_(mo.gross), netCash: waAiR2_(mo.net), banked: waAiR2_(mo.banked), notBankedYet: waAiR2_(mo.left), units: waAiR2_(mo.units) } } };
     }
     if (name === 'collections') {
       var r2 = waAiRange_(inp), cl = waCollectLines_(user, T, lang, { from: r2.from, to: r2.to, label: '' }, place);
