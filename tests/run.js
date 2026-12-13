@@ -9118,12 +9118,16 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
   // the company card first (once a day), then the tap list with its header and footer
-  var mr = menu.replies[menu.replies.length - 1] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
+  var mr = menu.replies[menu.replies.length - 1] || {}, msecs = mr.interactive && mr.interactive.action.sections || [];
+  var mrows = [].concat.apply([], msecs.map(function (x) { return x.rows; }));
+  // in groups (2026-12-14): cash and collections, sales (today, yesterday, month to date, last month, monthly), reports
+  check(msecs.length === 3 && msecs.every(function (x) { return x.title.length <= 24; }) && msecs[1].rows.map(function (r) { return r.id.split(':')[1]; }).join() === 'today,yday,mtd,lastm,monthly',
+    'whatsapp: the menu is grouped, sales with month to date and last month (' + msecs.map(function (x) { return x.title; }).join(' | ') + ')');
   check(menu.replies.length === 2 && menu.replies[0].type === 'image' && /og-card\.png$/.test(menu.replies[0].image.link) && mr.interactive.header.type === 'text' && !!mr.interactive.footer.text,
     'whatsapp: the menu opens with the company card, a header and a footer');
   check(hook('966500000005', 'hello').replies.length === 1, 'whatsapp: the company card comes once a day, not with every menu');
   check(menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
-    mrows.length === 7 && mrows[5].id === 'i:monthly:en' && mrows[6].id === 'i:full:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
+    mrows.length === 9 && mrows[6].id === 'i:monthly:en' && mrows[8].id === 'i:full:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
     'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
   check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
   // the reply follows the language the message is written in (the owner, 2026-12-08)
@@ -9477,8 +9481,16 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/1,234\.50/.test(on5.text) && on5.text.indexOf('9,876') < 0, 'whatsapp bot: 5 gives the person his own report (' + flat(on5.text) + ')');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
   // the menu is a list (2026-12-08): its fifth row is the report
-  var mnu = hook('966500000004', 'menu').replies[0], mRows = mnu && mnu.interactive && mnu.interactive.action.sections[0].rows || [];
-  check(mRows.length === 7 && /^i:report:/.test(mRows[4].id) && /^i:monthly:/.test(mRows[5].id) && /^i:full:/.test(mRows[6].id), 'whatsapp bot: the menu lists the report as 5, monthly sales as 6 and the full report as 7');
+  var mnuR = hook('966500000004', 'menu').replies, mnu = mnuR[mnuR.length - 1], mRows = [].concat.apply([], (mnu && mnu.interactive && mnu.interactive.action.sections || []).map(function (x) { return x.rows; }));
+  check(mRows.length === 9 && mRows.some(function (r) { return /^i:report:/.test(r.id); }) && mRows.some(function (r) { return /^i:monthly:/.test(r.id); }) && mRows.some(function (r) { return /^i:full:/.test(r.id); })
+    && ctx.waIntent_('5') === 'report' && ctx.waIntent_('6') === 'monthly' && ctx.waIntent_('7') === 'full', 'whatsapp bot: the menu lists the report, monthly sales and the full report, still numbers 5, 6 and 7');
+  // month to date and last month (the owner, 2026-12-14): the sales report over the range, against the period before
+  check(ctx.waIntent_('sales this month') === 'mtd' && ctx.waIntent_('last month sales') === 'lastm' && ctx.waIntent_('مبيعات الشهر الماضي') === 'lastm' && ctx.waIntent_('compare this month with last month') === 'compare', 'whatsapp: month to date and last month by their words');
+  var lmP = ctx.waPeriod_('last month', ctx.waT_('en'));
+  check(lmP.from.slice(8) === '01' && lmP.from < ctx.todayRiyadh_().slice(0, 8) + '01' && lmP.pTo < lmP.from, 'whatsapp: last month is the whole month before this one, against the month before it');
+  var mtdA = hook('966500000004', null, { tap: 'i:mtd:en' });
+  check(/this month to yesterday/.test(mtdA.text), 'whatsapp: month to date answers for the month so far (' + flat(mtdA.text).slice(0, 160) + ')');
+  check(/last month/.test(hook('966500000004', null, { tap: 'i:lastm:en' }).text), 'whatsapp: last month answers for last month');
 
   // STOP and START
   var st1 = hook('966500000005', 'STOP');
