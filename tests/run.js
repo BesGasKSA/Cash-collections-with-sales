@@ -9055,7 +9055,8 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var GRAPH = 'https://graph.facebook.com/v21.0/PHONE123/messages';
   function okResponder() { D.urlFetch.responder = function (url) { return url === GRAPH ? { code: 200, body: '{"messages":[{"id":"wamid.out"}]}' } : { code: 404, body: '{}' }; }; }
   okResponder();
-  function sent() { return D.urlFetch.log.filter(function (l) { return String(l.url).indexOf('graph.facebook.com') >= 0; }).map(function (l) { return JSON.parse(l.options.payload); }); }
+  // the animated stickers that open an answer are decoration: the checks read the messages after them
+  function sent() { return D.urlFetch.log.filter(function (l) { return String(l.url).indexOf('graph.facebook.com') >= 0; }).map(function (l) { return JSON.parse(l.options.payload); }).filter(function (p) { return p.type !== 'sticker'; }); }
   function audits(action) { return ctx.readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === action; }); }
   var seq = 0, SECRET = 'app-secret-test';
   function hook(from, text, opt) {

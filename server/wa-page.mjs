@@ -34,6 +34,9 @@ const DEFS = '<defs>' +
   '<linearGradient id="gH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#178A66"/><stop offset="1" stop-color="#2BB589"/></linearGradient>' +
   '<linearGradient id="gHHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#053A2E"/><stop offset="1" stop-color="#0E6B54"/></linearGradient>' +
   '<linearGradient id="gTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1F9F5"/></linearGradient>' +
+  '<linearGradient id="gHero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B5D4B"/><stop offset="0.6" stop-color="#063D31"/><stop offset="1" stop-color="#04271F"/></linearGradient>' +
+  '<linearGradient id="gSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BB589" stop-opacity="0.55"/><stop offset="1" stop-color="#2BB589" stop-opacity="0"/></linearGradient>' +
+  '<radialGradient id="gGlow"><stop offset="0" stop-color="#F4A11B" stop-opacity="0.9"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
   '<linearGradient id="gPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6F1EC"/><stop offset="1" stop-color="#F3F8F5"/></linearGradient>' +
   '<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#0B3B30" flood-opacity="0.10"/></filter>' +
   '</defs>';
@@ -72,9 +75,13 @@ const ICON = {
   bell: 'M6 16 V11 A6 6 0 0 1 18 11 V16 L20 18 H4 Z M10 21 H14',
   wallet: 'M3 7 H19 A2 2 0 0 1 21 9 V18 H3 Z M3 7 L16 3 V7 M16 12.5 H21',
   box: 'M3 8 L12 3 L21 8 V16 L12 21 L3 16 Z M3 8 L12 13 L21 8 M12 13 V21',
+  card: 'M2 6 H22 V18 H2 Z M2 10 H22 M6 14.5 H10',
+  receipt: 'M5 3 H19 V21 L16 19 L13 21 L10 19 L7 21 L5 19 Z M9 8 H15 M9 12 H15 M9 16 H12',
 };
 const iconOf = (label) => {
   const l = String(label || '').toLowerCase();
+  if (/credit|آجل|آجلة|ادھار/.test(l)) return 'receipt';
+  if (/card|pos|شبكة|كارڈ/.test(l)) return 'card';
   if (/wait|ينتظر|منتظر|انتظار|pending/.test(l)) return 'bell';
   if (/branch|فرع|فروع|برانچ|شاخ/.test(l)) return 'store';
   if (/outside|not banked|خارج|لم يودع|باہر/.test(l)) return 'wallet';
@@ -126,6 +133,41 @@ export function pageSvg(spec) {
   const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"');
 
   for (const b of (spec.b || [])) {
+    // the hero: the headline figure huge on a dark panel, its change, a 30-day line under it and two side figures
+    if (b.k === 'hero') {
+      const hx0 = PM, hw = PW - 2 * PM, hh = 330, hy = y;
+      out += rect(hx0, hy, hw, hh, 'url(#gHero)', 26, ' filter="url(#sh)"');
+      out += `<circle cx="${rtl ? hx0 + 60 : hx0 + hw - 60}" cy="${hy + 40}" r="160" fill="#FFFFFF" fill-opacity="0.04"/><circle cx="${rtl ? hx0 + 60 : hx0 + hw - 60}" cy="${hy + 40}" r="100" fill="#FFFFFF" fill-opacity="0.04"/>`;
+      const ins = (d) => rtl ? hx0 + hw - 40 - d : hx0 + 40 + d;
+      out += tx(ins(0), hy + 58, 24, SOFT, aS, cut(b.label, 40), 600);
+      out += num(ins(0), hy + 148, 92, '#FFFFFF', rtl ? 'end' : 'start', b.value, 800);
+      const vw = numW(b.value, 92) * 1.06 + 12;
+      if (b.unit) out += tx(rtl ? ins(vw + 14) : ins(vw + 14), hy + 148, 26, SOFT, aS, b.unit, 600);
+      if (b.note) {
+        const up = b.dir === 'up', col = up ? '#3DDC97' : '#FF8A80', nt = (up ? '▲ ' : '▼ ') + b.note, pw = Array.from(nt).length * 11 + 34;
+        out += rect(rtl ? ins(0) - pw : ins(0), hy + 168, pw, 40, col, 20, ' fill-opacity="0.16"');
+        out += tx(rtl ? ins(17) : ins(17), hy + 195, 21, col, aS, nt, 800);
+      }
+      // the side figures, at the reading end
+      (b.side || []).slice(0, 2).forEach((sd, i) => {
+        const ex = rtl ? hx0 + 40 : hx0 + hw - 40, sy = hy + 58 + i * 82;
+        out += tx(ex, sy, 19, SOFT, aE, cut(sd[0], 26), 600) + num(ex, sy + 38, 34, '#FFFFFF', rtl ? 'start' : 'end', sd[1], 800);
+      });
+      // the line of the last days, filled, its last point lit
+      const sp = (b.spark || []).map(Number);
+      if (sp.length > 2) {
+        const mx = Math.max(...sp, 1), sx0 = hx0 + 30, sx1 = hx0 + hw - 30, sy0 = hy + hh - 24, sh = 72;
+        const pts = sp.map((v, i) => { const t = i / (sp.length - 1), xx = rtl ? sx1 - t * (sx1 - sx0) : sx0 + t * (sx1 - sx0); return [xx, sy0 - sh * v / mx]; });
+        const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+        out += `<path d="${line} L${pts[pts.length - 1][0].toFixed(1)},${sy0} L${pts[0][0].toFixed(1)},${sy0} Z" fill="url(#gSpark)"/>`;
+        out += `<path d="${line}" fill="none" stroke="#3DDC97" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+        const lp = pts[pts.length - 1];
+        out += `<circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="26" fill="url(#gGlow)"/><circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="8" fill="${ACCENT}" stroke="#FFFFFF" stroke-width="3"/>`;
+        if (b.sparkLabel) out += tx(rtl ? sx0 + 10 : sx1 - 10, sy0 - sh - 18, 16, SOFT, aE, b.sparkLabel, 600);
+      }
+      y += hh + 22;
+      continue;
+    }
     if (b.k === 'tiles') {
       const items = (b.items || []).slice(0, 6), cols = items.length === 4 || items.length === 2 ? 2 : Math.min(3, items.length || 1);
       const gap = 16, tw = (PW - 2 * PM - (cols - 1) * gap) / cols, th = 164;

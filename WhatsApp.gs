@@ -263,7 +263,7 @@ function waHandleMessage_(m, c) {
     // the cash answers are about the person, so a place turns them into that place's sales or collections
     intent = intent === 'cash' ? 'collect' : 'yday';
     reply = waAnswer_(who, intent, card, text);
-  } else if (waAiWanted_(c, intent, text, tap)) {
+  } else if (!WA_WALL_RE_.test(String(text || '')) && waAiWanted_(c, intent, text, tap)) {
     // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
     intent = 'ai';
     (WA_AI_JOBS_ = WA_AI_JOBS_ || []).push({ userId: user.id, from: String(m.from), text: String(text).slice(0, 1500), lang: lang });
@@ -276,6 +276,11 @@ function waHandleMessage_(m, c) {
   // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
   var r = null, rich = '';
+  if (WA_WALL_RE_.test(String(text || ''))) {
+    r = waSendWallpaper_(m.from, lang);
+    if (r && r.ok) { logAudit_('whatsapp_bot', user.id, 'wallpaper ' + lang); return true; }
+  }
+  if (intent === 'pick' || WA_MENU_ALL_.indexOf(intent) >= 0) waSticker_(m.from, who, intent);
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'list'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
@@ -399,6 +404,32 @@ var WA_MENU_GROUPS_ = { ar: ['💵 النقدية والتحصيل', '📈 ال�
   ur: ['💵 نقد اور وصولی', '📈 فروخت', '📊 رپورٹیں اور موازنہ'] };
 var WA_BRAND_ = { ar: '🔥 الناقل الأفضل للغاز', en: '🔥 Best Gas', ur: '🔥 بیسٹ گیس' };
 var WA_FOOT_ = { ar: 'Best Gas · تحصيل النقدية', en: 'Best Gas · Cash Collection', ur: 'Best Gas · کیش کلیکشن' };
+// Motion in the chat (the owner, 2026-12-14): WhatsApp plays animated stickers, so each answer opens with one
+// (drawn once by tools/make-wa-stickers.mjs, served from assets/wa/, so nothing is drawn while the person waits).
+// One sticker of a kind per person every two minutes, so moving between cities does not flood the chat.
+var WA_STICKER_OF_ = { today: 'sales', yday: 'sales', mtd: 'sales', lastm: 'sales', monthly: 'sales', cash: 'cash', collect: 'bank',
+  pending: 'pending', compare: 'compare', full: 'report', report: 'report', pick: 'pick', hello: 'hello' };
+function waSticker_(to, user, kind) {
+  var k = WA_STICKER_OF_[kind]; if (!k) return null;
+  try {
+    var cc = CacheService.getScriptCache(), ck = 'wastk_' + user.id + '_' + k;
+    if (cc.get(ck)) return null;
+    cc.put(ck, '1', 120);
+    return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'sticker',
+      sticker: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + 'assets/wa/' + k + '.webp' } });
+  } catch (e) { return null; }
+}
+// The chat background: WhatsApp lets only the person set a chat's wallpaper, so the bot sends the picture and the steps
+var WA_WALL_T_ = {
+  ar: '🎨 *خلفية Best Gas للمحادثة*\n\n١. افتح الصورة واحفظها في جوالك\n٢. في هذه المحادثة: ⋮ (أو اسم المحادثة) › السمة / خلفية المحادثة\n٣. اختر *صوري* ثم هذه الصورة\n\nأرسل *خلفية* في أي وقت لتصلك من جديد.',
+  en: '🎨 *Best Gas chat background*\n\n1. Open the picture and save it to your phone\n2. In this chat: ⋮ (or the chat name) › Chat theme / Wallpaper\n3. Choose *My photos*, then this picture\n\nSend *wallpaper* any time to get it again.',
+  ur: '🎨 *Best Gas چیٹ کا پس منظر*\n\n1. تصویر کھولیں اور فون میں محفوظ کریں\n2. اس چیٹ میں: ⋮ (یا چیٹ کا نام) › چیٹ تھیم / وال پیپر\n3. *میری تصاویر* چنیں، پھر یہ تصویر\n\nدوبارہ چاہیے تو *wallpaper* بھیجیں۔' };
+var WA_WALL_HINT_ = { ar: '🎨 أرسل *خلفية* لتحصل على خلفية Best Gas للمحادثة', en: '🎨 Send *wallpaper* for the Best Gas chat background', ur: '🎨 Best Gas چیٹ پس منظر کے لیے *wallpaper* بھیجیں' };
+var WA_WALL_RE_ = /^\s*(wallpaper|background|chat background|خلفية|خلفيه|خلفية المحادثة|وال ?پیپر|پس منظر)\s*$/i;
+function waSendWallpaper_(to, lang) {
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image',
+    image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + 'assets/wa/wallpaper.png', caption: WA_WALL_T_[lang] || WA_WALL_T_.en } });
+}
 function waSendMenu_(to, user, body, withLogo) {
   var lang = userLang_(user), T = waT_(lang);
   if (withLogo) {
@@ -407,6 +438,7 @@ function waSendMenu_(to, user, body, withLogo) {
       var lc = CacheService.getScriptCache(), lk = 'walogo_' + user.id;
       if (lc.get(lk)) throw 0;
       lc.put(lk, '1', 72000);
+      waSticker_(to, user, 'hello');
       var hiL = String(fill_(T.hi, { name: firstName_(user.name) })).split('\n')[0];
       waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image',
         image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + WA_LOGO_URL_, caption: '*' + hiL.replace(/\s*👋\s*$/, '') + '* 👋' } });
@@ -426,7 +458,7 @@ function waSendMenu_(to, user, body, withLogo) {
   if (rest.length) sections.push({ title: waCut_(T.listTitle, 24), rows: rest.map(row) });
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
     interactive: { type: 'list', header: { type: 'text', text: waCut_(WA_BRAND_[lang] || WA_BRAND_.en, 60) },
-      body: { text: waCut_(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' }).replace(/[:：]\s*$/, '').replace('\n', '\n\n') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + '_' + T.stopHint + '_', 1024) },
+      body: { text: waCut_(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' }).replace(/[:：]\s*$/, '').replace('\n', '\n\n') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + (WA_WALL_HINT_[lang] || WA_WALL_HINT_.en) + '\n\n' + '_' + T.stopHint + '_', 1024) },
       footer: { text: waCut_(WA_FOOT_[lang] || WA_FOOT_.en, 60) },
       action: { button: waCut_(T.listBtn, 20), sections: sections } } });
 }
@@ -1110,6 +1142,70 @@ function waAnswerPage_(spec, extra, T) {
 var WA_PG_ = { ar: { top: 'الفروع حسب المبيعات', prod: 'الأصناف المباعة (وحدات)', days: 'المبيعات يوماً بيوم' },
   en: { top: 'Branches by sales', prod: 'Products sold (units)', days: 'Sales day by day' },
   ur: { top: 'فروخت کے لحاظ سے برانچیں', prod: 'فروخت شدہ اشیاء (یونٹ)', days: 'روزانہ فروخت' } };
+// The sales answer's picture as a full dashboard (the owner, 2026-12-14: "the yesterday sales picture is very small,
+// I need it full with every chart, card and detail"): six cards, the cash equation, the periods against the ones
+// before them, 30 days, 12 months, branches, products and the collections, all for the place asked about.
+var WA_DASH_ = {
+  ar: { sales: 'المبيعات', card: 'مبيعات الشبكة', net: 'صافي النقد', dep: 'المودع', br: 'الفروع', units: 'الوحدات المباعة', trend: 'المبيعات آخر 30 يوماً', months: 'المبيعات شهراً بشهر', col: 'التحصيل', top: 'الفروع حسب المبيعات', prod: 'الأصناف الأكثر بيعاً (وحدات)', credit: 'المبيعات الآجلة', avg: 'متوسط الفرع', cashShare: 'نسبة النقد', spark: 'آخر 30 يوماً' },
+  en: { sales: 'Sales', card: 'Card sales', net: 'Net cash', dep: 'Deposited', br: 'Branches', units: 'Units sold', trend: 'Sales, last 30 days', months: 'Sales month by month', col: 'Collections', top: 'Branches by sales', prod: 'Top products (units)', credit: 'Credit sales', avg: 'Average per branch', cashShare: 'Paid in cash', spark: 'Last 30 days' },
+  ur: { sales: 'فروخت', card: 'کارڈ فروخت', net: 'خالص نقد', dep: 'جمع شدہ', br: 'برانچیں', units: 'فروخت شدہ یونٹ', trend: 'فروخت، آخری 30 دن', months: 'ماہانہ فروخت', col: 'وصولی', top: 'فروخت کے لحاظ سے برانچیں', prod: 'سب سے زیادہ بکنے والی اشیاء (یونٹ)', credit: 'ادھار فروخت', avg: 'فی برانچ اوسط', cashShare: 'نقد ادائیگی', spark: 'آخری 30 دن' } };
+function waSalesDash_(user, T, lang, o) {
+  var D = WA_DASH_[lang] || WA_DASH_.en, G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, R = function (n) { return Math.round(Number(n || 0)); };
+  var safe = function (f) { try { return f(); } catch (e) { return null; } };
+  var sd = o.sd, prev = o.prev, place = o.place, day = o.day, rng = o.rng, B = [];
+  var pct = prev && prev.gross > 0.004 ? (sd.gross - prev.gross) / prev.gross * 100 : null;
+  var units = (sd.products || []).reduce(function (t, x) { return t + Number(x.units || 0); }, 0);
+  // the last 30 days (a range: its own days), for the hero's line and the chart further down
+  var tr = rng ? sd : safe(function () { return waSalesRange_(user, waAddDays_(day, -29), day, place); }), spark = [], bd = Object.create(null);
+  ((tr && tr.rep && tr.rep.byDate) || []).forEach(function (r) { bd[String(r.date).slice(0, 10)] = Number(r.total || 0); });
+  var sFrom = rng ? rng.from : waAddDays_(day, -29), sN = rng ? waDays_(rng.from, rng.to) : 30;
+  for (var si = 0; si < sN && si < 62; si++) spark.push(R(bd[waAddDays_(sFrom, si)]));
+  var active = sd.branches.filter(function (b) { return b.v > 0.004; }).length;
+  B.push({ k: 'hero', label: o.title, value: m(sd.gross), unit: T.sar, note: pct == null ? '' : Math.abs(pct).toFixed(1) + '% ' + (o.vs || T.vsPrev),
+    dir: pct == null ? '' : pct >= 0 ? 'up' : 'down', side: [[D.net, m(sd.net)], [D.dep, m(sd.dep)]], spark: spark, sparkLabel: rng ? '' : D.spark });
+  var tiles = [[D.card, m(sd.pos), '', ''], [D.credit, m(sd.credit), '', '']];
+  if (o.missing != null) tiles.push([D.br, String(sd.branches.length), T.of + ' ' + (sd.branches.length + o.missing) + (o.missing ? '   ' + o.missing + ' ' + T.fMiss : ''), o.missing ? 'down' : 'ok']);
+  else tiles.push([D.br, String(active), '', '']);
+  tiles.push([D.units, String(waAiR2_(units)), '', ''], [D.avg, m(active ? sd.gross / active : 0), '', ''],
+    [D.cashShare, sd.gross > 0.004 ? Math.round(sd.cash / sd.gross * 100) + '%' : '0%', '', '']);
+  B.push({ k: 'tiles', items: tiles });
+  if (o.eq && o.eq.length) B.push({ k: 'eq', t: T.fEq, rows: o.eq });
+  // a range: its days; a day: the last week, month and quarter against the ones before them
+  if (rng) { (waSalesBlocks_(sd, T, lang) || []).forEach(function (b) { if (b.k === 'cols') B.push(b); }); }
+  else {
+    var per = (safe(function () { return waLastPeriods_(day, lang); }) || []).map(function (p) {
+      var a = safe(function () { return waSalesRange_(user, p.from, p.to, place); }), b = safe(function () { return waSalesRange_(user, p.pFrom, p.pTo, place); });
+      if (!a) return null;
+      var u = a.products.reduce(function (t, x) { return t + x.units; }, 0), best = a.branches.filter(function (x) { return x.v > 0.004; }).sort(function (x, y) { return y.v - x.v; })[0];
+      var pg = b ? b.gross : 0, c = pg > 0.004 ? (a.gross - pg) / pg * 100 : null, LB = { w: T.fLW, m: T.fLM, q: T.fLQ };
+      return { l: LB[p.k], d: p.name, v: R(a.gross), pv: R(pg), c: c == null ? null : Math.round(c * 10) / 10,
+        rows: [[T.fDaily, m(a.gross / waDays_(p.from, p.to))], [T.fNet, m(a.net)], [T.fUnits, String(waAiR2_(u))]].concat(best && a.branches.length > 1 ? [[T.fBestBr, waTrName_(best.name, lang)]] : []) };
+    }).filter(function (x) { return x && (x.v > 0 || x.pv > 0); });
+    if (per.length) B.push({ k: 'periods', t: T.fPer, n: T.fPerN, cur: T.fTotal, prev: T.fPrevP, none: T.fNoPrev, items: per });
+    if (tr) {
+      var bd = Object.create(null), items = [], tot = 0;
+      (tr.rep.byDate || []).forEach(function (r) { bd[String(r.date).slice(0, 10)] = Number(r.total || 0); });
+      for (var i = 29; i >= 0; i--) { var d = waAddDays_(day, -i); tot += bd[d] || 0; items.push([d.slice(8, 10) + '.' + d.slice(5, 7), R(bd[d])]); }
+      if (tot > 0.004) B.push({ k: 'cols', t: D.trend, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30), items: items });
+    }
+  }
+  var ml = safe(function () { return waMonthlyLines_(user, T, lang, 12, place); });
+  if (ml && ml.rows && ml.rows.length > 1) {
+    var mn = WA_MONTHS_[lang] || WA_MONTHS_.en, hasPart = ml.rows.some(function (r) { return r.s.partial; });
+    B.push({ k: 'cols', t: D.months, n: T.fTotal + '  ' + m(ml.gross) + (ml.best ? '      ' + T.fBest + '  ' + waMonthName_(ml.best.s.ym, lang) : ''),
+      p: hasPart ? T.fPartial : '', items: ml.rows.map(function (r) { return [mn[Number(r.s.ym.slice(5, 7)) - 1], R(r.gross), r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) });
+  }
+  var br = sd.branches.filter(function (b) { return b.v > 0.004; }).slice(0, 12);
+  if (br.length > 1) B.push({ k: 'bars', t: D.top, items: br.map(function (b) { return [waTrName_(b.name, lang), R(b.v)]; }) });
+  if (sd.products && sd.products.length) B.push({ k: 'bars', t: D.prod, q: 1, items: sd.products.slice(0, 10).map(function (p) { return [p.name, waAiR2_(p.units)]; }) });
+  var col = safe(function () { return waCollectLines_(user, T, lang, rng || { from: day, to: day, label: '', pLabel: '' }, place); });
+  if (col && col.total > 0.004) {
+    var parts = [['dep', T.cDep, R(col.dep)]].concat((col.stages || []).map(function (x) { return [x[0][0], x[0][1], R(x[2])]; })).filter(function (x) { return x[2] > 0; });
+    B.push({ k: 'stack', t: D.col, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
+  }
+  var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
+}
 function waSalesBlocks_(sd, T, lang) {
   var P = WA_PG_[lang] || WA_PG_.en, R = function (n) { return Math.round(Number(n || 0)); }, B = [];
   if (sd && sd.rep && sd.rep.byDate && sd.rep.byDate.length > 1) {
@@ -1286,6 +1382,10 @@ function waAnswer_(user, intent, out, text) {
           .forEach(function (x) { lines.push(x); });
         card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
         out.extra = waSalesBlocks_(sd, T, lang);
+        try {
+          out.page = waSalesDash_(user, T, lang, { sd: sd, prev: prev, place: place, day: day, rng: rng, missing: missing, eq: waEqRows_(sd, G, T),
+            vs: rng ? rng.pLabel : '', title: fill_(T.salesH, { day: dayWord, scope: scope }).replace(/^📊\s*/, '').replace(/:$/, ''), sub: T.cardSub + ' · ' + (rng ? waPeriodText_(rng) : waDayShort_(day)) });
+        } catch (eD) { out.page = null; }
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
