@@ -5020,20 +5020,31 @@
   .otp-cell.pop::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 70%,rgba(224,181,74,.55),transparent 65%);opacity:0;animation:otpFlash .55s ease-out;}
   @keyframes otpIn{0%{transform:translateY(80%) scale(.5) rotateX(70deg);opacity:0;filter:blur(4px);}60%{opacity:1;filter:none;}100%{transform:none;}}
   @keyframes otpFlash{0%{opacity:1;}100%{opacity:0;}}
-  .otp-bar{height:5px;border-radius:5px;background:#e8e3d7;margin-top:12px;overflow:hidden;}
-  .otp-bar span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#4D6D51,#7fae6e 60%,#E0B54A);box-shadow:0 0 10px rgba(224,181,74,.55);transition:width .4s cubic-bezier(.2,.8,.2,1),background .3s;}
-  .otp-st{min-height:20px;margin-top:6px;font-size:13px;font-weight:700;color:var(--g1);text-align:center;opacity:0;transition:opacity .25s;}
+  /* a burner under each box: dark until its digit is in, then a gas flame */
+  .otp-jets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);height:26px;margin-top:5px;pointer-events:none;}
+  .otp-jets i{position:relative;display:block;} .otp-jets i:nth-child(4){margin-inline-start:clamp(4px,1.6vw,10px);}
+  .otp-jets i::before{content:'';position:absolute;left:50%;bottom:0;width:18px;height:4px;margin-left:-9px;border-radius:4px;background:#d8d2c2;transition:background .3s,box-shadow .3s;}
+  .otp-jets i::after{content:'';position:absolute;left:50%;bottom:3px;width:13px;height:21px;margin-left:-6.5px;border-radius:50% 50% 48% 48%/72% 72% 28% 28%;transform-origin:50% 100%;transform:scale(0);opacity:0;background:radial-gradient(60% 46% at 50% 84%,#fff 0%,#bfe3ff 32%,rgba(86,160,255,.95) 62%,rgba(47,110,235,0) 100%),linear-gradient(0deg,#2f74f0 8%,#5aa6ff 36%,#F2B544 68%,rgba(240,150,50,.15) 100%);clip-path:polygon(50% 0,64% 22%,82% 46%,94% 70%,84% 92%,50% 100%,16% 92%,6% 70%,18% 46%,36% 22%);transition:transform .2s,opacity .2s;}
+  .otp-jets i.lit::before{background:#4D6D51;box-shadow:0 0 12px 2px rgba(240,170,60,.45);}
+  .otp-jets i.lit::after{opacity:1;transform:none;animation:otpLight .5s cubic-bezier(.2,1.5,.35,1),otpFlick .62s .5s ease-in-out infinite alternate;}
+  .otp-jets i:nth-child(2n).lit::after{animation-duration:.5s,.47s;} .otp-jets i:nth-child(3n).lit::after{animation-duration:.5s,.74s;}
+  @keyframes otpLight{0%{transform:scale(.2,0);}45%{transform:scale(1.35,1.5);}100%{transform:none;}}
+  @keyframes otpFlick{0%{transform:scale(1,.9) skewX(-3deg);}45%{transform:scale(.92,1.08) skewX(2deg);}100%{transform:scale(1.04,.97) skewX(3deg);}}
+  .otp.bad .otp-jets i::after,.otp.lift .otp-jets i::after{opacity:0;transform:scale(0);animation:none;} .otp.lift .otp-cells{visibility:hidden;}
+  .otx{position:fixed;inset:0;z-index:100001;cursor:progress;direction:ltr;} .otx canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .otx-t{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;direction:inherit;} .otx-t b{display:block;unicode-bidi:plaintext;font-size:clamp(1.0625rem,.9rem + .7vw,1.375rem);font-weight:700;color:#F2EEE4;}
+  .otx.won .otx-t b{font-size:clamp(1.5rem,1.25rem + 1.1vw,2rem);font-weight:800;color:#fff;animation:otxW .5s cubic-bezier(.16,1,.3,1) both;}
+  @keyframes otxW{from{opacity:0;transform:translateY(14px) scale(.94);}}
+  html.otx-on .wl-ov *,html.otx-on .hero.splash,html.otx-on .hero.splash *{animation-play-state:paused !important;}
+  .otp-st{unicode-bidi:plaintext;min-height:20px;margin-top:6px;font-size:13px;font-weight:700;color:var(--g1);text-align:center;opacity:0;transition:opacity .25s;}
   .otp.verifying .otp-st,.otp.bad .otp-st{opacity:1;}
   .otp.verifying .otp-cell{border-color:var(--g1);}
   .otp.verifying .otp-cell::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,rgba(224,181,74,.42) 50%,transparent 75%);transform:translateX(-130%);animation:otpSweep 1.15s cubic-bezier(.45,0,.2,1) infinite;animation-delay:calc(var(--i) * 75ms);}
   .otp.verifying .otp-d{animation:otpBreath 1.15s ease-in-out infinite;animation-delay:calc(var(--i) * 75ms);}
   @keyframes otpSweep{to{transform:translateX(130%);}}
   @keyframes otpBreath{50%{transform:translateY(-3px);}}
-  .otp.verifying .otp-bar span{width:100% !important;background:linear-gradient(90deg,#4D6D51,#E0B54A,#4D6D51,#E0B54A,#4D6D51);background-size:200% 100%;animation:otpFlow .9s linear infinite;}
-  @keyframes otpFlow{from{background-position:0 0;}to{background-position:-200% 0;}}
   .otp.ok .otp-cell{border-color:var(--g2);background:linear-gradient(180deg,#46a066,#2f7a45);box-shadow:0 6px 16px rgba(47,122,69,.3);animation:otpOk .5s cubic-bezier(.2,1.4,.3,1) both;animation-delay:calc(var(--i) * 55ms);}
   .otp.ok .otp-d{color:#fff;transition:color .15s;transition-delay:calc(var(--i) * 55ms);}
-  .otp.ok .otp-bar span{width:100% !important;background:#2f7a45;}
   @keyframes otpOk{0%{transform:none;background:#fff;border-color:#a9bba5;}45%{transform:translateY(-6px) scale(1.08);}100%{transform:none;}}
   .otp.done .otp-cells{transform:scale(.55);opacity:0;filter:blur(3px);}
   .otp-ok{position:absolute;inset:0 0 auto;height:clamp(50px,14vw,62px);display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;opacity:0;}
@@ -5060,7 +5071,7 @@
   @keyframes otpWord{from{opacity:0;transform:translateX(var(--fx-sh,-10px));}}
   .otp.bad .otp-cells{animation:otpShake .5s cubic-bezier(.36,.07,.19,.97) both;}
   .otp.bad .otp-cell{border-color:#b3261e;background:linear-gradient(180deg,#fff,#fdecea);box-shadow:0 0 0 4px rgba(179,38,30,.1);}
-  .otp.bad .otp-d{color:#b3261e;} .otp.bad .otp-st{color:#b3261e;} .otp.bad .otp-bar span{background:#b3261e;box-shadow:none;}
+  .otp.bad .otp-d{color:#b3261e;} .otp.bad .otp-st{color:#b3261e;}
   .otp.drop .otp-d{transform:translateY(130%) rotate(10deg);opacity:0;transition:transform .38s ease-in,opacity .38s;transition-delay:calc(var(--i) * 40ms);}
   @keyframes otpShake{10%,90%{transform:translateX(-2px);}20%,80%{transform:translateX(4px);}30%,50%,70%{transform:translateX(-9px);}40%,60%{transform:translateX(9px);}}
   input.otp-in{position:absolute;inset:0 0 auto;height:clamp(50px,14vw,62px);width:100%;opacity:.01;color:transparent;caret-color:transparent;background:transparent;border:0;font-size:16px;letter-spacing:0;z-index:2;cursor:text;}
@@ -9282,7 +9293,7 @@ function doLogin(){
 }
 // a session handed back by the server: by the password, or by the code step after it
 function loginDone_(res){
-    siWon_(res.user);
+    if (!document.querySelector('.otx')) siWon_(res.user);
     state.user = res.user;
     if (res.previousLoginAt) localStorage.setItem('bgc_lastLogin', res.previousLoginAt);
     else localStorage.removeItem('bgc_lastLogin');
@@ -9898,14 +9909,169 @@ function mfaOtpField_(id, labelKey){
     '<input id="'+id+'" class="mfa-code otp-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="'+id+'St">' +
     '<div class="otp-ok" aria-hidden="true"><span class="otp-seal"><span class="otp-ring"></span><span class="otp-ring r2"></span>'+parts +
       '<svg viewBox="0 0 58 58"><circle class="s-bg" cx="29" cy="29" r="25"/><circle class="s-ring" cx="29" cy="29" r="27"/><path class="s-chk" d="M17 30.5l8 8 16-17"/></svg></span><b>'+esc(t('mfa_verified'))+'</b></div>' +
-    '<div class="otp-bar" aria-hidden="true"><span></span></div><div class="otp-st" id="'+id+'St" role="status" aria-live="polite"></div></div></div>';
+    '<div class="otp-jets" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="otp-st" id="'+id+'St" role="status" aria-live="polite"></div></div></div>';
+}
+// The verification scene (2026-12-13, the owner: "the best ever seen"). Each digit typed lights a burner under
+// its box; with the sixth the digits leave the boxes and circle as the jets of a gas ring while the server
+// checks. Right: they feed the centre, the ring ignites round a seal, and the ring of fire opens onto the app
+// already drawn under it. Wrong: they turn red and fly back. One canvas; never drawn under reduced motion.
+// from: the six boxes' rectangles (read again for the way back). Returns {win(then), lose(then), close()}.
+function mfaStage_(code, rectsOf, alive){
+  var ov = el('<div class="otx" aria-hidden="true"><canvas></canvas><div class="otx-t"><b></b></div></div>'), cv = qs('canvas', ov), g = cv.getContext && cv.getContext('2d');
+  if (!g) return null;
+  var lab = qs('.otx-t', ov), word = qs('b', lab), PI2 = Math.PI * 2, W = 0, H = 0, D = 1, bg = null;
+  var T = 0, cap = 2, slow = 16, lag = 0, last = 0, raf = 0, dead = false, spin = -Math.PI / 2, cx = null, cy = null, R = 96;
+  var mode = 'check', tm = 0, after = null, told = false, sparks = [], lit = false;
+  var from = rectsOf(), trail = from.map(function(){ return []; });
+  word.textContent = t('mfa_verifying');
+  document.body.appendChild(ov); document.documentElement.classList.add('otx-on');
+  function cl(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function io(x){ return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function out(x){ return 1 - Math.pow(1 - x, 4); }
+  function back(x){ var c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
+  // sprites drawn once: a blur per frame would stall a phone
+  function spr(w, h, f){ var c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; }
+  function glow(rgb){ return spr(128, 128, function(x){ var q = x.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(' + rgb + ',1)'); q.addColorStop(.25, 'rgba(' + rgb + ',.45)'); q.addColorStop(.6, 'rgba(' + rgb + ',.1)'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); }); }
+  // a flame standing on the bottom edge of its sprite, layer by layer from the outer body to the core
+  function flame(cols){ return spr(64, 160, function(x){
+    cols.forEach(function(c, i){
+      var k = 1 - i * .2, h = 150 * (1 - i * .23), y = 156, q = x.createLinearGradient(0, y, 0, y - h), z, w, hh;
+      q.addColorStop(0, c[0]); q.addColorStop(.45, c[1]); q.addColorStop(1, c[2]); x.fillStyle = q; x.globalAlpha = .17;
+      for (z = 0; z < 12; z++) { // soft edges from layers: a phone's canvas may have no blur filter
+        w = (30 - z * 1.9) * k; hh = h * (1 - z * .022); x.beginPath(); x.moveTo(32, y - hh);
+        x.bezierCurveTo(32 + w * .35, y - hh * .68, 32 + w, y - hh * .42, 32 + w * .8, y - hh * .16); x.quadraticCurveTo(32 + w * .5, y, 32, y);
+        x.quadraticCurveTo(32 - w * .5, y, 32 - w * .8, y - hh * .16); x.bezierCurveTo(32 - w, y - hh * .42, 32 - w * .35, y - hh * .68, 32, y - hh); x.fill();
+      }
+    });
+  }); }
+  var gGold = glow('255,196,92'), gBlue = glow('84,160,255'), gRed = glow('255,92,70'), gWhite = glow('255,244,214');
+  var fBlue = flame([['rgba(38,96,255,.95)', 'rgba(52,130,255,.75)', 'rgba(90,170,255,0)'], ['rgba(90,170,255,.9)', 'rgba(130,205,255,.8)', 'rgba(180,225,255,0)'], ['rgba(220,242,255,.95)', 'rgba(190,230,255,.7)', 'rgba(255,255,255,0)']]);
+  var fGold = flame([['rgba(255,120,30,.1)', 'rgba(255,110,24,.75)', 'rgba(235,60,10,0)'], ['rgba(255,170,60,.08)', 'rgba(255,165,40,.7)', 'rgba(255,130,20,0)'], ['rgba(255,230,170,.1)', 'rgba(255,214,110,.55)', 'rgba(255,200,90,0)']]);
+  var fBase = flame([['rgba(30,90,255,.95)', 'rgba(50,120,255,.35)', 'rgba(60,140,255,0)'], ['rgba(70,160,255,.55)', 'rgba(90,170,255,.15)', 'rgba(120,190,255,0)']]);
+  function size(){
+    W = window.innerWidth; H = window.innerHeight; D = Math.min(window.devicePixelRatio || 1, cap);
+    cv.width = Math.round(W * D); cv.height = Math.round(H * D); bg = null;
+  }
+  function centre(){ // what can be seen: above the phone's keyboard while it is up
+    var v = window.visualViewport; return v ? { x: v.offsetLeft + v.width / 2, y: v.offsetTop + v.height * .46, m: Math.min(v.width, v.height) } : { x: W / 2, y: H * .46, m: Math.min(W, H) };
+  }
+  function dot(s, x, y, r, a){ if (a <= 0 || r <= 0) return; g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); }
+  // one ring of jets, pointing out; len and width in px, each jet with its own flicker
+  function jets(r, n, len, wd, blue, gold, amp){
+    for (var i = 0; i < n; i++) {
+      var a = i / n * PI2 + spin * .25, f = 1 + amp * (Math.sin(T * .017 + i * 2.4) * .34 + Math.sin(T * .029 + i * 5.1) * .22 + Math.sin(T * .0083 + i * 1.3) * .36), l = len * f;
+      g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a + Math.PI / 2 + Math.sin(T * .009 + i * 1.7) * .3 * amp);
+      if (blue > 0) { g.globalAlpha = cl(blue); g.drawImage(gold > 0 ? fBase : fBlue, -wd / 2, -l * (gold > 0 ? .8 : 1), wd, l * (gold > 0 ? .8 : 1)); }
+      if (gold > 0) { g.globalAlpha = cl(gold); g.drawImage(fGold, -wd / 2, -l * 1.12, wd, l * 1.12); }
+      g.restore();
+    }
+  }
+  function tile(x, y, w, h, rad, ch, fs, red, a){
+    g.globalAlpha = a; g.beginPath(); x -= w / 2; y -= h / 2; rad = Math.min(rad, w / 2, h / 2);
+    g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath();
+    var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#fffdf6'); q.addColorStop(1, red ? '#ffd2ca' : '#eadfbf'); g.fillStyle = q; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = red ? '#d4483a' : 'rgba(224,181,74,.95)'; g.stroke();
+    g.fillStyle = red ? '#a3211a' : '#14241a'; g.font = '800 ' + fs + 'px ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x + w / 2, y + h / 2 + fs * .04);
+  }
+  function seal(s, chk, sh){ // a verification badge: scalloped, lit from above, the tick drawn
+    var r = 44 * s, i, n = 14; if (r <= 0) return; g.save(); g.translate(cx, cy); g.rotate((1 - Math.min(1, s / (R / 105))) * -1.1); g.globalAlpha = 1;
+    g.beginPath(); for (i = 0; i <= 140; i++) { var a = i / 140 * PI2, q = r * (1 + .055 * Math.cos(a * n)); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath();
+    var f = g.createLinearGradient(0, -r, 0, r); f.addColorStop(0, '#5fbd7d'); f.addColorStop(.55, '#2f8a4d'); f.addColorStop(1, '#1f6b39'); g.fillStyle = f; g.fill(); g.lineWidth = 3 * s; g.strokeStyle = '#F0CB6B'; g.stroke();
+    g.save(); g.clip(); g.globalAlpha = .5; g.rotate(.5); var sx = -r * 2 + sh * r * 4, b = g.createLinearGradient(sx - r * .5, 0, sx + r * .5, 0); b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(.5, 'rgba(255,255,255,.85)'); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(-r * 2, -r * 2, r * 4, r * 4); g.restore();
+    if (chk > 0) { var L1 = 13.5, L2 = 29, d = chk * (L1 + L2), p = cl(d / L1), z = cl((d - L1) / L2); g.scale(s, s); g.beginPath(); g.moveTo(-18, 1); g.lineTo(-18 + 11 * p, 1 + 12 * p); if (z) g.lineTo(-7 + 24 * z, 13 - 26 * z); g.lineWidth = 7.5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); }
+    g.restore();
+  }
+  function tell(){ if (told) return; told = true; var f = after; after = null; if (f) f(); }
+  function close(){ if (dead) return; dead = true; cancelAnimationFrame(raf); clearTimeout(guard); window.removeEventListener('resize', size); document.documentElement.classList.remove('otx-on'); ov.remove(); }
+  function frame(now){
+    if (dead) return; raf = requestAnimationFrame(frame);
+    var gap = last ? now - last : 16, dt = Math.min(64, gap); last = now;
+    slow = slow * .9 + Math.min(120, gap) * .1; if (slow > 25 && ++lag > 6 && cap > .75) { cap = cap > 1 ? 1 : .75; lag = 0; slow = 16; size(); } // a slow device gets fewer pixels, not fewer frames
+    T += dt; tm += dt; // a slow frame holds the scene, it never jumps it
+    if (mode === 'check' && !alive()) { mode = 'fade'; tm = 0; }
+    var c = centre(), i, k;
+    if (cx == null) { cx = c.x; cy = c.y; } else { k = Math.min(1, dt * .008); cx += (c.x - cx) * k; cy += (c.y - cy) * k; }
+    R = Math.max(74, Math.min(168, c.m * .27)); var Z = R / 105; // the whole scene grows with the screen
+    var win = mode === 'win', lose = mode === 'lose', iris = win ? cl((tm - 1330) / 720) : 0, ig = win ? cl((tm - 330) / 900) : 0;
+    spin += dt * (.0011 + .0026 * cl((T - 500) / 900) + (win ? .012 * cl(tm / 320) * (1 - cl((tm - 330) / 500)) : 0));
+    // the stage: opens out of the boxes, closes back into them
+    var fx = 0, fy = 0; from.forEach(function(q){ fx += q.x / 6; fy += q.y / 6; });
+    var open = lose ? 1 - io(cl((tm - 130) / 470)) : io(cl(T / 520)), far = Math.sqrt(W * W + H * H);
+    g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+    if (!bg) { bg = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * .75); bg.addColorStop(0, '#2c4a36'); bg.addColorStop(.45, '#1a2f22'); bg.addColorStop(1, '#0c1710'); }
+    if (mode === 'fade') g.globalAlpha = 1 - cl(tm / 220);
+    g.fillStyle = bg; g.beginPath(); g.arc(fx + (cx - fx) * open, fy + (cy - fy) * open, Math.max(0, far * open), 0, PI2); g.fill();
+    if (mode === 'fade') { if (tm > 220) close(); return; }
+    // the dial behind the ring: fine ticks, and a light running round it while the code is checked
+    var dial = open * (win ? 1 - cl(tm / 300) : lose ? 1 - cl(tm / 200) : cl((T - 300) / 400));
+    if (dial > 0) for (i = 0; i < 72; i++) {
+      var ta = i / 72 * PI2, lead = ((ta - T * .0042) % PI2 + PI2) % PI2, hot = Math.pow(lead / PI2, 5), r0 = R * 1.5, tl = i % 6 ? 6 : 11;
+      g.globalAlpha = dial * (.16 + hot * .84); g.strokeStyle = hot > .25 ? '#F0CB6B' : '#F2EEE4'; g.lineWidth = i % 6 ? 1.2 : 2; g.beginPath(); g.moveTo(cx + Math.cos(ta) * r0, cy + Math.sin(ta) * r0); g.lineTo(cx + Math.cos(ta) * (r0 + tl), cy + Math.sin(ta) * (r0 + tl)); g.stroke();
+    }
+    g.globalCompositeOperation = 'lighter';
+    var burn = cl((T - 620) / 500) * (lose ? 1 - cl(tm / 160) : 1);
+    if (!win || tm < 330) { // the pilot: low blue jets round the ring, a small flame at the centre
+      dot(gBlue, cx, cy, R * 1.9, .2 * burn);
+      jets(R * .52, 30, 15 + 5 * (win ? cl(tm / 330) * 3 : 0), 13, .8 * burn, 0, .35);
+      g.save(); g.translate(cx, cy + R * .2); var pf = (1 + .08 * Math.sin(T * .019) + .05 * Math.sin(T * .043)) * (1 + (win ? cl(tm / 330) * .8 : 0)); g.globalAlpha = burn; g.drawImage(fGold, -R * .15, -R * .46 * pf, R * .3, R * .46 * pf); g.restore();
+      dot(gGold, cx, cy, R * .5, .35 * burn);
+    }
+    // the digits
+    var pos = [];
+    for (i = 0; i < 6; i++) {
+      var f0 = from[i], a = spin + i * PI2 / 6, e = io(cl((T - i * 45) / 640)), rr = R, al = 1, s = 1;
+      if (lose) { e = 1 - io(cl((tm - 110 - i * 22) / 430)); }
+      if (win) { k = cl((tm - i * 16) / 300); rr = R * (1 - k * k); s = 1 - .7 * k * k; al = 1 - cl((k - .8) / .2); }
+      var tx = cx + Math.cos(a) * rr, ty = cy + Math.sin(a) * rr, dx = tx - f0.x, dy = ty - f0.y, n = Math.sqrt(dx * dx + dy * dy) || 1, bow = Math.sin(Math.PI * e) * 46 * (i % 2 ? 1 : -1);
+      var x = f0.x + dx * e - dy / n * bow, y = f0.y + dy * e + dx / n * bow, jx = lose ? Math.sin(tm * .09 + i) * 4 * (1 - cl(tm / 220)) : 0;
+      var dd = R * .44; pos.push({ x: x + jx, y: y, w: (f0.w + (dd - f0.w) * e) * s, h: (f0.h + (dd - f0.h) * e) * s, r: 14 + (dd / 2 - 14) * e, a: al, fs: (26 + (R * .25 - 26) * e) * s });
+      var tr = trail[i]; tr.push([x, y]); if (tr.length > 13) tr.shift();
+      if (al > 0) tr.forEach(function(q, z){ dot(lose ? gRed : z > 9 ? gWhite : gGold, q[0], q[1], (6 + z * 1.5) * s, .03 * z * e); });
+      if (al > 0) dot(lose ? gRed : gGold, x, y, dd * 1.05, .5 * al * e);
+    }
+    g.globalCompositeOperation = 'source-over';
+    pos.forEach(function(q, z){ if (q.a > 0 && q.w > 1) tile(q.x, q.y, q.w, q.h, q.r, code.charAt(z), q.fs, lose, q.a); });
+    if (win && tm >= 330) {
+      var u = tm - 330, Rs = 62 * Z, far2 = far * .62, rad = Rs + (far2 - Rs) * iris * iris * (3 - 2 * iris) * (iris < 1 ? 1 : 1.1);
+      if (!lit) { lit = true; word.textContent = t('mfa_verified'); ov.classList.add('won'); try { if (navigator.vibrate) navigator.vibrate([14, 50, 22]); } catch (er) {}
+        for (i = 0; i < 90; i++) { var an = Math.random() * PI2, sp = (.12 + Math.random() * .5) * Z; sparks.push({ x: Math.cos(an) * 50, y: Math.sin(an) * 50, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 500 + Math.random() * 800, t: 0, b: Math.random() < .2 }); } }
+      if (iris > 0) { // the ring of fire opens onto the app
+        g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; var hole = g.createRadialGradient(cx, cy, Math.max(0, rad - 18), cx, cy, rad + 4); hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hole; g.beginPath(); g.arc(cx, cy, rad + 4, 0, PI2); g.fill();
+      }
+      g.globalCompositeOperation = 'lighter';
+      var fl = 1 - cl(u / 420), whoosh = Math.exp(-u / 190), end = 1 - cl((iris - .7) / .3);
+      dot(gWhite, cx, cy, (110 + u * .8) * Z, fl * fl * .8); dot(gGold, cx, cy, (210 + 30 * Math.sin(T * .012)) * Z, .42 * (1 - iris));
+      [0, 130, 270].forEach(function(dl, z){ var w = cl((u - dl) / 720); if (w <= 0 || w >= 1) return; g.globalAlpha = (1 - w) * .7; g.strokeStyle = z === 1 ? '#7fc4ff' : '#F0CB6B'; g.lineWidth = 7 * (1 - w) + .5; g.beginPath(); g.arc(cx, cy, 60 * Z + out(w) * R * 2.3, 0, PI2); g.stroke(); });
+      var L = Z * (50 + 130 * whoosh * cl(u / 70)) * (1 + iris * 1.5), n2 = 30, wd2 = Math.max(20 * Z, rad * PI2 / n2 * 1.75);
+      spin += .4; jets(rad - 6, n2, L * .72, wd2 * 1.15, .4 * end * cl(u / 60), .3 * end * cl(u / 120), .6); spin -= .4; // a low, wide body of fire, then the tongues over it
+      jets(rad - 4, n2, L, wd2, .75 * end * cl(u / 50), .6 * end * cl(u / 150), .5);
+      sparks.forEach(function(q){ q.t += dt; if (q.t >= q.l) return; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .985; q.vy = q.vy * .985 - .00022 * dt; var m = 1 - q.t / q.l; g.globalAlpha = m; g.strokeStyle = q.b ? '#9fd3ff' : m > .6 ? '#fff0c2' : '#ffb54a'; g.lineWidth = 2.4 * m + .4; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + q.x, cy + q.y); g.lineTo(cx + q.x - q.vx * 34, cy + q.y - q.vy * 34); g.stroke(); });
+      g.globalCompositeOperation = 'source-over';
+      var sc = u < 420 ? back(cl(u / 420)) : 1 - io(cl((tm - 1300) / 200)); if (sc > 0) seal(sc * Z, io(cl((u - 190) / 330)), cl((u - 480) / 480));
+      if (tm > 1090) tell(); // the app is drawn while the seal holds still
+      if (iris > 0) { ov.style.pointerEvents = 'none'; document.documentElement.classList.remove('otx-on'); }
+      lab.style.opacity = String(1 - cl((tm - 1250) / 160)); if (iris >= 1) { close(); return; }
+    } else if (win) lab.style.opacity = String(1 - cl(tm / 200));
+    else lab.style.opacity = String(lose ? 1 - cl(tm / 150) : cl((T - 420) / 300));
+    if (lose && tm > 690) { tell(); close(); return; }
+    lab.style.transform = 'translate(-50%,0) translate(' + cx.toFixed(1) + 'px,' + (cy + R * 1.5 + 34).toFixed(1) + 'px)';
+  }
+  // a hidden tab draws no frames: the sign-in must finish all the same
+  var guard = 0;
+  function by(ms){ clearTimeout(guard); guard = setTimeout(function(){ tell(); close(); }, ms); }
+  size(); window.addEventListener('resize', size); raf = requestAnimationFrame(frame);
+  return {
+    win: function(then){ after = then; mode = 'win'; tm = 0; by(document.hidden ? 0 : 4500); },
+    lose: function(then){ after = then; from = rectsOf(); mode = 'lose'; tm = 0; by(document.hidden ? 0 : 2500); },
+    close: close
+  };
 }
 // what the six boxes do: fill as typed, scan while checked, seal when right, shake when wrong
 function mfaOtpWire_(inp){
   var box = inp && inp.closest('.otp'); if (!box) return null;
-  var cells = qsa('.otp-cell', box), bar = qs('.otp-bar span', box), st = qs('.otp-st', box), prev = '', vAt = 0;
+  var cells = qsa('.otp-cell', box), jet = qsa('.otp-jets i', box), stage = null, st = qs('.otp-st', box), prev = '', vAt = 0;
   // the scan shows for at least 0.9 s, so a fast answer still reads as checked
-  function after(fn){ var w = reduce ? 0 : Math.max(0, 900 - (Date.now() - vAt)); return function(){ var a = arguments; setTimeout(function(){ fn.apply(null, a); }, w); }; }
+  function after(fn){ var w = reduce ? 0 : Math.max(0, (stage ? 1450 : 900) - (Date.now() - vAt)); return function(){ var a = arguments; setTimeout(function(){ fn.apply(null, a); }, w); }; }
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   function paint(){
     var v = inp.value;
@@ -9915,7 +10081,7 @@ function mfaOtpWire_(inp){
       c.classList.toggle('full', !!ch);
       c.classList.toggle('on', v.length < 6 && i === v.length);
     });
-    bar.style.width = (v.length / 6 * 100) + '%';
+    jet.forEach(function(j, i){ j.classList.toggle('lit', i < v.length); });
     prev = v;
   }
   function end(){ try { var n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) {} }
@@ -9928,21 +10094,28 @@ function mfaOtpWire_(inp){
   inp.addEventListener('blur', function(){ box.classList.remove('focus'); });
   inp.addEventListener('click', end); inp.addEventListener('keyup', end);
   paint();
+  function rects(){ return Array.prototype.map.call(cells, function(c){ var r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }); }
   var ctl = {
-    verifying: function(){ vAt = Date.now(); box.classList.remove('bad', 'drop'); box.classList.add('verifying'); inp.readOnly = true; st.textContent = t('mfa_verifying'); },
+    verifying: function(){ vAt = Date.now(); box.classList.remove('bad', 'drop'); box.classList.add('verifying'); inp.readOnly = true; st.textContent = t('mfa_verifying');
+      if (!reduce && !document.hidden) { try { stage = mfaStage_(inp.value, rects, function(){ return box.isConnected; }); } catch (e) { stage = null; } if (stage) box.classList.add('lift'); } },
     ok: function(then){ after(function(){
+      if (stage) { st.textContent = t('mfa_verified'); inp.blur(); stage.win(then); return; }
       box.classList.remove('verifying'); box.classList.add('ok'); inp.blur(); st.textContent = t('mfa_verified');
       setTimeout(function(){ box.classList.add('done'); }, reduce ? 0 : 560);
       setTimeout(then, reduce ? 500 : 1650);
     })(); },
     bad: function(msg, shown){ after(function(){
+      if (stage) { var g = stage; stage = null; st.textContent = ''; g.lose(function(){ box.classList.remove('lift'); wrong(msg, shown); }); return; }
+      wrong(msg, shown);
+    })(); },
+    idle: function(){ if (stage) { stage.close(); stage = null; } box.classList.remove('verifying', 'lift'); inp.readOnly = false; st.textContent = ''; }
+  };
+  function wrong(msg, shown){
       if (shown) shown();
       box.classList.remove('verifying'); inp.readOnly = false; box.classList.add('bad'); st.textContent = msg || '';
       setTimeout(function(){ box.classList.add('drop'); }, reduce ? 0 : 560);
       setTimeout(function(){ box.classList.remove('drop'); inp.value = ''; prev = ''; cells.forEach(function(c){ qs('.otp-d', c).textContent = ''; c.classList.remove('full', 'pop'); }); paint(); try { inp.focus(); } catch (e) {} }, reduce ? 700 : 1050);
-    })(); },
-    idle: function(){ box.classList.remove('verifying'); inp.readOnly = false; st.textContent = ''; }
-  };
+  }
   inp._otp = ctl;
   return ctl;
 }
