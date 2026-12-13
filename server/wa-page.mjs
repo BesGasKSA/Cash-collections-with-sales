@@ -24,6 +24,19 @@ const BRAND = '#085041', PANEL = '#0F6E56', SOFT = '#9FE1CB', BAR = '#1D9E75', B
 const TONE = { up: '#127A52', down: '#B3261E', warn: '#A35F00', ok: '#127A52' };
 // collection stages, fixed order (validated with the dataviz palette check: CVD and normal-vision pass)
 const STAGE = { dep: '#1D9E75', deputy: '#f47230', pending: '#257de0', moving: '#ee7fac', held: '#6a4ce2', disputed: '#c77700' };
+const ACCENT = '#F4A11B', GOLD = '#E0A526', SILVER = '#9AA7A3', BRONZE = '#C17A45';
+// gradients and the card shadow, drawn once per page (the owner, 2026-12-14: "attractive designs and visualizations")
+const DEFS = '<defs>' +
+  '<linearGradient id="gHead" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#063D31"/><stop offset="0.55" stop-color="#085041"/><stop offset="1" stop-color="#138A69"/></linearGradient>' +
+  '<linearGradient id="gPanel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#085041"/><stop offset="1" stop-color="#16936F"/></linearGradient>' +
+  '<linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BB589"/><stop offset="1" stop-color="#178A66"/></linearGradient>' +
+  '<linearGradient id="gBarHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E6B54"/><stop offset="1" stop-color="#053A2E"/></linearGradient>' +
+  '<linearGradient id="gH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#178A66"/><stop offset="1" stop-color="#2BB589"/></linearGradient>' +
+  '<linearGradient id="gHHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#053A2E"/><stop offset="1" stop-color="#0E6B54"/></linearGradient>' +
+  '<linearGradient id="gTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1F9F5"/></linearGradient>' +
+  '<linearGradient id="gPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6F1EC"/><stop offset="1" stop-color="#F3F8F5"/></linearGradient>' +
+  '<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#0B3B30" flood-opacity="0.10"/></filter>' +
+  '</defs>';
 const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', 'Tahoma', 'Segoe UI', 'DejaVu Sans', 'sans-serif'];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,6 +63,28 @@ const niceMax = (v) => {
 // a figure's width, estimated: bold digits about 0.6 em, separators 0.3
 const numW = (s, size) => Array.from(String(s)).reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.3 : /[0-9]/.test(ch) ? 0.6 : 0.62), 0) * size;
 
+// a 24-unit icon, stroked, centred on (cx, cy)
+const ICON = {
+  sales: 'M3 17 L9 11 L13 15 L21 7 M15 7 H21 V13',
+  cash: 'M2 7 H22 V17 H2 Z M12 9.5 A2.5 2.5 0 1 0 12.01 9.5 M5.5 10 V14 M18.5 10 V14',
+  bank: 'M3 9 L12 4 L21 9 M4 9 H20 M6 10 V17 M10 10 V17 M14 10 V17 M18 10 V17 M3 20 H21',
+  store: 'M3 9 L5 4 H19 L21 9 M3 9 H21 V10 A3 3 0 0 1 15 10 A3 3 0 0 1 9 10 A3 3 0 0 1 3 10 Z M5 12 V20 H19 V12 M10 20 V15 H14 V20',
+  bell: 'M6 16 V11 A6 6 0 0 1 18 11 V16 L20 18 H4 Z M10 21 H14',
+  wallet: 'M3 7 H19 A2 2 0 0 1 21 9 V18 H3 Z M3 7 L16 3 V7 M16 12.5 H21',
+  box: 'M3 8 L12 3 L21 8 V16 L12 21 L3 16 Z M3 8 L12 13 L21 8 M12 13 V21',
+};
+const iconOf = (label) => {
+  const l = String(label || '').toLowerCase();
+  if (/wait|ينتظر|منتظر|انتظار|pending/.test(l)) return 'bell';
+  if (/branch|فرع|فروع|برانچ|شاخ/.test(l)) return 'store';
+  if (/outside|not banked|خارج|لم يودع|باہر/.test(l)) return 'wallet';
+  if (/deposit|bank|مودع|أودع|الإيداع|بینک|جمع/.test(l)) return 'bank';
+  if (/sales|مبيعات|فروخت/.test(l)) return 'sales';
+  if (/unit|qty|quantity|كمي|وحد|مقدار/.test(l)) return 'box';
+  return 'cash';
+};
+const icon = (k, cx, cy, size, col) => `<g transform="translate(${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)}) scale(${(size / 24).toFixed(3)})"><path d="${ICON[k] || ICON.cash}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+
 export function pageSvg(spec) {
   const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr';
   const X0 = PM + PI, X1 = PW - PM - PI;            // inner edges of a card
@@ -66,8 +101,14 @@ export function pageSvg(spec) {
   let out = '', y = 0;
   // ---- the header ----
   const HH = 168;
-  out += rect(0, 0, PW, HH, BRAND);
+  out += rect(0, 0, PW, HH, 'url(#gHead)');
+  // decoration at the far end: rings and dots, quiet
+  const dx = rtl ? 70 : PW - 70;
+  [150, 112, 74].forEach((r, i) => { out += `<circle cx="${dx}" cy="40" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="${0.06 + i * 0.03}" stroke-width="${i === 2 ? 14 : 2}"/>`; });
+  out += `<text x="${rtl ? 40 : PW - 40}" y="${HH - 22}" font-size="64" font-weight="800" fill="#FFFFFF" fill-opacity="0.07" text-anchor="${rtl ? 'start' : 'end'}" letter-spacing="4">BEST GAS</text>`;
+  out += rect(0, HH - 6, PW, 6, ACCENT);
   const lx = rtl ? PW - PM - 36 : PM + 36;
+  out += `<circle cx="${lx}" cy="70" r="44" fill="none" stroke="${ACCENT}" stroke-width="3"/>`;
   out += `<circle cx="${lx}" cy="70" r="36" fill="#E1F5EE"/>`;
   out += `<text x="${lx}" y="80" font-size="26" font-weight="700" fill="${BRAND}" text-anchor="middle">BG</text>`;
   const hx = rtl ? PW - PM - 90 : PM + 90;
@@ -77,11 +118,12 @@ export function pageSvg(spec) {
   y = HH + 22;
 
   const head = (y0, t, n) => {
-    let s = tx(S, y0 + 50, 27, INK, aS, cut(t, 44), 700), h = 74;
+    const pill = rect(rtl ? S + 12 : S - 18, y0 + 26, 6, 32, 'url(#gBar)', 3);
+    let s = pill + tx(S, y0 + 50, 27, INK, aS, cut(t, 44), 700), h = 74;
     if (n) { s += tx(S, y0 + 84, 19, MUTED, aS, cut(n, 70)); h = 104; }
     return [h, s];
   };
-  const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22);
+  const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"');
 
   for (const b of (spec.b || [])) {
     if (b.k === 'tiles') {
@@ -90,7 +132,18 @@ export function pageSvg(spec) {
       items.forEach((it, i) => {
         const r = Math.floor(i / cols), c = i % cols;
         const x = rtl ? PW - PM - (c + 1) * tw - c * gap : PM + c * (tw + gap), ty = y + r * (th + gap);
-        out += rect(x, ty, tw, th, '#FFFFFF', 20);
+        out += rect(x, ty, tw, th, 'url(#gTile)', 20, ' filter="url(#sh)"');
+        const tcol = TONE[it[3]] || BAR;
+        out += `<path d="M${x + 20},${ty} H${x + tw - 20} A20,20 0 0 1 ${x + tw},${ty + 20} V${ty + 6} H${x} V${ty + 20} A20,20 0 0 1 ${x + 20},${ty} Z" fill="${tcol}"/>`;
+        const ofm = /^\s*([\d,]+)\s+[^\d\s]+\s+([\d,]+)\s*$/.exec(String(it[1] || ''));
+        const fr = ofm ? Number(ofm[1].replace(/,/g, '')) / Math.max(1, Number(ofm[2].replace(/,/g, ''))) : null;
+        const bxc = rtl ? x + 52 : x + tw - 52, byc = ty + 62;
+        if (fr != null && fr >= 0 && fr <= 1) {
+          const R0 = 30, C0 = 2 * Math.PI * R0;
+          out += `<circle cx="${bxc}" cy="${byc}" r="${R0}" fill="none" stroke="${BAND}" stroke-width="9"/>`;
+          out += `<circle cx="${bxc}" cy="${byc}" r="${R0}" fill="none" stroke="${fr >= 0.999 ? TONE.ok : fr >= 0.8 ? BAR : TONE.warn}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C0 * fr).toFixed(1)} ${C0.toFixed(1)}" transform="rotate(-90 ${bxc} ${byc})"/>`;
+          out += num(bxc, byc + 6, 16, INK, 'middle', Math.round(fr * 100) + '%', 800);
+        } else out += `<circle cx="${bxc}" cy="${byc}" r="28" fill="${tcol}" fill-opacity="0.12"/>` + icon(iconOf(it[0]), bxc, byc, 30, tcol === BAR ? BRAND : tcol);
         const ts = rtl ? x + tw - 26 : x + 26, label = cut(it[0], Math.floor((tw - 52) / 11));
         out += tx(ts, ty + 46, 20, MUTED, aS, label);
         const v = cut(it[1], 18), size = Math.min(42, Math.floor((tw - 52) / Math.max(1, numW(v, 1))));
@@ -103,7 +156,9 @@ export function pageSvg(spec) {
             tri = `<path d="M${cx - 8},${up ? cy + 5 : cy - 5} L${cx + 8},${up ? cy + 5 : cy - 5} L${cx},${up ? cy - 8 : cy + 8} Z" fill="${col}"/>`;
             nx = rtl ? ts - 24 : ts + 24;
           }
-          out += tri + tx(nx, ty + 143, 18, col, aS, cut(it[2], Math.floor((tw - 76) / 9)), 600);
+          const nt = cut(it[2], Math.floor((tw - 76) / 9)), pw2 = Array.from(nt).length * 9.6 + (tri ? 42 : 20);
+          out += rect(rtl ? ts - pw2 + 8 : ts - 8, ty + 122, pw2, 30, col, 15, ' fill-opacity="0.10"');
+          out += tri + tx(nx, ty + 143, 18, col, aS, nt, 700);
         }
       });
       y += Math.ceil(items.length / cols) * (th + gap) + 6;
@@ -126,10 +181,11 @@ export function pageSvg(spec) {
         return s;
       };
       let ry = y + hh;
+      out += rect(sx - 1.5, ry + RH / 2, 3, RH * (rows.length - 1), '#CFE5DC', 1.5);
       rows.forEach((r, i) => {
         const [op, label, value] = r, last = i === rows.length - 1;
         if (last) {
-          out += rect(PM + 12, ry + 4, PW - 2 * PM - 24, LAST - 8, PANEL, 16);
+          out += rect(PM + 12, ry + 4, PW - 2 * PM - 24, LAST - 8, 'url(#gPanel)', 16);
           const cy = ry + LAST / 2;
           out += sign(op, cy, '#FFFFFF', PANEL);
           out += tx(lx2, cy + 9, 26, '#FFFFFF', aS, cut(label, 30), 700);
@@ -155,7 +211,7 @@ export function pageSvg(spec) {
       const items = b.items || [], n = items.length;
       if (!n) continue;
       const [hh, hs] = head(y, b.t, b.n);
-      const CH = 300, AX = 74, LB = items.some((it) => it[3]) ? 64 : 44, LEG = b.p ? 40 : 0;
+      const CH = 300, AX = 74, LB = items.some((it) => it[3]) ? 64 : 44, LEG = b.p || items.filter((it) => !it[2]).length > 2 ? 40 : 0;
       const h = hh + 30 + CH + LB + LEG + 24;
       out += card(y, h) + hs;
       const top = y + hh + 30, base = top + CH;
@@ -175,11 +231,11 @@ export function pageSvg(spec) {
         // in reading order: Arabic starts at the plot's right edge
         const cx = rtl ? X1 - AX - (i + 0.5) * slot : X0 + AX + (i + 0.5) * slot, bx = cx - bw / 2;
         const hi = i === peak && v > 0, lastI = i === n - 1;
-        const fill = part ? BAR_LT : hi ? BAR_HI : BAR;
+        const fill = part ? BAR_LT : hi ? 'url(#gBarHi)' : 'url(#gBar)';
         if (bh > 0.5) {
           // a 4px rounded top anchored to the baseline: the rounded rect, its bottom corners squared off
           out += rect(bx, base - bh, bw, bh, fill, Math.min(4, bw / 2));
-          if (bh > 4) out += rect(bx, base - Math.min(4, bh), bw, Math.min(4, bh), fill);
+          if (bh > 4) out += rect(bx, base - Math.min(4, bh), bw, Math.min(4, bh), part ? BAR_LT : hi ? '#053A2E' : '#178A66');
           if (part) out += `<rect x="${(bx + 1).toFixed(1)}" y="${(base - bh + 1).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0, bh - 1).toFixed(1)}" rx="3" fill="none" stroke="${BAR}" stroke-width="2" stroke-dasharray="6 4"/>`;
         }
         if (v > 0 && (showAll || hi || lastI)) out += num(cx, base - bh - 10, showAll ? 16 : 18, INK, 'middle', fmtK(v), hi || lastI ? 800 : 600);
@@ -188,6 +244,18 @@ export function pageSvg(spec) {
           if (it[3] && (i === 0 || String(items[i - 1][3]) !== String(it[3]))) out += num(cx, base + 52, 15, MUTED, 'middle', String(it[3]), 500);
         }
       });
+      // the average of the full columns, dashed, so a glance shows which ran above it
+      const fullV = vals.filter((v, i) => !items[i][2]), avg = fullV.length > 2 ? fullV.reduce((a, v) => a + v, 0) / fullV.length : 0;
+      if (avg > 0 && max > 0) {
+        const ay = base - CH * avg / max, ax0 = rtl ? X0 : X0 + AX, ax1 = rtl ? X1 - AX : X1;
+        out += `<line x1="${ax0}" y1="${ay.toFixed(1)}" x2="${ax1}" y2="${ay.toFixed(1)}" stroke="${ACCENT}" stroke-width="2.5" stroke-dasharray="10 7"/>`;
+        // named in the legend under the chart, never on the plot, where it would sit on the bars
+        const ly = base + LB + 24, sw = rtl ? E : E - 34;
+        out += `<line x1="${sw}" y1="${ly - 6}" x2="${sw + 34}" y2="${ly - 6}" stroke="${ACCENT}" stroke-width="3" stroke-dasharray="9 6"/>`;
+        const vtxt = fmtK(avg), vx = rtl ? E + 46 : E - 46;
+        out += num(vx, ly, 18, INK, aE, vtxt, 800);
+        out += tx(rtl ? vx + numW(vtxt, 18) + 10 : vx - numW(vtxt, 18) - 10, ly, 18, MUTED, aE, { ar: 'المتوسط', ur: 'اوسط' }[spec.lang] || 'Average');
+      }
       if (b.p) {
         const ly = base + LB + 24, sx0 = S;
         const bxL = rtl ? sx0 - 30 : sx0;
@@ -208,12 +276,18 @@ export function pageSvg(spec) {
       const avail = X1 - X0 - LW - VW;
       items.forEach((it, i) => {
         const cy = y + hh + 12 + RH * i + RH / 2, v = Number(it[1] || 0), w = Math.max(v > 0 ? 3 : 0, avail * v / max);
-        out += tx(S, cy + 7, 20, INK, aS, cut(it[0], 24), i === 0 ? 700 : 500);
+        const md = [GOLD, SILVER, BRONZE][i], mx = fromS(16);
+        out += `<circle cx="${mx}" cy="${cy}" r="15" fill="${md || BAND}"/>` + num(mx, cy + 6, 15, md ? '#FFFFFF' : MUTED, 'middle', String(i + 1), 800);
+        out += tx(fromS(42), cy + 7, 20, INK, aS, cut(it[0], 21), i === 0 ? 700 : 500);
         const bs = fromS(LW);                       // the bar's start edge
         const bx = rtl ? bs - w : bs;
-        out += rect(bx, cy - 13, w, 26, i === 0 ? BAR_HI : BAR, 4);
+        out += rect(rtl ? bs - avail : bs, cy - 13, avail, 26, '#EEF5F2', 13);
+        out += rect(bx, cy - 13, w, 26, i === 0 ? 'url(#gHHi)' : 'url(#gH)', 13);
         const vx = rtl ? bx - 12 : bx + w + 12;
-        out += num(vx, cy + 7, 19, INK, rtl ? 'end' : 'start', fmtN(v, b.q), i === 0 ? 800 : 600);
+        const vt = fmtN(v, b.q);
+        out += num(vx, cy + 7, 19, INK, rtl ? 'end' : 'start', vt, i === 0 ? 800 : 600);
+        const sumV = items.reduce((t, x) => t + Number(x[1] || 0), 0);
+        if (sumV > 0 && items.length > 1) out += num(E, cy + 7, 16, MUTED, aE, (v / sumV * 100).toFixed(0) + '%', 600);
         if (i < items.length - 1) out += rect(X0, cy + RH / 2, X1 - X0, 1, RULE);
       });
       y += h + 22;
@@ -223,25 +297,34 @@ export function pageSvg(spec) {
     if (b.k === 'stack') {
       const parts = (b.parts || []).filter((p) => Number(p[2]) > 0), rows = b.rows || [];
       const [hh, hs] = head(y, b.t);
-      const LR = 46, RR = 54, h = hh + 12 + 44 + 26 + LR * parts.length + 12 + RR * rows.length + 22;
+      const LR = 46, RR = 54, DON = 250, legH = LR * parts.length, h = hh + 12 + Math.max(DON, legH) + 26 + RR * rows.length + 22;
       out += card(y, h) + hs;
-      const tot = parts.reduce((s, p) => s + Number(p[2]), 0) || 1, by = y + hh + 12, full = X1 - X0;
-      let pos = 0;
-      parts.forEach((p, i) => {
-        const w = full * Number(p[2]) / tot, gapL = i ? 1 : 0, gapR = i < parts.length - 1 ? 1 : 0;
-        const x = rtl ? X1 - pos - w + gapR : X0 + pos + gapL;
-        out += rect(x, by, Math.max(1, w - gapL - gapR), 44, STAGE[p[0]] || BAR, 4);
-        pos += w;
-      });
-      let ly = by + 44 + 26;
+      const tot = parts.reduce((s, p) => s + Number(p[2]), 0) || 1, by = y + hh + 12;
+      // the donut at the reading start: one arc per stage, a 2px surface gap between them
+      const dcx = fromS(DON / 2), dcy = by + Math.max(DON, legH) / 2, R1 = 100, SW = 34;
+      let a0 = -Math.PI / 2;
+      const pt = (a, r) => [dcx + r * Math.cos(a), dcy + r * Math.sin(a)];
+      out += `<circle cx="${dcx}" cy="${dcy}" r="${R1}" fill="none" stroke="#EEF5F2" stroke-width="${SW}"/>`;
       parts.forEach((p) => {
-        const cy = ly + LR / 2, sw = fromS(0);
+        const sweep = 2 * Math.PI * Number(p[2]) / tot, g = parts.length > 1 ? 0.02 : 0;
+        const s0 = a0 + g / 2, s1 = a0 + sweep - g / 2;
+        if (parts.length === 1) out += `<circle cx="${dcx}" cy="${dcy}" r="${R1}" fill="none" stroke="${STAGE[p[0]] || BAR}" stroke-width="${SW}"/>`;
+        else if (s1 > s0) { const [x0, y0a] = pt(s0, R1), [x1, y1a] = pt(s1, R1); out += `<path d="M${x0.toFixed(1)},${y0a.toFixed(1)} A${R1},${R1} 0 ${s1 - s0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)},${y1a.toFixed(1)}" fill="none" stroke="${STAGE[p[0]] || BAR}" stroke-width="${SW}"/>`; }
+        a0 += sweep;
+      });
+      const depP = parts.filter((p) => p[0] === 'dep').reduce((s, p) => s + Number(p[2]), 0) / tot;
+      out += num(dcx, dcy + 4, 30, INK, 'middle', fmtK(tot), 800);
+      if (depP > 0) out += num(dcx, dcy + 32, 18, TONE.ok, 'middle', Math.round(depP * 100) + '%', 800) + tx(dcx, dcy + 54, 15, MUTED, 'middle', { ar: 'مودع', ur: 'جمع شدہ' }[spec.lang] || 'banked', 600);
+      // the legend beside it: swatch, name, amount and share
+      let ly = by + (Math.max(DON, legH) - legH) / 2;
+      parts.forEach((p) => {
+        const cy = ly + LR / 2, sw = fromS(DON + 30);
         out += rect(rtl ? sw - 18 : sw, cy - 9, 18, 18, STAGE[p[0]] || BAR, 4);
-        out += tx(fromS(30), cy + 7, 20, INK, aS, cut(p[1], 34));
+        out += tx(fromS(DON + 60), cy + 7, 20, INK, aS, cut(p[1], 22));
         out += num(E, cy + 7, 20, INK, aE, fmtN(p[2]) + '   ' + (Number(p[2]) / tot * 100).toFixed(1) + '%', 700);
         ly += LR;
       });
-      ly += 12;
+      ly = by + Math.max(DON, legH) + 26;
       rows.forEach((r, i) => {
         const last = i === rows.length - 1, cy = ly + RR / 2;
         if (last) out += rect(PM + 14, ly + 4, PW - 2 * PM - 28, RR - 8, BAND, 10);
@@ -279,14 +362,16 @@ export function pageSvg(spec) {
         else {
           const up = it.c >= 0, col = up ? TONE.up : TONE.down, tcx = inS(8), tcy = cy - 6;
           out += `<path d="M${tcx - 8},${up ? tcy + 5 : tcy - 5} L${tcx + 8},${up ? tcy + 5 : tcy - 5} L${tcx},${up ? tcy - 8 : tcy + 8} Z" fill="${col}"/>`;
-          out += num(inS(24), cy, 19, col, aS, Math.abs(it.c).toFixed(1) + '%', 700);
+          const ct = Math.abs(it.c).toFixed(1) + '%', cpw = numW(ct, 19) + 46;
+          out += rect(rtl ? cs - cpw + 10 : cs - 10, cy - 22, cpw, 30, col, 15, ' fill-opacity="0.10"');
+          out += num(inS(24), cy, 19, col, aS, ct, 700);
         }
         cy += 22;
         // the pair of bars, this period and the one before, on one scale
         const mx = Math.max(it.v, it.pv, 1), bw = cw - 92;
-        [[it.v, BAR_HI], [it.pv, BAR_LT]].forEach(([val, fill], k) => {
+        [[it.v, 'url(#gHHi)'], [it.pv, BAR_LT]].forEach(([val, fill], k) => {
           const w = Math.max(val > 0 ? 3 : 0, bw * val / mx), by = cy + k * 22;
-          out += rect(rtl ? cs - w : cs, by, w, 14, fill, 3);
+          out += rect(rtl ? cs - w : cs, by, w, 14, fill, 7);
           out += num(rtl ? cs - w - 8 : cs + w + 8, by + 12, 15, k ? MUTED : INK, aS, fmtK(val), k ? 500 : 700);
         });
         cy += 80;
@@ -314,7 +399,7 @@ export function pageSvg(spec) {
       out += card(y, h) + hs;
       items.forEach((it, i) => {
         const cy = y + hh + RH * i + RH / 2;
-        out += `<circle cx="${fromS(6)}" cy="${cy}" r="6" fill="${BAR}"/>`;
+        out += `<circle cx="${fromS(7)}" cy="${cy}" r="11" fill="${BAR}" fill-opacity="0.15"/><circle cx="${fromS(7)}" cy="${cy}" r="5" fill="${BAR}"/>`;
         if (it[2]) { out += tx(fromS(24), cy - 2, 21, INK, aS, cut(it[0], 40), 500) + tx(fromS(24), cy + 20, 17, MUTED, aS, cut(it[2], 50)); }
         else out += tx(fromS(24), cy + 7, 21, INK, aS, cut(it[0], 40), 500);
         if (it[1] !== '' && it[1] != null) out += num(E, cy + 8, 21, INK, aE, cut(it[1], 26), 700);
@@ -326,8 +411,8 @@ export function pageSvg(spec) {
   }
 
   // the foot
-  out += tx(PW / 2, y + 30, 18, MUTED, 'middle', 'Best Gas');
-  const H = Math.ceil(y + 60);
+  out += rect(PW / 2 - 30, y + 8, 60, 4, ACCENT, 2) + tx(PW / 2, y + 40, 18, MUTED, 'middle', 'Best Gas');
+  const H = Math.ceil(y + 70);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
-    rect(0, 0, PW, H, PAGE) + out + '</svg>';
+    DEFS + rect(0, 0, PW, H, 'url(#gPage)') + out + '</svg>';
 }
