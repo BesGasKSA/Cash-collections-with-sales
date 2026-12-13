@@ -1321,6 +1321,7 @@ function route_(req) {
     adminCreateUser: function () { return withMeta_(actionAdminCreateUser_(req, user), req, user); },
     adminUpdateUser: function () { return withMeta_(actionAdminUpdateUser_(req, user), req, user); },
     adminResetPassword: function () { return withMeta_(actionAdminResetPassword_(req, user), req, user); },
+    adminMoveCollectorRequests: function () { return dryRun_(req) ? actionAdminMoveCollectorRequests_(req, user) : withCashLock_(function () { return actionAdminMoveCollectorRequests_(req, user); }); },
     adminResendInvite: function () { return withMeta_(actionAdminResendInvite_(req, user), req, user); },
     adminImportUsers: function () { return withMeta_(actionAdminImportUsers_(req, user), req, user); },
 

@@ -1139,6 +1139,42 @@ function moveWaitingRequests_(locationId, fromUserId, toUserId, byUserId) {
   });
 }
 
+// A collector who left with requests still waiting for him (2026-12-14, the owner: Hail 69 requests, Hafr Al-Batin
+// 81, all through the deputy, never received). The admin moves every waiting request (pending, or still with the
+// deputy) to another collector, with a reason. The deputy's approval stays; the new collector receives each one as
+// usual, with the amount he really got. A request whose sender or maker is the new collector stays (conflict of
+// interest). dryRun answers how many and how much, and writes nothing.
+function actionAdminMoveCollectorRequests_(req, user) {
+  requireAdmin_(user);
+  var fromId = String(req.fromUserId || ''), toId = String(req.toUserId || '');
+  var from = fromId ? getById_(SHEETS.USERS, fromId) : null;
+  if (!from) return { ok: false, error: 'not_found' };
+  var H = readSheet(SHEETS.HANDOFFS);
+  var waiting = H.filter(function (h) { return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.toUserId === fromId && (h.status === 'pending' || h.status === 'pending_deputy'); });
+  var sum = function (list) { return Math.round(list.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0) * 100) / 100; };
+  if (req.dryRun) return { ok: true, count: waiting.length, amount: sum(waiting), disputed: H.filter(function (h) { return h.toUserId === fromId && h.status === 'disputed' && (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector'); }).length };
+  if (!waiting.length) return { ok: false, error: 'nothing_waiting' };
+  var to = toId ? getById_(SHEETS.USERS, toId) : null;
+  if (!to || to.active === false) return { ok: false, error: 'not_found' };
+  if (toId === fromId) return { ok: false, error: 'invalid_input' };
+  if (to.role !== 'collector') return { ok: false, error: 'wrong_role' };
+  var reason = String(req.reason == null ? '' : req.reason).trim();
+  if (!reason || reason.length > 300) return { ok: false, error: 'move_reason_required' };
+  var at = new Date().toISOString(), moved = [], skipped = [];
+  waiting.forEach(function (h) {
+    if (h.fromUserId === toId || h.createdBy === toId) { skipped.push(h.id); return; }
+    h.toUserId = toId; h.collectorChangedFrom = fromId; h.collectorChangedAt = at; h.collectorChangedBy = user.id; h.collectorChangeReason = reason.slice(0, 300);
+    moved.push(h);
+  });
+  if (moved.length) writeRows_(SHEETS.HANDOFFS, moved);
+  moved.forEach(function (h) { try { logAudit_('handoff_collector_changed', user.id, h.id + ' ' + fromId + ' > ' + toId); } catch (e) {} });
+  try { logAudit_('collector_requests_moved', user.id, moved.length + ' requests, ' + sum(moved) + ' SAR, ' + fromId + ' > ' + toId + ': ' + reason.slice(0, 300)); } catch (e2) {}
+  // one mail, not one per request: the first one still with him to receive opens his list
+  var first = moved.filter(function (h) { return h.status === 'pending'; })[0];
+  if (first) { try { notifyPending_(first); } catch (e3) { console.error('move mail: ' + e3); } }
+  return { ok: true, moved: moved.length, amount: sum(moved), skipped: skipped.length };
+}
+
 // A branch's handovers to its collector still open, or received and not yet banked.
 function branchCollectorBusy_(locationId, userId) {
   if (!userId) return false;
