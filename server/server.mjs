@@ -18,7 +18,7 @@
 //   PORT (8080), ALLOWED_ORIGINS (comma list), MAIL_OFF=1 (log instead of send: the parallel run)
 import http from 'node:http';
 import zlib from 'node:zlib';
-import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
+import { timingSafeEqual, createHash, createHmac, randomBytes } from 'node:crypto';
 import postgres from 'postgres';
 import * as core from '../supabase/functions/api/engine/core.js';
 import { COMMON, TABLE, SHEET_NAMES } from '../supabase/functions/api/engine/statements.js';
@@ -231,6 +231,26 @@ const contentOf = (r) => (r && typeof r.getContent === 'function') ? r.getConten
 // WA_CARD_KEY; a link older than a day or with a wrong signature draws nothing. Drawn once and kept 15
 // minutes (Meta may fetch twice). The renderer loads on first use, so the API starts even without it.
 let waCardMod = null;
+// the animated report (WhatsApp.gs waVideoQueue_): made after the reply has gone, one at a time, kept 30 minutes
+// under a random id Meta fetches once; then sent through WhatsApp.gs waSendVideo_. A failure only costs the video.
+let waVideoMod = null, waVideoChain = Promise.resolve();
+const waVideos = new Map();  // id -> {buf, at}
+function waVideoQueue(job) {
+  waVideoChain = waVideoChain.then(async () => {
+    const t0 = Date.now();
+    try {
+      for (const [k, v] of waVideos) if (Date.now() - v.at > 1800000) waVideos.delete(k);
+      waVideoMod = waVideoMod || await import('./wa-video.mjs');
+      const buf = await waVideoMod.videoMp4(job.spec || {});
+      if (!buf) return;
+      const id = randomBytes(16).toString('hex');
+      waVideos.set(id, { buf, at: Date.now() });
+      if (waVideos.size > 60) waVideos.delete(waVideos.keys().next().value);
+      const r = await runGs('waSendVideo_', { to: job.to, link: envProps.WA_CARD_URL + '/v/' + id + '.mp4', caption: job.caption }, 'waVideo', 'read');
+      console.log(new Date().toISOString(), 'wa-video', buf.length, (Date.now() - t0) + 'ms', r && r.ok ? 'sent' : 'refused ' + (r && (r.code || r.error) || ''));
+    } catch (err) { console.error(new Date().toISOString(), 'wa-video', err && err.message || err); }
+  });
+}
 const waCards = new Map();   // data -> {png, at}
 async function waCard(data, sig) {
   const now = Date.now();
@@ -280,6 +300,14 @@ const server = http.createServer(async (req, res) => {
     // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
     const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
+    const vidM = req.method === 'GET' && /^\/wa-card\/v\/([0-9a-f]{32})\.mp4$/.exec(url.pathname);
+    if (vidM) {
+      const v = waVideos.get(vidM[1]);
+      console.log(new Date().toISOString(), 'wa-video', v ? 'served ' + v.buf.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
+      if (!v) return send(req, res, 404, '{"ok":false}');
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': v.buf.length, 'Cache-Control': 'private, max-age=1800', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(v.buf);
+    }
     if (cardM) {
       const png = await waCard(cardM[1], cardM[2]);
       console.log(new Date().toISOString(), 'wa-card', png ? 'served ' + png.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
@@ -306,6 +334,7 @@ const server = http.createServer(async (req, res) => {
           const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write');
           let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
           if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
+          if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
         }
         catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
         if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');

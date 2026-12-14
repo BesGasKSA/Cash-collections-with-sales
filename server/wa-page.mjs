@@ -40,6 +40,10 @@ const DEFS = '<defs>' +
   '<linearGradient id="gPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6F1EC"/><stop offset="1" stop-color="#F3F8F5"/></linearGradient>' +
   '<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#0B3B30" flood-opacity="0.10"/></filter>' +
   '</defs>';
+// the company logo in the header (the owner, 2026-12-15), read once
+import fs from 'node:fs';
+let LOGO_B64 = null;
+const logoB64 = () => { if (LOGO_B64 == null) { try { LOGO_B64 = fs.readFileSync(new URL('../assets/mail-logo.png', import.meta.url)).toString('base64'); } catch (e) { LOGO_B64 = ''; } } return LOGO_B64; };
 const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', 'Tahoma', 'Segoe UI', 'DejaVu Sans', 'sans-serif'];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,8 +120,13 @@ export function pageSvg(spec) {
   out += rect(0, HH - 6, PW, 6, ACCENT);
   const lx = rtl ? PW - PM - 36 : PM + 36;
   out += `<circle cx="${lx}" cy="70" r="44" fill="none" stroke="${ACCENT}" stroke-width="3"/>`;
-  out += `<circle cx="${lx}" cy="70" r="36" fill="#E1F5EE"/>`;
-  out += `<text x="${lx}" y="80" font-size="26" font-weight="700" fill="${BRAND}" text-anchor="middle">BG</text>`;
+  if (logoB64()) {
+    out += `<clipPath id="lgc"><circle cx="${lx}" cy="70" r="38"/></clipPath>`;
+    out += `<image x="${lx - 44}" y="26" width="88" height="88" clip-path="url(#lgc)" xlink:href="data:image/png;base64,${logoB64()}"/>`;
+  } else {
+    out += `<circle cx="${lx}" cy="70" r="36" fill="#E1F5EE"/>`;
+    out += `<text x="${lx}" y="80" font-size="26" font-weight="700" fill="${BRAND}" text-anchor="middle">BG</text>`;
+  }
   const hx = rtl ? PW - PM - 90 : PM + 90;
   out += tx(hx, 66, 40, '#FFFFFF', aS, cut(spec.title, 30), 700);
   out += tx(hx, 104, 22, SOFT, aS, cut(spec.sub, 56));
@@ -455,6 +464,6 @@ export function pageSvg(spec) {
   // the foot
   out += rect(PW / 2 - 30, y + 8, 60, 4, ACCENT, 2) + tx(PW / 2, y + 40, 18, MUTED, 'middle', 'Best Gas');
   const H = Math.ceil(y + 70);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
     DEFS + rect(0, 0, PW, H, 'url(#gPage)') + out + '</svg>';
 }

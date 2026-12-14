@@ -9119,25 +9119,32 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
 
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
-  // the company card first (once a day), then the tap list with its header and footer
-  var mr = menu.replies[menu.replies.length - 1] || {}, msecs = mr.interactive && mr.interactive.action.sections || [];
-  var mrows = [].concat.apply([], msecs.map(function (x) { return x.rows; }));
-  // in groups (2026-12-14): cash and collections, sales (today, yesterday, month to date, last month, monthly), reports
-  check(msecs.length === 3 && msecs.every(function (x) { return x.title.length <= 24; }) && msecs[1].rows.map(function (r) { return r.id.split(':')[1]; }).join() === 'today,yday,mtd,lastm,monthly',
-    'whatsapp: the menu is grouped, sales with month to date and last month (' + msecs.map(function (x) { return x.title; }).join(' | ') + ')');
-  check(menu.replies.length === 2 && menu.replies[0].type === 'image' && /og-card\.png$/.test(menu.replies[0].image.link) && mr.interactive.header.type === 'text' && !!mr.interactive.footer.text,
-    'whatsapp: the menu opens with the company card, a header and a footer');
-  check(hook('966500000005', 'hello').replies.length === 1, 'whatsapp: the company card comes once a day, not with every menu');
-  check(menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
-    mrows.length === 9 && mrows[6].id === 'i:monthly:en' && mrows[8].id === 'i:full:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
-    'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
-  check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+  // the menu (2026-12-15, "the categorisation design is very bad"): the company card as the header, a short greeting
+  // and one button per group; a group's button opens its own list. The sticker is not sent in tests (no picture address).
+  var mr = menu.replies[menu.replies.length - 1] || {}, mit = mr.interactive || {}, mbtn = (mit.action && mit.action.buttons) || [];
+  check(mr.type === 'interactive' && mit.type === 'button' && mit.header && mit.header.type === 'image' && /og-card\.png$/.test(mit.header.image.link) && !!mit.footer.text,
+    'whatsapp: the menu opens with the company card as its header, and a footer (' + flat(menu.text) + ')');
+  check(mbtn.length === 3 && mbtn.map(function (b) { return b.reply.id; }).join() === 'g:1:en,g:0:en,g:2:en' && mbtn.every(function (b) { return b.reply.title.length <= 20; }),
+    'whatsapp: three group buttons, sales first (' + mbtn.map(function (b) { return b.reply.title; }).join(' | ') + ')');
+  check(menu.to.every(function (t) { return t === '966500000005'; }) && /Wa/.test(menu.text), 'whatsapp: anything else gets the menu, to the sender only');
+  var grpRows = function (gi) {
+    var g = hook('966500000005', null, { tap: 'g:' + gi + ':en' }), it = ((g.replies[g.replies.length - 1] || {}).interactive) || {};
+    return { it: it, rows: ((it.action || {}).sections || [{ rows: [] }])[0].rows };
+  };
+  var gS = grpRows(1), gC = grpRows(0), gR = grpRows(2);
+  check(gS.it.type === 'list' && gS.rows.map(function (r) { return r.id.split(':')[1]; }).join() === 'today,yday,mtd,lastm,monthly,help' &&
+    gS.rows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && gS.it.action.button.length <= 20,
+    'whatsapp: the sales button opens the sales reports, ending with the way back to the menu (' + gS.rows.map(function (r) { return r.title; }).join(' | ') + ')');
+  var ids = function (g) { return g.rows.map(function (r) { return r.id.split(':')[1]; }).join(); };
+  check(/^pending,cash,(collect,)?help$/.test(ids(gC)) && /^report,full,(compare,)?help$/.test(ids(gR)),
+    'whatsapp: the collections and reports buttons open their own lists (' + ids(gC) + ' / ' + ids(gR) + ')');
+  check(/المبيعات/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
   // the reply follows the language the message is written in (the owner, 2026-12-08)
   var enAr = hook('966500000005', 'مرحبا');
-  check(/مبيعات اليوم/.test(enAr.text) && !/Sales today/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
+  check(/المبيعات/.test(enAr.text) && !/Sales/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
   check(/1,234\.50/.test(hook('966500000005', 'رصيدي').text) && /نقديتك/.test(hook('966500000005', 'رصيدي').text), 'whatsapp: and asks in Arabic get the figures in Arabic');
-  check(/Sales today/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
-  check(/مبيعات اليوم/.test(hook('966500000010', '0').text), 'whatsapp: a bare digit keeps the account\'s language');
+  check(/Sales/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
+  check(/المبيعات/.test(hook('966500000010', '0').text), 'whatsapp: a bare digit keeps the account\'s language');
   check(ctx.waMsgLang_('ٹھیک ہے', { language: 'en' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'ur' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'en' }) === 'ar', 'whatsapp: Urdu letters mean Urdu; Arabic script from an Urdu account stays Urdu');
 
   // the designed replies (the owner, 2026-12-08): an answer comes with three buttons; a tap answers in its own language
@@ -9147,8 +9154,8 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var tapAr = hook('966500000005', null, { tap: 'i:cash:ar' });
   check(/نقديتك/.test(tapAr.text) && /1,234\.50/.test(tapAr.text) && /مبيعات اليوم|تقرير اليوم|ما ينتظرني/.test(tapAr.text), 'whatsapp: a tapped Arabic button answers in Arabic with Arabic buttons (' + flat(tapAr.text) + ')');
   var tapMenu = hook('966500000005', null, { tap: 'i:help:en' });
-  check(/Wa/.test(tapMenu.text) && (tapMenu.replies[0].interactive || {}).type === 'list', 'whatsapp: the Menu button brings the list back');
-  check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'list', 'whatsapp: an id that is not ours gets the menu');
+  check(/Wa/.test(tapMenu.text) && (tapMenu.replies[tapMenu.replies.length - 1].interactive || {}).type === 'button', 'whatsapp: the Menu button brings the menu back');
+  check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'button', 'whatsapp: an id that is not ours gets the menu');
   // the picture card: the link carries the figures, signed with WA_CARD_KEY (the server checks it, server.mjs)
   var CARD_KEY = 'card-key-for-tests-0123456789';
   var cardOf = function (link) {
@@ -9412,7 +9419,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // a person who has sent nothing yet: twenty answers, the twenty-first gets "slow down", then nothing
   var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000012', 'hi').replies.length);
   var total = counts.reduce(function (s, n) { return s + n; }, 0);
-  check(total === 22 && counts[0] === 2 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+  check(total === 21 && counts[0] === 1 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
 
   // part 1: alerts reach collectors on the notice template
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
@@ -9483,9 +9490,12 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var on5 = hook('966500000005', '5'), onW = hook('966500000003', 'تقرير');
   check(/1,234\.50/.test(on5.text) && on5.text.indexOf('9,876') < 0, 'whatsapp bot: 5 gives the person his own report (' + flat(on5.text) + ')');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
-  // the menu is a list (2026-12-08): its fifth row is the report
-  var mnuR = hook('966500000004', 'menu').replies, mnu = mnuR[mnuR.length - 1], mRows = [].concat.apply([], (mnu && mnu.interactive && mnu.interactive.action.sections || []).map(function (x) { return x.rows; }));
-  check(mRows.length === 9 && mRows.some(function (r) { return /^i:report:/.test(r.id); }) && mRows.some(function (r) { return /^i:monthly:/.test(r.id); }) && mRows.some(function (r) { return /^i:full:/.test(r.id); })
+  // the report, monthly sales and the full report sit in the group lists (2026-12-15), still numbers 5, 6 and 7
+  var mRows = [0, 1, 2].reduce(function (a, gi) {
+    var g = hook('966500000004', null, { tap: 'g:' + gi + ':en' }), it = ((g.replies[g.replies.length - 1] || {}).interactive) || {};
+    return a.concat(((it.action || {}).sections || [{ rows: [] }])[0].rows);
+  }, []);
+  check(mRows.length >= 9 && mRows.some(function (r) { return /^i:report:/.test(r.id); }) && mRows.some(function (r) { return /^i:monthly:/.test(r.id); }) && mRows.some(function (r) { return /^i:full:/.test(r.id); })
     && ctx.waIntent_('5') === 'report' && ctx.waIntent_('6') === 'monthly' && ctx.waIntent_('7') === 'full', 'whatsapp bot: the menu lists the report, monthly sales and the full report, still numbers 5, 6 and 7');
   // month to date and last month (the owner, 2026-12-14): the sales report over the range, against the period before
   check(ctx.waIntent_('sales this month') === 'mtd' && ctx.waIntent_('last month sales') === 'lastm' && ctx.waIntent_('مبيعات الشهر الماضي') === 'lastm' && ctx.waIntent_('compare this month with last month') === 'compare', 'whatsapp: month to date and last month by their words');
