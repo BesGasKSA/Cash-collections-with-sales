@@ -9788,6 +9788,33 @@ console.log('\n--- deposit: an admin records the deposit of a collector who left
   var off = call({ action: 'adminUpdateUser', token: adm, id: 'obCol', data: { name: 'obCol', email: 'obCol@bestgas.sa', role: 'collector', phone: '0501234567', active: false } });
   check(off.ok, 'on behalf: with nothing held, the collector who left can now be deactivated (' + JSON.stringify(off.error) + ')');
 })();
+console.log('\n--- an admin moves a departed collector\'s waiting requests to another collector (2026-12-14) ---');
+(function () {
+  var ctx = harness.buildContext(), SHEETS = ctx.SHEETS;
+  function call(p) { try { return ctx.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function mk(id, role, extra) { var salt = ctx.randomSalt_(); return ctx.writeRow(SHEETS.USERS, Object.assign({ id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', languageChosen: true, salt: salt, pass: ctx.hashPw_('Bootstrap#1', salt), mustChangePw: false }, extra || {})); }
+  function tok(id) { return call({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  mk('mvAdm', 'admin'); mk('mvFin', 'finance'); mk('mvAm', 'cluster_manager'); mk('mvOld', 'collector'); mk('mvNew', 'collector'); mk('mvDrv', 'driver');
+  var adm = tok('mvAdm'), fin = tok('mvFin'), nw = tok('mvNew');
+  function req(id, amount, status, from) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: status, fromUserId: from || 'mvAm', toUserId: 'mvOld', createdBy: from || 'mvAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: '2026-12-01T06:00:00.000Z', deputyValidatedAt: '2026-12-01T07:00:00.000Z', deputyValidatedBy: 'mvAdm', handoffDate: '2026-12-01' }); }
+  req('mvR1', 100, 'pending'); req('mvR2', 250.5, 'pending'); req('mvR3', 40, 'pending_deputy'); req('mvR4', 70, 'disputed'); req('mvR5', 30, 'confirmed'); req('mvR6', 10, 'pending', 'mvNew');
+  var dr = call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', dryRun: true });
+  check(dr.ok && dr.count === 4 && dr.amount === 400.5 && dr.disputed === 1, 'move: the dry run counts the waiting requests and amount (' + JSON.stringify(dr) + ')');
+  check(call({ action: 'adminMoveCollectorRequests', token: fin, fromUserId: 'mvOld', toUserId: 'mvNew', reason: 'left' }).error === 'forbidden', 'move: finance cannot move them');
+  check(call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', toUserId: 'mvNew' }).error === 'move_reason_required', 'move: the reason is required');
+  check(call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', toUserId: 'mvDrv', reason: 'left' }).error === 'wrong_role', 'move: only to a collector');
+  check(call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', toUserId: 'mvOld', reason: 'left' }).error === 'invalid_input', 'move: not to himself');
+  var r = call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', toUserId: 'mvNew', reason: 'left the company' });
+  check(r.ok && r.moved === 3 && r.amount === 390.5 && r.skipped === 1, 'move: three move, the one the new collector sent himself stays (' + JSON.stringify(r) + ')');
+  var H = {}; ctx.readSheet(SHEETS.HANDOFFS).forEach(function (h) { H[h.id] = h; });
+  check(H.mvR1.toUserId === 'mvNew' && H.mvR1.status === 'pending' && H.mvR1.collectorChangedFrom === 'mvOld' && H.mvR1.collectorChangedBy === 'mvAdm' && H.mvR1.collectorChangeReason === 'left the company' && H.mvR1.deputyValidatedBy === 'mvAdm', 'move: the request keeps its state and deputy approval, and notes the move');
+  check(H.mvR3.toUserId === 'mvNew' && H.mvR3.status === 'pending_deputy', 'move: a request still with the deputy moves too');
+  check(H.mvR4.toUserId === 'mvOld' && H.mvR5.toUserId === 'mvOld' && H.mvR6.toUserId === 'mvOld', 'move: disputed, received and conflicting requests stay');
+  var c = call({ action: 'confirmHandoff', token: nw, id: 'mvR2', receivedAmount: 250.5 });
+  check(c.ok, 'move: the new collector receives a moved request (' + JSON.stringify(c.error) + ')');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'collector_requests_moved'; }), 'move: audited');
+  check(call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', dryRun: true }).count === 1, 'move: afterwards only the conflicting one waits for him');
+})();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
 (function () {
   var c = vm.createContext({});
