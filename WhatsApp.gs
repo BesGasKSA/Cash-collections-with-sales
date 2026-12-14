@@ -328,27 +328,38 @@ function waPickCities_(user) {
   return Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length || (a < b ? -1 : 1); });
 }
 function waPickText_(user, lang, intent, city) {
+  city = String(city || '').split('~')[0];
   var P = WA_PICK_T_[lang] || WA_PICK_T_.en, T = waT_(lang), what = String(T.btn[intent] || intent);
   var by = waPickBranches_(user);
   var names = city ? (by[city] || []).map(function (l) { return waTrName_(l.name, lang); }) : waPickCities_(user).map(function (c) { return waTrName_(c, lang); });
   return (city ? fill_(P.qc, { what: what, city: waTrName_(city, lang) }) : fill_(P.q, { what: what })) + '\n\n' + names.map(function (n) { return '• ' + n; }).join('\n') + '\n\n' + fill_(P.txt, { all: city ? waTrName_(city, lang) : P.all });
 }
+// Every city and branch reachable (the owner, 2026-12-14: not all branches showed): a list holds 10 rows, so a long
+// list goes in pages of 8 with a 'more' row; the page rides on the row id as <city>~<page> (cities: ~<page>).
 function waSendPick_(to, user, lang, intent, city) {
   var P = WA_PICK_T_[lang] || WA_PICK_T_.en, T = waT_(lang), what = String(T.btn[intent] || intent);
+  var pg = String(city || '').split('~'), page = Math.max(0, parseInt(pg[1], 10) || 0); city = pg[0];
+  var PM = { ar: ['➡️ فروع أخرى', '➡️ مدن أخرى', 'صفحة {n} من {t}'], en: ['➡️ More branches', '➡️ More cities', 'Page {n} of {t}'], ur: ['➡️ مزید برانچیں', '➡️ مزید شہر', 'صفحہ {n} از {t}'] }[lang] || ['➡️ More', '➡️ More', '{n}/{t}'];
+  var paged = function (list, mk, moreTitle, moreId) {
+    if (list.length <= 9) return { rows: list.map(mk), note: '' };
+    var per = 8, pages = Math.ceil(list.length / per), p = page % pages, part = list.slice(p * per, p * per + per).map(mk);
+    part.push({ id: moreId((p + 1) % pages), title: waCut_(moreTitle, 24), description: waCut_(fill_(PM[2], { n: (p + 1) % pages + 1, t: pages }), 72) });
+    return { rows: part, note: fill_(PM[2], { n: p + 1, t: pages }) };
+  };
   var id = function (k, v) { return waCut_(k + ':' + intent + ':' + lang + ':' + v, 200); };
-  var by = waPickBranches_(user), rows, title, body;
+  var by = waPickBranches_(user), rows, title, body, pb, pc;
   if (city) {
     var cn = waTrName_(city, lang), brs = (by[city] || []).slice().sort(function (a, b) { return String(a.name) < String(b.name) ? -1 : 1; });
     rows = [{ id: id('p', '#city:' + city), title: waCut_('\uD83C\uDFD9\uFE0F ' + P.city, 24), description: waCut_(fill_(P.cityD, { city: cn }), 72) }]
-      .concat(brs.slice(0, 9).map(function (l) { return { id: id('p', '#loc:' + l.id), title: waCut_('\uD83C\uDFEA ' + waTrName_(l.name, lang), 24) }; }));
+      .concat((pb = paged(brs, function (l) { return { id: id('p', '#loc:' + l.id), title: waCut_('\uD83C\uDFEA ' + waTrName_(l.name, lang), 24) }; }, PM[0], function (n) { return id('c', city + '~' + n); })).rows);
     title = P.branches;
-    body = fill_(P.qc, { what: what, city: cn }) + (brs.length > 9 ? '\n' + P.more : '');
+    body = fill_(P.qc, { what: what, city: cn }) + (pb.note ? '\n' + pb.note + ' · ' + P.more : '');
   } else {
     var cs = waPickCities_(user);
     rows = [{ id: id('p', 'all'), title: waCut_('\uD83C\uDF10 ' + P.all, 24), description: waCut_(P.allD, 72) }]
-      .concat(cs.slice(0, 9).map(function (c) { return { id: id('c', c), title: waCut_('\uD83D\uDCCD ' + waTrName_(c, lang), 24), description: waCut_(P.br + ': ' + by[c].length, 72) }; }));
+      .concat((pc = paged(cs, function (c) { return { id: id('c', c), title: waCut_('\uD83D\uDCCD ' + waTrName_(c, lang), 24), description: waCut_(P.br + ': ' + by[c].length, 72) }; }, PM[1], function (n) { return id('c', '~' + n); })).rows);
     title = P.cities;
-    body = fill_(P.q, { what: what }) + (cs.length > 9 ? '\n' + P.more : '');
+    body = fill_(P.q, { what: what }) + (pc.note ? '\n' + pc.note + ' · ' + P.more : '');
   }
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
     interactive: { type: 'list', body: { text: waCut_(body, 1024) }, action: { button: waCut_(P.btn, 20), sections: [{ title: waCut_(title, 24), rows: rows }] } } });
