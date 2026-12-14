@@ -182,6 +182,7 @@ function waWebhook_(e) {
     try { logAudit_('whatsapp_webhook_error', 'system', String(err && err.message || err).slice(0, 300)); } catch (e2) {}
   }
   if (WA_AI_JOBS_ && WA_AI_JOBS_.length) out.ai = WA_AI_JOBS_;
+  if (WA_VID_JOBS_ && WA_VID_JOBS_.length) out.vid = WA_VID_JOBS_;
   return json_(out);
 }
 
@@ -220,6 +221,9 @@ function waHandleMessage_(m, c) {
   var tap = /^i:([a-z]+):(ar|en|ur)$/.exec(String(text || ''));
   if (tap) { intent = WA_MENU_ALL_.indexOf(tap[1]) >= 0 || tap[1] === 'help' ? tap[1] : 'help'; lang = tap[2]; }
   var xact = /^x:(yes|no):(ar|en|ur)$/.exec(String(text || ''));
+  // a group button of the menu (the owner, 2026-12-15: the grouped list read badly): g:<group>:<lang>
+  var grp = /^g:([0-2]):(ar|en|ur)$/.exec(String(text || ''));
+  if (grp) lang = grp[2];
   if (xact) lang = xact[2];
   // the place picker's rows: c:<intent>:<lang>:<city> opens that city's branches, p:<intent>:<lang>:<place>
   // answers for the place (all, #city:<name> or #loc:<id>)
@@ -236,6 +240,9 @@ function waHandleMessage_(m, c) {
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
     reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else if (grp) {
+    intent = 'group';
+    reply = waGroupText_(who, lang, Number(grp[1]));
   } else if (xact) {
     intent = 'action';
     reply = waActDo_(user, xact[1] === 'yes', lang);
@@ -281,13 +288,14 @@ function waHandleMessage_(m, c) {
     if (r && r.ok) { logAudit_('whatsapp_bot', user.id, 'wallpaper ' + lang); return true; }
   }
   if (intent === 'pick' || WA_MENU_ALL_.indexOf(intent) >= 0) waSticker_(m.from, who, intent);
-  if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'list'; }
+  if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'menu'; }
+  else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
   else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
     // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
     var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
-    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; }
+    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
     else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
@@ -441,37 +449,59 @@ function waSendWallpaper_(to, lang) {
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image',
     image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + 'assets/wa/wallpaper.png', caption: WA_WALL_T_[lang] || WA_WALL_T_.en } });
 }
+// The menu (the owner, 2026-12-15: "the design of categorisation very bad"): the company card on top, a short
+// greeting and three buttons, one per group; a tap opens that group's own list (waSendGroup_). A number sent
+// still picks the row by its place in WA_MENU_.
+var WA_GROUP_ORDER_ = [1, 0, 2];                   // sales first, then cash and collections, then reports
+var WA_GROUP_UI_ = {
+  ar: { btn: ['💵 النقدية والتحصيل', '📈 المبيعات', '📊 التقارير'], head: ['💵 النقدية والتحصيل', '📈 تقارير المبيعات', '📊 التقارير والمقارنة'],
+    body: ['نقديتك، وما ينتظرك، وأين وصل التحصيل.', 'اختر الفترة. يصلك كل تقرير صورةً كاملة بالأرقام والرسوم.', 'تقرير اليوم، والتقرير الكامل، والمقارنة بين الفترات.'],
+    open: 'اختر تقريراً', back: '🏠 القائمة الرئيسية', backD: 'العودة إلى المجموعات الثلاث', ask: 'ماذا تريد أن ترى اليوم؟' },
+  en: { btn: ['💵 Collections', '📈 Sales', '📊 Reports'], head: ['💵 Cash & collections', '📈 Sales reports', '📊 Reports & comparison'],
+    body: ['Your cash, what is waiting for you, and where collections stand.', 'Pick a period. Each report comes as a full picture with figures and charts.', 'Today\'s report, the full report, and period against period.'],
+    open: 'Choose a report', back: '🏠 Main menu', backD: 'Back to the three groups', ask: 'What would you like to see today?' },
+  ur: { btn: ['💵 نقد اور وصولی', '📈 فروخت', '📊 رپورٹیں'], head: ['💵 نقد اور وصولی', '📈 فروخت کی رپورٹیں', '📊 رپورٹیں اور موازنہ'],
+    body: ['آپ کا نقد، جو آپ کا منتظر ہے، اور وصولی کہاں تک پہنچی۔', 'مدت چنیں۔ ہر رپورٹ اعداد اور چارٹ کے ساتھ پوری تصویر میں آتی ہے۔', 'آج کی رپورٹ، مکمل رپورٹ، اور مدتوں کا موازنہ۔'],
+    open: 'رپورٹ چنیں', back: '🏠 مرکزی مینو', backD: 'تینوں گروپوں پر واپس', ask: 'آج آپ کیا دیکھنا چاہیں گے؟' }
+};
+function waGroupKeys_(user, gi) { var mine = waMenuFor_(user); return (WA_MENU_GROUP_KEYS_[gi] || []).filter(function (k) { return mine.indexOf(k) >= 0; }); }
 function waSendMenu_(to, user, body, withLogo) {
-  var lang = userLang_(user), T = waT_(lang);
+  var lang = userLang_(user), T = waT_(lang), U = WA_GROUP_UI_[lang] || WA_GROUP_UI_.en;
   if (withLogo) {
     try {
-      // once a day per person: the card is a greeting, not part of every menu
+      // the waving sticker once a day per person: a greeting, not part of every menu
       var lc = CacheService.getScriptCache(), lk = 'walogo_' + user.id;
       if (lc.get(lk)) throw 0;
       lc.put(lk, '1', 72000);
       waSticker_(to, user, 'hello');
-      var hiL = String(fill_(T.hi, { name: firstName_(user.name) })).split('\n')[0];
-      waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image',
-        image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + WA_LOGO_URL_, caption: '*' + hiL.replace(/\s*👋\s*$/, '') + '* 👋' } });
     } catch (eL) {}
   }
-  // the rows in groups (the owner, 2026-12-14): collections, sales, reports and comparison; a number sent still
-  // picks the row by its place in the menu (WA_MENU_), whatever group shows it
-  var mine = waMenuFor_(user).slice();
-  if (mine.length > 10) mine = mine.filter(function (k) { return k !== 'report'; }).slice(0, 10);
-  var row = function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; };
-  var G = WA_MENU_GROUPS_[lang] || WA_MENU_GROUPS_.en, seen = Object.create(null);
-  var sections = WA_MENU_GROUP_KEYS_.map(function (g, gi) {
-    var ks = g.filter(function (k) { return mine.indexOf(k) >= 0; }); ks.forEach(function (k) { seen[k] = 1; });
-    return ks.length ? { title: waCut_(G[gi], 24), rows: ks.map(row) } : null;
-  }).filter(Boolean);
-  var rest = mine.filter(function (k) { return !seen[k]; });
-  if (rest.length) sections.push({ title: waCut_(T.listTitle, 24), rows: rest.map(row) });
+  var gs = WA_GROUP_ORDER_.filter(function (gi) { return waGroupKeys_(user, gi).length; });
+  var hi = String(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' })).split('\n')[0];
+  var text = hi + '\n\n' + U.ask + (waAiOn_() ? '\n\n' + waAiT_(lang).hint : '') + '\n\n_' + T.stopHint + '_';
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
-    interactive: { type: 'list', header: { type: 'text', text: waCut_(WA_BRAND_[lang] || WA_BRAND_.en, 60) },
-      body: { text: waCut_(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' }).replace(/[:：]\s*$/, '').replace('\n', '\n\n') + '\n\n' + (waAiOn_() ? waAiT_(lang).hint + '\n\n' : '') + (WA_WALL_HINT_[lang] || WA_WALL_HINT_.en) + '\n\n' + '_' + T.stopHint + '_', 1024) },
+    interactive: { type: 'button',
+      header: { type: 'image', image: { link: String(DEFAULT_APP_URL).replace(/\/?$/, '/') + WA_LOGO_URL_ } },
+      body: { text: waCut_(text, 1024) },
       footer: { text: waCut_(WA_FOOT_[lang] || WA_FOOT_.en, 60) },
-      action: { button: waCut_(T.listBtn, 20), sections: sections } } });
+      action: { buttons: gs.map(function (gi) { return { type: 'reply', reply: { id: 'g:' + gi + ':' + lang, title: waCut_(U.btn[gi], 20) } }; }) } } });
+}
+// one group's list: its reports with a line on each, and the way back to the menu
+function waSendGroup_(to, user, gi) {
+  var lang = userLang_(user), T = waT_(lang), U = WA_GROUP_UI_[lang] || WA_GROUP_UI_.en, ks = waGroupKeys_(user, gi);
+  if (!ks.length) return waSendMenu_(to, user, '', false);
+  var rows = ks.map(function (k) { return { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 24), description: waCut_(T.menu[k], 72) }; })
+    .concat([{ id: waBtnId_('help', lang), title: waCut_(U.back, 24), description: waCut_(U.backD, 72) }]);
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
+    interactive: { type: 'list', header: { type: 'text', text: waCut_(U.head[gi], 60) },
+      body: { text: waCut_(U.body[gi], 1024) },
+      footer: { text: waCut_(WA_FOOT_[lang] || WA_FOOT_.en, 60) },
+      action: { button: waCut_(U.open, 20), sections: [{ title: waCut_(U.btn[gi].replace(/^\S+\s/, ''), 24), rows: rows }] } } });
+}
+// the same group as plain text, if the list cannot be sent
+function waGroupText_(user, lang, gi) {
+  var T = waT_(lang), U = WA_GROUP_UI_[lang] || WA_GROUP_UI_.en;
+  return '*' + U.head[gi] + '*\n' + U.body[gi] + '\n\n' + waGroupKeys_(user, gi).map(function (k) { return '• ' + (WA_MENU_.indexOf(k) >= 0 ? (WA_MENU_.indexOf(k) + 1) + ' - ' : '') + T.btn[k]; }).join('\n');
 }
 // the card's address: the figures themselves, signed, drawn by the server (server/wa-card.mjs) when Meta
 // fetches <WA_CARD_URL>/<data>.<sig>.png. The first version kept them in the cache under an id, and the
@@ -563,7 +593,7 @@ var WA_MENU_ = ['pending', 'cash', 'today', 'yday', 'report', 'monthly', 'full']
 var WA_MENU_ALL_ = WA_MENU_.concat(['collect', 'compare', 'mtd', 'lastm']);
 function waMenuFor_(user) { return user && isCompanyWide_(user.role) ? WA_MENU_ALL_ : WA_MENU_.concat(['mtd', 'lastm']); }
 var WA_X_ = {
-  ar: { btn: { collect: 'تقرير التحصيل', compare: 'تقرير المقارنة', monthly: 'الشهرية والنمو', mtd: 'مبيعات الشهر حتى الآن', lastm: 'مبيعات الشهر الماضي' },
+  ar: { btn: { collect: 'تقرير التحصيل', compare: 'تقرير المقارنة', monthly: 'الشهرية والنمو', mtd: 'الشهر حتى الآن', lastm: 'مبيعات الشهر الماضي' },
     menu: { mtd: 'من أول الشهر حتى أمس، مقارنة بنفس الأيام من الشهر الماضي', lastm: 'الشهر الماضي كاملاً، مقارنة بالشهر الذي قبله', collect: 'المُرسل للتحصيل، المودَع، المتبقي، ومع من', compare: 'المبالغ والكميات مقارنة بالفترة السابقة', monthly: 'المبيعات شهراً بشهر لآخر 12 شهراً مع نسبة التغيّر' },
     mH: 'المبيعات شهراً بشهر', mShare: 'من الإجمالي', mNet: 'صافي النقد', mBanked: 'أودع في البنك', mNotBanked: 'لم يودع بعد', mGrowth: 'النمو', mAvgGrowth: 'متوسط النمو الشهري', mSpan: 'آخر {n} شهراً', mSpanFew: 'آخر {n} أشهر', mToDate: 'حتى {day}', mSameDays: 'مقابل نفس أيام الشهر السابق', mTotal: 'إجمالي الفترة', mBest: 'أعلى شهر', mAvg: 'متوسط الشهر الكامل', mNone: 'لا مبيعات في هذه الأشهر.', mHint: '💡 لعدد آخر من الأشهر: «مبيعات شهرية 6».',
     colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pLastM: 'الشهر الماضي', pMonthBefore: 'الشهر الذي قبله',
@@ -1906,6 +1936,40 @@ var WA_AI_WEB_ = [
 var WA_AI_MEMORY_SEC_ = 3600;   // the conversation is remembered for an hour
 var WA_AI_MEMORY_N_ = 10;       // the last five questions and answers
 var WA_AI_JOBS_ = null;
+// The animated report (the owner, 2026-12-15, motion graphics): after a report's picture and buttons have gone, the
+// server draws a five-second video of its main figure and chart (server/wa-video.mjs) and sends it with
+// waSendVideo_. Queued here, made there, so nobody waits for it. Once per report per person in ten minutes.
+var WA_VID_JOBS_ = null;
+var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 'cash', 'pending'];
+function waVideoSpec_(page) {
+  if (!page || !page.b) return null;
+  var find = function (k) { for (var i = 0; i < page.b.length; i++) if (page.b[i] && page.b[i].k === k) return page.b[i]; return null; };
+  var h = find('hero'); if (!h) return null;
+  var c = find('cols'), b = find('bars');
+  // nothing to show: a zero and no chart is not worth a video
+  if (!c && !b && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
+  return { lang: page.lang, title: page.title, sub: page.sub,
+    hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir },
+    cols: c ? { t: c.t, items: (c.items || []).slice(-14).map(function (x) { return [x[0], x[1]]; }) } : null,
+    bars: b ? { t: b.t, items: (b.items || []).slice(0, 5).map(function (x) { return [x[0], x[1]]; }) } : null };
+}
+function waVideoQueue_(to, user, intent, page) {
+  if (WA_VIDEO_INTENTS_.indexOf(intent) < 0) return false;
+  var spec = waVideoSpec_(page); if (!spec) return false;
+  try {
+    var vc = CacheService.getScriptCache(), vk = 'wavid_' + user.id + '_' + intent;
+    if (vc.get(vk)) return false;
+    vc.put(vk, '1', 600);
+  } catch (eC) {}
+  (WA_VID_JOBS_ = WA_VID_JOBS_ || []).push({ to: String(to), spec: spec, caption: '🎬 ' + String(spec.title || '') });
+  return true;
+}
+// called by the server once the video is made and served at e.link
+function waSendVideo_(e) {
+  if (!e || !e.to || !/^https:\/\//.test(String(e.link || ''))) return { ok: false, error: 'invalid_input' };
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(e.to), type: 'video',
+    video: { link: String(e.link), caption: waCut_(e.caption || '', 1024) } });
+}
 // put in front of a transcribed voice note, so the assistant reads past small transcription slips
 var WA_AI_VOICE_TAG_ = 'voice note, transcribed automatically; read past small transcription errors';
 var WA_AI_T_ = {
