@@ -1948,7 +1948,16 @@ function waAiWanted_(c, intent, text, tap) {
 // What the server logs at start: booleans only, never a key
 function waStatus_() {
   var c = waProps_();
-  return { ok: true, send: !!waCanSend_(c), bot: !!c.bot, ai: !!c.ai, aiKey: !!c.aiKey, voiceKey: !!c.sttKey, aiOn: waAiOn_(c), voiceOn: waVoiceOn_(c) };
+  var out = { ok: true, send: !!waCanSend_(c), bot: !!c.bot, ai: !!c.ai, aiKey: !!c.aiKey, voiceKey: !!c.sttKey, aiOn: waAiOn_(c), voiceOn: waVoiceOn_(c) };
+  // what Meta says about the number (2026-12-14: messages stopped arriving with one grey tick): no key is returned
+  if (c.token && c.phoneId) try {
+    var r = UrlFetchApp.fetch(WA_GRAPH_ + encodeURIComponent(c.phoneId) + '?fields=status,quality_rating,code_verification_status,name_status,platform_type,messaging_limit_tier,account_mode,is_official_business_account,health_status', { headers: { Authorization: 'Bearer ' + c.token }, muteHttpExceptions: true });
+    var j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e2) {}
+    out.meta = { http: r.getResponseCode(), status: j.status, quality: j.quality_rating, verified: j.code_verification_status, name: j.name_status, platform: j.platform_type, tier: j.messaging_limit_tier, mode: j.account_mode,
+      health: j.health_status ? { can: j.health_status.can_send_message, issues: (j.health_status.entities || []).map(function (x) { return x.entity_type + ':' + x.can_send_message + ':' + ((x.errors || []).map(function (er) { return er.error_code + ' ' + er.error_description; }).join('|')); }) } : undefined,
+      error: j.error ? j.error.code + ' ' + j.error.message : undefined };
+  } catch (e) { out.meta = { failed: String(e && e.message || e).slice(0, 120) }; }
+  return out;
 }
 
 var WA_AI_PLACE_ = { type: 'string', description: 'Optional city or branch name exactly as the person wrote it (any language). Leave out for everything the person may see.' };
