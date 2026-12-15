@@ -125,6 +125,10 @@ function frameSvg(spec, t) {
     `<linearGradient id="hbGold" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#E0A526"/><stop offset="1" stop-color="#FFC857"/></linearGradient>` +
     `<linearGradient id="hbRed" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#B3261E"/><stop offset="1" stop-color="#F08A7E"/></linearGradient>` +
     '<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF8F3"/></linearGradient>' +
+    `<linearGradient id="sweep" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#0B5D4B" stop-opacity="0"/><stop offset="0.45" stop-color="#2BB589" stop-opacity="0.85"/><stop offset="0.8" stop-color="#FFC857"/><stop offset="1" stop-color="#FFF4DC" stop-opacity="0.5"/></linearGradient>` +
+    '<linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>' +
+    '<radialGradient id="ember"><stop offset="0" stop-color="#FFE3A3"/><stop offset="0.4" stop-color="#F4A11B" stop-opacity="0.8"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="halo"><stop offset="0.55" stop-color="#F4A11B" stop-opacity="0"/><stop offset="0.8" stop-color="#F4A11B" stop-opacity="0.28"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
     '</defs>';
   o += `<rect width="${W}" height="${H}" fill="url(#bg)"/>`;
   const dx = Math.sin(t * 0.45) * 60, dy = Math.cos(t * 0.38) * 40;
@@ -132,6 +136,12 @@ function frameSvg(spec, t) {
   o += `<circle cx="${X(180) - dx}" cy="${640 - dy}" r="360" fill="url(#glow)" opacity="0.32"/>`;
   o += `<g transform="rotate(${(t * 8).toFixed(2)} ${X(1080)} 120)" opacity="0.09"><circle cx="${X(1080)}" cy="120" r="260" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 14"/><circle cx="${X(1080)}" cy="120" r="320" fill="none" stroke="#FFFFFF" stroke-width="1"/></g>`;
   o += T(W / 2, 700, 130, '#FFFFFF', 'BEST GAS', 900, 0.04);
+  for (let k = 0; k < 26; k++) {
+    const rnd = (n) => { const x = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const sp = 30 + rnd(1) * 55, life = (H + 80) / sp, ph = ((t + rnd(2) * life) % life) / life, y = H + 40 - ph * (H + 80);
+    const x = rnd(3) * W + Math.sin(t * (0.6 + rnd(4)) + k) * 26, r = 2 + rnd(5) * 5, a = Math.sin(ph * Math.PI) * (0.35 + rnd(6) * 0.5) * (0.7 + 0.3 * Math.sin(t * 6 + k));
+    o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 3).toFixed(1)}" fill="url(#ember)" opacity="${Math.max(0, a).toFixed(3)}"/>`;
+  }
 
   const scenes = videoScenes(spec), total = videoLength(spec);
   const cur = scenes.find(([, s, d]) => t >= s && t < s + d) || scenes[scenes.length - 1];
@@ -163,6 +173,16 @@ function frameSvg(spec, t) {
 
   if (name === 'intro') {
     const sL = back(span(lt, 0, 0.8)), lx = X(290);
+    o += `<circle cx="${lx}" cy="330" r="230" fill="url(#halo)"${op(vis * (0.7 + 0.3 * Math.sin(t * 3)))}/>`;
+    for (let k = 0; k < 3; k++) { const ph = ((lt + k * 0.75) % 2.25) / 2.25; o += `<circle cx="${lx}" cy="330" r="${(135 + ph * 140).toFixed(1)}" fill="none" stroke="${GOLD}" stroke-width="2" opacity="${((1 - ph) * 0.45 * vis * span(lt, 0.6, 1)).toFixed(3)}"/>`; }
+    const spk = ((spec.hero || {}).spark || []).map(Number);
+    if (spk.length > 2 && spk.some((v) => v > 0)) {
+      const mx = Math.max(...spk, 1), pS = easeOut(span(lt, 2.0, 3.6)), n = spk.length, x0s = 520, wS = 700, yb = 470, hS = 34;
+      const pts = spk.map((v, i) => [X(x0s + wS * i / (n - 1)), yb - hS * v / mx]);
+      const cut = Math.max(2, Math.ceil(n * pS)), seg = pts.slice(0, cut);
+      o += `<polyline points="${seg.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"${op(vis * 0.9)}/>`;
+      const lp = seg[seg.length - 1]; o += `<circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="6" fill="#FFF4DC"${op(vis)}/>`;
+    }
     if (sL > 0.01) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${lx} 330) scale(${sL.toFixed(3)}) translate(${-lx} -330)">${logoAt(lx, 330, 120, easeOut(span(lt, 0.1, 1.2)), 'b')}</g>`;
     const pT = easeOut(span(lt, 0.5, 1.3)), x0 = 520, tw = 700;
     o += `<rect x="${RX(x0 - 30, 4).toFixed(1)}" y="${150 + (1 - pT) * 40}" width="4" height="${(360 * pT).toFixed(1)}" rx="2" fill="${GOLD}"${op(vis)}/>`;
@@ -179,7 +199,7 @@ function frameSvg(spec, t) {
     if (h.note) {
       const pP = span(lt, 3.3, 3.8), sc = pP > 0 ? back(pP) : 0, up = h.dir === 'up', col = up ? '#3DDC97' : h.dir === 'down' ? '#FF8A80' : SOFT;
       const txt = (h.dir ? (up ? '▲ ' : '▼ ') : '') + h.note, nz = fitSize(txt, 600, 24, 15), pw = Math.min(680, textW(txt, nz) + 56), cx = X(x0 + pw / 2);
-      if (sc > 0) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} 500) scale(${sc.toFixed(3)})"><rect x="${(-pw / 2).toFixed(1)}" y="-28" width="${pw.toFixed(1)}" height="56" rx="28" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-opacity="0.55"/>${T(0, 9, nz, col, cutTo(txt, 620, nz), 800)}</g>`;
+      if (sc > 0) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} 520) scale(${sc.toFixed(3)})"><rect x="${(-pw / 2).toFixed(1)}" y="-28" width="${pw.toFixed(1)}" height="56" rx="28" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-opacity="0.55"/>${T(0, 9, nz, col, cutTo(txt, 620, nz), 800)}</g>`;
     }
   }
 
@@ -470,11 +490,23 @@ function frameSvg(spec, t) {
   if (name === 'outro') {
     const sL = back(span(lt, 0, 0.8));
     if (sL > 0.01) o += `<g transform="translate(${W / 2} 300) scale(${sL.toFixed(3)}) translate(${-W / 2} -300)">${logoAt(W / 2, 300, 100, easeOut(span(lt, 0.1, 1.2)), 'o')}</g>`;
+    for (let k = 0; k < 4; k++) { const ph = ((lt + k * 0.5) % 2) / 2; o += `<circle cx="${W / 2}" cy="300" r="${(115 + ph * 220).toFixed(1)}" fill="none" stroke="${k % 2 ? '#2BB589' : GOLD}" stroke-width="2" opacity="${((1 - ph) * 0.5 * span(lt, 0.4, 0.9)).toFixed(3)}"/>`; }
     const pF = easeOut(span(lt, 0.6, 1.4));
-    o += T(W / 2, 470, 40, '#FFFFFF', 'Best Gas', 800, pF);
+    o += T(W / 2, 470, 44, '#FFFFFF', 'Best Gas', 900, pF);
+    const shx = W / 2 - 200 + 400 * span(lt, 1.4, 2.4);
+    if (lt > 1.4 && lt < 2.4) o += `<g transform="translate(${shx.toFixed(1)} 428) skewX(-20)"><rect x="-40" y="0" width="80" height="56" fill="url(#shine)" opacity="0.8"/></g>`;
     o += T(W / 2, 516, 24, SOFT, L.foot + ' · ' + L.thanks, 600, pF);
   }
 
+  if (name !== 'intro' && name !== 'outro' && name !== 'tiles' && lt > 1.0 && lt < 2.3) {
+    const p = (lt - 1.0) / 1.3, bx = rtl ? W + 200 - p * (W + 400) : -200 + p * (W + 400);
+    o += `<clipPath id="cardClip"><rect x="40" y="${(120 + slide).toFixed(1)}" width="1200" height="570" rx="22"/></clipPath>`;
+    o += `<g clip-path="url(#cardClip)"><g transform="translate(${bx.toFixed(1)} 100) skewX(-18)"><rect x="-90" y="0" width="180" height="620" fill="url(#shine)" opacity="0.4"/></g></g>`;
+  }
+  if (name !== 'intro' && lt < 0.75) {
+    const p = easeIO(lt / 0.75), wB = 520, pos = -wB + p * (W + wB * 2);
+    o += `<rect x="${(rtl ? W - pos : pos - wB).toFixed(1)}" y="-40" width="${wB}" height="${H + 80}" fill="url(#sweep)" transform="skewX(-14)" opacity="${(Math.sin(p * Math.PI) * 0.75).toFixed(3)}"/>`;
+  }
   // progress along the bottom edge
   const pr = clamp(t / total);
   o += `<rect x="0" y="${H - 5}" width="${W}" height="5" fill="#FFFFFF" fill-opacity="0.08"/>`;

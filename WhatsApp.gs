@@ -2002,7 +2002,7 @@ function waVideoSpec_(page) {
   // nothing to show: a zero and no chart is not worth a video
   if (!c && !b && !tl && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
   return { lang: page.lang, title: page.title, sub: page.sub,
-    hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir, side: (h.side || []).slice(0, 3) },
+    hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir, side: (h.side || []).slice(0, 3), spark: (h.spark || []).slice(-30) },
     // cash, collections, pending: the stages donut and every ranking on the page, one scene each
     stack: !v && find('stack') ? { t: find('stack').t, parts: (find('stack').parts || []).slice(0, 7), rows: (find('stack').rows || []).slice(0, 3) } : null,
     ranks: v ? null : page.b.filter(function (x) { return x && x.k === 'bars' && (x.items || []).length; }).slice(0, 5)
