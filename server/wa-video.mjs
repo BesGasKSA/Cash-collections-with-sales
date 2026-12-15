@@ -30,13 +30,13 @@ const FONT_DIRS = ['/usr/share/fonts', '/usr/local/share/fonts'].filter((d) => {
 const GOLD = '#F4A11B', SOFT = '#9FE1CB', CREAM = '#F3EFE4', INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#E3EFEA', RED = '#C0392B';
 const TONE = { up: '#127A52', ok: '#127A52', down: '#B3261E', warn: '#A35F00' };
 const WORDS = {
-  ar: { key: 'الأرقام الرئيسية', avg: 'المتوسط', total: 'الإجمالي', peak: 'الأعلى', foot: 'تحصيل النقدية', qty: 'الكميات المباعة', units: 'وحدة مباعة',
+  ar: { low: 'أقل', high: 'أعلى', bestDay: 'أقوى يوم في الأسبوع:', key: 'الأرقام الرئيسية', avg: 'المتوسط', total: 'الإجمالي', peak: 'الأعلى', foot: 'تحصيل النقدية', qty: 'الكميات المباعة', units: 'وحدة مباعة',
     items: 'صنف', share: 'الحصة', value: 'القيمة', cities: 'المبيعات حسب المدينة', br: 'فرع', best: 'أفضل الفروع', worst: 'أقل الفروع مبيعاً',
     idle: 'فروع بلا مبيعات', of: 'من', partial: 'شهر جارٍ', thanks: 'شكراً لمتابعتكم' },
-  en: { key: 'Key figures', avg: 'Average', total: 'Total', peak: 'Peak', foot: 'Cash Collection', qty: 'Quantities sold', units: 'units sold',
+  en: { low: 'Low', high: 'High', bestDay: 'Strongest weekday:', key: 'Key figures', avg: 'Average', total: 'Total', peak: 'Peak', foot: 'Cash Collection', qty: 'Quantities sold', units: 'units sold',
     items: 'items', share: 'Share', value: 'Value', cities: 'Sales by city', br: 'branches', best: 'Top branches', worst: 'Lowest-selling branches',
     idle: 'branches with no sales', of: 'of', partial: 'month in progress', thanks: 'Thank you' },
-  ur: { key: 'اہم اعداد', avg: 'اوسط', total: 'کل', peak: 'سب سے زیادہ', foot: 'کیش کلیکشن', qty: 'فروخت شدہ مقدار', units: 'یونٹ فروخت',
+  ur: { low: 'کم', high: 'زیادہ', bestDay: 'ہفتے کا سب سے مضبوط دن:', key: 'اہم اعداد', avg: 'اوسط', total: 'کل', peak: 'سب سے زیادہ', foot: 'کیش کلیکشن', qty: 'فروخت شدہ مقدار', units: 'یونٹ فروخت',
     items: 'اشیاء', share: 'حصہ', value: 'قیمت', cities: 'شہر کے لحاظ سے فروخت', br: 'برانچز', best: 'بہترین برانچز', worst: 'کم ترین فروخت والی برانچز',
     idle: 'برانچز بغیر فروخت', of: 'میں سے', partial: 'جاری مہینہ', thanks: 'شکریہ' }
 };
@@ -88,7 +88,10 @@ export function videoScenes(spec) {
   if (spec.dow && has(spec.dow.items)) list.push(['dow', 8]);
   if (spec.dowProd && has(spec.dowProd.items)) list.push(['dowProd', 7]);
   if (spec.week && has(spec.week.items)) list.push(['week', 8]);
+  if (spec.mweek && has(spec.mweek.items)) list.push(['mweek', 8]);
+  if (spec.heat && has(spec.heat.rows)) list.push(['heat', 8]);
   if (spec.periods && has(spec.periods.items)) list.push(['periods', 7.5]);
+  if (spec.cal && has(spec.cal.items)) list.push(['cal', 7.5]);
   if (spec.pairs && has(spec.pairs.items)) list.push(['pairs', 8]);
   if (spec.stack && has(spec.stack.parts)) list.push(['stack', 7]);
   if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 7]);
@@ -170,7 +173,7 @@ function frameSvg(spec, t) {
     const tz = fitSize(spec.title, 560, 28, 18);
     h += T(X(124), 54, tz, '#FFFFFF', cutTo(spec.title, 560, tz), 800, 1, aS);
     if (spec.sub) { const sz = fitSize(spec.sub, 560, 17, 12); h += T(X(124), 84, sz, SOFT, cutTo(spec.sub, 560, sz), 500, 1, aS); }
-    const sz = fitSize(sceneTitle, 540, 24, 16), st = cutTo(sceneTitle, 540, sz), pw = textW(st, sz) * 1.1 + 90;
+    const sz = fitSize(sceneTitle, 540, 24, 16), st = cutTo(sceneTitle, 540, sz), pw = textW(st, sz) * 1.12 + 108;
     h += `<rect x="${RX(1240 - pw, pw).toFixed(1)}" y="34" width="${pw.toFixed(1)}" height="50" rx="25" fill="#FFFFFF" fill-opacity="0.08" stroke="${GOLD}" stroke-opacity="0.55"/>`;
     h += N(X(1240 - pw + 34), 66, 18, GOLD, `${ci + 1}/${content.length}`, 800, 1, 'middle');
     h += T(X(1240 - 18), 66, sz, '#FFFFFF', st, 800, 1, aE);
@@ -438,6 +441,87 @@ function frameSvg(spec, t) {
   };
   if (name === 'pairs') pairScene(spec.pairs, true);
   if (name === 'dow') pairScene(spec.dow, true);
+
+  // one green, light to dark: the more sold, the darker; nothing sold is a grey cell
+  const heatFill = (t) => {
+    if (!(t > 0)) return '#EEF1EF';
+    const a = [0xD9, 0xF2, 0xE6], b = [0x0B, 0x5E, 0x40], k = 0.12 + 0.88 * Math.min(1, t);
+    return '#' + a.map((c, i) => Math.round(c + (b[i] - c) * k).toString(16).padStart(2, '0')).join('');
+  };
+  const heatInk = (t) => (t > 0.55 ? '#FFFFFF' : INK);
+  const heatLegend = (x, y) => {
+    o += T(X(x), y + 14, 15, MUTED, L.low || '', 700, 1, aS);
+    for (let i = 0; i < 5; i++) o += `<rect x="${RX(x + 46 + i * 30, 26).toFixed(1)}" y="${y}" width="26" height="18" rx="5" fill="${heatFill((i + 0.5) / 5)}"/>`;
+    o += T(X(x + 46 + 5 * 30 + 6), y + 14, 15, MUTED, L.high || '', 700, 1, aS);
+  };
+
+  // branches down the side, days across: each cell one branch's sales that day
+  if (name === 'heat') {
+    const Hm = spec.heat, rows = Hm.rows, days = Hm.days, max = Math.max(1, ...rows.map((r) => Math.max(...r[1])));
+    o += header(Hm.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 168 + slide, fitSize(Hm.t, 760, 24, 15), INK, cutTo(Hm.t, 760, 24), 800, 1, aS);
+    heatLegend(900, 152 + slide);
+    const nx = 76, nw = 210, tw = 96, gx = nx + nw, cw = (1204 - tw - gx) / days.length, rh = Math.min(64, 440 / rows.length), y0 = 236 + slide;
+    days.forEach((d, j) => {
+      const cx = gx + cw * (j + 0.5);
+      o += T(X(cx), y0 - 22, 13, MUTED, d[0], 700, 1, 'middle');
+      o += N(X(cx), y0 - 6, 13, INK, d[1], 800, 1, 'middle');
+    });
+    o += T(X(1204 - tw / 2), y0 - 6, 14, MUTED, L.total, 800, 1, 'middle');
+    rows.forEach((r, i) => {
+      const y = y0 + i * rh, pR = easeOut(span(lt, 0.4 + i * 0.18, 0.9 + i * 0.18));
+      if (pR <= 0) return;
+      o += T(X(nx), y + rh / 2 + 6, fitSize(r[0], nw - 12, 17, 11), INK, cutTo(r[0], nw - 12, 17), 700, pR, aS);
+      r[1].forEach((v, j) => {
+        const pc = easeOut(span(lt, 0.5 + i * 0.18 + j * 0.03, 0.9 + i * 0.18 + j * 0.03)), t = v / max;
+        if (pc <= 0) return;
+        const cx = gx + cw * j + 2, w = cw - 4, h = rh - 5;
+        o += `<rect x="${RX(cx, w).toFixed(1)}" y="${(y + 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${heatFill(t)}"${op(pc)}/>`;
+        if (cw > 58 && v > 0) o += N(X(cx + w / 2), y + rh / 2 + 5, 12, heatInk(t), short(v), 700, pc, 'middle');
+      });
+      o += N(X(1204 - tw / 2), y + rh / 2 + 6, 15, INK, short(r[2]), 900, pR, 'middle');
+    });
+    o += '</g>';
+  }
+
+  // the last 30 days laid out as a calendar: weeks down, weekdays across, the busiest days darkest
+  if (name === 'cal') {
+    const C = spec.cal, vals = C.items, max = Math.max(1, ...vals), d0 = new Date(C.d0 + 'T12:00:00Z'), off = d0.getUTCDay();
+    const weeks = Math.ceil((off + vals.length) / 7);
+    o += header(C.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 168 + slide, fitSize(C.t, 760, 24, 15), INK, cutTo(C.t, 760, 24), 800, 1, aS);
+    heatLegend(900, 152 + slide);
+    const gx = 96, gw = 860, cw = gw / 7, rh = Math.min(76, 380 / weeks), y0 = 232 + slide, sx = gx + gw + 30;
+    C.wd.forEach((w, j) => o += T(X(gx + cw * (j + 0.5)), y0 - 8, 16, MUTED, w, 800, 1, 'middle'));
+    o += T(X(sx + 100), y0 - 8, 16, MUTED, L.total, 800, 1, 'middle');
+    const wsum = new Array(weeks).fill(0), dsum = new Array(7).fill(0), dcnt = new Array(7).fill(0);
+    vals.forEach((v, i) => {
+      const p = off + i, wk = Math.floor(p / 7), wd = p % 7, x = gx + cw * wd + 3, y = y0 + 8 + wk * rh, t = v / max;
+      wsum[wk] += v; dsum[wd] += v; dcnt[wd]++;
+      const pc = back(span(lt, 0.4 + i * 0.05, 0.9 + i * 0.05));
+      if (pc <= 0) return;
+      const dd = new Date(d0.getTime() + i * 864e5), w = cw - 6, h = rh - 6, cx = X(x + w / 2), cy = y + h / 2, sc = Math.min(1, pc);
+      o += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${sc.toFixed(3)}) translate(${(-cx).toFixed(1)} ${(-cy).toFixed(1)})">`;
+      o += `<rect x="${RX(x, w).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="10" fill="${heatFill(t)}"/>`;
+      o += N(X(x + 10), y + 20, 13, heatInk(t), String(dd.getUTCDate()).padStart(2, '0'), 800, 0.85, aS);
+      if (v > 0) o += N(X(x + w / 2), y + h / 2 + 12, fitSize(short(v), w - 10, 19, 11), heatInk(t), short(v), 900, 1, 'middle');
+      o += '</g>';
+    });
+    const wmax = Math.max(1, ...wsum), pW = easeOut(span(lt, 2.2, 3.2));
+    wsum.forEach((v, wk) => {
+      const y = y0 + 8 + wk * rh, bw = 150 * v / wmax * pW;
+      o += `<rect x="${RX(sx, Math.max(0, bw)).toFixed(1)}" y="${(y + rh / 2 - 9).toFixed(1)}" width="${Math.max(0, bw).toFixed(1)}" height="14" rx="7" fill="url(#hb)"/>`;
+      o += N(X(sx + 160), y + rh / 2 + 3, 15, INK, short(v), 800, pW, aS);
+    });
+    // the strongest weekday on average
+    const avg = dsum.map((v, j) => (dcnt[j] ? v / dcnt[j] : 0)), bj = avg.indexOf(Math.max(...avg)), pB = easeOut(span(lt, 3.0, 3.8));
+    const line = (L.bestDay || '') + '  ' + C.wd[bj] + '  ·  ' + L.avg + ' ' + fmt(avg[bj], 0);
+    o += `<rect x="${RX(70, 1140).toFixed(1)}" y="${626 + slide}" width="1140" height="48" rx="14" fill="#FFF4DC"${op(pB)}/>`;
+    o += T(X(640), 657 + slide, fitSize(line, 1100, 20, 13), '#A35F00', line, 800, pB, 'middle');
+    o += '</g>';
+  }
   if (name === 'dowProd') pairScene(spec.dowProd, false);
 
   // the cash equation as a ledger: each line slides in, the running figure under it, the result highlighted
@@ -499,8 +583,8 @@ function frameSvg(spec, t) {
   }
 
   // this week against last week, by day name: two bars per day, the change above, the week so far underneath
-  if (name === 'week') {
-    const Wk = spec.week, items = Wk.items, vals = items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), max = Math.max(...vals, 1);
+  if (name === 'week' || name === 'mweek') {
+    const Wk = name === 'week' ? spec.week : spec.mweek, items = Wk.items, vals = items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), max = Math.max(...vals, 1);
     o += header(Wk.t);
     o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
     o += T(X(76), 170 + slide, 24, INK, Wk.t, 800, 1, aS);
@@ -508,7 +592,7 @@ function frameSvg(spec, t) {
     o += `<rect x="${RX(kx - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#C9D5D1"/>` + T(X(kx - 24), 170 + slide, 17, MUTED, Wk.before, 700, 1, aE);
     const kx2 = kx - 50 - textW(Wk.before, 17);
     o += `<rect x="${RX(kx2 - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#2BB589"/>` + T(X(kx2 - 24), 170 + slide, 17, MUTED, Wk.now, 700, 1, aE);
-    const x0 = 90, x1 = 1190, base = 560 + slide, top = 250 + slide, step = (x1 - x0) / items.length, bw = Math.min(54, step * 0.3);
+    const x0 = 90, x1 = 1190, base = 560 + slide, top = 300 + slide, step = (x1 - x0) / items.length, bw = Math.min(54, step * 0.3);
     o += `<line x1="${X(x0)}" y1="${base}" x2="${X(x1)}" y2="${base}" stroke="#C9DDD5" stroke-width="2"/>`;
     items.forEach((it, i) => {
       const cx = x0 + step * (i + 0.5), st = 0.5 + i * 0.35, pB = back(span(lt, st, st + 0.8)), a = it[1], b = Number(it[2] || 0);
@@ -527,9 +611,20 @@ function frameSvg(spec, t) {
     });
     // the week so far against the same days last week
     const pT = easeOut(span(lt, 3.6, 4.4)), c = Wk.sumBefore > 0.5 ? (Wk.sumNow - Wk.sumBefore) / Wk.sumBefore * 100 : null, col = c == null ? MUTED : c >= 0 ? '#127A52' : '#B3261E';
-    const line = Wk.now + '  ' + fmt(Wk.sumNow, 0) + '     ' + Wk.before + '  ' + fmt(Wk.sumBefore, 0) + (c == null ? '' : '     ' + (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%');
-    o += `<rect x="${RX(70, 1140).toFixed(1)}" y="${618 + slide}" width="1140" height="52" rx="14" fill="#F2F8F5"${op(pT)}/>`;
-    o += T(X(640), 652 + slide, fitSize(line, 1100, 21, 13), col, line, 800, pT, 'middle');
+    // three pieces, never one mixed string: Arabic words beside numbers and % come out in the wrong order
+    o += `<rect x="${RX(70, 1140).toFixed(1)}" y="${612 + slide}" width="1140" height="64" rx="14" fill="#F2F8F5"${op(pT)}/>`;
+    const piece = (x, lab, sub, val, colr) => {
+      o += T(X(x), 636 + slide, 15, MUTED, cutTo(lab, 330, 15), 700, pT, 'middle');
+      o += N(X(x), 664 + slide, 21, colr, val, 900, pT, 'middle');
+      if (sub) o += N(X(x + (rtl ? -1 : 1) * (textW(val, 21) * 0.58 + 34)), 664 + slide, 14, MUTED, sub, 700, pT, 'middle');
+    };
+    piece(250, Wk.now, Wk.range || '', fmt(Wk.sumNow, 0), INK);
+    piece(640, Wk.before, Wk.range || '', fmt(Wk.sumBefore, 0), MUTED);
+    if (c != null) {
+      const ct = (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%', cw = textW(ct, 22) + 34;
+      o += `<rect x="${(X(1030) - cw / 2).toFixed(1)}" y="${626 + slide}" width="${cw.toFixed(1)}" height="38" rx="19" fill="${col}" fill-opacity="0.14"${op(pT)}/>`;
+      o += N(X(1030), 652 + slide, 22, col, ct, 900, pT, 'middle');
+    }
     o += '</g>';
   }
   if (name === 'pprod') pairScene(spec.pprod, false);
