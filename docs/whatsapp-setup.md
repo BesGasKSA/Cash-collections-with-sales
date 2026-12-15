@@ -57,18 +57,19 @@ review, which can take up to a day.
    1. Go to WhatsApp Manager › Message templates › Create.
    2. Set **Category** to Utility, **Name** to `bgc_notice` and **Language** to
       Arabic.
-   3. For the body, use for example:
-      `مرحباً {{1}}، {{2}}. التفاصيل: {{3}}`
+   3. For the body, use for example (Meta refuses a body that starts or ends
+      with a field, so the last line is plain text):
+      `مرحباً {{1}}، تنبيه من نظام تحصيل النقد: {{2}}. للتفاصيل افتح الرابط: {{3}} شكراً لك.`
       Here {{1}} is the person's first name, {{2}} is the alert and {{3}} is the
       link to the app.
    4. Submit the template and wait for approval.
    5. Create two more the same way, if you want the daily messages (all
       Utility, Arabic):
       - `bgc_daily_report`, four fields:
-        `تقرير {{2}} — {{1}}: {{3}}. التفاصيل: {{4}}`
+        `مرحباً {{1}}، تقريرك ليوم {{2}}: {{3}}. التفاصيل الكاملة: {{4}} شكراً لك.`
         ({{1}} name, {{2}} date, {{3}} the day's summary, {{4}} link)
       - `bgc_reminder`, four fields:
-        `{{1}}، لديك {{2}} بنود بانتظارك، أقدمها: {{3}}. افتحها: {{4}}`
+        `صباح الخير {{1}}، لديك {{2}} من البنود بانتظارك في نظام تحصيل النقد، أقدمها: {{3}}. افتحها من هنا: {{4}} شكراً لك.`
         ({{1}} name, {{2}} how many, {{3}} the oldest, {{4}} link)
       Keep the wording factual (no offers, no marketing), or Meta may move it to
       the Marketing category, which costs more.
