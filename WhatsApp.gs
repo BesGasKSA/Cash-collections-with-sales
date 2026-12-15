@@ -480,7 +480,7 @@ function waSendMenu_(to, user, body, withLogo) {
     } catch (eL) {}
   }
   var gs = WA_GROUP_ORDER_.filter(function (gi) { return waGroupKeys_(user, gi).length; });
-  var hi = String(fill_(T.hi, { name: '*' + firstName_(user.name) + '*' })).split('\n')[0];
+  var hi = String(waHi_(T, '*' + firstName_(user.name) + '*')).split('\n')[0];
   var text = hi + '\n\n' + U.ask + (waAiOn_() ? '\n\n' + waAiT_(lang).hint : '') + '\n\n_' + T.stopHint + '_';
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive',
     interactive: { type: 'button',
@@ -570,6 +570,18 @@ var WA_T_ = {
     kinds: { confirm_receipt: 'آپ کو بھیجی گئی نقدی وصول کریں', deputy_validate: 'منظوری کے لیے درخواستیں', deputy_batch: 'منظوری کے لیے اپ لوڈ', returned_fix: 'درستی کے لیے واپس', batch_rejected: 'اپ لوڈ مسترد', send_ready: 'بھیجنے کے لیے تیار نقدی', car_handover: 'گاڑی کی حوالگی', dispute_open: 'کھلے تنازعات', second_approval: 'دوسری منظوری', deposit_due: 'بینک میں جمع کرانی ہے', purchases_due: 'آج کی خریداری', count_approve: 'گنتی کی منظوری', count_recount: 'دوبارہ گنتی', stock_short: 'اسٹاک کے بغیر فروخت', risk_high: 'زیادہ خطرے کی رپورٹیں' }
   }
 };
+// the greeting follows the clock in Riyadh (the owner, 2026-12-16): morning to noon, afternoon to five, then evening
+var WA_GREET_ = { ar: ['صباح الخير', 'مساء الخير', 'مساء الخير'], en: ['Good morning', 'Good afternoon', 'Good evening'],
+  ur: ['السلام علیکم، صبح بخیر', 'السلام علیکم، سہ پہر بخیر', 'السلام علیکم، شام بخیر'] };
+function waGreet_(lang) {
+  var h = Number(Utilities.formatDate(new Date(), 'Asia/Riyadh', 'H'));
+  var g = WA_GREET_[lang] || WA_GREET_.en;
+  return g[h >= 4 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : 2];
+}
+function waHi_(T, name) {
+  var lang = 'en'; for (var k in WA_T_) if (WA_T_[k] === T) lang = k;
+  return fill_(String(T.hi).replace(/^[^{\n]*\{name\}/, waGreet_(lang) + ' {name}'), { name: name });
+}
 function waT_(lang) { return WA_T_[lang] || WA_T_.en; }
 function waLangOfT_(T) { for (var k in WA_T_) if (WA_T_[k] === T) return k; return 'en'; }
 
@@ -1061,6 +1073,26 @@ function waCollectLines_(user, T, lang, p, place) {
 }
 // the collections video's comparisons (the owner, 2026-12-15): the day against the same weekday a week before,
 // this week against last week by day name, this month against last month week by week, branches and collectors by day
+// the picture carries the same analysis as the video (the owner, 2026-12-16: "the pic missed a lot of details"):
+// the payment split after the key figures, the comparisons after the periods, the calendar after the 30 days,
+// the heat maps after the months; each goes where its neighbour is, or at the end
+function waAddAnalysis_(B, w, lang) {
+  if (!w) return;
+  var X = WA_VIDX_[lang] || WA_VIDX_.en;
+  var at = function (k) { var i = -1; B.forEach(function (b, j) { if (b && b.k === k) i = j; }); return i; };
+  var put = function (afterK, blocks) { blocks = blocks.filter(Boolean); if (!blocks.length) return; var i = at(afterK); if (i < 0) i = B.length - 1; B.splice.apply(B, [i + 1, 0].concat(blocks)); };
+  if (w.pay && w.pay.parts && w.pay.parts.length > 1) put('tiles', [{ k: 'stack', pay: 1, t: w.pay.t, parts: w.pay.parts, rows: [] }]);
+  var pairs = function (p) { return p && p.items && p.items.length ? { k: 'pairs', t: p.t, now: p.now, before: p.before, items: p.items } : null; };
+  var gb = function (p) { return p && p.items && p.items.length ? { k: 'gbars', t: p.t, now: p.now, before: p.before, items: p.items, sumNow: p.sumNow, sumBefore: p.sumBefore, range: p.range || '' } : null; };
+  put(at('periods') >= 0 ? 'periods' : 'tiles', [pairs(w.dow), pairs(w.dowProd), gb(w.week), gb(w.mweek)]);
+  var hb = function (p) { return p && p.rows && p.rows.length ? { k: 'heat', t: p.t, days: p.days, rows: p.rows, tw: X.totW } : null; };
+  B.push.apply(B, [hb(w.heat), hb(w.heat2)].filter(Boolean));
+  // the calendar beside the 30-day chart that carries it
+  for (var i = 0; i < B.length; i++) if (B[i] && B[i].k === 'cols' && B[i].cal && (B[i].items || []).length >= 28) {
+    B.splice(i + 1, 0, { k: 'cal', t: B[i].cal.t, d0: B[i].cal.d0, wd: B[i].cal.wd, best: X.bestDay, items: B[i].items.slice(-30).map(function (x) { return Number(x[1] || 0); }) });
+    break;
+  }
+}
 function waCollectVideo_(live, dayOf, amt, day, locs, users, lang) {
   var X = WA_VIDX_[lang] || WA_VIDX_.en, R = function (n) { return Math.round(Number(n || 0)); };
   var reqs = live.filter(function (r) { return r.stage !== 'returned'; });
@@ -1316,16 +1348,18 @@ function waSalesDash_(user, T, lang, o) {
     B.push({ k: 'stack', t: D.col, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
   }
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
-  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: safe(function () { var x = waVideoData_(sd, lang); if (x && !rng) { var w = safe(function () { return waVideoWeek_(user, day, place, sd, lang); }); if (w) for (var k in w) x[k] = w[k]; } return x; }) };
+  var vid = safe(function () { var x = waVideoData_(sd, lang); if (x && !rng) { var w = safe(function () { return waVideoWeek_(user, day, place, sd, lang); }); if (w) for (var k in w) x[k] = w[k]; } return x; });
+  waAddAnalysis_(B, vid, lang);
+  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: vid };
 }
 // what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
 var WA_VIDX_ = {
   ar: { pay: 'كيف دُفعت المبيعات', cash: 'نقداً', pos: 'شبكة (POS) - تودع مباشرة في البنك', credit: 'آجل', dow: 'أمس مقابل نفس اليوم من الأسبوع الماضي', week: 'هذا الأسبوع مقابل الأسبوع الماضي، يوماً بيوم',
-    thisW: 'هذا الأسبوع', lastW: 'الأسبوع الماضي', cashS: 'المبيعات النقدية', mweek: 'هذا الشهر مقابل الشهر الماضي، أسبوعاً بأسبوع', dowT: 'اليوم مقابل نفس اليوم من الأسبوع الماضي', heatP: 'خريطة حرارية: ما ينتظر، حسب الفرع ويوم بدايته', heatPK: 'خريطة حرارية: ما ينتظر، حسب النوع ويوم بدايته', older: 'أقدم', cSent: 'التحصيل المرسل', cBank: 'المودع في البنك', cOpen: 'لم يودع بعد', cReq: 'الطلبات', cAvg: 'متوسط الطلب', cBr: 'فروع أرسلت', cShort: 'العجز', heatC: 'خريطة حرارية: التحصيل المرسل حسب الفرع (آخر 14 يوماً)', heatK: 'خريطة حرارية: التحصيل حسب المحصّل (آخر 14 يوماً)', weekC: 'التحصيل: هذا الأسبوع مقابل الأسبوع الماضي، يوماً بيوم', mweekC: 'التحصيل: هذا الشهر مقابل الشهر الماضي، أسبوعاً بأسبوع', wk: 'الأسبوع', heat: 'خريطة حرارية: الفروع يوماً بيوم (آخر 14 يوماً)', cal: 'خريطة حرارية: المبيعات حسب أيام الأسبوع', calC: 'خريطة حرارية: التحصيل حسب أيام الأسبوع', wd: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
+    thisW: 'هذا الأسبوع', lastW: 'الأسبوع الماضي', cashS: 'المبيعات النقدية', mweek: 'هذا الشهر مقابل الشهر الماضي، أسبوعاً بأسبوع', dowT: 'اليوم مقابل نفس اليوم من الأسبوع الماضي', heatP: 'خريطة حرارية: ما ينتظر، حسب الفرع ويوم بدايته', heatPK: 'خريطة حرارية: ما ينتظر، حسب النوع ويوم بدايته', older: 'أقدم', bestDay: 'أقوى يوم في الأسبوع في المتوسط:', totW: 'الإجمالي', cSent: 'التحصيل المرسل', cBank: 'المودع في البنك', cOpen: 'لم يودع بعد', cReq: 'الطلبات', cAvg: 'متوسط الطلب', cBr: 'فروع أرسلت', cShort: 'العجز', heatC: 'خريطة حرارية: التحصيل المرسل حسب الفرع (آخر 14 يوماً)', heatK: 'خريطة حرارية: التحصيل حسب المحصّل (آخر 14 يوماً)', weekC: 'التحصيل: هذا الأسبوع مقابل الأسبوع الماضي، يوماً بيوم', mweekC: 'التحصيل: هذا الشهر مقابل الشهر الماضي، أسبوعاً بأسبوع', wk: 'الأسبوع', heat: 'خريطة حرارية: الفروع يوماً بيوم (آخر 14 يوماً)', cal: 'خريطة حرارية: المبيعات حسب أيام الأسبوع', calC: 'خريطة حرارية: التحصيل حسب أيام الأسبوع', wd: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
   en: { pay: 'How the sales were paid', cash: 'Cash', pos: 'POS, deposited straight to the bank', credit: 'Credit', dow: 'Yesterday vs the same day last week', week: 'This week vs last week, day by day',
-    thisW: 'This week', lastW: 'Last week', cashS: 'Cash sales', mweek: 'This month vs last month, week by week', dowT: 'Today vs the same day last week', heatP: 'Heat map: what is waiting, by branch and the day it started', heatPK: 'Heat map: what is waiting, by type and the day it started', older: 'Older', cSent: 'Collections sent', cBank: 'Banked', cOpen: 'Not banked yet', cReq: 'Requests', cAvg: 'Average per request', cBr: 'Branches sending', cShort: 'Shortfall', heatC: 'Heat map: collections sent by branch (last 14 days)', heatK: 'Heat map: collections by collector (last 14 days)', weekC: 'Collections: this week vs last week, day by day', mweekC: 'Collections: this month vs last month, week by week', wk: 'Week', heat: 'Heat map: branches day by day (last 14 days)', cal: 'Heat map: sales by day of the week', calC: 'Heat map: collections by day of the week', wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+    thisW: 'This week', lastW: 'Last week', cashS: 'Cash sales', mweek: 'This month vs last month, week by week', dowT: 'Today vs the same day last week', heatP: 'Heat map: what is waiting, by branch and the day it started', heatPK: 'Heat map: what is waiting, by type and the day it started', older: 'Older', bestDay: 'Strongest weekday on average:', totW: 'Total', cSent: 'Collections sent', cBank: 'Banked', cOpen: 'Not banked yet', cReq: 'Requests', cAvg: 'Average per request', cBr: 'Branches sending', cShort: 'Shortfall', heatC: 'Heat map: collections sent by branch (last 14 days)', heatK: 'Heat map: collections by collector (last 14 days)', weekC: 'Collections: this week vs last week, day by day', mweekC: 'Collections: this month vs last month, week by week', wk: 'Week', heat: 'Heat map: branches day by day (last 14 days)', cal: 'Heat map: sales by day of the week', calC: 'Heat map: collections by day of the week', wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
   ur: { pay: 'فروخت کی ادائیگی کیسے ہوئی', cash: 'نقد', pos: 'کارڈ (POS)، سیدھا بینک میں', credit: 'ادھار', dow: 'کل بمقابلہ پچھلے ہفتے کا یہی دن', week: 'یہ ہفتہ بمقابلہ پچھلا ہفتہ، دن بہ دن',
-    thisW: 'یہ ہفتہ', lastW: 'پچھلا ہفتہ', cashS: 'نقد فروخت', mweek: 'یہ مہینہ بمقابلہ پچھلا مہینہ، ہفتہ بہ ہفتہ', dowT: 'آج بمقابلہ پچھلے ہفتے کا یہی دن', heatP: 'ہیٹ میپ: زیر التوا، برانچ اور شروع ہونے کے دن کے لحاظ سے', heatPK: 'ہیٹ میپ: زیر التوا، قسم اور شروع ہونے کے دن کے لحاظ سے', older: 'پرانا', cSent: 'بھیجی گئی وصولی', cBank: 'بینک میں جمع', cOpen: 'ابھی جمع نہیں', cReq: 'درخواستیں', cAvg: 'فی درخواست اوسط', cBr: 'بھیجنے والی برانچیں', cShort: 'کمی', heatC: 'ہیٹ میپ: برانچ کے لحاظ سے بھیجی گئی وصولی (آخری 14 دن)', heatK: 'ہیٹ میپ: وصول کنندہ کے لحاظ سے وصولی (آخری 14 دن)', weekC: 'وصولی: یہ ہفتہ بمقابلہ پچھلا ہفتہ، دن بہ دن', mweekC: 'وصولی: یہ مہینہ بمقابلہ پچھلا مہینہ، ہفتہ بہ ہفتہ', wk: 'ہفتہ', heat: 'ہیٹ میپ: برانچیں دن بہ دن (آخری 14 دن)', cal: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے فروخت', calC: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے وصولی', wd: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'], days: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
+    thisW: 'یہ ہفتہ', lastW: 'پچھلا ہفتہ', cashS: 'نقد فروخت', mweek: 'یہ مہینہ بمقابلہ پچھلا مہینہ، ہفتہ بہ ہفتہ', dowT: 'آج بمقابلہ پچھلے ہفتے کا یہی دن', heatP: 'ہیٹ میپ: زیر التوا، برانچ اور شروع ہونے کے دن کے لحاظ سے', heatPK: 'ہیٹ میپ: زیر التوا، قسم اور شروع ہونے کے دن کے لحاظ سے', older: 'پرانا', bestDay: 'اوسطاً سب سے مضبوط دن:', totW: 'کل', cSent: 'بھیجی گئی وصولی', cBank: 'بینک میں جمع', cOpen: 'ابھی جمع نہیں', cReq: 'درخواستیں', cAvg: 'فی درخواست اوسط', cBr: 'بھیجنے والی برانچیں', cShort: 'کمی', heatC: 'ہیٹ میپ: برانچ کے لحاظ سے بھیجی گئی وصولی (آخری 14 دن)', heatK: 'ہیٹ میپ: وصول کنندہ کے لحاظ سے وصولی (آخری 14 دن)', weekC: 'وصولی: یہ ہفتہ بمقابلہ پچھلا ہفتہ، دن بہ دن', mweekC: 'وصولی: یہ مہینہ بمقابلہ پچھلا مہینہ، ہفتہ بہ ہفتہ', wk: 'ہفتہ', heat: 'ہیٹ میپ: برانچیں دن بہ دن (آخری 14 دن)', cal: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے فروخت', calC: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے وصولی', wd: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'], days: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
 };
 // one day against the same weekday a week before, and the week so far (Sunday on) against the same days of last week
 function waVideoWeek_(user, day, place, sd, lang) {
@@ -1447,6 +1481,7 @@ function waCollectDash_(col, T, lang, title, sub) {
     [C.tOpen, m(col.open), col.openN + ' ' + C.reqs, ''], [C.holders, String(col.holders), '', ''], [C.short, m(col.shortT), '', col.shortT > 0.004 ? 'down' : 'ok']] });
   waCollectCharts_(col, T, lang).forEach(function (b) { B.push(b); });
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
+  waAddAnalysis_(B, col.cv, lang);
   return { page: 1, lang: lang, title: title, sub: sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, cvid: col.cv || null };
 }
 // What is waiting on the person, as a full dashboard (the owner, 2026-12-14: "do the same full dashboard for pending")
@@ -1501,6 +1536,7 @@ function waPendDash_(items, order, by, T, lang, place) {
     if (hb.length > 1) cvid.heat = { t: X.heatP, days: days, rows: hb };
     if (hk.length) cvid[hb.length > 1 ? 'heat2' : 'heat'] = { t: X.heatPK, days: days, rows: hk };
   } catch (eH) { cvid = null; }
+  waAddAnalysis_(B, cvid, lang);
   return { cvid: cvid, page: 1, lang: lang, title: P.h, sub: T.cardSub + ' · ' + waDayShort_(todayRiyadh_()), unit: '',
     foot: fill_(T.fAsOf, { time: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm') }), b: B };
 }
@@ -1590,6 +1626,7 @@ function waAnswer_(user, intent, out, text) {
         if (d.companyOutstanding != null) cT.push([CC.notDep, waMoney_(d.companyOutstanding), '', '']);
         cB.push({ k: 'tiles', items: cT });
         if (cashCol) waCollectCharts_(cashCol, T, lang).forEach(function (b) { cB.push(b); });
+        if (cashCol) waAddAnalysis_(cB, cashCol.cv, lang);
         out.page = { page: 1, lang: lang, title: String(T.cashH).replace(/[:：]\s*$/, ''), sub: T.cardSub + ' · ' + waDayShort_(today), unit: T.sar,
           foot: fill_(T.fAsOf, { time: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm') }), b: cB, cvid: cashCol ? cashCol.cv : null };
       } catch (eCP) { out.page = null; }
@@ -1693,7 +1730,7 @@ function waAnswer_(user, intent, out, text) {
       }
       lines.push(fill_(T.more, { link: link }));
     } else {
-      lines.push(fill_(T.hi, { name: firstName_(user.name) }));
+      lines.push(waHi_(T, firstName_(user.name)));
       waMenuFor_(user).forEach(function (k, i) { lines.push((i + 1) + ' - ' + T.menu[k]); });
       lines.push('', T.placeHint);
       if (waAiOn_()) lines.push('', waAiT_(lang).hint);
@@ -2170,7 +2207,7 @@ function waVideoSpec_(page) {
   return { lang: page.lang, title: page.title, sub: page.sub,
     hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir, side: (h.side || []).slice(0, 3), spark: (h.spark || []).slice(-30) },
     // cash, collections, pending: the stages donut and every ranking on the page, one scene each
-    stack: find('stack') ? { t: find('stack').t, parts: (find('stack').parts || []).slice(0, 7), rows: (find('stack').rows || []).slice(0, 3) } : null,
+    stack: (function () { var st = page.b.filter(function (x) { return x && x.k === 'stack' && !x.pay; })[0]; return st ? { t: st.t, parts: (st.parts || []).slice(0, 7), rows: (st.rows || []).slice(0, 3) } : null; })(),
     ranks: v ? null : page.b.filter(function (x) { return x && x.k === 'bars' && (x.items || []).length; }).slice(0, 5)
       .map(function (x) { return { t: x.t, n: x.n || '', q: x.q ? 1 : 0, items: x.items.slice(0, 10).map(function (y) { return [y[0], y[1]]; }) }; }),
     tiles: tl ? (tl.items || []).slice(0, 6).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
