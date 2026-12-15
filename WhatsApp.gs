@@ -298,7 +298,10 @@ function waHandleMessage_(m, c) {
     if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
     else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
   }
-  else if (WA_MENU_ALL_.indexOf(intent) >= 0) { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
+  else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
+    r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons';
+    if (r && r.ok && card.vspec && waVideoQueue_(m.from, who, intent, { vspec: card.vspec })) rich += '+video';
+  }
   if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
   logAudit_('whatsapp_bot', user.id, intent + offNote + ' ' + lang + (rich ? ' ' + rich.trim() : '') + (r.ok ? '' : ' (reply failed ' + (r.code || '') + ')'));
   return true;
@@ -1491,6 +1494,7 @@ function waAnswer_(user, intent, out, text) {
         [GC.qtyT + ' · ' + T.xNow, waQty_(cm.a.products.reduce(function (s, x) { return s + x.units; }, 0))]]);
       out.extra = [{ k: 'tiles', items: [[T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross), '', ''], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross), '', ''],
         [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waMoney_(cm.b.net), '', '']] }].concat(waSalesBlocks_(cm.a, T, lang));
+      try { out.vspec = waCompareVideo_(cm, T, lang, pp, plp); } catch (eV) { out.vspec = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday' || intent === 'mtd' || intent === 'lastm') {
       var day = intent === 'today' ? todayRiyadh_() : yesterdayRiyadh_();
@@ -1952,8 +1956,44 @@ var WA_AI_JOBS_ = null;
 // server draws a five-second video of its main figure and chart (server/wa-video.mjs) and sends it with
 // waSendVideo_. Queued here, made there, so nobody waits for it. Once per report per person in ten minutes.
 var WA_VID_JOBS_ = null;
-var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 'cash', 'pending'];
+var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 'cash', 'pending', 'compare'];
+// the comparison video (the owner, 2026-12-15: 'the same full video for comparison, with more details'): every key figure
+// now against before, products, cities, the branches that rose and fell most, and the period's days
+var WA_CMPV_ = {
+  ar: { sales: 'المبيعات', card: 'مبيعات الشبكة', credit: 'المبيعات الآجلة', net: 'صافي النقد', dep: 'المودع في البنك', units: 'الوحدات المباعة', br: 'الفروع البائعة', diff: 'الفرق', vs: 'مقابل',
+    key: 'الأرقام الرئيسية مقارنة', prod: 'الكميات حسب الصنف', city: 'المبيعات حسب المدينة', up: 'أكبر الفروع ارتفاعاً', down: 'أكبر الفروع انخفاضاً', days: 'المبيعات يوماً بيوم' },
+  en: { sales: 'Sales', card: 'Card sales', credit: 'Credit sales', net: 'Net cash', dep: 'Banked', units: 'Units sold', br: 'Branches selling', diff: 'Difference', vs: 'vs',
+    key: 'Key figures compared', prod: 'Quantities by item', city: 'Sales by city', up: 'Branches that rose most', down: 'Branches that fell most', days: 'Sales day by day' },
+  ur: { sales: 'فروخت', card: 'کارڈ فروخت', credit: 'ادھار فروخت', net: 'خالص نقد', dep: 'بینک میں جمع', units: 'فروخت شدہ یونٹ', br: 'فروخت والی برانچز', diff: 'فرق', vs: 'بمقابلہ',
+    key: 'اہم اعداد کا موازنہ', prod: 'اشیاء کے لحاظ سے مقدار', city: 'شہر کے لحاظ سے فروخت', up: 'سب سے زیادہ بڑھنے والی برانچز', down: 'سب سے زیادہ گرنے والی برانچز', days: 'روزانہ فروخت' }
+};
+function waCompareVideo_(cm, T, lang, p, place) {
+  var V = WA_CMPV_[lang] || WA_CMPV_.en, a = cm.a, b = cm.b || {}, R = function (n) { return Math.round(Number(n || 0)); };
+  var cap = function (x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }, NOW = cap(T.xNow), BEF = cap(T.xBefore);
+  if (!a || !(a.gross > 0.004 || b.gross > 0.004)) return null;
+  var units = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
+  var sellers = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
+  var pct = b.gross > 0.004 ? (a.gross - b.gross) / b.gross * 100 : null;
+  var pb = Object.create(null); (b.products || []).forEach(function (x) { pb[x.name] = x.units; });
+  var cityOf = function (x) { var c = Object.create(null); (x.branches || []).forEach(function (y) { var k = waTrName_(y.city || '', lang) || '—'; c[k] = (c[k] || 0) + y.v; }); return c; };
+  var ca = cityOf(a), cb = cityOf(b), cities = Object.keys(ca).concat(Object.keys(cb).filter(function (k) { return !(k in ca); }));
+  var bb = Object.create(null); (b.branches || []).forEach(function (y) { bb[y.name] = y.v; });
+  var moves = (a.branches || []).map(function (y) { return [waTrName_(y.name, lang), R(y.v), R(bb[y.name] || 0), y.v - (bb[y.name] || 0), waTrName_(y.city || '', lang)]; });
+  var bd = ((a.rep && a.rep.byDate) || []).slice().sort(function (x, y) { return String(x.date) < String(y.date) ? -1 : 1; });
+  return { lang: lang, title: T.cmpH + (place ? ' · ' + place.name : ''), sub: waPeriodText_(p) + '  ' + V.vs + '  ' + waPeriodText_({ label: p.pLabel, from: p.pFrom, to: p.pTo }),
+    hero: { label: V.sales, value: waMoney_(a.gross), unit: T.sar, note: pct == null ? '' : Math.abs(pct).toFixed(1) + '% ' + V.vs + ' ' + T.xBefore, dir: pct == null ? '' : pct >= 0 ? 'up' : 'down',
+      side: [[BEF, waMoney_(b.gross || 0)], [V.diff, waMoney_((a.gross || 0) - (b.gross || 0))]] },
+    pairs: { t: V.key, now: NOW, before: BEF, items: [[V.sales, R(a.gross), R(b.gross)], [V.card, R(a.pos), R(b.pos)], [V.credit, R(a.credit), R(b.credit)],
+      [V.net, R(a.net), R(b.net)], [V.dep, R(a.dep), R(b.dep)], [V.units, R(units(a)), R(units(b))], [V.br, sellers(a), sellers(b)]] },
+    pprod: (a.products || []).length ? { t: V.prod, now: NOW, before: BEF, items: a.products.slice(0, 8).map(function (x) { return [x.name, R(x.units), R(pb[x.name] || 0)]; }) } : null,
+    pcity: cities.length > 1 ? { t: V.city, now: NOW, before: BEF, items: cities.map(function (k) { return [k, R(ca[k]), R(cb[k])]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 8) } : null,
+    up: moves.filter(function (x) { return x[3] > 0.5; }).sort(function (x, y) { return y[3] - x[3]; }).slice(0, 5).map(function (x) { return [x[0], x[1], x[2], x[4]]; }),
+    down: moves.filter(function (x) { return x[3] < -0.5; }).sort(function (x, y) { return x[3] - y[3]; }).slice(0, 5).map(function (x) { return [x[0], x[1], x[2], x[4]]; }),
+    upT: V.up, downT: V.down,
+    cols: bd.length > 1 ? { t: V.days, items: bd.slice(-31).map(function (r) { var d = String(r.date).slice(0, 10); return [d.slice(8, 10) + '.' + d.slice(5, 7), R(r.total)]; }) } : null };
+}
 function waVideoSpec_(page) {
+  if (page && page.vspec) return page.vspec;
   if (!page || !page.b) return null;
   var find = function (k) { for (var i = 0; i < page.b.length; i++) if (page.b[i] && page.b[i].k === k) return page.b[i]; return null; };
   var h = find('hero'); if (!h) return null;
@@ -1962,7 +2002,11 @@ function waVideoSpec_(page) {
   // nothing to show: a zero and no chart is not worth a video
   if (!c && !b && !tl && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
   return { lang: page.lang, title: page.title, sub: page.sub,
-    hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir },
+    hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir, side: (h.side || []).slice(0, 3) },
+    // cash, collections, pending: the stages donut and every ranking on the page, one scene each
+    stack: !v && find('stack') ? { t: find('stack').t, parts: (find('stack').parts || []).slice(0, 7), rows: (find('stack').rows || []).slice(0, 3) } : null,
+    ranks: v ? null : page.b.filter(function (x) { return x && x.k === 'bars' && (x.items || []).length; }).slice(0, 5)
+      .map(function (x) { return { t: x.t, n: x.n || '', q: x.q ? 1 : 0, items: x.items.slice(0, 10).map(function (y) { return [y[0], y[1]]; }) }; }),
     tiles: tl ? (tl.items || []).slice(0, 6).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
     cols: c ? { t: c.t, items: (c.items || []).slice(-31).map(function (x) { return [x[0], x[1]]; }) } : null,
     months: v && cs.length > 1 ? { t: cs[1].t, items: (cs[1].items || []).slice(-12).map(function (x) { return [x[0], x[1], x[2] || 0]; }) } : null,
@@ -1970,7 +2014,7 @@ function waVideoSpec_(page) {
     cities: v && v.cities && v.cities.length > 1 ? v.cities : null,
     best: v && v.best && v.best.length > 1 ? v.best : null, worst: v && v.worst && v.worst.length ? v.worst : null,
     active: v ? v.active : 0, idle: v ? v.idle : 0,
-    bars: !v && b ? { t: b.t, items: (b.items || []).slice(0, 5).map(function (x) { return [x[0], x[1]]; }) } : null };
+    bars: null };
 }
 function waVideoQueue_(to, user, intent, page) {
   if (WA_VIDEO_INTENTS_.indexOf(intent) < 0) return false;

@@ -83,13 +83,20 @@ const has = (a) => Array.isArray(a) && a.length > 0;
 export function videoScenes(spec) {
   const list = [['intro', 5]];
   if (has(spec.tiles)) list.push(['tiles', 5.5]);
+  if (spec.pairs && has(spec.pairs.items)) list.push(['pairs', 7]);
+  if (spec.stack && has(spec.stack.parts)) list.push(['stack', 6]);
   if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 6]);
   if (spec.months && spec.months.items && spec.months.items.length > 1) list.push(['months', 5.5]);
+  if (spec.pprod && has(spec.pprod.items)) list.push(['pprod', 6]);
   if (spec.qty && has(spec.qty.items)) list.push(['qty', 6]);
+  if (spec.pcity && has(spec.pcity.items)) list.push(['pcity', 5.5]);
   if (has(spec.cities)) list.push(['cities', 5.5]);
   if (has(spec.best)) list.push(['best', 6]);
   if (has(spec.worst)) list.push(['worst', 6]);
+  if (has(spec.up)) list.push(['up', 5.5]);
+  if (has(spec.down)) list.push(['down', 5.5]);
   if (spec.bars && has(spec.bars.items)) list.push(['bars', 5.5]);
+  (spec.ranks || []).forEach((r, i) => { if (r && has(r.items)) list.push(['rank' + i, r.items.length > 5 ? 6 : 5]); });
   list.push(['outro', 3.2]);
   let t = 0;
   return list.map(([n, d]) => { const s = [n, t, d]; t += d; return s; });
@@ -174,6 +181,15 @@ function frameSvg(spec, t) {
       const txt = (h.dir ? (up ? '▲ ' : '▼ ') : '') + h.note, nz = fitSize(txt, 600, 24, 15), pw = Math.min(680, textW(txt, nz) + 56), cx = X(x0 + pw / 2);
       if (sc > 0) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} 500) scale(${sc.toFixed(3)})"><rect x="${(-pw / 2).toFixed(1)}" y="-28" width="${pw.toFixed(1)}" height="56" rx="28" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-opacity="0.55"/>${T(0, 9, nz, col, cutTo(txt, 620, nz), 800)}</g>`;
     }
+  }
+
+  if (name === 'intro' && has((spec.hero || {}).side)) {
+    // the figures beside the headline (sent and banked, before and the difference)
+    spec.hero.side.forEach((sd, i) => {
+      const pS = easeOut(span(lt, 3.6 + i * 0.25, 4.1 + i * 0.25)), x = 520 + i * 260;
+      o += T(X(x), 580, 17, SOFT, cutTo(sd[0], 240, 17), 600, pS * vis, aS);
+      o += N(X(x), 614, fitSize(String(sd[1]), 240, 26, 16), '#FFFFFF', sd[1], 800, pS * vis, aS);
+    });
   }
 
   if (name === 'tiles') {
@@ -323,6 +339,122 @@ function frameSvg(spec, t) {
   };
   if (name === 'best') tenScene(spec.best, L.best, false);
   if (name === 'worst') tenScene(spec.worst, L.worst, true);
+
+  const PAL = ['#2BB589', '#F4A11B', '#3B82C4', '#E0684B', '#9B7FD1', '#5E8C7E', '#D4B106'];
+  if (name === 'stack') {
+    const st = spec.stack, parts = st.parts.filter((p) => Number(p[2] || 0) > 0), sum = parts.reduce((a, p) => a + Number(p[2] || 0), 0) || 1;
+    o += header(st.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    // the donut: each stage sweeps in, in turn
+    const cx = X(300), cy = 405 + slide, r = 165, sw = 48, C2 = 2 * Math.PI * r, pD = easeOut(span(lt, 0.4, 2.4));
+    o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EDF4F1" stroke-width="${sw}"/>`;
+    let acc = 0;
+    parts.forEach((p, i) => {
+      const f = Number(p[2]) / sum, len = Math.max(0, Math.min(f, pD - acc)) * C2;
+      if (len > 0.5) o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="${sw}" stroke-dasharray="${Math.max(0, len - 3).toFixed(1)} ${C2.toFixed(1)}" stroke-dashoffset="${(-acc * C2).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})${rtl ? ` scale(-1 1) translate(${-2 * cx} 0)` : ''}"/>`;
+      acc += f;
+    });
+    const r0 = st.rows && st.rows[0];
+    if (r0) { o += T(cx, cy - 14, 18, MUTED, cutTo(r0[0], 220, 18), 700, pD); o += N(cx, cy + 26, fitSize(String(r0[1]), 230, 34, 16), INK, r0[1], 900, pD); }
+    // the legend: every stage, its amount and share
+    const lx = 600, rh = Math.min(54, 300 / parts.length);
+    o += T(X(lx), 172 + slide, 24, INK, st.t, 800, 1, aS);
+    parts.forEach((p, i) => {
+      const y = 214 + slide + i * rh, pL = easeOut(span(lt, 0.6 + i * 0.25, 1.1 + i * 0.25));
+      o += `<rect x="${RX(lx, 20).toFixed(1)}" y="${y - 14}" width="20" height="20" rx="5" fill="${PAL[i % PAL.length]}"${op(pL)}/>`;
+      o += T(X(lx + 34), y + 2, 20, INK, cutTo(p[1], 330, 20), 700, pL, aS);
+      o += N(X(1204), y + 2, 20, INK, fmt(Number(p[2]) * pL, 0), 800, pL, aE);
+      o += N(X(1204 - 150), y + 2, 16, MUTED, Math.round(Number(p[2]) / sum * 100) + '%', 700, pL, aE);
+    });
+    // the totals: sent, banked, remaining
+    (st.rows || []).forEach((rw, i) => {
+      const x = 600 + i * 205, y = 560 + slide, pR = easeOut(span(lt, 2.4 + i * 0.3, 3.0 + i * 0.3));
+      o += `<rect x="${RX(x, 190).toFixed(1)}" y="${y - 40}" width="190" height="104" rx="16" fill="#F2F8F5"${op(pR)}/>`;
+      o += T(X(x + 16), y - 8, 16, MUTED, cutTo(rw[0], 160, 16), 700, pR, aS);
+      o += N(X(x + 16), y + 34, fitSize(String(rw[1]), 160, 26, 14), i === 2 ? '#A35F00' : INK, rw[1], 900, pR, aS);
+    });
+    o += '</g>';
+  }
+
+  // now against before: two bars per row, the change at the end
+  const pairScene = (P, money) => {
+    const items = P.items.slice(0, 8), max = Math.max(...items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), 1);
+    o += header(P.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 170 + slide, 24, INK, P.t, 800, 1, aS);
+    // the key: now, before
+    const kx = 1204;
+    o += `<rect x="${RX(kx - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#C9D5D1"/>` + T(X(kx - 24), 170 + slide, 17, MUTED, P.before, 700, 1, aE);
+    const kx2 = kx - 50 - textW(P.before, 17);
+    o += `<rect x="${RX(kx2 - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#2BB589"/>` + T(X(kx2 - 24), 170 + slide, 17, MUTED, P.now, 700, 1, aE);
+    const rh = Math.min(62, 470 / items.length), bx = 400, bwMax = 560;
+    items.forEach((it, i) => {
+      const y = 214 + slide + i * rh, st = 0.5 + i * 0.3, pR = easeOut(span(lt, st, st + 0.5)), pB = easeOut(span(lt, st + 0.15, st + 1.1));
+      if (pR <= 0) return;
+      const a = Number(it[1] || 0), b = Number(it[2] || 0), ch = b > 0.5 ? (a - b) / b * 100 : null, up = a >= b;
+      o += `<g opacity="${pR.toFixed(3)}">`;
+      const nz = fitSize(it[0], 300 / 1.15, 21, 13);
+      o += T(X(76), y + 12, nz, INK, cutTo(it[0], 300 / 1.15, nz), 800, 1, aS);
+      const wa = bwMax * a / max * pB, wb = bwMax * b / max * pB;
+      o += `<rect x="${RX(bx, wa).toFixed(1)}" y="${y - 8}" width="${Math.max(0, wa).toFixed(1)}" height="14" rx="7" fill="url(#hb)"/>`;
+      o += `<rect x="${RX(bx, wb).toFixed(1)}" y="${y + 10}" width="${Math.max(0, wb).toFixed(1)}" height="10" rx="5" fill="#C9D5D1"/>`;
+      o += N(X(bx + wa + 10), y + 4, 16, INK, money ? short(a * pB) : fmt(a * pB, 0), 800, pB, aS);
+      o += N(X(bx + wb + 10), y + 21, 13, MUTED, money ? short(b) : fmt(b, 0), 700, pB, aS);
+      const cTxt = ch == null ? (a > 0.5 ? '▲ ' + (money ? short(a) : fmt(a, 0)) : '—') : (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', col = ch == null && !(a > 0.5) ? MUTED : up ? '#127A52' : '#B3261E';
+      const cw = textW(cTxt, 17) + 26;
+      o += `<rect x="${RX(1204 - cw, cw).toFixed(1)}" y="${y - 8}" width="${cw.toFixed(1)}" height="30" rx="15" fill="${col}" fill-opacity="0.12"${op(pB)}/>`;
+      o += N(X(1204 - cw / 2), y + 13, 17, col, cTxt, 800, pB, 'middle');
+      o += '</g>';
+    });
+    o += '</g>';
+  };
+  if (name === 'pairs') pairScene(spec.pairs, true);
+  if (name === 'pprod') pairScene(spec.pprod, false);
+  if (name === 'pcity') pairScene(spec.pcity, true);
+
+  // the branches that rose or fell most: now, before, the difference
+  const moveScene = (list, title, rise) => {
+    const items = list.slice(0, 5), max = Math.max(...items.map((x) => Math.abs(Number(x[1] || 0) - Number(x[2] || 0))), 1);
+    o += header(title);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 170 + slide, 24, rise ? '#127A52' : RED, title, 800, 1, aS);
+    items.forEach((it, i) => {
+      const y = 236 + slide + i * 92, st = 0.5 + i * 0.4, pR = easeOut(span(lt, st, st + 0.5)), pB = easeOut(span(lt, st + 0.2, st + 1.2));
+      if (pR <= 0) return;
+      const a = Number(it[1] || 0), b = Number(it[2] || 0), d = a - b, col = rise ? '#127A52' : '#B3261E';
+      o += `<g opacity="${pR.toFixed(3)}">`;
+      o += `<circle cx="${X(96)}" cy="${y + 2}" r="20" fill="${col}"/>` + N(X(96), y + 10, 20, '#FFFFFF', rise ? '▲' : '▼', 800);
+      const nz = fitSize(it[0], 380 / 1.15, 23, 14), nt = cutTo(it[0], 380 / 1.15, nz);
+      o += T(X(130), y + 4, nz, INK, nt, 800, 1, aS);
+      if (it[3]) o += T(X(130), y + 32, 15, '#7C958D', cutTo(it[3], 300, 15), 600, 1, aS);
+      o += N(X(620), y + 4, 18, INK, fmt(a, 0), 800, 1, aE);
+      o += N(X(620), y + 30, 15, MUTED, fmt(b, 0), 600, 1, aE);
+      const bw = 360 * Math.abs(d) / max * pB;
+      o += `<rect x="${RX(660, 360).toFixed(1)}" y="${y - 6}" width="360" height="16" rx="8" fill="#EDF4F1"/>`;
+      o += `<rect x="${RX(660, bw).toFixed(1)}" y="${y - 6}" width="${Math.max(0, bw).toFixed(1)}" height="16" rx="8" fill="url(#${rise ? 'hb' : 'hbRed'})"/>`;
+      o += N(X(1204), y + 8, 20, col, (d >= 0 ? '+' : '−') + fmt(Math.abs(d) * pB, 0), 900, 1, aE);
+      o += '</g>';
+    });
+    o += '</g>';
+  };
+  if (name === 'up') moveScene(spec.up, spec.upT || 'Up', true);
+  if (name === 'down') moveScene(spec.down, spec.downT || 'Down', false);
+
+  // a ranking from the page (by collector, by branch, by age, by type)
+  if (/^rank\d$/.test(name)) {
+    const rk = spec.ranks[Number(name.slice(4))], items = rk.items.slice(0, 10), vals = items.map((x) => Number(x[1] || 0)), max = Math.max(...vals, 1), sum = vals.reduce((a, b) => a + b, 0);
+    o += header(rk.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    const tz = fitSize(rk.t, 700, 24, 16);
+    o += T(X(76), 170 + slide, tz, INK, cutTo(rk.t, 700, tz), 800, 1, aS);
+    if (rk.n) o += T(X(1204), 170 + slide, fitSize(rk.n, 440, 17, 12), MUTED, rk.n, 700, 1, aE);
+    const two = items.length > 5, colW = two ? 552 : 1128, rh = two ? 92 : Math.min(84, 470 / items.length);
+    items.forEach((it, i) => {
+      const c = two ? Math.floor(i / 5) : 0, r = two ? i % 5 : i, x = 76 + c * (colW + 24), y = 232 + slide + r * rh;
+      o += rankRow(x, y, colW, i + 1, it[0], '', vals[i], max, sum, i === 0 ? 'hbGold' : 'hb', medal(i), 0.5 + i * 0.28);
+    });
+    o += '</g>';
+  }
 
   if (name === 'bars') {
     const items = spec.bars.items.slice(0, 6), max = Math.max(...items.map((x) => Number(x[1] || 0)), 1), sum = items.reduce((a, x) => a + Number(x[1] || 0), 0);
