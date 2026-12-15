@@ -39,6 +39,9 @@ const DEFS = '<defs>' +
   '<radialGradient id="gGlow"><stop offset="0" stop-color="#F4A11B" stop-opacity="0.9"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
   '<linearGradient id="gPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6F1EC"/><stop offset="1" stop-color="#F3F8F5"/></linearGradient>' +
   '<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#0B3B30" flood-opacity="0.10"/></filter>' +
+  '<pattern id="pDots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#0B5D4B" fill-opacity="0.07"/></pattern>' +
+  '<linearGradient id="gStripe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4A11B"/><stop offset="0.5" stop-color="#2BB589"/><stop offset="1" stop-color="#085041"/></linearGradient>' +
+  '<linearGradient id="gBadge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16936F"/><stop offset="1" stop-color="#053A2E"/></linearGradient>' +
   '</defs>';
 // the company logo in the header (the owner, 2026-12-15), read once
 import fs from 'node:fs';
@@ -81,6 +84,12 @@ const ICON = {
   box: 'M3 8 L12 3 L21 8 V16 L12 21 L3 16 Z M3 8 L12 13 L21 8 M12 13 V21',
   card: 'M2 6 H22 V18 H2 Z M2 10 H22 M6 14.5 H10',
   receipt: 'M5 3 H19 V21 L16 19 L13 21 L10 19 L7 21 L5 19 Z M9 8 H15 M9 12 H15 M9 16 H12',
+  cal: 'M4 6 H20 V20 H4 Z M4 10 H20 M8 3 V7 M16 3 V7 M8 14 H10 M14 14 H16 M8 17 H10',
+  flame: 'M12 3 C15 7 18 9 18 14 A6 6 0 0 1 6 14 C6 11 8 9 9 7 C10 10 11 11 12 11 C12 8 11 6 12 3 Z',
+  swap: 'M4 8 H18 M14 4 L18 8 L14 12 M20 16 H6 M10 12 L6 16 L10 20',
+  bars: 'M5 20 V13 M10 20 V7 M15 20 V10 M20 20 V4 M3 20 H22',
+  ring: 'M12 3 A9 9 0 1 0 12.01 3 M12 7.5 A4.5 4.5 0 1 0 12.01 7.5',
+  medal: 'M8 3 L12 9 L16 3 M12 21 A6 6 0 1 0 12.01 9 M12 13 L13 15 H15 L13.5 16.5 L14 18.5 L12 17.3 L10 18.5 L10.5 16.5 L9 15 H11 Z',
 };
 const iconOf = (label) => {
   const l = String(label || '').toLowerCase();
@@ -135,15 +144,26 @@ export function pageSvg(spec, meta) {
   y = HH + 22;
 
   const head = (y0, t, n) => {
-    const pill = rect(rtl ? S + 12 : S - 18, y0 + 26, 6, 32, 'url(#gBar)', 3);
-    let s = pill + tx(S, y0 + 50, Array.from(clean(t)).length > 40 ? 23 : 27, INK, aS, cut(t, 60), 700), h = 74;
-    if (n) { s += tx(S, y0 + 84, 19, MUTED, aS, cut(n, 70)); h = 104; }
+    const KI = { pairs: 'swap', gbars: 'swap', periods: 'swap', heat: 'flame', cal: 'cal', cols: 'bars', stack: 'ring', eq: 'receipt', list: 'bell', bars: secRank ? 'medal' : iconOf(t) };
+    const bx = rtl ? S - 44 : S, badge = rect(bx, y0 + 18, 44, 44, 'url(#gBadge)', 13) + icon(KI[secK] || 'cash', bx + 22, y0 + 40, 24, '#FFFFFF');
+    const TS = rtl ? S - 58 : S + 58;
+    let s = badge + tx(TS, y0 + 50, Array.from(clean(t)).length > 38 ? 23 : 27, INK, aS, cut(t, 56), 700), h = 74;
+    s += `<text x="${(rtl ? E + 6 : E - 6).toFixed(1)}" y="${y0 + 56}" font-size="44" font-weight="800" fill="#0B5D4B" fill-opacity="0.07" text-anchor="${aE}" direction="ltr">${String(secN).padStart(2, '0')}</text>`;
+    if (n) { s += tx(TS, y0 + 84, 19, MUTED, aS, cut(n, 64)); h = 104; }
     return [h, s];
   };
-  const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"');
+  let secN = 0, secK = '', secRank = false;
+  const card = (y0, h) => {
+    const cx = rtl ? PM + 40 : PW - PM - 40, id = 'cc' + Math.round(y0);
+    return rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"') +
+      `<clipPath id="${id}"><rect x="${PM}" y="${y0.toFixed(1)}" width="${PW - 2 * PM}" height="${h.toFixed(1)}" rx="22"/></clipPath><g clip-path="url(#${id})">` +
+      rect(PM, y0, PW - 2 * PM, 5, 'url(#gStripe)') +
+      `<circle cx="${cx}" cy="${(y0 + 20).toFixed(1)}" r="70" fill="none" stroke="#2BB589" stroke-opacity="0.08" stroke-width="16"/><circle cx="${cx}" cy="${(y0 + 20).toFixed(1)}" r="110" fill="none" stroke="#2BB589" stroke-opacity="0.05" stroke-width="2"/></g>`;
+  };
 
   for (const b of (spec.b || [])) {
     if (meta) meta.cuts.push(y - 11);
+    secK = b.k; secRank = b.k === 'bars'; if (b.k !== 'hero' && b.k !== 'tiles') secN++;
     // the hero: the headline figure huge on a dark panel, its change, a 30-day line under it and two side figures
     if (b.k === 'hero') {
       const hx0 = PM, hw = PW - 2 * PM, hh = (b.spark || []).length > 2 ? 330 : 236, hy = y;
@@ -590,5 +610,5 @@ export function pageSvg(spec, meta) {
   const H = Math.ceil(y + 70);
   if (meta) meta.H = H;
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
-    DEFS + rect(0, 0, PW, H, 'url(#gPage)') + out + '</svg>';
+    DEFS + rect(0, 0, PW, H, 'url(#gPage)') + rect(0, 0, PW, H, 'url(#pDots)') + out + '</svg>';
 }
