@@ -712,11 +712,11 @@ function waSalesRange_(user, from, to, place) {
   var lessT = less.reduce(function (s, x) { return s + x[1]; }, 0), plusT = plus.reduce(function (s, x) { return s + x[1]; }, 0);
   // sales + additions = full total; - deductions = net to collect; - the موازنات = the cash left (= netCashOwed)
   var products = (rep.byProduct || []).filter(function (p) { return p.productId && Number(p.units || 0) > 0; })
-    .map(function (p) { return { name: waTrName_(p.name || '', userLang_(user)), units: Number(p.units) }; })
+    .map(function (p) { return { name: waTrName_(p.name || '', userLang_(user)), units: Number(p.units), amount: Number(p.total || 0) }; })
     .sort(function (a, b) { return b.units - a.units; });
   return { rep: rep, products: products, gross: cash + pos, cash: cash, pos: pos, credit: n('creditSales'), net: n('netCashOwed'), less: less, plus: plus, dep: dep,
     lessT: lessT, plusT: plusT, full: cash + pos + plusT, toCollect: n('netCashOwed') + dep,
-    branches: (rep.byLocation || []).map(function (r) { var x = r.totals || {}; return { name: r.name || '', v: tot(x) + Number(x.posSales || 0) }; })
+    branches: (rep.byLocation || []).map(function (r) { var x = r.totals || {}; return { name: r.name || '', city: r.city || '', v: tot(x) + Number(x.posSales || 0) }; })
       .sort(function (a, b) { return b.v - a.v; }) };
 }
 // The ledger's own words (ar/en/ur), kept apart from waT_ so the long string lines stay readable
@@ -1251,7 +1251,19 @@ function waSalesDash_(user, T, lang, o) {
     B.push({ k: 'stack', t: D.col, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
   }
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
-  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
+  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: safe(function () { return waVideoData_(sd, lang); }) };
+}
+// what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
+function waVideoData_(sd, lang) {
+  var R = function (n) { return Math.round(Number(n || 0)); }, act = sd.branches.filter(function (b) { return b.v > 0.004; });
+  var cities = Object.create(null);
+  act.forEach(function (b) { var c = waTrName_(b.city || '', lang) || '—'; (cities[c] = cities[c] || { v: 0, n: 0 }); cities[c].v += b.v; cities[c].n++; });
+  var best = act.slice(0, 10), worst = act.length > 10 ? act.slice(Math.max(10, act.length - 10)).reverse() : [];
+  var row = function (b) { return [waTrName_(b.name, lang), R(b.v), waTrName_(b.city || '', lang)]; };
+  return { units: waAiR2_((sd.products || []).reduce(function (t, x) { return t + x.units; }, 0)),
+    prod: (sd.products || []).slice(0, 8).map(function (p) { return [p.name, waAiR2_(p.units), R(p.amount)]; }), prodN: (sd.products || []).length,
+    cities: Object.keys(cities).map(function (c) { return [c, R(cities[c].v), cities[c].n]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8),
+    best: best.map(row), worst: worst.map(row), active: act.length, idle: sd.branches.length - act.length };
 }
 function waSalesBlocks_(sd, T, lang) {
   var P = WA_PG_[lang] || WA_PG_.en, R = function (n) { return Math.round(Number(n || 0)); }, B = [];
@@ -1945,14 +1957,20 @@ function waVideoSpec_(page) {
   if (!page || !page.b) return null;
   var find = function (k) { for (var i = 0; i < page.b.length; i++) if (page.b[i] && page.b[i].k === k) return page.b[i]; return null; };
   var h = find('hero'); if (!h) return null;
-  var c = find('cols'), b = find('bars'), tl = find('tiles');
+  var c = find('cols'), b = find('bars'), tl = find('tiles'), v = page.vid || null;
+  var cs = page.b.filter(function (x) { return x && x.k === 'cols'; });
   // nothing to show: a zero and no chart is not worth a video
   if (!c && !b && !tl && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
   return { lang: page.lang, title: page.title, sub: page.sub,
     hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir },
-    tiles: tl ? (tl.items || []).slice(0, 4).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
-    cols: c ? { t: c.t, items: (c.items || []).slice(-14).map(function (x) { return [x[0], x[1]]; }) } : null,
-    bars: b ? { t: b.t, items: (b.items || []).slice(0, 5).map(function (x) { return [x[0], x[1]]; }) } : null };
+    tiles: tl ? (tl.items || []).slice(0, 6).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
+    cols: c ? { t: c.t, items: (c.items || []).slice(-31).map(function (x) { return [x[0], x[1]]; }) } : null,
+    months: v && cs.length > 1 ? { t: cs[1].t, items: (cs[1].items || []).slice(-12).map(function (x) { return [x[0], x[1], x[2] || 0]; }) } : null,
+    qty: v && v.prod && v.prod.length ? { units: v.units, n: v.prodN, items: v.prod } : null,
+    cities: v && v.cities && v.cities.length > 1 ? v.cities : null,
+    best: v && v.best && v.best.length > 1 ? v.best : null, worst: v && v.worst && v.worst.length ? v.worst : null,
+    active: v ? v.active : 0, idle: v ? v.idle : 0,
+    bars: !v && b ? { t: b.t, items: (b.items || []).slice(0, 5).map(function (x) { return [x[0], x[1]]; }) } : null };
 }
 function waVideoQueue_(to, user, intent, page) {
   if (WA_VIDEO_INTENTS_.indexOf(intent) < 0) return false;

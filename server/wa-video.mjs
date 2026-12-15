@@ -1,16 +1,23 @@
-// The animated report (the owner, 2026-12-15: "motion graphics"; then "labels are missing and don't fit, slower,
-// more detail, at least 15 seconds"). WhatsApp plays no animation inside a picture, so a short video follows the
-// report: four scenes, each with room to read it, about fifteen seconds in all.
-//   1. the headline: the logo draws in, the main figure counts up, the change pops
-//   2. key figures: up to four cards, each label in full (two lines at most), figures counting up
-//   3. the chart over time: every bar grows, its day under it, the peak and the last bar labelled, the average
-//   4. the ranking: up to five rows, full names, amount and share, then the sign-off
-// A scene with no data is left out and the others keep their pace. 720x1280, 20 frames a second, H.264, no sound
-// (what the Cloud API takes). Frames are SVG drawn here, PNGs by resvg, joined by ffmpeg, after the reply has gone
-// (server.mjs waVideoQueue), so nobody waits for it.
+// The animated report that follows a WhatsApp report (the owner, 2026-12-15): "motion graphics", then "labels missing,
+// slower, more detail", then "quantities, cities, the best and worst ten branches, all the details, normal (wide) width".
+// WhatsApp plays no animation inside a picture, so a video follows the report. 1280x720 (16:9), 20 frames a second,
+// H.264, no sound. Scenes, each left out when it has no data, each with time to read it (45 seconds or so in all):
+//   intro    the logo draws in, the headline figure counts up, the change pops
+//   tiles    six key figures, labels in full, figures counting up
+//   cols     sales day by day: every bar grows, its day under it, peak, last day, average line
+//   months   sales month by month (a month still running is lighter)
+//   qty      quantities: total units, then every product's units, value and share
+//   cities   sales by city: amount, share, number of branches selling
+//   best     the ten best branches        worst   the ten lowest branches that sold, and how many sold nothing
+//   bars     (other reports) the top five of their ranking
+//   outro    the logo and the sign-off
+// A progress line runs along the bottom; every scene after the intro carries a small header and a scene counter.
+// Frames are SVG drawn here, PNGs by resvg, joined by ffmpeg, after the reply has gone (server.mjs waVideoQueue).
 //
 // Input (WhatsApp.gs waVideoSpec_): { lang, title, sub, hero:{label,value,unit,note,dir}, tiles:[[label,value,note,tone]],
-//   cols:{t, items:[[label,value]]}, bars:{t, items:[[label,value]]} }
+//   cols:{t,items:[[label,value]]}, months:{t,items:[[label,value,partial]]}, qty:{units,n,items:[[name,units,amount]]},
+//   cities:[[city,amount,branches]], best:[[name,amount,city]], worst:[[name,amount,city]], active, idle,
+//   bars:{t,items:[[label,value]]} }
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,14 +25,20 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 
-const W = 720, H = 1280, FPS = 20;
+const W = 1280, H = 720, FPS = 16;
 const FONT_DIRS = ['/usr/share/fonts', '/usr/local/share/fonts'].filter((d) => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
-const ACCENT = '#F4A11B', SOFT = '#9FE1CB', CREAM = '#F3EFE4', INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#E3EFEA';
+const GOLD = '#F4A11B', SOFT = '#9FE1CB', CREAM = '#F3EFE4', INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#E3EFEA', RED = '#C0392B';
 const TONE = { up: '#127A52', ok: '#127A52', down: '#B3261E', warn: '#A35F00' };
 const WORDS = {
-  ar: { key: 'أرقام رئيسية', avg: 'المتوسط', total: 'الإجمالي', foot: 'تحصيل النقدية' },
-  en: { key: 'Key figures', avg: 'Average', total: 'Total', foot: 'Cash Collection' },
-  ur: { key: 'اہم اعداد', avg: 'اوسط', total: 'کل', foot: 'کیش کلیکشن' }
+  ar: { key: 'الأرقام الرئيسية', avg: 'المتوسط', total: 'الإجمالي', peak: 'الأعلى', foot: 'تحصيل النقدية', qty: 'الكميات المباعة', units: 'وحدة مباعة',
+    items: 'صنف', share: 'الحصة', value: 'القيمة', cities: 'المبيعات حسب المدينة', br: 'فرع', best: 'أفضل الفروع', worst: 'أقل الفروع مبيعاً',
+    idle: 'فروع بلا مبيعات', of: 'من', partial: 'شهر جارٍ', thanks: 'شكراً لمتابعتكم' },
+  en: { key: 'Key figures', avg: 'Average', total: 'Total', peak: 'Peak', foot: 'Cash Collection', qty: 'Quantities sold', units: 'units sold',
+    items: 'items', share: 'Share', value: 'Value', cities: 'Sales by city', br: 'branches', best: 'Top branches', worst: 'Lowest-selling branches',
+    idle: 'branches with no sales', of: 'of', partial: 'month in progress', thanks: 'Thank you' },
+  ur: { key: 'اہم اعداد', avg: 'اوسط', total: 'کل', peak: 'سب سے زیادہ', foot: 'کیش کلیکشن', qty: 'فروخت شدہ مقدار', units: 'یونٹ فروخت',
+    items: 'اشیاء', share: 'حصہ', value: 'قیمت', cities: 'شہر کے لحاظ سے فروخت', br: 'برانچز', best: 'بہترین برانچز', worst: 'کم ترین فروخت والی برانچز',
+    idle: 'برانچز بغیر فروخت', of: 'میں سے', partial: 'جاری مہینہ', thanks: 'شکریہ' }
 };
 let LOGO = null;
 const logo = () => {
@@ -47,7 +60,6 @@ const charW = (ch) => /[0-9]/.test(ch) ? 0.58 : /[.,:·\s]/.test(ch) ? 0.3 : /[\
 const textW = (s, size) => Array.from(String(s == null ? '' : s)).reduce((w, ch) => w + charW(ch), 0) * size;
 const fitSize = (s, maxW, size, min) => { let z = size; while (z > (min || 12) && textW(s, z) > maxW) z--; return z; };
 const cutTo = (s, maxW, size) => { const a = Array.from(String(s == null ? '' : s)); if (textW(a.join(''), size) <= maxW) return a.join(''); while (a.length > 1 && textW(a.join('') + '…', size) > maxW) a.pop(); return a.join('').trim() + '…'; };
-// a label in at most two lines of maxW, then cut
 function wrap2(s, maxW, size) {
   const words = String(s == null ? '' : s).split(/\s+/).filter(Boolean), lines = [''];
   for (const w of words) {
@@ -58,7 +70,6 @@ function wrap2(s, maxW, size) {
   }
   return lines.map((l) => cutTo(l, maxW, size));
 }
-// "12,345.67" or "1.2M": the number to count up to, its decimals, and what is around it
 function parseVal(v) {
   const s = String(v == null ? '' : v), m = /-?[\d,]*\.?\d+/.exec(s);
   if (!m) return null;
@@ -67,13 +78,19 @@ function parseVal(v) {
 }
 const counted = (v, p) => { const pv = parseVal(v); if (!pv) return String(v == null ? '' : v); const x = pv.n * p; return pv.pre + (pv.comma ? fmt(x, pv.dec) : x.toFixed(pv.dec)) + pv.post; };
 
+const has = (a) => Array.isArray(a) && a.length > 0;
 // the scenes this spec has, each [name, start, length]
 export function videoScenes(spec) {
-  const list = [['intro', 4.6]];
-  if (Array.isArray(spec.tiles) && spec.tiles.length) list.push(['tiles', 4.4]);
-  if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 4.8]);
-  if (spec.bars && spec.bars.items && spec.bars.items.length) list.push(['bars', 4.6]);
-  list[list.length - 1][1] += 1.2;          // the last scene holds a little longer for the sign-off
+  const list = [['intro', 5]];
+  if (has(spec.tiles)) list.push(['tiles', 5.5]);
+  if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 6]);
+  if (spec.months && spec.months.items && spec.months.items.length > 1) list.push(['months', 5.5]);
+  if (spec.qty && has(spec.qty.items)) list.push(['qty', 6]);
+  if (has(spec.cities)) list.push(['cities', 5.5]);
+  if (has(spec.best)) list.push(['best', 6]);
+  if (has(spec.worst)) list.push(['worst', 6]);
+  if (spec.bars && has(spec.bars.items)) list.push(['bars', 5.5]);
+  list.push(['outro', 3.2]);
   let t = 0;
   return list.map(([n, d]) => { const s = [n, t, d]; t += d; return s; });
 }
@@ -81,165 +98,255 @@ export function videoLength(spec) { const sc = videoScenes(spec), l = sc[sc.leng
 
 function frameSvg(spec, t) {
   const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr', L = WORDS[spec.lang] || WORDS.en;
-  const T = (x, y, size, fill, body, weight, op, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor || 'middle'}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}${op != null && op < 1 ? ` opacity="${Math.max(0, op).toFixed(3)}"` : ''}>${esc(body)}</text>`;
-  const N = (x, y, size, fill, body, weight, op, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor || 'middle'}" direction="ltr" font-weight="${weight || 800}"${op != null && op < 1 ? ` opacity="${Math.max(0, op).toFixed(3)}"` : ''}>${esc(body)}</text>`;
-  // the reading start and end (resvg: start = left edge, end = right edge, whatever the direction)
+  // x as read: 0 is the reading start; X() puts it on the canvas, RX() a box of width w
+  const X = (x) => rtl ? W - x : x, RX = (x, w) => rtl ? W - x - w : x;
   const aS = rtl ? 'end' : 'start', aE = rtl ? 'start' : 'end';
+  const op = (v) => v != null && v < 1 ? ` opacity="${Math.max(0, v).toFixed(3)}"` : '';
+  const T = (x, y, size, fill, body, weight, o, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor || 'middle'}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}${op(o)}>${esc(body)}</text>`;
+  const N = (x, y, size, fill, body, weight, o, anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor || 'middle'}" direction="ltr" font-weight="${weight || 800}"${op(o)}>${esc(body)}</text>`;
+  const card = (x, y, w, h, fill) => `<rect x="${(RX(x, w)).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="22" fill="${fill || '#FFFFFF'}"/>`;
+
   let o = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   o += '<defs>' +
-    '<linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#0B5D4B"/><stop offset="0.55" stop-color="#063D31"/><stop offset="1" stop-color="#03231C"/></linearGradient>' +
-    '<radialGradient id="glow"><stop offset="0" stop-color="#F4A11B" stop-opacity="0.55"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="mint"><stop offset="0" stop-color="#2BB589" stop-opacity="0.35"/><stop offset="1" stop-color="#2BB589" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.8"><stop offset="0" stop-color="#0B5D4B"/><stop offset="0.55" stop-color="#063D31"/><stop offset="1" stop-color="#03231C"/></linearGradient>' +
+    '<radialGradient id="glow"><stop offset="0" stop-color="#F4A11B" stop-opacity="0.5"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="mint"><stop offset="0" stop-color="#2BB589" stop-opacity="0.32"/><stop offset="1" stop-color="#2BB589" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3DDC97"/><stop offset="1" stop-color="#178A66"/></linearGradient>' +
     '<linearGradient id="barHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#E0A526"/></linearGradient>' +
-    '<linearGradient id="hbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#178A66"/><stop offset="1" stop-color="#3DDC97"/></linearGradient>' +
-    '<linearGradient id="hbarR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#178A66"/><stop offset="1" stop-color="#3DDC97"/></linearGradient>' +
+    '<linearGradient id="barLo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE9D8"/><stop offset="1" stop-color="#8CCFB5"/></linearGradient>' +
+    `<linearGradient id="hb" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#178A66"/><stop offset="1" stop-color="#3DDC97"/></linearGradient>` +
+    `<linearGradient id="hbGold" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#E0A526"/><stop offset="1" stop-color="#FFC857"/></linearGradient>` +
+    `<linearGradient id="hbRed" x1="${rtl ? 1 : 0}" y1="0" x2="${rtl ? 0 : 1}" y2="0"><stop offset="0" stop-color="#B3261E"/><stop offset="1" stop-color="#F08A7E"/></linearGradient>` +
     '<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF8F3"/></linearGradient>' +
     '</defs>';
   o += `<rect width="${W}" height="${H}" fill="url(#bg)"/>`;
-  const dx = Math.sin(t * 0.5) * 50, dy = Math.cos(t * 0.4) * 40;
-  o += `<circle cx="${(rtl ? 140 : 580) + dx}" cy="${230 + dy}" r="380" fill="url(#mint)"/>`;
-  o += `<circle cx="${(rtl ? 600 : 120) - dx}" cy="${1080 - dy}" r="340" fill="url(#glow)" opacity="0.35"/>`;
-  o += `<g transform="rotate(${(t * 9).toFixed(2)} 360 300)" opacity="0.10"><circle cx="360" cy="300" r="250" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 14"/><circle cx="360" cy="300" r="300" fill="none" stroke="#FFFFFF" stroke-width="1"/></g>`;
-  o += T(360, 1268, 104, '#FFFFFF', 'BEST GAS', 900, 0.05);
+  const dx = Math.sin(t * 0.45) * 60, dy = Math.cos(t * 0.38) * 40;
+  o += `<circle cx="${X(1000) + dx}" cy="${140 + dy}" r="420" fill="url(#mint)"/>`;
+  o += `<circle cx="${X(180) - dx}" cy="${640 - dy}" r="360" fill="url(#glow)" opacity="0.32"/>`;
+  o += `<g transform="rotate(${(t * 8).toFixed(2)} ${X(1080)} 120)" opacity="0.09"><circle cx="${X(1080)}" cy="120" r="260" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 14"/><circle cx="${X(1080)}" cy="120" r="320" fill="none" stroke="#FFFFFF" stroke-width="1"/></g>`;
+  o += T(W / 2, 700, 130, '#FFFFFF', 'BEST GAS', 900, 0.04);
 
   const scenes = videoScenes(spec), total = videoLength(spec);
   const cur = scenes.find(([, s, d]) => t >= s && t < s + d) || scenes[scenes.length - 1];
   const [name, s0, dur] = cur, lt = t - s0, last = cur === scenes[scenes.length - 1];
-  // every scene fades in over half a second and, unless it is the last, out over its last half second
-  const vis = Math.min(easeOut(span(lt, 0, 0.5)), last ? 1 : 1 - easeIO(span(lt, dur - 0.5, dur)));
-  const slide = (1 - easeOut(span(lt, 0, 0.6))) * 40;
-
-  // the logo: big in the headline, small at the top of the other scenes
+  const vis = Math.min(easeOut(span(lt, 0, 0.5)), last ? 1 : 1 - easeIO(span(lt, dur - 0.45, dur)));
+  const slide = (1 - easeOut(span(lt, 0, 0.6))) * 36;
   const L64 = logo();
-  const logoAt = (cx, cy, R, draw) => {
+  const logoAt = (cx, cy, R, draw, id) => {
     if (!L64) return '';
     const circ = 2 * Math.PI * (R + 10);
-    return `<clipPath id="lc${R}"><circle cx="${cx}" cy="${cy}" r="${(R * 0.86).toFixed(1)}"/></clipPath>` +
-      `<circle cx="${cx}" cy="${cy}" r="${R + 10}" fill="none" stroke="${ACCENT}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ * (1 - draw)).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
-      `<image x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" clip-path="url(#lc${R})" xlink:href="data:image/png;base64,${L64}"/>`;
+    return `<clipPath id="lc${id}"><circle cx="${cx}" cy="${cy}" r="${(R * 0.86).toFixed(1)}"/></clipPath>` +
+      `<circle cx="${cx}" cy="${cy}" r="${R + 10}" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ * (1 - draw)).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
+      `<image x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" clip-path="url(#lc${id})" xlink:href="data:image/png;base64,${L64}"/>`;
+  };
+  const content = scenes.filter(([n]) => n !== 'intro' && n !== 'outro'), ci = content.findIndex(([n]) => n === name);
+
+  // the small header every content scene shares: logo, report title, period, and "3 / 8  Scene title"
+  const header = (sceneTitle) => {
+    let h = `<g opacity="${vis.toFixed(3)}">${logoAt(X(70), 60, 32, 1, 's')}`;
+    const tz = fitSize(spec.title, 560, 28, 18);
+    h += T(X(124), 54, tz, '#FFFFFF', cutTo(spec.title, 560, tz), 800, 1, aS);
+    if (spec.sub) { const sz = fitSize(spec.sub, 560, 17, 12); h += T(X(124), 84, sz, SOFT, cutTo(spec.sub, 560, sz), 500, 1, aS); }
+    const st = cutTo(sceneTitle, 420, 26), pw = textW(st, 26) + 90;
+    h += `<rect x="${RX(1240 - pw, pw).toFixed(1)}" y="34" width="${pw.toFixed(1)}" height="50" rx="25" fill="#FFFFFF" fill-opacity="0.08" stroke="${GOLD}" stroke-opacity="0.55"/>`;
+    h += N(X(1240 - pw + 34), 66, 18, GOLD, `${ci + 1}/${content.length}`, 800, 1, 'middle');
+    h += T(X(1240 - 18), 67, 24, '#FFFFFF', st, 800, 1, aE);
+    return h + '</g>';
   };
 
   if (name === 'intro') {
-    const sL = back(span(lt, 0, 0.8));
-    if (sL > 0.01) o += `<g opacity="${vis.toFixed(3)}" transform="translate(360 190) scale(${sL.toFixed(3)}) translate(-360 -190)">${logoAt(360, 190, 78, easeOut(span(lt, 0.1, 1.1)))}</g>`;
-    const pT = easeOut(span(lt, 0.5, 1.3));
-    const tz = fitSize(spec.title, 640, 44, 26);
-    o += T(360, 352 + (1 - pT) * 30, tz, '#FFFFFF', cutTo(spec.title, 640, tz), 800, pT * vis);
-    if (spec.sub) { const sz = fitSize(spec.sub, 640, 24, 16); o += T(360, 398 + (1 - pT) * 30, sz, SOFT, cutTo(spec.sub, 640, sz), 500, pT * vis); }
+    const sL = back(span(lt, 0, 0.8)), lx = X(290);
+    if (sL > 0.01) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${lx} 330) scale(${sL.toFixed(3)}) translate(${-lx} -330)">${logoAt(lx, 330, 120, easeOut(span(lt, 0.1, 1.2)), 'b')}</g>`;
+    const pT = easeOut(span(lt, 0.5, 1.3)), x0 = 520, tw = 700;
+    o += `<rect x="${RX(x0 - 30, 4).toFixed(1)}" y="${150 + (1 - pT) * 40}" width="4" height="${(360 * pT).toFixed(1)}" rx="2" fill="${GOLD}"${op(vis)}/>`;
+    const tz = fitSize(spec.title, tw, 46, 26);
+    o += T(X(x0), 196 + (1 - pT) * 24, tz, '#FFFFFF', cutTo(spec.title, tw, tz), 800, pT * vis, aS);
+    if (spec.sub) { const sz = fitSize(spec.sub, tw, 24, 15); o += T(X(x0), 236 + (1 - pT) * 24, sz, SOFT, cutTo(spec.sub, tw, sz), 500, pT * vis, aS); }
     const h = spec.hero || {};
-    if (h.label) { const lz = fitSize(h.label, 620, 28, 18); o += T(360, 510, lz, SOFT, cutTo(h.label, 620, lz), 600, easeOut(span(lt, 1.1, 1.5)) * vis); }
+    if (h.label) { const lz = fitSize(h.label, tw, 26, 16); o += T(X(x0), 316, lz, SOFT, cutTo(h.label, tw, lz), 600, easeOut(span(lt, 1.1, 1.5)) * vis, aS); }
     if (h.value != null && h.value !== '') {
-      const p = easeOut(span(lt, 1.2, 3.2)), full = counted(h.value, 1), vz = fitSize(full, 640, 108, 48);
-      o += N(360, 540 + vz, vz, '#FFFFFF', counted(h.value, p), 900, easeOut(span(lt, 1.15, 1.4)) * vis);
-      if (h.unit) o += T(360, 540 + vz + 44, 26, SOFT, h.unit, 600, p * vis);
+      const p = easeOut(span(lt, 1.2, 3.4)), full = counted(h.value, 1), vz = fitSize(full, (tw - 110) / 1.16, 104, 44);
+      o += N(X(x0), 316 + vz * 0.95, vz, '#FFFFFF', counted(h.value, p), 900, easeOut(span(lt, 1.15, 1.4)) * vis, aS);
+      if (h.unit) o += T(X(x0 + textW(full, vz) * 1.16 + 20), 316 + vz * 0.95, 28, SOFT, h.unit, 700, p * vis, aS);
     }
     if (h.note) {
-      const pP = span(lt, 3.1, 3.6), sc = pP > 0 ? back(pP) : 0, up = h.dir === 'up', col = up ? '#3DDC97' : h.dir === 'down' ? '#FF8A80' : SOFT;
-      const txt = (h.dir ? (up ? '▲ ' : '▼ ') : '') + h.note, nz = fitSize(txt, 580, 26, 16), pw = Math.min(660, textW(txt, nz) + 56);
-      if (sc > 0) o += `<g opacity="${vis.toFixed(3)}" transform="translate(360 800) scale(${sc.toFixed(3)})"><rect x="${(-pw / 2).toFixed(1)}" y="-30" width="${pw.toFixed(1)}" height="60" rx="30" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-opacity="0.55"/>${T(0, 10, nz, col, cutTo(txt, 600, nz), 800)}</g>`;
+      const pP = span(lt, 3.3, 3.8), sc = pP > 0 ? back(pP) : 0, up = h.dir === 'up', col = up ? '#3DDC97' : h.dir === 'down' ? '#FF8A80' : SOFT;
+      const txt = (h.dir ? (up ? '▲ ' : '▼ ') : '') + h.note, nz = fitSize(txt, 600, 24, 15), pw = Math.min(680, textW(txt, nz) + 56), cx = X(x0 + pw / 2);
+      if (sc > 0) o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} 500) scale(${sc.toFixed(3)})"><rect x="${(-pw / 2).toFixed(1)}" y="-28" width="${pw.toFixed(1)}" height="56" rx="28" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-opacity="0.55"/>${T(0, 9, nz, col, cutTo(txt, 620, nz), 800)}</g>`;
     }
-  } else {
-    // the small header the other scenes share
-    o += `<g opacity="${vis.toFixed(3)}">${logoAt(360, 96, 40, 1)}`;
-    const tz = fitSize(spec.title, 640, 32, 20);
-    o += T(360, 186, tz, '#FFFFFF', cutTo(spec.title, 640, tz), 800);
-    if (spec.sub) { const sz = fitSize(spec.sub, 640, 20, 14); o += T(360, 220, sz, SOFT, cutTo(spec.sub, 640, sz), 500); }
-    o += '</g>';
   }
 
   if (name === 'tiles') {
-    const items = spec.tiles.slice(0, 4), n = items.length, cols = n === 1 ? 1 : 2, rows = Math.ceil(n / cols);
-    const gx = 22, tw = cols === 1 ? 600 : 300, th = 250, x0 = (W - (cols * tw + (cols - 1) * gx)) / 2, y0 = 330 + (2 - rows) * 130;
-    o += T(360, 290 - slide * 0.3, 30, CREAM, L.key, 800, vis);
+    o += header(L.key);
+    const items = spec.tiles.slice(0, 6), n = items.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    const gx = 22, tw = (1200 - (cols - 1) * gx) / cols, th = rows === 1 ? 300 : 250, y0 = 130 + (rows === 1 ? 80 : 0);
     items.forEach((it, i) => {
-      const c = i % cols, r = Math.floor(i / cols), k = rtl ? cols - 1 - c : c;
-      const x = x0 + k * (tw + gx), y = y0 + r * (th + gx) + slide;
-      const pI = span(lt, 0.4 + i * 0.35, 1.0 + i * 0.35), sc = pI > 0 ? back(pI) : 0;
+      const c = i % cols, r = Math.floor(i / cols), x = 40 + c * (tw + gx), y = y0 + r * (th + gx) + slide;
+      const pI = span(lt, 0.35 + i * 0.3, 0.95 + i * 0.3), sc = pI > 0 ? back(pI) : 0;
       if (sc <= 0) return;
-      const cx = x + tw / 2, cy = y + th / 2, ins = rtl ? x + tw - 26 : x + 26;
+      const bx = RX(x, tw), cx = bx + tw / 2, cy = y + th / 2, pad = 30;
       o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${Math.min(1, sc).toFixed(3)}) translate(${(-cx).toFixed(1)} ${(-cy).toFixed(1)})">`;
-      o += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${tw}" height="${th}" rx="26" fill="url(#tile)"/>`;
-      o += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${tw}" height="8" rx="4" fill="${it[3] === 'down' ? '#B3261E' : it[3] === 'warn' ? '#E0A526' : '#2BB589'}"/>`;
-      const lz = 22, lines = wrap2(it[0], tw - 52, lz);
-      lines.forEach((ln, j) => { o += T(ins, y + 52 + j * 28, lz, MUTED, ln, 700, 1, aS); });
-      const full = counted(it[1], 1), vz = fitSize(full, tw - 52, 46, 22);
-      // a figure with words in it ("18 of 21", "18 من 21") is set in the reading direction, a plain figure left to right
-      const vy = y + 52 + lines.length * 28 + 18 + vz * 0.8, vtxt = counted(it[1], easeOut(span(lt, 0.6 + i * 0.35, 2.0 + i * 0.35)));
-      // the renderer mis-orders numbers around an Arabic word, so "18 من 21" is drawn as "18 / 21"
-      o += N(ins, vy, vz, TONE[it[3]] || INK, (/[\u0600-\u06FF]/.test(full) ? '\u202D' + vtxt.replace(/\s*[\u0600-\u06FF]+\s*/g, ' / ') + '\u202C' : vtxt), 900, 1, aS);
-      if (it[2]) { const nz = fitSize(it[2], tw - 52, 18, 13); o += T(ins, y + th - 26, nz, MUTED, cutTo(it[2], tw - 52, nz), 500, easeOut(span(lt, 1.6 + i * 0.35, 2.2 + i * 0.35)), aS); }
+      o += `<rect x="${bx.toFixed(1)}" y="${y.toFixed(1)}" width="${tw.toFixed(1)}" height="${th}" rx="24" fill="url(#tile)"/>`;
+      o += `<rect x="${bx.toFixed(1)}" y="${y.toFixed(1)}" width="${tw.toFixed(1)}" height="8" rx="4" fill="${it[3] === 'down' ? '#B3261E' : it[3] === 'warn' ? '#E0A526' : '#2BB589'}"/>`;
+      const lines = wrap2(it[0], tw - pad * 2, 22);
+      lines.forEach((ln, j) => { o += T(X(x + pad), y + 54 + j * 28, 22, MUTED, ln, 700, 1, aS); });
+      const full = counted(it[1], 1), vz = fitSize(full, tw - pad * 2, 50, 22), vtxt = counted(it[1], easeOut(span(lt, 0.6 + i * 0.3, 2.2 + i * 0.3)));
+      const ar = /[\u0600-\u06FF]/.test(full);
+      o += N(X(x + pad), y + 54 + lines.length * 28 + 22 + vz * 0.8, vz, TONE[it[3]] || INK, ar ? vtxt.replace(/\s*[\u0600-\u06FF]+\s*/g, ' / ') : vtxt, 900, 1, aS);
+      if (it[2]) { const nz = fitSize(it[2], tw - pad * 2, 18, 12); o += T(X(x + pad), y + th - 26, nz, MUTED, cutTo(it[2], tw - pad * 2, nz), 500, easeOut(span(lt, 1.5 + i * 0.3, 2.1 + i * 0.3)), aS); }
       o += '</g>';
     });
   }
 
-  if (name === 'cols') {
-    const items = spec.cols.items.slice(-14), n = items.length;
-    const vals = items.map((c) => Math.max(0, Number(c[1] || 0))), max = Math.max(...vals, 1), sum = vals.reduce((a, b) => a + b, 0), avg = sum / n, peak = vals.indexOf(max);
-    const cy0 = 290 + slide, ch = 860;
-    o += `<g opacity="${vis.toFixed(3)}"><rect x="30" y="${cy0.toFixed(1)}" width="660" height="${ch}" rx="30" fill="#FFFFFF"/>`;
-    const tz = fitSize(spec.cols.t, 600, 30, 18);
-    o += T(rtl ? 660 : 60, cy0 + 60, tz, INK, cutTo(spec.cols.t, 600, tz), 800, 1, aS);
-    o += T(rtl ? 660 : 60, cy0 + 100, 22, MUTED, L.total + '  ' + short(sum) + '   ·   ' + L.avg + '  ' + short(avg), 600, easeOut(span(lt, 0.6, 1.2)), aS);
-    const x0 = 66, x1 = 654, base = cy0 + ch - 120, top = cy0 + 190, stepX = (x1 - x0) / n, bw = Math.min(40, stepX * 0.64);
-    for (let g = 1; g <= 4; g++) { const gy = base - (base - top) * g / 4; o += `<line x1="${x0}" y1="${gy.toFixed(1)}" x2="${x1}" y2="${gy.toFixed(1)}" stroke="${RULE}" stroke-width="1.5"/>`; }
-    o += `<line x1="${x0}" y1="${base}" x2="${x1}" y2="${base}" stroke="#C9DDD5" stroke-width="2"/>`;
-    const every = n > 10 ? 2 : 1;
+  // a column chart in one white card: every bar grows, its label under it, peak and last labelled, the average line
+  const columns = (title, items, opts) => {
+    const n = items.length, vals = items.map((c) => Math.max(0, Number(c[1] || 0))), max = Math.max(...vals, 1), sum = vals.reduce((a, b) => a + b, 0);
+    const full = items.filter((c) => !c[2]), avg = (full.length ? full.reduce((a, c) => a + Math.max(0, Number(c[1] || 0)), 0) / full.length : sum / n), peak = vals.indexOf(max);
+    const cy0 = 120 + slide, ch = 570;
+    let g = `<g opacity="${vis.toFixed(3)}">` + card(40, cy0, 1200, ch);
+    const tz = fitSize(title, 640, 28, 18);
+    g += T(X(76), cy0 + 50, tz, INK, cutTo(title, 640, tz), 800, 1, aS);
+    const sumTxt = L.total + '  ' + fmt(sum, 0) + '     ' + L.avg + '  ' + fmt(avg, 0) + '     ' + L.peak + '  ' + fmt(max, 0);
+    g += T(X(1204), cy0 + 50, fitSize(sumTxt, 520, 20, 13), MUTED, sumTxt, 700, easeOut(span(lt, 0.6, 1.2)), aE);
+    const x0 = 90, x1 = 1190, base = cy0 + ch - 70, top = cy0 + 120, stepX = (x1 - x0) / n, bw = Math.min(56, stepX * 0.64);
+    for (let k = 1; k <= 4; k++) { const gy = base - (base - top) * k / 4; g += `<line x1="${X(x0)}" y1="${gy.toFixed(1)}" x2="${X(x1)}" y2="${gy.toFixed(1)}" stroke="${RULE}" stroke-width="1.5"/>`; g += N(X(x0 - 8), gy + 5, 14, '#93AAA2', short(max * k / 4), 600, 1, aE); }
+    g += `<line x1="${X(x0)}" y1="${base}" x2="${X(x1)}" y2="${base}" stroke="#C9DDD5" stroke-width="2"/>`;
+    const every = n > 20 ? 2 : 1;
     vals.forEach((v, i) => {
-      const k = rtl ? n - 1 - i : i, cx = x0 + stepX * (k + 0.5);
-      const st = 0.6 + i * (1.8 / n), pB = back(span(lt, st, st + 0.7)), hh = Math.max(0, (base - top) * v / max * Math.min(pB, 1.05));
-      const lastB = i === n - 1;
-      o += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(base - hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(8, bw / 2).toFixed(1)}" fill="url(#${lastB ? 'barHi' : 'bar'})"/>`;
-      // the day or month under every bar (every second one when there are many), fitted to its room
+      const cx = X(x0 + stepX * (i + 0.5)), st = 0.6 + i * (2.0 / n), pB = back(span(lt, st, st + 0.7)), hh = Math.max(0, (base - top) * v / max * Math.min(pB, 1.05));
+      const lastB = i === n - 1, part = !!items[i][2];
+      g += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(base - hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(8, bw / 2).toFixed(1)}" fill="url(#${part ? 'barLo' : lastB && !opts.months ? 'barHi' : i === peak ? 'barHi' : 'bar'})"/>`;
       if ((n - 1 - i) % every === 0) {
-        const lab = String(items[i][0] == null ? '' : items[i][0]), room = stepX * every - 4, lz = fitSize(lab, room, 17, 11);
-        o += T(cx, base + 30, lz, MUTED, cutTo(lab, room, lz), 600, easeOut(span(lt, st, st + 0.5)), 'middle');
+        const lab = String(items[i][0] == null ? '' : items[i][0]), room = stepX * every - 4, lz = fitSize(lab, room, 16, 10);
+        g += T(cx, base + 28, lz, MUTED, cutTo(lab, room, lz), 600, easeOut(span(lt, st, st + 0.5)), 'middle');
       }
-      if ((lastB || i === peak) && pB > 0.95) {
-        const vt = short(v), vz = fitSize(vt, Math.max(stepX * 2, 60), 20, 13), lx = Math.min(x1 - 24, Math.max(x0 + 24, cx));
-        o += N(lx, base - hh - 14, vz, lastB ? '#A35F00' : INK, vt, 800, span(lt, st + 0.6, st + 1.0), 'middle');
+      if ((lastB || i === peak || (opts.months && n <= 12)) && pB > 0.95) {
+        const vt = short(v), vz = fitSize(vt, Math.max(stepX - 2, 44), 17, 11);
+        g += N(cx, base - hh - 12, vz, i === peak ? '#A35F00' : INK, vt, 800, span(lt, st + 0.6, st + 1.0), 'middle');
       }
     });
-    const pA = easeOut(span(lt, 2.8, 3.6)), ay = base - (base - top) * avg / max, ax1 = rtl ? x1 - (x1 - x0) * pA : x0 + (x1 - x0) * pA;
+    const pA = easeOut(span(lt, 3.0, 3.8)), ay = base - (base - top) * avg / max;
     if (pA > 0) {
-      o += `<line x1="${rtl ? x1 : x0}" y1="${ay.toFixed(1)}" x2="${ax1.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="${ACCENT}" stroke-width="3" stroke-dasharray="10 8"/>`;
-      // the average's label sits at the reading start, away from the last bar's own value
-      const at = L.avg + ' ' + short(avg), aw = textW(at, 19) + 20, ax = rtl ? x1 - 4 - aw : x0 + 4;
-      o += `<rect x="${ax.toFixed(1)}" y="${(ay - 40).toFixed(1)}" width="${aw.toFixed(1)}" height="30" rx="15" fill="#FFF4DC" opacity="${span(lt, 3.4, 3.8).toFixed(3)}"/>`;
-      o += T(ax + aw / 2, ay - 19, 19, '#A35F00', at, 800, span(lt, 3.4, 3.8), 'middle');
+      g += `<line x1="${X(x0)}" y1="${ay.toFixed(1)}" x2="${X(x0 + (x1 - x0) * pA).toFixed(1)}" y2="${ay.toFixed(1)}" stroke="${GOLD}" stroke-width="3" stroke-dasharray="10 8"/>`;
+      // the average's figure is in the card's header line; a chip on the line covered the bars' own labels
     }
+    if (opts.months && items.some((c) => c[2])) g += T(X(1204), cy0 + ch - 20, 16, MUTED, '▮ ' + L.partial, 600, span(lt, 1, 1.5), aE);
+    return g + '</g>';
+  };
+  if (name === 'cols') { o += header(spec.cols.t); o += columns(spec.cols.t, spec.cols.items.slice(-31), {}); }
+  if (name === 'months') { o += header(spec.months.t); o += columns(spec.months.t, spec.months.items.slice(-12), { months: true }); }
+
+  // a ranked row: rank chip, name (and city under it), a bar from the start, the amount and share at the end
+  const rankRow = (x, y, w, i, nameTxt, subTxt, v, max, sum, fillId, chip, st) => {
+    const pR = easeOut(span(lt, st, st + 0.5)), pB = easeOut(span(lt, st + 0.15, st + 1.1));
+    if (pR <= 0) return '';
+    let g = `<g opacity="${pR.toFixed(3)}">`;
+    g += `<circle cx="${X(x + 20)}" cy="${y + 2}" r="17" fill="${chip}"/>` + N(X(x + 20), y + 9, 17, '#FFFFFF', String(i), 800);
+    const room = subTxt ? w * 0.5 : w * 0.62, nz = fitSize(nameTxt, room / 1.15, 22, 14), nt = cutTo(nameTxt, room / 1.15, nz);
+    g += T(X(x + 48), y + 9, nz, INK, nt, 800, 1, aS);
+    if (subTxt) g += T(X(x + 48 + textW(nt, nz) * 1.15 + 14), y + 8, 15, '#7C958D', cutTo(subTxt, w * 0.18, 15), 600, 1, aS);
+    const amt = fmt(v * pB, 0), share = sum > 0 ? Math.round(v / sum * 100) + '%' : '';
+    g += N(X(x + w), y + 9, 20, INK, amt, 800, 1, aE);
+    if (share) g += N(X(x + w - textW(fmt(v, 0), 20) - 16), y + 8, 15, MUTED, share, 700, pB, aE);
+    const bx0 = x + 48, bwMax = w - 48, bw = bwMax * v / max * pB;
+    g += `<rect x="${RX(bx0, bwMax).toFixed(1)}" y="${y + 20}" width="${bwMax.toFixed(1)}" height="12" rx="6" fill="#EDF4F1"/>`;
+    g += `<rect x="${RX(bx0, bw).toFixed(1)}" y="${y + 20}" width="${Math.max(0, bw).toFixed(1)}" height="12" rx="6" fill="url(#${fillId})"/>`;
+    return g + '</g>';
+  };
+  const medal = (i) => ['#E0A526', '#9AA7A3', '#C17A45'][i] || '#5E8C7E';
+
+  if (name === 'qty') {
+    const q = spec.qty, items = q.items.slice(0, 8), maxU = Math.max(...items.map((x) => Number(x[1] || 0)), 1), sumU = Number(q.units || 0) || items.reduce((a, x) => a + Number(x[1] || 0), 0);
+    o += header(L.qty);
+    o += `<g opacity="${vis.toFixed(3)}">`;
+    // the summary card: total units counting up, number of items
+    o += card(40, 120 + slide, 330, 570, '#0E4A3C');
+    const pU = easeOut(span(lt, 0.5, 2.4)), ut = fmt(Math.round(sumU * pU), 0), uz = fitSize(fmt(sumU, 0), 280, 76, 30);
+    o += N(X(205), 330 + slide, uz, '#FFFFFF', ut, 900, 1, 'middle');
+    o += T(X(205), 380 + slide, 24, SOFT, L.units, 700, 1, 'middle');
+    o += `<line x1="${X(90)}" y1="${430 + slide}" x2="${X(320)}" y2="${430 + slide}" stroke="#FFFFFF" stroke-opacity="0.15"/>`;
+    o += N(X(205), 500 + slide, 46, GOLD, String(q.n || items.length), 900, easeOut(span(lt, 1.2, 1.8)), 'middle');
+    o += T(X(205), 540 + slide, 22, SOFT, L.items, 700, easeOut(span(lt, 1.2, 1.8)), 'middle');
+    // every product: units, value, share of the units
+    o += card(390, 120 + slide, 850, 570);
+    o += T(X(424), 168 + slide, 24, INK, L.qty, 800, 1, aS);
+    o += T(X(1204), 168 + slide, 17, MUTED, L.value, 700, 1, aE);
+    const rh = Math.min(62, 470 / items.length);
+    items.forEach((it, i) => {
+      const y = 214 + slide + i * rh, st = 0.6 + i * 0.32, pB = easeOut(span(lt, st + 0.15, st + 1.1)), pR = easeOut(span(lt, st, st + 0.5));
+      if (pR <= 0) return;
+      const u = Number(it[1] || 0), w = 790, x = 424;
+      o += `<g opacity="${pR.toFixed(3)}">`;
+      const nz = fitSize(it[0], 330, 21, 13);
+      o += T(X(x), y + 6, nz, INK, cutTo(it[0], 330, nz), 800, 1, aS);
+      o += N(X(x + 470), y + 6, 21, '#127A52', fmt(u * pB, 0), 900, 1, aE);
+      o += N(X(x + 540), y + 6, 15, MUTED, sumU > 0 ? Math.round(u / sumU * 100) + '%' : '', 700, pB, aE);
+      o += N(X(x + w - 10), y + 6, 18, INK, fmt(Number(it[2] || 0) * pB, 0), 700, 1, aE);
+      const bw = 470 * u / maxU * pB;
+      o += `<rect x="${RX(x, 470).toFixed(1)}" y="${y + 16}" width="470" height="10" rx="5" fill="#EDF4F1"/>`;
+      o += `<rect x="${RX(x, bw).toFixed(1)}" y="${y + 16}" width="${Math.max(0, bw).toFixed(1)}" height="10" rx="5" fill="url(#${i === 0 ? 'hbGold' : 'hb'})"/>`;
+      o += '</g>';
+    });
     o += '</g>';
   }
+
+  if (name === 'cities') {
+    const items = spec.cities.slice(0, 8), max = Math.max(...items.map((x) => Number(x[1] || 0)), 1), sum = items.reduce((a, x) => a + Number(x[1] || 0), 0);
+    o += header(L.cities);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 170 + slide, 24, INK, L.cities, 800, 1, aS);
+    o += T(X(1204), 170 + slide, 17, MUTED, L.total + '  ' + fmt(sum, 0), 700, 1, aE);
+    const rh = Math.min(64, 470 / items.length);
+    items.forEach((it, i) => {
+      const nb = Number(it[2] || 0), sub = nb ? nb + ' ' + L.br : '';
+      o += rankRow(76, 222 + slide + i * rh, 1128, i + 1, it[0], sub, Number(it[1] || 0), max, sum, i === 0 ? 'hbGold' : 'hb', medal(i), 0.5 + i * 0.32);
+    });
+    o += '</g>';
+  }
+
+  // the best and the worst ten: two columns of five
+  const tenScene = (list, title, worst) => {
+    o += header(title);
+    const items = list.slice(0, 10), vals = items.map((x) => Number(x[1] || 0)), max = Math.max(...vals, 1), sum = spec.best ? null : null;
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 170 + slide, 24, worst ? RED : INK, title, 800, 1, aS);
+    if (worst && spec.idle) o += T(X(1204), 170 + slide, 18, RED, '+ ' + spec.idle + ' ' + L.idle, 700, easeOut(span(lt, 2.5, 3.2)), aE);
+    else if (spec.active) o += T(X(1204), 170 + slide, 17, MUTED, items.length + ' ' + L.of + ' ' + spec.active + ' ' + L.br, 700, 1, aE);
+    const colW = 552, rows = Math.ceil(items.length / 2) || 1, rh = Math.min(92, 460 / Math.max(rows, 5));
+    items.forEach((it, i) => {
+      const c = items.length > 5 ? Math.floor(i / 5) : 0, r = items.length > 5 ? i % 5 : i, x = 76 + c * (colW + 24), y = 230 + slide + r * rh;
+      const rank = worst ? (spec.active ? spec.active - i : i + 1) : i + 1;
+      o += rankRow(x, y, colW, rank, it[0], it[2] || '', vals[i], max, 0, worst ? 'hbRed' : i === 0 ? 'hbGold' : 'hb', worst ? '#B3261E' : medal(i), 0.5 + i * 0.28);
+    });
+    o += '</g>';
+    return sum;
+  };
+  if (name === 'best') tenScene(spec.best, L.best, false);
+  if (name === 'worst') tenScene(spec.worst, L.worst, true);
 
   if (name === 'bars') {
-    const items = spec.bars.items.slice(0, 5), n = items.length, vals = items.map((x) => Math.max(0, Number(x[1] || 0)));
-    const max = Math.max(...vals, 1), sum = vals.reduce((a, b) => a + b, 0) || 1;
-    const cy0 = 290 + slide, rh = 140, ch = 150 + n * rh;
-    o += `<g opacity="${vis.toFixed(3)}"><rect x="30" y="${cy0.toFixed(1)}" width="660" height="${ch}" rx="30" fill="#FFFFFF"/>`;
-    const tz = fitSize(spec.bars.t, 600, 30, 18);
-    o += T(rtl ? 660 : 60, cy0 + 62, tz, INK, cutTo(spec.bars.t, 600, tz), 800, 1, aS);
-    const medal = ['#E0A526', '#9AA7A3', '#C17A45'];
-    items.forEach((it, i) => {
-      const y = cy0 + 130 + i * rh, st = 0.5 + i * 0.45, pR = easeOut(span(lt, st, st + 0.6)), pB = easeOut(span(lt, st + 0.2, st + 1.2));
-      if (pR <= 0) return;
-      const mx = rtl ? 640 : 80, nameS = rtl ? 610 : 110, nameMax = 380;
-      o += `<g opacity="${pR.toFixed(3)}">`;
-      o += `<circle cx="${mx}" cy="${y + 2}" r="20" fill="${medal[i] || '#E3EFEA'}"/>` + N(mx, y + 10, 21, i < 3 ? '#FFFFFF' : INK, String(i + 1), 800);
-      const nz = fitSize(it[0], nameMax, 28, 16);
-      o += T(nameS, y + 12, nz, INK, cutTo(it[0], nameMax, nz), 800, 1, aS);
-      o += N(rtl ? 60 : 660, y + 12, 22, MUTED, Math.round(vals[i] / sum * 100) + '%', 700, pB, aE);
-      const bx0 = 70, bwMax = 580, bw = bwMax * vals[i] / max * pB;
-      o += `<rect x="${bx0}" y="${y + 40}" width="${bwMax}" height="22" rx="11" fill="#EDF4F1"/>`;
-      o += `<rect x="${(rtl ? bx0 + bwMax - bw : bx0).toFixed(1)}" y="${y + 40}" width="${bw.toFixed(1)}" height="22" rx="11" fill="url(#${rtl ? 'hbarR' : 'hbar'})"/>`;
-      o += N(rtl ? 650 : 70, y + 100, 24, i === 0 ? '#127A52' : INK, fmt(vals[i] * pB, 0), 800, pB, aS);
-      o += '</g>';
-    });
+    const items = spec.bars.items.slice(0, 6), max = Math.max(...items.map((x) => Number(x[1] || 0)), 1), sum = items.reduce((a, x) => a + Number(x[1] || 0), 0);
+    o += header(spec.bars.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    const tz = fitSize(spec.bars.t, 700, 24, 16);
+    o += T(X(76), 170 + slide, tz, INK, cutTo(spec.bars.t, 700, tz), 800, 1, aS);
+    const rh = Math.min(76, 470 / items.length);
+    items.forEach((it, i) => { o += rankRow(76, 230 + slide + i * rh, 1128, i + 1, it[0], '', Number(it[1] || 0), max, sum, i === 0 ? 'hbGold' : 'hb', medal(i), 0.5 + i * 0.35); });
     o += '</g>';
   }
 
-  // the sign-off, in the last second and a half
-  const pF = easeOut(span(t, total - 1.6, total - 0.8));
-  if (pF > 0) o += T(360, 1205, 24, CREAM, L.foot + ' · Best Gas', 700, pF * 0.9);
+  if (name === 'outro') {
+    const sL = back(span(lt, 0, 0.8));
+    if (sL > 0.01) o += `<g transform="translate(${W / 2} 300) scale(${sL.toFixed(3)}) translate(${-W / 2} -300)">${logoAt(W / 2, 300, 100, easeOut(span(lt, 0.1, 1.2)), 'o')}</g>`;
+    const pF = easeOut(span(lt, 0.6, 1.4));
+    o += T(W / 2, 470, 40, '#FFFFFF', 'Best Gas', 800, pF);
+    o += T(W / 2, 516, 24, SOFT, L.foot + ' · ' + L.thanks, 600, pF);
+  }
+
+  // progress along the bottom edge
+  const pr = clamp(t / total);
+  o += `<rect x="0" y="${H - 5}" width="${W}" height="5" fill="#FFFFFF" fill-opacity="0.08"/>`;
+  o += `<rect x="${RX(0, W * pr).toFixed(1)}" y="${H - 5}" width="${(W * pr).toFixed(1)}" height="5" fill="${GOLD}"/>`;
   return o + '</svg>';
 }
 
@@ -275,7 +382,6 @@ export async function videoMp4(spec) {
     for (let i = 0; i < n; i++) {
       const png = new Resvg(frameSvg(spec, i / FPS), opts).render().asPng();
       if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once('drain', r));
-      // give the event loop a breath, so web requests are not held up while the frames are drawn
       if (i % 5 === 4) await new Promise((r) => setImmediate(r));
     }
     ff.stdin.end();
