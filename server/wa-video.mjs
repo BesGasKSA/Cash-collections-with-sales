@@ -113,6 +113,18 @@ export function videoScenes(spec) {
 }
 export function videoLength(spec) { const sc = videoScenes(spec), l = sc[sc.length - 1]; return l[1] + l[2]; }
 
+const VICON = {
+  swap: 'M4 8 H18 M14 4 L18 8 L14 12 M20 16 H6 M10 12 L6 16 L10 20',
+  flame: 'M12 3 C15 7 18 9 18 14 A6 6 0 0 1 6 14 C6 11 8 9 9 7 C10 10 11 11 12 11 C12 8 11 6 12 3 Z',
+  cal: 'M4 6 H20 V20 H4 Z M4 10 H20 M8 3 V7 M16 3 V7 M8 14 H10 M14 14 H16 M8 17 H10',
+  bars: 'M5 20 V13 M10 20 V7 M15 20 V10 M20 20 V4 M3 20 H22',
+  ring: 'M12 3 A9 9 0 1 0 12.01 3 M12 7.5 A4.5 4.5 0 1 0 12.01 7.5',
+  receipt: 'M5 3 H19 V21 L16 19 L13 21 L10 19 L7 21 L5 19 Z M9 8 H15 M9 12 H15 M9 16 H12',
+  medal: 'M8 3 L12 9 L16 3 M12 21 A6 6 0 1 0 12.01 9',
+  grid: 'M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z',
+};
+const SCENE_ICON = { tiles: 'grid', pay: 'ring', stack: 'ring', eq: 'receipt', dow: 'swap', dowProd: 'swap', week: 'swap', mweek: 'swap', periods: 'swap', pairs: 'swap',
+  heat: 'flame', heat2: 'flame', cal: 'cal', cols: 'bars', months: 'bars' };
 function frameSvg(spec, t) {
   const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr', L = WORDS[spec.lang] || WORDS.en;
   // x as read: 0 is the reading start; X() puts it on the canvas, RX() a box of width w
@@ -139,8 +151,12 @@ function frameSvg(spec, t) {
     '<linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>' +
     '<radialGradient id="ember"><stop offset="0" stop-color="#FFE3A3"/><stop offset="0.4" stop-color="#F4A11B" stop-opacity="0.8"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="halo"><stop offset="0.55" stop-color="#F4A11B" stop-opacity="0"/><stop offset="0.8" stop-color="#F4A11B" stop-opacity="0.28"/><stop offset="1" stop-color="#F4A11B" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="badge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#E0A526"/></linearGradient>' +
+    `<pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="translate(${((t * 6) % 34).toFixed(2)} ${((t * 3) % 34).toFixed(2)})"><circle cx="3" cy="3" r="1.4" fill="#FFFFFF" fill-opacity="0.07"/></pattern>` +
     '</defs>';
-  o += `<rect width="${W}" height="${H}" fill="url(#bg)"/>`;
+  o += `<rect width="${W}" height="${H}" fill="url(#bg)"/><rect width="${W}" height="${H}" fill="url(#dots)"/>`;
+  // a thin brand stripe along the top edge
+  o += `<rect x="0" y="0" width="${W}" height="4" fill="${GOLD}" opacity="0.85"/>`;
   const dx = Math.sin(t * 0.45) * 60, dy = Math.cos(t * 0.38) * 40;
   o += `<circle cx="${X(1000) + dx}" cy="${140 + dy}" r="420" fill="url(#mint)"/>`;
   o += `<circle cx="${X(180) - dx}" cy="${640 - dy}" r="360" fill="url(#glow)" opacity="0.32"/>`;
@@ -177,6 +193,11 @@ function frameSvg(spec, t) {
     const sz = fitSize(sceneTitle, 540, 24, 16), st = cutTo(sceneTitle, 540, sz), pw = textW(st, sz) * 1.12 + 108;
     h += `<rect x="${RX(1240 - pw, pw).toFixed(1)}" y="34" width="${pw.toFixed(1)}" height="50" rx="25" fill="#FFFFFF" fill-opacity="0.08" stroke="${GOLD}" stroke-opacity="0.55"/>`;
     h += N(X(1240 - pw + 34), 66, 18, GOLD, `${ci + 1}/${content.length}`, 800, 1, 'middle');
+    const bxc = X(1240 - pw - 34), pop = back(span(lt, 0.15, 0.75));
+    h += `<g transform="translate(${bxc.toFixed(1)} 59) scale(${Math.max(0.01, pop).toFixed(3)}) rotate(${((1 - pop) * -60).toFixed(1)})"><rect x="-25" y="-25" width="50" height="50" rx="15" fill="url(#badge)"/>` +
+      `<g transform="translate(-13 -13) scale(1.083)"><path d="${VICON[SCENE_ICON[name] || 'medal']}" fill="none" stroke="#063D31" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
+    // the scene number, large and faint, low at the reading start
+    h += N(X(60), 700, 150, '#FFFFFF', String(ci + 1).padStart(2, '0'), 900, 0.05, rtl ? 'end' : 'start');
     h += T(X(1240 - 18), 66, sz, '#FFFFFF', st, 800, 1, aE);
     return h + '</g>';
   };
@@ -707,10 +728,18 @@ function frameSvg(spec, t) {
     const p = easeIO(lt / 0.75), wB = 520, pos = -wB + p * (W + wB * 2);
     o += `<rect x="${(rtl ? W - pos : pos - wB).toFixed(1)}" y="-40" width="${wB}" height="${H + 80}" fill="url(#sweep)" transform="skewX(-14)" opacity="${(Math.sin(p * Math.PI) * 0.75).toFixed(3)}"/>`;
   }
-  // progress along the bottom edge
+  if (name !== 'intro' && name !== 'outro') {
+    const k = easeOut(span(lt, 0.2, 0.9)) * vis, a = 34 * k, m = 16;
+    const br = (x, y, sx, sy) => `<path d="M${x} ${y + sy * a} V${y} H${x + sx * a}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round" opacity="${(0.8 * k).toFixed(3)}"/>`;
+    o += br(m, m + 4, 1, 1) + br(W - m, m + 4, -1, 1) + br(m, H - m - 10, 1, -1) + br(W - m, H - m - 10, -1, -1);
+  }
+  // progress along the bottom edge: one segment a scene, the running one lit, a glowing head
   const pr = clamp(t / total);
-  o += `<rect x="0" y="${H - 5}" width="${W}" height="5" fill="#FFFFFF" fill-opacity="0.08"/>`;
-  o += `<rect x="${RX(0, W * pr).toFixed(1)}" y="${H - 5}" width="${(W * pr).toFixed(1)}" height="5" fill="${GOLD}"/>`;
+  o += `<rect x="0" y="${H - 6}" width="${W}" height="6" fill="#FFFFFF" fill-opacity="0.08"/>`;
+  o += `<rect x="${RX(0, W * pr).toFixed(1)}" y="${H - 6}" width="${(W * pr).toFixed(1)}" height="6" fill="${GOLD}"/>`;
+  scenes.slice(1).forEach(([, ss]) => { o += `<rect x="${(X(W * ss / total) - 1).toFixed(1)}" y="${H - 6}" width="2" height="6" fill="#03231C" opacity="0.7"/>`; });
+  const hx = X(W * pr);
+  o += `<circle cx="${hx.toFixed(1)}" cy="${H - 3}" r="14" fill="url(#ember)" opacity="${(0.6 + 0.4 * Math.sin(t * 5)).toFixed(3)}"/><circle cx="${hx.toFixed(1)}" cy="${H - 3}" r="4" fill="#FFF4DC"/>`;
   return o + '</svg>';
 }
 
