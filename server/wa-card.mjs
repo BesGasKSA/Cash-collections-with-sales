@@ -144,6 +144,49 @@ export function cardSvg(spec) {
   return out;
 }
 
+// The full report as phone-size pages (the owner, 2026-12-15: "when I tap the picture it should fit the phone and
+// start from the top"). WhatsApp shrinks a tall picture to fit the screen whole, so the page is cut into 1080x1920
+// pictures (a phone screen's shape), each cut falling between two blocks; a block taller than a page is cut
+// through. Pages after the first carry a slim band with the title and the page number.
+const PH = 1920, BAND = 96;
+export function pagePngs(spec) {
+  const meta = { cuts: [], H: 0 };
+  const inner = pageSvg(spec, meta), H = meta.H || PH;
+  const cuts = meta.cuts.filter((y) => y > 0 && y < H).concat([H]);
+  const slices = [];
+  let s = 0;
+  while (s < H - 1) {
+    const avail = PH - (slices.length ? BAND : 0);
+    const fit = cuts.filter((y) => y > s + 200 && y - s <= avail);
+    let e = fit.length ? fit[fit.length - 1] : Math.min(H, s + avail);
+    if (H - s <= avail) e = H;
+    slices.push([s, e]);
+    s = e;
+  }
+  const n = slices.length, rtl = spec.lang === 'ar' || spec.lang === 'ur';
+  const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const opts = { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: '#EDF4F1' };
+  if (n === 1) return [new Resvg(inner, opts).render().asPng()];
+  const full64 = Buffer.from(new Resvg(inner, opts).render().asPng()).toString('base64');
+  return slices.map(([a, b], i) => {
+    const top = i ? BAND : 0, h = b - a;
+    let o = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="${PH}" viewBox="0 0 1080 ${PH}">`;
+    o += `<rect width="1080" height="${PH}" fill="#EDF4F1"/>`;
+    // the finished page is drawn once and each page shows its slice of that picture: resvg panics when a
+    // shadowed card is cut by the edge of a smaller canvas. What falls outside the slice is painted over.
+    o += `<image x="0" y="${top - a}" width="1080" height="${H}" xlink:href="data:image/png;base64,${full64}"/>`;
+    o += `<rect x="0" y="${top + h}" width="1080" height="${PH - top - h}" fill="#EDF4F1"/>`;
+    if (i) {
+      o += '<defs><linearGradient id="bandG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#063D31"/><stop offset="1" stop-color="#138A69"/></linearGradient></defs>';
+      o += `<rect width="1080" height="${BAND}" fill="url(#bandG)"/><rect y="${BAND - 6}" width="1080" height="6" fill="#F4A11B"/>`;
+      o += `<text x="${rtl ? 1040 : 40}" y="58" font-size="32" font-weight="700" fill="#FFFFFF" text-anchor="${rtl ? 'end' : 'start'}" direction="${rtl ? 'rtl' : 'ltr'}" font-family="Noto Sans Arabic, Noto Sans, Tahoma, sans-serif">${esc2(String(spec.title || '').slice(0, 40))}</text>`;
+    }
+    // the page number, bottom centre
+    o += `<rect x="470" y="${PH - 64}" width="140" height="44" rx="22" fill="#0B3B30" fill-opacity="0.85"/><text x="540" y="${PH - 34}" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle" direction="ltr" font-family="Noto Sans, Tahoma, sans-serif">${i + 1} / ${n}</text>`;
+    return new Resvg(o + '</svg>', opts).render().asPng();
+  });
+}
+
 export function cardPng(spec) {
   const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: spec && spec.page ? '#EDF4F1' : C.bg });
   return r.render().asPng();

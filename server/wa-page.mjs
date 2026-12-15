@@ -96,7 +96,8 @@ const iconOf = (label) => {
 };
 const icon = (k, cx, cy, size, col) => `<g transform="translate(${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)}) scale(${(size / 24).toFixed(3)})"><path d="${ICON[k] || ICON.cash}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 
-export function pageSvg(spec) {
+// meta (optional) gets the tops of the blocks and the height, so wa-card.mjs can cut the page between blocks
+export function pageSvg(spec, meta) {
   const rtl = spec.lang === 'ar' || spec.lang === 'ur', dir = rtl ? 'rtl' : 'ltr';
   const X0 = PM + PI, X1 = PW - PM - PI;            // inner edges of a card
   const S = rtl ? X1 : X0, E = rtl ? X0 : X1;       // reading start and end
@@ -142,6 +143,7 @@ export function pageSvg(spec) {
   const card = (y0, h) => rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"');
 
   for (const b of (spec.b || [])) {
+    if (meta) meta.cuts.push(y - 11);
     // the hero: the headline figure huge on a dark panel, its change, a 30-day line under it and two side figures
     if (b.k === 'hero') {
       const hx0 = PM, hw = PW - 2 * PM, hh = (b.spark || []).length > 2 ? 330 : 236, hy = y;
@@ -464,6 +466,7 @@ export function pageSvg(spec) {
   // the foot
   out += rect(PW / 2 - 30, y + 8, 60, 4, ACCENT, 2) + tx(PW / 2, y + 40, 18, MUTED, 'middle', 'Best Gas');
   const H = Math.ceil(y + 70);
+  if (meta) meta.H = H;
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
     DEFS + rect(0, 0, PW, H, 'url(#gPage)') + out + '</svg>';
 }

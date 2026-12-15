@@ -1945,11 +1945,12 @@ function waVideoSpec_(page) {
   if (!page || !page.b) return null;
   var find = function (k) { for (var i = 0; i < page.b.length; i++) if (page.b[i] && page.b[i].k === k) return page.b[i]; return null; };
   var h = find('hero'); if (!h) return null;
-  var c = find('cols'), b = find('bars');
+  var c = find('cols'), b = find('bars'), tl = find('tiles');
   // nothing to show: a zero and no chart is not worth a video
-  if (!c && !b && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
+  if (!c && !b && !tl && !Number(String(h.value || '').replace(/[^0-9.]/g, ''))) return null;
   return { lang: page.lang, title: page.title, sub: page.sub,
     hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir },
+    tiles: tl ? (tl.items || []).slice(0, 4).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
     cols: c ? { t: c.t, items: (c.items || []).slice(-14).map(function (x) { return [x[0], x[1]]; }) } : null,
     bars: b ? { t: b.t, items: (b.items || []).slice(0, 5).map(function (x) { return [x[0], x[1]]; }) } : null };
 }
