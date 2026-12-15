@@ -23,7 +23,7 @@ const INK = '#0B3B30', MUTED = '#4A6B62', RULE = '#D5E8E1', BAND = '#E1F5EE', PA
 const BRAND = '#085041', PANEL = '#0F6E56', SOFT = '#9FE1CB', BAR = '#1D9E75', BAR_HI = '#085041', BAR_LT = '#A8DCC8';
 const TONE = { up: '#127A52', down: '#B3261E', warn: '#A35F00', ok: '#127A52' };
 // collection stages, fixed order (validated with the dataviz palette check: CVD and normal-vision pass)
-const STAGE = { dep: '#1D9E75', deputy: '#f47230', pending: '#257de0', moving: '#ee7fac', held: '#6a4ce2', disputed: '#c77700' };
+const STAGE = { cash: '#1D9E75', pos: '#F4A11B', credit: '#257de0', dep: '#1D9E75', deputy: '#f47230', pending: '#257de0', moving: '#ee7fac', held: '#6a4ce2', disputed: '#c77700' };
 const ACCENT = '#F4A11B', GOLD = '#E0A526', SILVER = '#9AA7A3', BRONZE = '#C17A45';
 // gradients and the card shadow, drawn once per page (the owner, 2026-12-14: "attractive designs and visualizations")
 const DEFS = '<defs>' +
@@ -136,7 +136,7 @@ export function pageSvg(spec, meta) {
 
   const head = (y0, t, n) => {
     const pill = rect(rtl ? S + 12 : S - 18, y0 + 26, 6, 32, 'url(#gBar)', 3);
-    let s = pill + tx(S, y0 + 50, 27, INK, aS, cut(t, 44), 700), h = 74;
+    let s = pill + tx(S, y0 + 50, Array.from(clean(t)).length > 40 ? 23 : 27, INK, aS, cut(t, 60), 700), h = 74;
     if (n) { s += tx(S, y0 + 84, 19, MUTED, aS, cut(n, 70)); h = 104; }
     return [h, s];
   };
@@ -441,6 +441,121 @@ export function pageSvg(spec, meta) {
       const w1 = Array.from(clean(b.cur || '')).length * 9 + 40;
       out += sw(S, BAR_HI) + tx(rtl ? S - 24 : S + 24, ly, 17, MUTED, aS, cut(b.cur, 20));
       out += sw(rtl ? S - w1 - 16 : S + w1 + 16, BAR_LT) + tx(rtl ? S - w1 - 40 : S + w1 + 40, ly, 17, MUTED, aS, cut(b.prev, 24));
+      y += h + 22;
+      continue;
+    }
+
+    // now against before, one row a figure: two bars on one scale, the change in a chip (it[3] = lower is better)
+    if (b.k === 'pairs') {
+      const items = (b.items || []).slice(0, 10); if (!items.length) continue;
+      const [hh, hs] = head(y, b.t), RH = 66, h = hh + 40 + RH * items.length + 10;
+      out += card(y, h) + hs;
+      const ly = y + hh + 18, sw = (x, fill) => rect(rtl ? x - 16 : x, ly - 13, 16, 16, fill, 3);
+      const w1 = numW(clean(b.now || ''), 17) + Array.from(clean(b.now || '')).length * 3 + 40;
+      out += sw(S, BAR_HI) + tx(rtl ? S - 24 : S + 24, ly, 17, MUTED, aS, cut(b.now, 22));
+      out += sw(rtl ? S - w1 - 16 : S + w1 + 16, BAR_LT) + tx(rtl ? S - w1 - 40 : S + w1 + 40, ly, 17, MUTED, aS, cut(b.before, 22));
+      const lw = 300, cw2 = 120, bw = X1 - X0 - lw - cw2 - 90;
+      items.forEach((it, i) => {
+        const cy = y + hh + 40 + RH * i, a = Number(it[1] || 0), p = Number(it[2] || 0), mx = Math.max(...items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), 1);
+        const scale = Math.max(a, p, 1) > mx * 0.02 ? mx : Math.max(a, p, 1);
+        if (i) out += rect(X0, cy - 4, X1 - X0, 1, RULE);
+        out += tx(S, cy + 36, 20, INK, aS, cut(it[0], 26), 700);
+        const bs = fromS(lw), w0 = Math.max(a > 0 ? 3 : 0, bw * a / Math.max(a, p, 1)), w1b = Math.max(p > 0 ? 3 : 0, bw * p / Math.max(a, p, 1));
+        void scale;
+        out += rect(rtl ? bs - w0 : bs, cy + 14, w0, 14, 'url(#gHHi)', 7) + num(rtl ? bs - w0 - 8 : bs + w0 + 8, cy + 27, 16, INK, aS, fmtN(a), 700);
+        out += rect(rtl ? bs - w1b : bs, cy + 34, w1b, 10, BAR_LT, 5) + num(rtl ? bs - w1b - 8 : bs + w1b + 8, cy + 45, 14, MUTED, aS, fmtN(p), 500);
+        const ch = p > 0.5 ? (a - p) / p * 100 : null, up = a >= p, good = it[3] ? !up || a === p : up;
+        const col = a === p || (ch == null && !(a > 0.5)) ? MUTED : good ? TONE.up : TONE.down;
+        const ct = ch == null ? (a > 0.5 ? '▲ ' + fmtK(a) : '—') : (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', cpw = numW(ct, 17) + 26;
+        out += rect(rtl ? E : E - cpw, cy + 12, cpw, 32, col, 16, ' fill-opacity="0.12"') + num(rtl ? E + cpw / 2 : E - cpw / 2, cy + 34, 17, col, 'middle', ct, 700);
+      });
+      y += h + 22;
+      continue;
+    }
+
+    // grouped columns: this period dark, the one before light, the change over each pair, the totals underneath
+    if (b.k === 'gbars') {
+      const items = (b.items || []).slice(0, 7); if (!items.length) continue;
+      const [hh, hs] = head(y, b.t), CH = 300, h = hh + 40 + CH + 60 + 84;
+      out += card(y, h) + hs;
+      const ly = y + hh + 18, sw = (x, fill) => rect(rtl ? x - 16 : x, ly - 13, 16, 16, fill, 3);
+      const w1 = Array.from(clean(b.now || '')).length * 10 + 40;
+      out += sw(S, BAR_HI) + tx(rtl ? S - 24 : S + 24, ly, 17, MUTED, aS, cut(b.now, 22));
+      out += sw(rtl ? S - w1 - 16 : S + w1 + 16, BAR_LT) + tx(rtl ? S - w1 - 40 : S + w1 + 40, ly, 17, MUTED, aS, cut(b.before, 22));
+      const max = Math.max(1, ...items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0)))), base = y + hh + 40 + CH, step = (X1 - X0) / items.length, bw = Math.min(46, step * 0.3);
+      out += rect(X0, base, X1 - X0, 2, '#C9DDD5');
+      items.forEach((it, i) => {
+        const cx = rtl ? X1 - step * (i + 0.5) : X0 + step * (i + 0.5), a = it[1], p = Number(it[2] || 0);
+        const hb = (CH - 70) * p / max, ha = a == null ? 0 : (CH - 70) * a / max, d = rtl ? -1 : 1;
+        out += rect(cx + d * 3 + (rtl ? -bw : 0), base - hb, bw, hb, BAR_LT, 6);
+        if (a != null) out += rect(cx - d * 3 - (rtl ? 0 : bw), base - ha, bw, ha, 'url(#gHHi)', 6);
+        out += tx(cx, base + 28, step > 120 ? 17 : 15, a == null ? '#9AB0A8' : INK, 'middle', cut(it[0], step > 120 ? 18 : 12), 700);
+        if (a != null) {
+          const ch = p > 0.5 ? (a - p) / p * 100 : null, up = ch == null || ch >= 0, col = ch == null ? MUTED : up ? TONE.up : TONE.down;
+          const top = base - Math.max(ha, hb);
+          out += num(cx, top - 40, 15, INK, 'middle', fmtK(a), 700);
+          if (ch != null) out += num(cx, top - 14, 16, col, 'middle', (up ? '▲' : '▼') + Math.abs(ch).toFixed(0) + '%', 800);
+        }
+      });
+      const ty = base + 60, c = b.sumBefore > 0.5 ? (b.sumNow - b.sumBefore) / b.sumBefore * 100 : null, col = c == null ? MUTED : c >= 0 ? TONE.up : TONE.down;
+      out += rect(X0, ty, X1 - X0, 70, '#F2F8F5', 14);
+      const piece = (x, lab, val, colr) => { out += tx(x, ty + 26, 16, MUTED, 'middle', cut(lab, 26), 700) + num(x, ty + 56, 22, colr, 'middle', fmtN(val), 800); if (b.range) out += num(x + (rtl ? -1 : 1) * (numW(fmtN(val), 22) / 2 + 30), ty + 56, 14, MUTED, 'middle', b.range, 600); };
+      piece(rtl ? X1 - 160 : X0 + 160, b.now, b.sumNow, INK);
+      piece(PW / 2, b.before, b.sumBefore, MUTED);
+      if (c != null) { const ct = (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%', cw = numW(ct, 22) + 34, cx = rtl ? X0 + 120 : X1 - 120;
+        out += rect(cx - cw / 2, ty + 16, cw, 38, col, 19, ' fill-opacity="0.14"') + num(cx, ty + 42, 22, col, 'middle', ct, 800); }
+      y += h + 22;
+      continue;
+    }
+
+    // a heat map: rows down, days across, one green from light to dark (grey = nothing)
+    const heatFill = (t) => {
+      if (!(t > 0)) return '#EEF1EF';
+      const a = [0xD9, 0xF2, 0xE6], z = [0x0B, 0x5E, 0x40], k = 0.12 + 0.88 * Math.min(1, t);
+      return '#' + a.map((c, i) => Math.round(c + (z[i] - c) * k).toString(16).padStart(2, '0')).join('');
+    };
+    if (b.k === 'heat') {
+      const rows = (b.rows || []).slice(0, 10), days = b.days || []; if (!rows.length || !days.length) continue;
+      const [hh, hs] = head(y, b.t), RH = 44, h = hh + 58 + RH * rows.length + 16;
+      out += card(y, h) + hs;
+      const nw = 190, tw = 74, gw = X1 - X0 - nw - tw, cw = gw / days.length, max = Math.max(1, ...rows.map((r) => Math.max(...r[1])));
+      const colX = (j) => rtl ? X1 - nw - cw * (j + 1) : X0 + nw + cw * j, y0 = y + hh + 50;
+      days.forEach((d, j) => { const cx = colX(j) + cw / 2; out += tx(cx, y0 - 26, 12, MUTED, 'middle', cut(d[0], 6), 700) + num(cx, y0 - 8, 13, INK, 'middle', d[1], 700); });
+      out += tx(rtl ? X0 + tw / 2 : X1 - tw / 2, y0 - 8, 14, MUTED, 'middle', cut(b.tw || 'Total', 10), 700);
+      rows.forEach((r, i) => {
+        const cy = y0 + RH * i;
+        out += tx(S, cy + RH / 2 + 6, 17, INK, aS, cut(r[0], 16), 700);
+        r[1].forEach((v, j) => { const t = v / max, x = colX(j) + 2;
+          out += rect(x, cy + 2, cw - 4, RH - 6, heatFill(t), 6);
+          if (v > 0 && cw >= 36) out += num(x + (cw - 4) / 2, cy + RH / 2 + 4, cw >= 52 ? 13 : 11, t > 0.55 ? '#FFFFFF' : INK, 'middle', fmtK(v), 700); });
+        out += num(rtl ? X0 + tw / 2 : X1 - tw / 2, cy + RH / 2 + 5, 16, INK, 'middle', fmtK(r[2]), 800);
+      });
+      y += h + 22;
+      continue;
+    }
+    // the last 30 days as a calendar: weeks down, weekdays across, each week's total at the end
+    if (b.k === 'cal') {
+      const vals = b.items || []; if (vals.length < 7) continue;
+      const off = new Date(b.d0 + 'T12:00:00Z').getUTCDay(), weeks = Math.ceil((off + vals.length) / 7), max = Math.max(1, ...vals);
+      const [hh, hs] = head(y, b.t), RH = 74, h = hh + 44 + RH * weeks + 70;
+      out += card(y, h) + hs;
+      const tw = 150, gw = X1 - X0 - tw, cw = gw / 7, y0 = y + hh + 40, colX = (j) => rtl ? X1 - cw * (j + 1) : X0 + cw * j;
+      (b.wd || []).forEach((w, j) => { out += tx(colX(j) + cw / 2, y0 - 8, 15, MUTED, 'middle', cut(w, 8), 700); });
+      const wsum = new Array(weeks).fill(0), dsum = new Array(7).fill(0), dcnt = new Array(7).fill(0), d0 = new Date(b.d0 + 'T12:00:00Z');
+      vals.forEach((v, i) => {
+        const p = off + i, wk = Math.floor(p / 7), wd = p % 7, x = colX(wd) + 3, cy = y0 + 6 + wk * RH, t = v / max, ink = t > 0.55 ? '#FFFFFF' : INK;
+        wsum[wk] += v; dsum[wd] += v; dcnt[wd]++;
+        out += rect(x, cy, cw - 6, RH - 8, heatFill(t), 10);
+        out += num(rtl ? x + cw - 16 : x + 10, cy + 20, 13, ink, aS, String(new Date(d0.getTime() + i * 864e5).getUTCDate()).padStart(2, '0'), 700);
+        if (v > 0) out += num(x + (cw - 6) / 2, cy + RH / 2 + 12, 18, ink, 'middle', fmtK(v), 800);
+      });
+      const wmax = Math.max(1, ...wsum);
+      wsum.forEach((v, wk) => { const cy = y0 + 6 + wk * RH + RH / 2 - 4, bw = (tw - 70) * v / wmax, bs = rtl ? X0 + tw - 20 : X1 - tw + 20;
+        out += rect(rtl ? bs - bw : bs, cy - 8, bw, 12, 'url(#gHHi)', 6) + num(rtl ? bs - bw - 6 : bs + bw + 6, cy + 3, 14, INK, aS, fmtK(v), 700); });
+      const avg = dsum.map((v, j) => (dcnt[j] ? v / dcnt[j] : 0)), bj = avg.indexOf(Math.max(...avg)), by = y0 + 6 + weeks * RH + 8;
+      out += rect(X0, by, X1 - X0, 50, '#FFF4DC', 14);
+      out += tx(rtl ? X1 - 24 : X0 + 24, by + 32, 18, '#A35F00', aS, cut((b.best || '') + ' ' + ((b.wd || [])[bj] || ''), 40), 800);
+      out += num(rtl ? X0 + 24 : X1 - 24, by + 32, 18, '#A35F00', aE, fmtN(avg[bj]), 800);
       y += h + 22;
       continue;
     }
