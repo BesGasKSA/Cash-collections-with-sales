@@ -473,13 +473,14 @@ function frameSvg(spec, t) {
     rows.forEach((r, i) => {
       const y = y0 + i * rh, pR = easeOut(span(lt, 0.4 + i * 0.18, 0.9 + i * 0.18));
       if (pR <= 0) return;
-      o += T(X(nx), y + rh / 2 + 6, fitSize(r[0], nw - 12, 17, 11), INK, cutTo(r[0], nw - 12, 17), 700, pR, aS);
+      if (textW(r[0], 17) * 1.15 <= nw - 12) o += T(X(nx), y + rh / 2 + 6, 17, INK, r[0], 700, pR, aS);
+      else { const ls = wrap2(r[0], (nw - 12) / 1.15, 14); ls.forEach((ln, li) => { o += T(X(nx), y + rh / 2 + (ls.length > 1 ? (li ? 14 : -3) : 5), 14, INK, cutTo(ln, nw - 12, 14), 700, pR, aS); }); }
       r[1].forEach((v, j) => {
         const pc = easeOut(span(lt, 0.5 + i * 0.18 + j * 0.03, 0.9 + i * 0.18 + j * 0.03)), t = v / max;
         if (pc <= 0) return;
         const cx = gx + cw * j + 2, w = cw - 4, h = rh - 5;
         o += `<rect x="${RX(cx, w).toFixed(1)}" y="${(y + 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${heatFill(t)}"${op(pc)}/>`;
-        if (cw > 58 && v > 0) o += N(X(cx + w / 2), y + rh / 2 + 5, 12, heatInk(t), short(v), 700, pc, 'middle');
+        if (cw > 40 && v > 0) o += N(X(cx + w / 2), y + rh / 2 + 5, 12, heatInk(t), short(v), 700, pc, 'middle');
       });
       o += N(X(1204 - tw / 2), y + rh / 2 + 6, 15, INK, short(r[2]), 900, pR, 'middle');
     });
