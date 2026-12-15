@@ -9813,6 +9813,8 @@ console.log('\n--- an admin moves a departed collector\'s waiting requests to an
   var c = call({ action: 'confirmHandoff', token: nw, id: 'mvR2', receivedAmount: 250.5 });
   check(c.ok, 'move: the new collector receives a moved request (' + JSON.stringify(c.error) + ')');
   check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'collector_requests_moved'; }), 'move: audited');
+  var rf = call({ action: 'redFlags', token: adm }), rn = (rf.rows || []).filter(function (x) { return x.userId === 'mvNew'; })[0];
+  check(rn && rn.awaiting && rn.awaiting.level === 'ok' && rn.awaiting.hours < 1, 'move: the new collector is not red at once for old requests (' + JSON.stringify(rn && rn.awaiting) + ')');
   check(call({ action: 'adminMoveCollectorRequests', token: adm, fromUserId: 'mvOld', dryRun: true }).count === 1, 'move: afterwards only the conflicting one waits for him');
 })();
 console.log('\n--- deposit: amount typed in accounting format (2026-12-07) ---');
