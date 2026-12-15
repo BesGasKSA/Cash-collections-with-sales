@@ -188,13 +188,43 @@ function waAiQueue(job) {
         }
       }
       const res = await runGs('waAiAnswer_', job, 'waAi', 'read', 40)   // up to 7 model calls plus the tables and the chart: each new fetch is one replay;
+      const files = res && Array.isArray(res.files) ? res.files : []; if (res) delete res.files;
       await runGs('waAiAudit_', res, 'waAiAudit', 'write');
+      for (const f of files) await waFileSend(f);
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'waAi', res && res.ok, res && res.calls, res && res.error || '');
     } catch (err) {
       console.error(new Date().toISOString(), 'waAi', err && err.stack || err);
       try { await runGs('waAiFail_', Object.assign({}, job, { error: String(err && err.message || err).slice(0, 200) }), 'waAiFail', 'write'); }
       catch (e2) { console.error(new Date().toISOString(), 'waAiFail', e2 && e2.stack || e2); }
     }
+  });
+}
+
+// a bank slip sent on WhatsApp (WhatsApp.gs waSlipIn_): downloaded here, kept as the person's slip, then the assistant
+// is asked to offer the deposit with Confirm / Cancel. Runs on the assistant's chain, so the answer follows the slip.
+const WA_SLIP_MAX_BYTES = 5 * 1024 * 1024;
+function waSlipQueue(job) {
+  waAiChain = waAiChain.then(async () => {
+    let fail = '';
+    try {
+      const cr = await runGs('waMediaCreds_', null, 'waSlip', 'read');
+      if (!cr || !cr.ok) throw new Error('off');
+      const meta = await fetch(cr.graph + encodeURIComponent(job.mediaId), { headers: { Authorization: 'Bearer ' + cr.token }, signal: AbortSignal.timeout(30000) });
+      if (!meta.ok) throw new Error('media_meta_' + meta.status);
+      const mj = await meta.json();
+      if (!mj || !mj.url || Number(mj.file_size) > WA_SLIP_MAX_BYTES) throw new Error('media_no_url_or_big');
+      const media = await fetch(mj.url, { headers: { Authorization: 'Bearer ' + cr.token }, signal: AbortSignal.timeout(60000) });
+      if (!media.ok) throw new Error('media_get_' + media.status);
+      const bytes = Buffer.from(await media.arrayBuffer());
+      if (!bytes.length || bytes.length > WA_SLIP_MAX_BYTES) throw new Error('slip_size');
+      const mime = String(mj.mime_type || job.mime || 'image/jpeg').split(';')[0].trim();
+      const r = await runGs('waSlipIn_', Object.assign({}, job, { b64: bytes.toString('base64'), mime }), 'waSlip', 'write');
+      if (!r || !r.ok) throw new Error(r && r.error || 'slip_failed');
+    } catch (err) { fail = String(err && err.message || err).slice(0, 120); console.error(new Date().toISOString(), 'wa-slip', fail); }
+    if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'wa-slip', fail || 'kept');
+    const note = fail ? '[The person sent a bank slip photo in this chat but it could not be saved (' + fail + '). Tell them briefly and ask them to send it again or attach it in the app.]'
+      : '[The person just sent a photo of a bank deposit slip in this chat; it is saved as their slip. Caption: "' + String(job.caption || '').replace(/"/g, "'") + '". Check my_cash for the cash they hold, read the bank reference from the caption or ask for it, then use propose_action record_deposit with the amount they hold. Keep it to two or three lines.]';
+    waAiQueue({ userId: job.userId, from: job.from, lang: job.lang, text: note });
   });
 }
 
@@ -251,6 +281,23 @@ function waVideoQueue(job) {
     } catch (err) { console.error(new Date().toISOString(), 'wa-video', err && err.message || err); }
   });
 }
+// a file the assistant was asked for (WhatsApp.gs send_file): built here after the answer, kept 30 minutes under a
+// random id Meta fetches once, then sent through WhatsApp.gs waSendDoc_. A failure only costs the file.
+let waFileMod = null;
+const waFiles = new Map();   // id -> {buf, mime, at}
+async function waFileSend(f) {
+  const t0 = Date.now();
+  try {
+    for (const [k, v] of waFiles) if (Date.now() - v.at > 1800000) waFiles.delete(k);
+    waFileMod = waFileMod || await import('./wa-file.mjs');
+    const buf = waFileMod.fileOf(f), ext = f.format === 'pdf' ? 'pdf' : 'xlsx';
+    const id = randomBytes(16).toString('hex');
+    waFiles.set(id, { buf, at: Date.now(), mime: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    if (waFiles.size > 60) waFiles.delete(waFiles.keys().next().value);
+    const r = await runGs('waSendDoc_', { to: f.to, link: envProps.WA_CARD_URL + '/f/' + id + '.' + ext, filename: f.filename, caption: f.caption }, 'waDoc', 'read');
+    console.log(new Date().toISOString(), 'wa-file', ext, buf.length, (Date.now() - t0) + 'ms', r && r.ok ? 'sent' : 'refused ' + (r && (r.code || r.error) || ''));
+  } catch (err) { console.error(new Date().toISOString(), 'wa-file', err && err.message || err); }
+}
 const waCards = new Map();   // data -> {png, at}
 async function waCard(data, sig) {
   const now = Date.now();
@@ -301,6 +348,14 @@ const server = http.createServer(async (req, res) => {
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
     const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
     const vidM = req.method === 'GET' && /^\/wa-card\/v\/([0-9a-f]{32})\.mp4$/.exec(url.pathname);
+    const fileM = req.method === 'GET' && /^\/wa-card\/f\/([0-9a-f]{32})\.(xlsx|pdf)$/.exec(url.pathname);
+    if (fileM) {
+      const v = waFiles.get(fileM[1]);
+      console.log(new Date().toISOString(), 'wa-file', v ? 'served ' + v.buf.length : 'not found');
+      if (!v) return send(req, res, 404, '{"ok":false}');
+      res.writeHead(200, { 'Content-Type': v.mime, 'Content-Length': v.buf.length, 'Cache-Control': 'private, max-age=1800', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(v.buf);
+    }
     if (vidM) {
       const v = waVideos.get(vidM[1]);
       console.log(new Date().toISOString(), 'wa-video', v ? 'served ' + v.buf.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
@@ -335,6 +390,7 @@ const server = http.createServer(async (req, res) => {
           let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
           if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
           if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
+          if (o && Array.isArray(o.slip)) for (const job of o.slip) waSlipQueue(job);
         }
         catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
         if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');
@@ -386,11 +442,12 @@ const JOBS = {
   waReport: () => runGs('waDailyReportsDaily_', {}, 'cron:waReport', 'write'),
   waRemind: () => runGs('waRemindersDaily_', {}, 'cron:waRemind', 'write'),
   depConfirm: () => runGs('depositConfirmDaily_', {}, 'cron:depConfirm', 'write'),
+  waAlert: () => runGs('waAlertsDaily_', {}, 'cron:waAlert', 'write'),
   hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
 };
 const SCHEDULE = [   // [Riyadh hour, minute, job]
   [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs'],
-  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm']   // WhatsApp; each does nothing until switched on in Admin
+  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm'], [9, 0, 'waAlert']   // WhatsApp; each does nothing until switched on in Admin
 ];
 let lastTick = '';
 function tick() {

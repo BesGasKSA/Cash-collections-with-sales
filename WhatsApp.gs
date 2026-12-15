@@ -183,6 +183,7 @@ function waWebhook_(e) {
   }
   if (WA_AI_JOBS_ && WA_AI_JOBS_.length) out.ai = WA_AI_JOBS_;
   if (WA_VID_JOBS_ && WA_VID_JOBS_.length) out.vid = WA_VID_JOBS_;
+  if (WA_SLIP_JOBS_ && WA_SLIP_JOBS_.length) out.slip = WA_SLIP_JOBS_;
   return json_(out);
 }
 
@@ -257,6 +258,16 @@ function waHandleMessage_(m, c) {
     // a sales question tapped from the menu, by someone who sees more than one city: whole company or which city
     pickFor = intent; intent = 'pick';
     reply = waPickText_(who, lang, pickFor, null);
+  } else if ((m.type === 'image' && m.image && m.image.id) || (m.type === 'document' && m.document && m.document.id && /pdf|image/i.test(String(m.document.mime_type || '')))) {
+    // a bank slip sent on WhatsApp (2026-12-16): the server downloads it, keeps it as this person's slip, then the
+    // assistant offers the deposit with Confirm / Cancel; nothing is banked until they tap Confirm
+    var md = m.image || m.document;
+    if (waAiOn_(c) && (user.role === 'collector' || user.role === 'admin')) {
+      intent = 'ai_slip';
+      (WA_SLIP_JOBS_ = WA_SLIP_JOBS_ || []).push({ userId: user.id, from: String(m.from), lang: lang, mediaId: String(md.id).slice(0, 200),
+        mime: String(md.mime_type || '').slice(0, 100), caption: String(md.caption || '').slice(0, 500), name: String(md.filename || '').slice(0, 120) });
+      reply = waAiT_(lang).slip;
+    } else { intent = 'slip_off'; reply = waAiT_(lang).noSlip; }
   } else if (m.type === 'audio' && m.audio && m.audio.id) {
     // a voice note: the server downloads and transcribes it, then the assistant answers in the language spoken
     if (waVoiceOn_(c)) {
@@ -2124,6 +2135,84 @@ function waRunDaily_(kind, opt) {
   return res;
 }
 function waDailyReportsDaily_() { try { return waRunDaily_('report'); } catch (e) { console.error('whatsapp report: ' + e); } }
+// ---------- Alerts the system raises by itself (2026-12-16, the owner: "self-raised alerts") ----------
+// Once a day, after the reminders: a branch whose sales fell sharply against the same weekday of the four weeks
+// before goes to its area manager; cash held past the held threshold, or a handover not received past the stale
+// threshold, goes to that person. Everything also goes to the admins, operations managers and deputies. Sent
+// through the reminder template (Meta's rule outside the 24-hour window), then the detail as free text, which
+// arrives only inside the window. Rides the reminders switch; one run a day (WA_ALERT_DAY).
+var WA_ALERT_T_ = {
+  ar: { drop: '📉 {b}: مبيعات {day} {now} مقابل متوسط {base} (▼{pct}%)', held: '💰 {p} يحمل {amt} منذ {h} ساعة', wait: '⏳ {p} لم يستلم {amt} منذ {h} ساعة', head: '🚨 *تنبيهات النظام ليوم {day}*', sar: 'ريال', more: 'و{n} أخرى' },
+  en: { drop: '📉 {b}: {day} sales {now} vs average {base} (▼{pct}%)', held: '💰 {p} has held {amt} for {h} h', wait: '⏳ {p} has not received {amt} for {h} h', head: '🚨 *System alerts for {day}*', sar: 'SAR', more: 'and {n} more' },
+  ur: { drop: '📉 {b}: {day} کی فروخت {now}، اوسط {base} (▼{pct}%)', held: '💰 {p} کے پاس {amt} {h} گھنٹے سے', wait: '⏳ {p} نے {amt} {h} گھنٹے سے وصول نہیں کی', head: '🚨 *{day} کے سسٹم الرٹس*', sar: 'ریال', more: 'اور {n} مزید' }
+};
+var WA_ALERT_DROP_ = 0.5, WA_ALERT_MIN_BASE_ = 500;   // a fall to half or less, on a branch that usually sells 500+
+function waAlertItems_(day) {
+  var now = Date.now(), items = [], locs = Object.create(null), areas = Object.create(null), sales = Object.create(null);
+  readSheetRO_(SHEETS.LOCATIONS).forEach(function (l) { if (l && l.active !== false) locs[l.id] = l; });
+  readSheetRO_(SHEETS.CLUSTERS).forEach(function (cl) { if (cl) areas[cl.id] = cl; });
+  var days = [day]; for (var k = 1; k <= 4; k++) days.push(waAddDays_(day, -7 * k));
+  var want = Object.create(null); days.forEach(function (d, i) { want[d] = i; });
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
+    if (!e || e.voided || !locs[e.locationId] || want[e.date] == null) return;
+    var row = sales[e.locationId] || (sales[e.locationId] = [0, 0, 0, 0, 0]);
+    row[want[e.date]] += Number(entrySalesTotal_(e)) || 0;
+  });
+  Object.keys(sales).forEach(function (lid) {
+    var r = sales[lid], base = (r[1] + r[2] + r[3] + r[4]) / 4;
+    if (base < WA_ALERT_MIN_BASE_ || r[0] > base * WA_ALERT_DROP_) return;
+    var l = locs[lid], cl = areas[l.clusterId];
+    items.push({ k: 'drop', to: cl && cl.clusterManagerUserId ? [cl.clusterManagerUserId] : [], b: l.name || lid, now: Math.round(r[0]), base: Math.round(base),
+      pct: Math.round((1 - r[0] / base) * 100), w: base - r[0] });
+  });
+  var heldMs = heldThresholdHours_() * 3600000, staleMs = staleThresholdHours_() * 3600000, P = Object.create(null);
+  readSheetRO_(SHEETS.HANDOFFS).forEach(function (h) {
+    if (!h || h.kind === 'deposit' || !h.toUserId) return;
+    var k = null, since = null;
+    if (h.status === 'confirmed' && !h.consumedBy) { k = 'held'; since = h.resolvedAt || h.confirmedAt || h.createdAt; }
+    else if (h.status === 'pending') { k = 'wait'; since = h.collectorChangedAt && h.collectorChangedAt > (h.createdAt || '') ? h.collectorChangedAt : h.createdAt; }
+    if (!k || !since) return;
+    var age = now - new Date(since).getTime();
+    if (!(age > (k === 'held' ? heldMs : staleMs))) return;
+    var key = k + '|' + h.toUserId, x = P[key] || (P[key] = { k: k, to: [h.toUserId], who: h.toUserId, amt: 0, age: 0 });
+    x.amt = Math.round((x.amt + Number(h.amount || 0)) * 100) / 100; if (age > x.age) x.age = age;
+  });
+  Object.keys(P).forEach(function (key) { var x = P[key]; if (x.amt > 0.004) { x.h = Math.floor(x.age / 3600000); x.w = x.amt; items.push(x); } });
+  return items.sort(function (a, b) { return b.w - a.w; });
+}
+function waAlertLine_(it, T, names, day) {
+  if (it.k === 'drop') return fill_(T.drop, { b: it.b, day: day, now: waMoney_(it.now), base: waMoney_(it.base), pct: it.pct });
+  return fill_(T[it.k], { p: names[it.who] || '', amt: waMoney_(it.amt) + ' ' + T.sar, h: it.h });
+}
+function waAlertsRun_(opt) {
+  opt = opt || {};
+  var c = waProps_(), day = yesterdayRiyadh_(), res = { ok: true, kind: 'alert', day: day, sent: 0, skipped: 0, failed: 0, items: 0 };
+  if (!waCanSend_(c) || !c.remind && !opt.only) { res.off = true; return res; }
+  if (!opt.force && scriptProps_().WA_ALERT_DAY === day) { res.already = true; return res; }
+  if (!opt.only) setScriptProp_('WA_ALERT_DAY', day);
+  var items = waAlertItems_(day); res.items = items.length;
+  if (!items.length && !opt.only) return res;
+  var names = waAiNames_(), tl = /^(ar|en|ur)/.exec(String(c.lang || 'ar')), tLang = tl ? tl[1] : 'ar', T = WA_ALERT_T_[tLang];
+  var people = opt.only ? readSheet(SHEETS.USERS).filter(function (u) { return opt.only.indexOf(u.id) >= 0 && waNumber_(u.phone); }) : waRecipients_(c);
+  var watch = { admin: 1, operations_manager: 1, deputy_operations_manager: 1 };
+  people.forEach(function (u) {
+    var mine = items.filter(function (it) { return watch[u.role] || it.to.indexOf(u.id) >= 0; });
+    if (!mine.length) { res.skipped++; return; }
+    try {
+      var lines = mine.map(function (it) { return waAlertLine_(it, T, names, day); });
+      var shortL = lines.slice(0, 3).join(' · ') + (lines.length > 3 ? ' · ' + fill_(T.more, { n: lines.length - 3 }) : '');
+      var r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(mine.length), waCut_(shortL, 900), DEFAULT_APP_URL]);
+      if (r.ok) {
+        res.sent++;
+        if (lines.length > 3) try { waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: waNumber_(u.phone), type: 'text',
+          text: { body: waCut_(waDir_(fill_(T.head, { day: day }) + '\n\n' + lines.slice(0, 25).join('\n'), tLang), 4000) } }); } catch (eT) { if (eT && eT.replay) throw eT; }
+      } else { res.failed++; logAudit_('whatsapp_alert_failed', 'system', u.id + ' ' + (r.code || '') + ' ' + (r.error || '')); }
+    } catch (e) { if (e && e.replay) throw e; res.failed++; }
+  });
+  logAudit_('whatsapp_alert_run', 'system', day + ' items ' + items.length + ', sent ' + res.sent + ', skipped ' + res.skipped + ', failed ' + res.failed);
+  return res;
+}
+function waAlertsDaily_() { try { return waAlertsRun_(); } catch (e) { console.error('whatsapp alerts: ' + e); } }
 function waRemindersDaily_() { try { return waRunDaily_('remind'); } catch (e) { console.error('whatsapp reminder: ' + e); } }
 
 // Admin › Settings › WhatsApp: "send me my report / reminder now" (to the admin only, even if empty)
@@ -2131,8 +2220,8 @@ function actionAdminTestWhatsAppDaily_(req, user) {
   if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
   if (!waCanSend_()) return { ok: false, error: 'not_configured' };
   if (!waNumber_(user.phone)) return { ok: false, error: 'phone_required' };
-  var kind = req.kind === 'remind' ? 'remind' : 'report';
-  var r = waRunDaily_(kind, { only: [user.id], force: true });
+  var kind = req.kind === 'remind' ? 'remind' : req.kind === 'alert' ? 'alert' : 'report';
+  var r = kind === 'alert' ? waAlertsRun_({ only: [user.id], force: true }) : waRunDaily_(kind, { only: [user.id], force: true });
   logAudit_('admin_test_whatsapp_' + kind, user.id, r.sent ? 'sent' : 'failed');
   return { ok: true, sent: r.sent > 0, kind: kind };
 }
@@ -2158,7 +2247,7 @@ var WA_AI_JOBS_ = null;
 // The animated report (the owner, 2026-12-15, motion graphics): after a report's picture and buttons have gone, the
 // server draws a five-second video of its main figure and chart (server/wa-video.mjs) and sends it with
 // waSendVideo_. Queued here, made there, so nobody waits for it. Once per report per person in ten minutes.
-var WA_VID_JOBS_ = null;
+var WA_VID_JOBS_ = null, WA_SLIP_JOBS_ = null;
 var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 'cash', 'pending', 'compare'];
 // the comparison video (the owner, 2026-12-15: 'the same full video for comparison, with more details'): every key figure
 // now against before, products, cities, the branches that rose and fell most, and the period's days
@@ -2247,18 +2336,21 @@ var WA_AI_T_ = {
   ar: { wait: '🔎 لحظة، أبحث في بيانات النظام وأجهّز لك الرد…', fail: 'تعذّر تجهيز الرد الآن. جرّب مرة أخرى بعد قليل، أو أرسل 0 للقائمة.',
     hint: '💬 أو اسألني أي سؤال عن بياناتك بكلماتك، مثل: «كيف كانت مبيعات الرياض هذا الأسبوع مقارنة بالأسبوع الماضي؟»',
     listen: '🎧 وصلتني رسالتك الصوتية، أستمع إليها وأجهّز لك الرد…',
+    slip: '🧾 وصلني إيصال الإيداع، أراجعه وأجهّز لك الإيداع للتأكيد…', noSlip: 'لتسجيل إيداع أرفق الإيصال من التطبيق.',
     noVoice: 'الرسائل الصوتية غير مفعّلة حالياً. اكتب سؤالك من فضلك، أو أرسل 0 للقائمة.',
     off: '🤖 المساعد الذكي غير مفعّل حالياً، لذلك لا أستطيع الإجابة عن الأسئلة الحرة. يفعّله المسؤول من الإدارة › الإعدادات › واتساب. إلى ذلك الحين اختر من القائمة، أو اكتب اسم مدينة أو فرع لمبيعاته.',
     voiceFail: 'لم أتمكن من فهم الرسالة الصوتية. جرّب مرة أخرى بصوت أوضح، أو اكتب سؤالك.' },
   en: { wait: '🔎 One moment, I am looking through the system and preparing your answer…', fail: 'I could not prepare the answer just now. Please try again shortly, or send 0 for the menu.',
     hint: '💬 Or ask me anything about your data in your own words, e.g. "How did Riyadh sell this week against last week?"',
     listen: '🎧 Got your voice message, listening and preparing your answer…',
+    slip: '🧾 Got your bank slip, checking it and preparing the deposit for you to confirm…', noSlip: 'To record a deposit, attach the slip in the app.',
     noVoice: 'Voice messages are not switched on yet. Please type your question, or send 0 for the menu.',
     off: '🤖 The smart assistant is not switched on yet, so I cannot answer free questions. An admin turns it on in Admin › Settings › WhatsApp. Until then pick from the menu, or send a city or branch name for its sales.',
     voiceFail: 'I could not make out the voice message. Please try again a little clearer, or type your question.' },
   ur: { wait: '🔎 ایک لمحہ، میں سسٹم میں دیکھ کر آپ کا جواب تیار کر رہا ہوں…', fail: 'ابھی جواب تیار نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا مینو کے لیے 0 بھیجیں۔',
     hint: '💬 یا اپنے ڈیٹا کے بارے میں اپنے الفاظ میں کچھ بھی پوچھیں، جیسے: «اس ہفتے ریاض کی فروخت پچھلے ہفتے کے مقابلے میں کیسی رہی؟»',
     listen: '🎧 آپ کا صوتی پیغام مل گیا، سن کر جواب تیار کر رہا ہوں…',
+    slip: '🧾 بینک رسید مل گئی، جانچ کر جمع تصدیق کے لیے تیار کر رہا ہوں…', noSlip: 'جمع درج کرنے کے لیے رسید ایپ میں لگائیں۔',
     noVoice: 'صوتی پیغامات ابھی فعال نہیں ہیں۔ براہ کرم اپنا سوال لکھیں، یا مینو کے لیے 0 بھیجیں۔',
     off: '🤖 اسمارٹ اسسٹنٹ ابھی فعال نہیں ہے، اس لیے میں آزاد سوالوں کا جواب نہیں دے سکتا۔ ایڈمن اسے ایڈمن › سیٹنگز › واٹس ایپ میں فعال کرتا ہے۔ تب تک مینو سے انتخاب کریں، یا کسی شہر یا برانچ کا نام بھیجیں۔',
     voiceFail: 'صوتی پیغام سمجھ نہیں آیا۔ ذرا صاف آواز میں دوبارہ بھیجیں، یا اپنا سوال لکھیں۔' }
@@ -2268,6 +2360,25 @@ function waAiOn_(c) { c = c || waProps_(); return !!(c.ai && c.aiKey && waCanSen
 function waVoiceOn_(c) { c = c || waProps_(); return !!(waAiOn_(c) && c.sttKey); }
 // What the server needs to fetch a voice note from Meta and transcribe it. Called only by the server's
 // queue (runGs), never through route_; empty when voice is off.
+function waMediaCreds_() {
+  var c = waProps_();
+  if (!waCanSend_(c)) return { ok: false, error: 'off' };
+  return { ok: true, token: c.token, graph: WA_GRAPH_ };
+}
+var WA_SLIP_SEC_ = 6 * 3600;
+// the slip downloaded by the server (job.b64): kept like the app's own upload (one use, only by this person), then the
+// assistant is asked to offer the deposit (the server queues that answer with job.note)
+function waSlipIn_(job) {
+  var user = null;
+  readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id === job.userId && u.active !== false) user = u; });
+  if (!user || waNumber_(user.phone) !== waNumber_(job.from)) return { ok: false, error: 'no_user' };
+  var ext = /pdf/i.test(job.mime) ? 'pdf' : /png/i.test(job.mime) ? 'png' : 'jpg';
+  var up = actionUploadEntryPhoto_({ fileBase64: String(job.b64 || ''), fileName: job.name || ('bank-slip-whatsapp.' + ext), fileMime: job.mime || 'image/jpeg' }, user);
+  if (!up || !up.ok) return { ok: false, error: up && up.error || 'failed' };
+  try { CacheService.getScriptCache().put('waslip_' + user.id, JSON.stringify({ fileId: up.fileId, at: Date.now() }), WA_SLIP_SEC_); } catch (eC) {}
+  logAudit_('whatsapp_slip', user.id, 'slip received ' + up.fileId);
+  return { ok: true, fileId: up.fileId };
+}
 function waVoiceCreds_() {
   var c = waProps_();
   if (!waVoiceOn_(c)) return { ok: false, error: 'off' };
@@ -2456,11 +2567,81 @@ var WA_AI_TOOLS_ = waAiReadDefs_().concat([
     input_schema: { type: 'object', properties: { status: { type: 'string', enum: ['open', 'all'] }, place: WA_AI_PLACE_ }, required: [] } },
   { name: 'who_runs', description: 'Who runs a branch or an area: the branch manager, the branch\'s collector and the area manager (names only). For managers, collectors and company-wide roles.',
     input_schema: { type: 'object', properties: { place: WA_AI_PLACE_ }, required: ['place'] } },
-  { name: 'propose_action', description: 'Prepare an action in the app for this person and send them Confirm / Cancel buttons; nothing happens until they tap Confirm. confirm_receipt: they received the cash of a handover sent to them (amount = what they counted; required when the system asks for blind counting, otherwise optional and the declared amount is used). approve_request: the deputy (or admin standing in) approves an area manager\'s collection request waiting for the deputy. Only for handovers where handovers says can_confirm or can_approve. After calling it, tell the person in one or two lines to tap Confirm; never say the action is done.',
-    input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['confirm_receipt', 'approve_request'] }, handoff_id: { type: 'string', description: 'id or number from handovers' }, amount: { type: 'number', description: 'SAR counted, for confirm_receipt' } }, required: ['action', 'handoff_id'] } }
+  { name: 'propose_action', description: 'Prepare an action in the app for this person and send them Confirm / Cancel buttons; nothing happens until they tap Confirm. confirm_receipt: they received the cash of a handover sent to them (amount = what they counted; required when the system asks for blind counting, otherwise optional and the declared amount is used). approve_request: the deputy (or admin standing in) approves an area manager\'s collection request waiting for the deputy. record_deposit: the person banks the collector cash they hold; needs the bank slip photo they sent in this chat, the amount banked (it must equal the cash they hold; check my_cash) and the bank reference written on the slip (read it from the person; ask if missing). Only for handovers where handovers says can_confirm or can_approve. After calling it, tell the person in one or two lines to tap Confirm; never say the action is done.',
+    input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['confirm_receipt', 'approve_request', 'record_deposit'] }, handoff_id: { type: 'string', description: 'id or number from handovers (not for record_deposit)' }, amount: { type: 'number', description: 'SAR counted, for confirm_receipt; SAR banked, for record_deposit' }, bank_reference: { type: 'string', description: 'the bank reference on the slip, for record_deposit' } }, required: ['action'] } }
 ]);
 
 function waAiDay_(s) { s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) ? s : ''; }
+// ---------- Files on request (the owner, 2026-12-16): Excel or PDF of any data tool, made from the live data ----------
+// The assistant names a data tool and its inputs; this runs that tool for the person (same rights), turns its result into
+// a summary and tables, and the server builds the file after the answer and sends it as a WhatsApp document.
+// The figures come from the system, never from the model's text.
+var WA_FILE_SKIP_ = { send_chart: 1, propose_action: 1, send_file: 1, remember: 1, web_search: 1, web_fetch: 1 };
+var WA_FILE_ROWS_ = 3000;
+(function () {
+  var src = WA_AI_TOOLS_.map(function (t) { return t.name; }).filter(function (n) { return n && !WA_FILE_SKIP_[n]; });
+  WA_AI_TOOLS_.push({ name: 'send_file', description: 'Send the person an Excel (xlsx) or PDF file on WhatsApp with the data of one data tool, made from the live system (never from your text). Use when they ask for a file, a sheet, Excel, PDF, a download or "send it to me". Give source = the data tool and the same inputs you would give it (dates, place, months...). One file per answer. After it, tell them in one line the file is on its way.',
+    input_schema: { type: 'object', properties: { source: { type: 'string', enum: src }, format: { type: 'string', enum: ['xlsx', 'pdf'] }, title: { type: 'string', description: 'Short title for the file, in the person\'s language' },
+      date_from: { type: 'string', description: 'YYYY-MM-DD, when the source takes dates' }, date_to: { type: 'string', description: 'YYYY-MM-DD' }, place: WA_AI_PLACE_, months: { type: 'number' }, query: { type: 'string' }, id: { type: 'string' } },
+      required: ['source', 'format'] } });
+})();
+// ---------- What the assistant learns about each person (2026-12-16, the owner: "auto learning") ----------
+// Short notes the person asked it to keep or that it noticed (how to address them, preferred language or format, their
+// main branch, what they usually ask for). One list per person, read into every answer, never shown to anyone else.
+var WA_MEM_MAX_ = 25, WA_MEM_LEN_ = 150;
+function waMemGet_(uid) { try { var v = JSON.parse(scriptProps_()['WA_MEM_' + uid] || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function waMemPut_(uid, list) { setScriptProp_('WA_MEM_' + uid, JSON.stringify(list.slice(-WA_MEM_MAX_))); }
+WA_AI_TOOLS_.push({ name: 'remember', description: 'Your long-term memory of this person, kept between chats. add: save one short lasting fact or preference (how to address them, the language or format they like, their main branch or area, what they usually ask for, a correction they gave you). Save only what will help later, never figures that change, passwords, card numbers or other people\'s private details. forget: remove a note by its number when they ask or it is wrong. list: show the notes.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['add', 'forget', 'list'] }, note: { type: 'string', description: 'for add: one short sentence in English' }, number: { type: 'number', description: 'for forget: the note number from the list' } }, required: ['action'] } });
+var WA_FILE_L_ = { ar: { summary: 'الملخص', item: 'البند', value: 'القيمة', period: 'الفترة', from: 'من', to: 'إلى', place: 'النطاق', currency: 'العملة',
+  grossSales: 'إجمالي المبيعات', cashSales: 'المبيعات النقدية', posSalesDepositedStraightToBank: 'مبيعات الشبكة (تودع مباشرة في البنك)', creditSales: 'المبيعات الآجلة',
+  fullTotal: 'الإجمالي الكامل', netToCollect: 'صافي المطلوب تحصيله', cashLeftToHandOver: 'الكاش المتبقي للتسليم', branchesWithSales: 'فروع بها مبيعات',
+  unitsByProduct: 'الوحدات حسب الصنف', salesByBranch: 'المبيعات حسب الفرع', days: 'الأيام', day: 'اليوم', total: 'الإجمالي', averagePerDay: 'متوسط اليوم',
+  daysWithNoSales: 'أيام بلا مبيعات', bestDay: 'أفضل يوم', worstDay: 'أضعف يوم', averageByWeekday: 'المتوسط حسب اليوم', sent: 'المرسل', deposited: 'المودع',
+  remaining: 'المتبقي', allOpenAnyDay: 'كل المفتوح', count: 'العدد', handovers: 'التسليمات', id: 'المعرف', number: 'الرقم', kind: 'النوع', status: 'الحالة',
+  branch: 'الفرع', amount: 'المبلغ', can_confirm: 'يمكن تأكيده', can_approve: 'يمكن اعتماده', months: 'الأشهر', month: 'الشهر', inProgress: 'جارٍ',
+  netCash: 'صافي النقد', banked: 'المودع في البنك', notBankedYet: 'لم يودع بعد', units: 'الوحدات', cashHeldNow: 'النقد معك الآن', waitingToReceive: 'بانتظار الاستلام',
+  openDisputes: 'خلافات مفتوحة', companyNotDepositedYet: 'غير المودع في الشركة', additions: 'الإضافات', deductions: 'الخصومات', name: 'الاسم', product: 'الصنف',
+  sales: 'المبيعات', date: 'التاريخ', waiting: 'ما ينتظر', weekday: 'يوم الأسبوع', from_user: 'من', qty: 'الكمية', price: 'السعر' },
+  ur: { summary: 'خلاصہ', item: 'مد', value: 'قدر' } };
+function waFileLabel_(k, lang) {
+  var L = WA_FILE_L_[lang] || {}, w = L[k];
+  if (w) return w;
+  return String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); });
+}
+function waFileDoc_(data, title, lang) {
+  var sheets = [], summary = [], scalar = function (v) { return v == null || typeof v !== 'object'; };
+  var walk = function (o, pre) {
+    Object.keys(o || {}).forEach(function (k) {
+      var v = o[k], lab = (pre ? pre + ' - ' : '') + waFileLabel_(k, lang);
+      if (k === 'columns' && Array.isArray(v) && v.every(scalar)) return;
+      if (Array.isArray(v)) {
+        if (!v.length) return;
+        if (v[0] && typeof v[0] === 'object' && !Array.isArray(v[0])) {
+          var keys = []; v.slice(0, WA_FILE_ROWS_).forEach(function (r) { Object.keys(r || {}).forEach(function (kk) { if (scalar(r[kk]) && keys.indexOf(kk) < 0) keys.push(kk); }); });
+          sheets.push({ name: lab, columns: keys.map(function (kk) { return waFileLabel_(kk, lang); }), rows: v.slice(0, WA_FILE_ROWS_).map(function (r) { return keys.map(function (kk) { var vv = r[kk]; return vv == null ? '' : typeof vv === 'boolean' ? (vv ? '✓' : '—') : vv; }); }) });
+        } else if (Array.isArray(v[0])) {
+          var n = v[0].length, cols = Array.isArray(o.columns) && o.columns.length === n ? o.columns.map(function (cc) { return waFileLabel_(String(cc), lang); }) : null;
+          if (!cols) cols = n === 2 ? [waFileLabel_('name', lang), waFileLabel_('value', lang)] : v[0].map(function (x, i) { return '#' + (i + 1); });
+          sheets.push({ name: lab, columns: cols, rows: v.slice(0, WA_FILE_ROWS_).map(function (r) { return r.map(function (x) { return scalar(x) ? (x == null ? '' : x) : JSON.stringify(x); }); }) });
+        } else summary.push([lab, v.join(', ')]);
+      } else if (v && typeof v === 'object') walk(v, lab);
+      else summary.push([lab, typeof v === 'boolean' ? (v ? '✓' : '—') : v]);
+    });
+  };
+  walk(data, '');
+  // numbers kept as numbers; a number sent as text ("1,234.50") read back as one
+  sheets.forEach(function (sh) { sh.rows = sh.rows.map(function (r) { return r.map(function (x) { var t = typeof x === 'string' ? x.replace(/,/g, '') : ''; return t && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : x; }); }); });
+  var L = WA_FILE_L_[lang] || {};
+  return { title: String(title || '').slice(0, 120), lang: lang, summaryName: L.summary || 'Summary', itemWord: L.item || 'Item', valueWord: L.value || 'Value',
+    summary: summary.slice(0, 200), sheets: sheets.slice(0, 8) };
+}
+// called by the server once the file is made and served at e.link
+function waSendDoc_(e) {
+  if (!e || !e.to || !/^https:\/\//.test(String(e.link || ''))) return { ok: false, error: 'invalid_input' };
+  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(e.to), type: 'document',
+    document: { link: String(e.link), filename: String(e.filename || 'BestGas.xlsx').slice(0, 120), caption: waCut_(e.caption || '', 1024) } });
+}
 function waAiRange_(inp) {
   var f = waAiDay_(inp.date_from), t = waAiDay_(inp.date_to);
   if (!f || !t) throw new Error('bad_date');
@@ -2545,6 +2726,37 @@ function waAiTool_(user, name, inp, ctx) {
   try {
     var place = inp.place ? waPlace_(user, String(inp.place).slice(0, 120)) : null;
     if (inp.place && !place) return { error: 'place_not_found: no city or branch called "' + String(inp.place).slice(0, 60) + '"' };
+    if (name === 'remember') {
+      var mem = waMemGet_(user.id);
+      if (inp.action === 'list') return { data: { notes: mem.map(function (m, i) { return (i + 1) + '. ' + m.t; }) } };
+      if (inp.action === 'forget') {
+        var ix = Math.floor(Number(inp.number)) - 1;
+        if (!(ix >= 0 && ix < mem.length)) return { error: 'no_such_note' };
+        mem.splice(ix, 1); waMemPut_(user.id, mem); logAudit_('whatsapp_memory', user.id, 'forgot a note');
+        return { data: { forgotten: true, left: mem.length } };
+      }
+      var nt = String(inp.note || '').replace(/\s+/g, ' ').trim().slice(0, WA_MEM_LEN_);
+      if (!nt) return { error: 'note_required' };
+      if (/\b\d{12,19}\b|password|كلمة (السر|المرور)/i.test(nt)) return { error: 'not_saved: never keep secrets' };
+      var low = nt.toLowerCase();
+      mem = mem.filter(function (m) { return String(m.t).toLowerCase() !== low; });
+      mem.push({ t: nt, at: new Date().toISOString().slice(0, 10) }); waMemPut_(user.id, mem); logAudit_('whatsapp_memory', user.id, 'saved a note');
+      return { data: { saved: true, notes: mem.length } };
+    }
+    if (name === 'send_file') {
+      if (!ctx || !ctx.from) return { error: 'no_chat' };
+      if ((ctx.files || []).length >= 1) return { error: 'one_file_per_answer' };
+      var srcName = String(inp.source || ''), fmt = inp.format === 'pdf' ? 'pdf' : 'xlsx';
+      if (!srcName || WA_FILE_SKIP_[srcName] || !WA_AI_TOOLS_.some(function (t) { return t.name === srcName; })) return { error: 'unknown_source' };
+      var sub = {}; Object.keys(inp).forEach(function (k) { if (['source', 'format', 'title'].indexOf(k) < 0) sub[k] = inp[k]; });
+      var got = waAiTool_(user, srcName, sub, {});
+      if (!got || got.error) return { error: String(got && got.error || 'failed') };
+      var title = String(inp.title || srcName).slice(0, 120), doc = waFileDoc_(got.data, title, ctx.lang || lang);
+      if (!doc.summary.length && !doc.sheets.length) return { error: 'nothing_to_put_in_a_file' };
+      var stamp = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd');
+      (ctx.files = ctx.files || []).push({ to: String(ctx.from), format: fmt, doc: doc, filename: 'BestGas-' + srcName.replace(/_/g, '-') + '-' + stamp + '.' + fmt, caption: '📎 ' + title });
+      return { data: { queued: true, format: fmt, rows: doc.sheets.reduce(function (t, sh) { return t + sh.rows.length; }, 0) } };
+    }
     if (WA_AI_READS_[name]) return waAiRead_(user, name, inp, place, lang);
     if (name === 'sales_report') {
       var r = waAiRange_(inp), sd = waSalesRange_(user, r.from, r.to, place);
@@ -2685,6 +2897,25 @@ function waAiTool_(user, name, inp, ctx) {
     if (name === 'propose_action') {
       if (!ctx || !ctx.from) return { error: 'no_chat' };
       if (ctx.proposed) return { error: 'one_action_per_answer' };
+      if (inp.action === 'record_deposit') {
+        var sl = null; try { sl = JSON.parse(CacheService.getScriptCache().get('waslip_' + user.id) || 'null'); } catch (eS) { sl = null; }
+        if (!sl || !sl.fileId) return { error: 'slip_needed: ask the person to send a photo (or PDF) of the bank slip in this chat first' };
+        var damt = Number(inp.amount), dref = String(inp.bank_reference || '').trim().slice(0, 120);
+        if (!(damt > 0)) return { error: 'amount_required: ask how much was banked' };
+        if (!dref) return { error: 'reference_required: ask for the bank reference written on the slip' };
+        var dry = withCashLock_(function () { return actionRecordDeposit_({ dryRun: true, depositAmount: damt, bankReference: dref }, user); });
+        if (!dry || !dry.ok) return { error: String(dry && dry.error || 'failed') + (dry && dry.held != null ? ' (held ' + dry.held + ')' : '') };
+        var dl = ctx.lang || lang, DT = waActT_(dl);
+        try { CacheService.getScriptCache().put('waact_' + user.id, JSON.stringify({ act: 'record_deposit', id: 'deposit', amount: damt, ref: dref, slip: sl.fileId, at: Date.now() }), WA_ACT_TTL_); }
+        catch (eK2) { return { error: 'unavailable' }; }
+        var dbody = fill_(DT.record_deposit, { amount: waActSar_(damt), ref: dref });
+        var sentD = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(ctx.from), type: 'interactive',
+          interactive: { type: 'button', body: { text: waCut_(waDir_(dbody + '\n\n' + DT.tap, dl), 1024) }, action: { buttons: [
+            { type: 'reply', reply: { id: 'x:yes:' + dl, title: waCut_(DT.yes, 20) } }, { type: 'reply', reply: { id: 'x:no:' + dl, title: waCut_(DT.no, 20) } }] } } });
+        if (!sentD || !sentD.ok) return { error: 'send_failed: tell the person to do it in the app' };
+        ctx.proposed = true;
+        return { data: { sent: true, note: 'Confirm and Cancel buttons are on the person\'s screen. Nothing is banked until they tap Confirm (valid 15 minutes). One or two lines only.' } };
+      }
       var ph = waAiHo_(String(inp.handoff_id || '').trim());
       if (!ph) return { error: 'not_found' };
       var act = inp.action, amt = inp.amount == null || inp.amount === '' ? null : Number(inp.amount);
@@ -2756,14 +2987,17 @@ function waActSar_(n) { return waMoney_(n) + ' SAR'; }
 var WA_ACT_T_ = {
   ar: { confirm_receipt: '✅ *تأكيد استلام*\nالتسليم {no} من {from}\nالمبلغ المستلم: *{amount}*', approve_request: '✅ *اعتماد طلب تحصيل*\nالطلب {no} من {from} إلى {to}\nالمبلغ: *{amount}*',
     differs: '⚠️ المبلغ المعلن {declared}، وسيسجَّل الفرق.', tap: 'اضغط *تأكيد* للتنفيذ أو *إلغاء*. صالح 15 دقيقة.', yes: 'تأكيد', no: 'إلغاء',
+    record_deposit: '🏦 *إيداع في البنك*\nالمبلغ: *{amount}*\nمرجع البنك: {ref}\nإيصال الإيداع: مرفق ✓', done_record_deposit: '✅ تم تسجيل الإيداع: {amount} (مرجع {ref}). {no}',
     done_confirm_receipt: '✅ تم تأكيد الاستلام {no}: {amount}', done_approve_request: '✅ تم اعتماد الطلب {no} وأُبلغ المحصّل.',
     cancelled: 'تم الإلغاء، لم يتغير شيء.', expired: 'انتهت صلاحية هذا الطلب. اسألني مرة أخرى.', failed: '⚠️ لم يتم التنفيذ: {err}. افتح التطبيق للتفاصيل.' },
   en: { confirm_receipt: '✅ *Confirm receipt*\nHandover {no} from {from}\nAmount received: *{amount}*', approve_request: '✅ *Approve collection request*\nRequest {no} from {from} to {to}\nAmount: *{amount}*',
     differs: '⚠️ Declared {declared}; the difference will be recorded.', tap: 'Tap *Confirm* to do it, or *Cancel*. Valid 15 minutes.', yes: 'Confirm', no: 'Cancel',
+    record_deposit: '🏦 *Bank deposit*\nAmount: *{amount}*\nBank reference: {ref}\nSlip: attached ✓', done_record_deposit: '✅ Deposit recorded: {amount} (ref {ref}). {no}',
     done_confirm_receipt: '✅ Receipt {no} confirmed: {amount}', done_approve_request: '✅ Request {no} approved; the collector has been told.',
     cancelled: 'Cancelled, nothing changed.', expired: 'This request has expired. Ask me again.', failed: '⚠️ Not done: {err}. Open the app for details.' },
   ur: { confirm_receipt: '✅ *وصولی کی تصدیق*\nحوالگی {no} از {from}\nوصول شدہ رقم: *{amount}*', approve_request: '✅ *وصولی کی درخواست منظور کریں*\nدرخواست {no} از {from} بنام {to}\nرقم: *{amount}*',
     differs: '⚠️ اعلان کردہ {declared}؛ فرق درج ہوگا۔', tap: 'کرنے کے لیے *تصدیق* دبائیں یا *منسوخ*۔ 15 منٹ کے لیے۔', yes: 'تصدیق', no: 'منسوخ',
+    record_deposit: '🏦 *بینک جمع*\nرقم: *{amount}*\nبینک حوالہ: {ref}\nرسید: منسلک ✓', done_record_deposit: '✅ جمع درج ہو گئی: {amount} (حوالہ {ref})۔ {no}',
     done_confirm_receipt: '✅ وصولی {no} کی تصدیق ہو گئی: {amount}', done_approve_request: '✅ درخواست {no} منظور؛ کلیکٹر کو اطلاع دے دی گئی۔',
     cancelled: 'منسوخ، کچھ نہیں بدلا۔', expired: 'یہ درخواست ختم ہو گئی۔ دوبارہ پوچھیں۔', failed: '⚠️ نہیں ہوا: {err}۔ تفصیل کے لیے ایپ کھولیں۔' }
 };
@@ -2784,15 +3018,18 @@ function waActDo_(user, yes, lang) {
       var cq = { id: a.id };
       if (a.amount != null) cq.receivedAmount = a.amount;
       r = withCashLock_(function () { return actionConfirmHandoff_(cq, user); });
+    } else if (a.act === 'record_deposit') {
+      r = withCashLock_(function () { return actionRecordDeposit_({ depositAmount: a.amount, bankReference: a.ref, attachmentId: a.slip }, user); });
+      if (r && r.ok) try { CacheService.getScriptCache().remove('waslip_' + user.id); } catch (eD) {}
     } else if (a.act === 'approve_request') {
       r = withCashLock_(function () { return actionDeputyValidateHandoff_({ id: a.id }, user); });
       if (r && r.ok) try { waNotifyCollector_(r.handoff); } catch (eN) {}
     } else r = { ok: false, error: 'unknown_action' };
   } catch (e) { if (e && e.replay) throw e; r = { ok: false, error: /^[a-z_]+$/.test(String(e && e.message)) ? e.message : 'failed' }; }
-  var h = r && r.handoff || getById_(SHEETS.HANDOFFS, a.id) || {};
+  var h = r && (r.handoff || r.deposit) || (a.id !== 'deposit' && getById_(SHEETS.HANDOFFS, a.id)) || {};
   logAudit_('whatsapp_action', user.id, a.act + ' ' + (h.txNo || a.id) + (r && r.ok ? ' ok' : ' ' + (r && r.error || 'failed')));
   if (!r || !r.ok) return fill_(AT.failed, { err: (typeof errorText_ === 'function' ? errorText_(r && r.error, lang) : '') || (r && r.error) || 'failed' });
-  return fill_(AT['done_' + a.act], { no: h.txNo || '', amount: waActSar_(h.amount) });
+  return fill_(AT['done_' + a.act], { no: h.txNo || h.number || h.code || '', amount: waActSar_(h.amount != null ? h.amount : a.amount), ref: a.ref || '' });
 }
 
 function waAiSystem_(user, lang) {
@@ -2811,7 +3048,13 @@ function waAiSystem_(user, lang) {
     'The web: web_search and web_fetch reach the internet for what the system does not hold: LPG and fuel prices, Saudi regulations (SASO, civil defence, ZATCA VAT), news, weather in a city, exchange rates, holidays and prayer-time effects on trading, a supplier or competitor. Never put the company\'s figures, customers, employees or any personal data in a search or a fetched address. Say briefly where an outside fact comes from (the site name), and keep it apart from the system\'s own figures.',
     'Earlier messages in this chat are context: a short follow-up ("and last month?", "which branch?") refers to them.',
     'When you used propose_action, skip the outlook and recommendations. Otherwise always end the answer with a short outlook and recommendations grounded in the history: a heading "🔭 *' + (lang === 'ar' ? 'نظرة سريعة' : 'Outlook') + '*" with one or two forward-looking points (the trend, what to expect today or by month end), then "💡 *' + (lang === 'ar' ? 'توصيات' : 'Recommendations') + '*" with one to three concrete, numbered actions. Base every point on tool results; call the outlook tool (together with the others, in the same round) when they do not already give you the history. Write them in the reply language.'
-  ].join('\n');
+  ].join('\n') + waMemPrompt_(user);
+}
+function waMemPrompt_(user) {
+  var mem = waMemGet_(user.id);
+  var head = '\nLearning: when this person tells you a lasting preference or fact about themselves, or corrects you, save it with remember (add) without making a fuss of it; follow what is saved below unless they say otherwise now.';
+  if (!mem.length) return head;
+  return head + '\nWhat you have learned about this person (your notes, use them quietly):\n' + mem.map(function (m, i) { return (i + 1) + '. ' + String(m.t).replace(/[\r\n]+/g, ' '); }).join('\n');
 }
 
 // The assistant's text as WhatsApp shows it best (the owner, 2026-12-14: "padding space and a great design"):
@@ -2864,7 +3107,7 @@ function waAiAnswer_(job) {
   if (!Array.isArray(hist)) hist = [];
   var asked = job.voice ? '[' + WA_AI_VOICE_TAG_ + '] ' + question : question;
   var msgs = hist.concat([{ role: 'user', content: asked }]), sys = waAiSystem_(who, lang), reply = '';
-  var toolCtx = { from: job.from, lang: lang, charts: 0 };   // shared by every tool call of this answer: one chart at most
+  var toolCtx = { from: job.from, lang: lang, charts: 0, files: [] };   // shared by every tool call of this answer: one chart at most
   var noWeb = false;
   for (var round = 0; round < WA_AI_ROUNDS_; round++) {
     var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: noWeb ? WA_AI_TOOLS_ : WA_AI_TOOLS_.concat(WA_AI_WEB_),
@@ -2910,6 +3153,7 @@ function waAiAnswer_(job) {
   out.ok = !out.error && sent.every(function (s) { return s.ok; });
   if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
   out.chars = reply.length;
+  if (toolCtx.files && toolCtx.files.length && sent[0].ok) out.files = toolCtx.files;   // the server makes them after this run (server/wa-file.mjs)
   if (cache && !out.error) {
     try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: asked }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-WA_AI_MEMORY_N_)), WA_AI_MEMORY_SEC_); } catch (eP) {}
   }
