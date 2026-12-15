@@ -1236,7 +1236,8 @@ function waSalesDash_(user, T, lang, o) {
       var bd = Object.create(null), items = [], tot = 0;
       (tr.rep.byDate || []).forEach(function (r) { bd[String(r.date).slice(0, 10)] = Number(r.total || 0); });
       for (var i = 29; i >= 0; i--) { var d = waAddDays_(day, -i); tot += bd[d] || 0; items.push([d.slice(8, 10) + '.' + d.slice(5, 7), R(bd[d])]); }
-      if (tot > 0.004) B.push({ k: 'cols', t: D.trend, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30), items: items });
+      if (tot > 0.004) B.push({ k: 'cols', t: D.trend, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30), items: items,
+        cal: { t: (WA_VIDX_[lang] || WA_VIDX_.en).cal, d0: waAddDays_(day, -29), wd: (WA_VIDX_[lang] || WA_VIDX_.en).wd } });
     }
   }
   var ml = safe(function () { return waMonthlyLines_(user, T, lang, 12, place); });
@@ -1259,11 +1260,11 @@ function waSalesDash_(user, T, lang, o) {
 // what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
 var WA_VIDX_ = {
   ar: { pay: 'كيف دُفعت المبيعات', cash: 'نقداً', pos: 'شبكة (POS) - تودع مباشرة في البنك', credit: 'آجل', dow: 'أمس مقابل نفس اليوم من الأسبوع الماضي', week: 'هذا الأسبوع مقابل الأسبوع الماضي، يوماً بيوم',
-    thisW: 'هذا الأسبوع', lastW: 'الأسبوع الماضي', cashS: 'المبيعات النقدية', days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
+    thisW: 'هذا الأسبوع', lastW: 'الأسبوع الماضي', cashS: 'المبيعات النقدية', mweek: 'هذا الشهر مقابل الشهر الماضي، أسبوعاً بأسبوع', wk: 'الأسبوع', heat: 'خريطة حرارية: الفروع يوماً بيوم (آخر 14 يوماً)', cal: 'خريطة حرارية: المبيعات حسب أيام الأسبوع', calC: 'خريطة حرارية: التحصيل حسب أيام الأسبوع', wd: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
   en: { pay: 'How the sales were paid', cash: 'Cash', pos: 'POS, deposited straight to the bank', credit: 'Credit', dow: 'Yesterday vs the same day last week', week: 'This week vs last week, day by day',
-    thisW: 'This week', lastW: 'Last week', cashS: 'Cash sales', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+    thisW: 'This week', lastW: 'Last week', cashS: 'Cash sales', mweek: 'This month vs last month, week by week', wk: 'Week', heat: 'Heat map: branches day by day (last 14 days)', cal: 'Heat map: sales by day of the week', calC: 'Heat map: collections by day of the week', wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
   ur: { pay: 'فروخت کی ادائیگی کیسے ہوئی', cash: 'نقد', pos: 'کارڈ (POS)، سیدھا بینک میں', credit: 'ادھار', dow: 'کل بمقابلہ پچھلے ہفتے کا یہی دن', week: 'یہ ہفتہ بمقابلہ پچھلا ہفتہ، دن بہ دن',
-    thisW: 'یہ ہفتہ', lastW: 'پچھلا ہفتہ', cashS: 'نقد فروخت', days: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
+    thisW: 'یہ ہفتہ', lastW: 'پچھلا ہفتہ', cashS: 'نقد فروخت', mweek: 'یہ مہینہ بمقابلہ پچھلا مہینہ، ہفتہ بہ ہفتہ', wk: 'ہفتہ', heat: 'ہیٹ میپ: برانچیں دن بہ دن (آخری 14 دن)', cal: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے فروخت', calC: 'ہیٹ میپ: ہفتے کے دن کے لحاظ سے وصولی', wd: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'], days: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
 };
 // one day against the same weekday a week before, and the week so far (Sunday on) against the same days of last week
 function waVideoWeek_(user, day, place, sd, lang) {
@@ -1296,6 +1297,43 @@ function waVideoWeek_(user, day, place, sd, lang) {
     }
     out.week = { t: X.week, now: X.thisW, before: X.lastW, items: items, sumNow: R(ta), sumBefore: R(tb), lastFull: R(b.gross) };
   }
+  // this month against last month, week by week (days 1-7, 8-14, 15-21, 22-28, 29 on); the running week
+  // is set against the same days of last month only, so a part week never meets a whole one
+  try {
+    var ms = day.slice(0, 8) + '01', lmEnd = waAddDays_(ms, -1), lms = lmEnd.slice(0, 8) + '01', dn = Number(day.slice(8, 10)), ldim = Number(lmEnd.slice(8, 10));
+    var cm = waSalesRange_(user, ms, day, place), lm = waSalesRange_(user, lms, lmEnd, place);
+    if (cm && lm) {
+      var mc = Object.create(null), ml = Object.create(null);
+      ((cm.rep && cm.rep.byDate) || []).forEach(function (r) { mc[Number(String(r.date).slice(8, 10))] = Number(r.total || 0); });
+      ((lm.rep && lm.rep.byDate) || []).forEach(function (r) { ml[Number(String(r.date).slice(8, 10))] = Number(r.total || 0); });
+      var wks = [], sn = 0, sb = 0;
+      for (var k = 0; k < 5; k++) {
+        var a1 = 1 + 7 * k, a2 = k === 4 ? 31 : 7 * k + 7, cur = a1 <= dn, upTo = Math.min(a2, dn), nv = 0, bv = 0;
+        if (a1 > Math.max(ldim, dn)) break;
+        for (var dd = a1; dd <= a2; dd++) { if (cur && dd <= dn) nv += mc[dd] || 0; if (dd <= ldim && (!cur || dd <= upTo)) bv += ml[dd] || 0; }
+        if (cur) { sn += nv; sb += bv; }
+        wks.push([X.wk + ' ' + (k + 1) + ' (' + a1 + '-' + (cur ? upTo : Math.min(a2, ldim)) + ')', cur ? R(nv) : null, R(bv)]);
+      }
+      out.mweek = { t: X.mweek, now: waMonthName_(day.slice(0, 7), lang), before: waMonthName_(lmEnd.slice(0, 7), lang), items: wks, sumNow: R(sn), sumBefore: R(sb),
+        range: '1-' + dn };
+    }
+  } catch (e3) { /* the month comparison is extra: a failure leaves the rest */ }
+  // branches day by day over the last 14 days: the ten that sold most, one cell a day
+  try {
+    var h0 = waAddDays_(day, -13), hr = waSalesRange_(user, h0, day, place), grid = Object.create(null), names = Object.create(null);
+    ((hr && hr.branches) || []).forEach(function (b) { names[b.id || b.locationId || ''] = b.name; });
+    ((hr && hr.rep && hr.rep.byLocation) || []).forEach(function (b) { names[b.locationId] = b.name; });
+    ((hr && hr.rep && hr.rep.entries) || []).forEach(function (e) {
+      if (e.voided || !e.locationId) return;
+      var gi = Math.round((new Date(String(e.date).slice(0, 10) + 'T12:00:00Z') - new Date(h0 + 'T12:00:00Z')) / 864e5);
+      if (gi < 0 || gi > 13) return;
+      var g = grid[e.locationId] || (grid[e.locationId] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); g[gi] += entrySalesTotal_(e);
+    });
+    var hrows = Object.keys(grid).map(function (id) { var g = grid[id]; return [waTrName_(names[id] || id, lang), g.map(R), R(g.reduce(function (t, v) { return t + v; }, 0))]; })
+      .sort(function (p, q) { return q[2] - p[2]; }).slice(0, 10);
+    var hdays = []; for (var hi = 0; hi < 14; hi++) { var hd = waAddDays_(h0, hi); hdays.push([X.wd[new Date(hd + 'T12:00:00Z').getUTCDay()], hd.slice(8, 10)]); }
+    if (hrows.length) out.heat = { t: X.heat, days: hdays, rows: hrows };
+  } catch (e4) { /* extra too */ }
   out.pay = { t: X.pay, parts: [['cash', X.cash, R(sd.cash - sd.credit)], ['pos', X.pos, R(sd.pos)], ['credit', X.credit, R(sd.credit)]].filter(function (x) { return x[2] > 0; }),
     rows: [] };
   return out;
@@ -1335,7 +1373,8 @@ function waCollectCharts_(col, T, lang) {
   var C = WA_CDASH_[lang] || WA_CDASH_.en, R = function (n) { return Math.round(Number(n || 0)); }, m = waMoney_, B = waCollectBlocks_(col, T);
   var sp = waCollectSpark_(col), tot = sp.reduce(function (t, v) { return t + v; }, 0);
   if (tot > 0) B.splice(1, 0, { k: 'cols', t: C.sent30, n: T.fTotal + '  ' + m(tot) + '      ' + T.fAvg + '  ' + m(tot / 30),
-    items: sp.map(function (v, i) { var d = waAddDays_(col.to, i - 29); return [d.slice(8, 10) + '.' + d.slice(5, 7), v]; }) });
+    items: sp.map(function (v, i) { var d = waAddDays_(col.to, i - 29); return [d.slice(8, 10) + '.' + d.slice(5, 7), v]; }),
+    cal: { t: (WA_VIDX_[lang] || WA_VIDX_.en).calC, d0: waAddDays_(col.to, -29), wd: (WA_VIDX_[lang] || WA_VIDX_.en).wd } });
   if (col.open > 0.004) B.push({ k: 'bars', t: C.ages, n: T.cAllOpen + '  ' + m(col.open), items: col.ages.map(function (v, i) { return [C.a[i], R(v)]; }).filter(function (x) { return x[1] > 0; }) });
   return B;
 }
@@ -2057,6 +2096,8 @@ function waVideoSpec_(page) {
     cities: v && v.cities && v.cities.length > 1 ? v.cities : null,
     best: v && v.best && v.best.length > 1 ? v.best : null, worst: v && v.worst && v.worst.length ? v.worst : null,
     active: v ? v.active : 0, idle: v ? v.idle : 0,
+    mweek: v && v.mweek ? v.mweek : null, heat: v && v.heat ? v.heat : null,
+    cal: c && c.cal && (c.items || []).length >= 28 ? { t: c.cal.t, d0: c.cal.d0, wd: c.cal.wd, items: (c.items || []).slice(-30).map(function (x) { return Number(x[1] || 0); }) } : null,
     pay: v && v.pay && v.pay.parts.length > 1 ? v.pay : null, dow: v && v.dow ? v.dow : null, dowProd: v && v.dowProd ? v.dowProd : null, week: v && v.week ? v.week : null,
     eq: find('eq') ? { t: find('eq').t, rows: (find('eq').rows || []).slice(0, 8) } : null,
     periods: find('periods') ? { t: find('periods').t, n: find('periods').n, items: (find('periods').items || []).slice(0, 3) } : null,
