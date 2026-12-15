@@ -2327,7 +2327,9 @@ function waVideoQueue_(to, user, intent, page) {
   if (WA_VIDEO_INTENTS_.indexOf(intent) < 0) return false;
   var spec = waVideoSpec_(page); if (!spec) return false;
   try {
-    var vc = CacheService.getScriptCache(), vk = 'wavid_' + user.id + '_' + intent;
+    // once per report, language and place every 10 minutes (2026-12-16, the owner asked in Arabic then English and
+    // got one video: the key used to ignore both)
+    var vc = CacheService.getScriptCache(), vk = 'wavid_' + user.id + '_' + intent + '_' + waHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, [spec.lang, spec.title, spec.sub].join('|'))).slice(0, 12);
     if (vc.get(vk)) return false;
     vc.put(vk, '1', 600);
   } catch (eC) {}
