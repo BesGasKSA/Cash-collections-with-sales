@@ -90,6 +90,7 @@ export function videoScenes(spec) {
   if (spec.week && has(spec.week.items)) list.push(['week', 8]);
   if (spec.mweek && has(spec.mweek.items)) list.push(['mweek', 8]);
   if (spec.heat && has(spec.heat.rows)) list.push(['heat', 8]);
+  if (spec.heat2 && has(spec.heat2.rows)) list.push(['heat2', 8]);
   if (spec.periods && has(spec.periods.items)) list.push(['periods', 7.5]);
   if (spec.cal && has(spec.cal.items)) list.push(['cal', 7.5]);
   if (spec.pairs && has(spec.pairs.items)) list.push(['pairs', 8]);
@@ -431,7 +432,7 @@ function frameSvg(spec, t) {
       o += `<rect x="${RX(bx, wb).toFixed(1)}" y="${y + 10}" width="${Math.max(0, wb).toFixed(1)}" height="10" rx="5" fill="#C9D5D1"/>`;
       o += N(X(bx + wa + 10), y + 4, 16, INK, money ? short(a * pB) : fmt(a * pB, 0), 800, pB, aS);
       o += N(X(bx + wb + 10), y + 21, 13, MUTED, money ? short(b) : fmt(b, 0), 700, pB, aS);
-      const cTxt = ch == null ? (a > 0.5 ? '▲ ' + (money ? short(a) : fmt(a, 0)) : '—') : (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', col = ch == null && !(a > 0.5) ? MUTED : up ? '#127A52' : '#B3261E';
+      const cTxt = ch == null ? (a > 0.5 ? '▲ ' + (money ? short(a) : fmt(a, 0)) : '—') : (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', good = it[3] ? !up || a === b : up, col = ch == null && !(a > 0.5) ? MUTED : a === b ? MUTED : good ? '#127A52' : '#B3261E';
       const cw = textW(cTxt, 17) + 26;
       o += `<rect x="${RX(1204 - cw, cw).toFixed(1)}" y="${y - 8}" width="${cw.toFixed(1)}" height="30" rx="15" fill="${col}" fill-opacity="0.12"${op(pB)}/>`;
       o += N(X(1204 - cw / 2), y + 13, 17, col, cTxt, 800, pB, 'middle');
@@ -456,8 +457,8 @@ function frameSvg(spec, t) {
   };
 
   // branches down the side, days across: each cell one branch's sales that day
-  if (name === 'heat') {
-    const Hm = spec.heat, rows = Hm.rows, days = Hm.days, max = Math.max(1, ...rows.map((r) => Math.max(...r[1])));
+  if (name === 'heat' || name === 'heat2') {
+    const Hm = spec[name], rows = Hm.rows, days = Hm.days, max = Math.max(1, ...rows.map((r) => Math.max(...r[1])));
     o += header(Hm.t);
     o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
     o += T(X(76), 168 + slide, fitSize(Hm.t, 760, 24, 15), INK, cutTo(Hm.t, 760, 24), 800, 1, aS);
