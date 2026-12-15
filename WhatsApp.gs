@@ -416,7 +416,17 @@ function waSendPage_(to, lang, body, spec) {
   var url = waCardUrl_(spec);
   if (!url) return null;
   var cap = String(body || '') + '\n\n' + waT_(lang).fCap;
-  return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
+  // a full report is several phone-size pages (2026-12-16, the owner: sharp, fits the phone, scroll down): the server
+  // says how many, page 1 carries the caption, the rest follow in order numbered k/n
+  var n = 1;
+  if (spec && spec.page) try {
+    var cr = UrlFetchApp.fetch(url.replace(/\.png$/, '.n'), { muteHttpExceptions: true });
+    if (cr.getResponseCode() === 200) n = Math.max(1, Math.min(10, Number(JSON.parse(cr.getContentText()).n) || 1));
+  } catch (eN) { if (eN && eN.replay) throw eN; n = 1; }
+  var first = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_((n > 1 ? '1/' + n + ' · ' : '') + cap, 1024) } });
+  if (!first || !first.ok) return first;
+  for (var k = 2; k <= n; k++) waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url.replace(/\.png$/, '.p' + k + '.png'), caption: k + '/' + n } });
+  return first;
 }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
 // right-to-left mark keeps an Arabic or Urdu title reading from the right after the icon
