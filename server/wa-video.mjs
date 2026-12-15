@@ -81,22 +81,28 @@ const counted = (v, p) => { const pv = parseVal(v); if (!pv) return String(v == 
 const has = (a) => Array.isArray(a) && a.length > 0;
 // the scenes this spec has, each [name, start, length]
 export function videoScenes(spec) {
-  const list = [['intro', 5]];
-  if (has(spec.tiles)) list.push(['tiles', 5.5]);
-  if (spec.pairs && has(spec.pairs.items)) list.push(['pairs', 7]);
-  if (spec.stack && has(spec.stack.parts)) list.push(['stack', 6]);
-  if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 6]);
-  if (spec.months && spec.months.items && spec.months.items.length > 1) list.push(['months', 5.5]);
-  if (spec.pprod && has(spec.pprod.items)) list.push(['pprod', 6]);
-  if (spec.qty && has(spec.qty.items)) list.push(['qty', 6]);
-  if (spec.pcity && has(spec.pcity.items)) list.push(['pcity', 5.5]);
-  if (has(spec.cities)) list.push(['cities', 5.5]);
-  if (has(spec.best)) list.push(['best', 6]);
-  if (has(spec.worst)) list.push(['worst', 6]);
-  if (has(spec.up)) list.push(['up', 5.5]);
-  if (has(spec.down)) list.push(['down', 5.5]);
+  const list = [['intro', 6]];
+  if (has(spec.tiles)) list.push(['tiles', 6.5]);
+  if (spec.pay && has(spec.pay.parts)) list.push(['pay', 6.5]);
+  if (spec.eq && has(spec.eq.rows)) list.push(['eq', 7]);
+  if (spec.dow && has(spec.dow.items)) list.push(['dow', 8]);
+  if (spec.dowProd && has(spec.dowProd.items)) list.push(['dowProd', 7]);
+  if (spec.week && has(spec.week.items)) list.push(['week', 8]);
+  if (spec.periods && has(spec.periods.items)) list.push(['periods', 7.5]);
+  if (spec.pairs && has(spec.pairs.items)) list.push(['pairs', 8]);
+  if (spec.stack && has(spec.stack.parts)) list.push(['stack', 7]);
+  if (spec.cols && spec.cols.items && spec.cols.items.length > 1) list.push(['cols', 7]);
+  if (spec.months && spec.months.items && spec.months.items.length > 1) list.push(['months', 6.5]);
+  if (spec.pprod && has(spec.pprod.items)) list.push(['pprod', 7]);
+  if (spec.qty && has(spec.qty.items)) list.push(['qty', 7]);
+  if (spec.pcity && has(spec.pcity.items)) list.push(['pcity', 6.5]);
+  if (has(spec.cities)) list.push(['cities', 6.5]);
+  if (has(spec.best)) list.push(['best', 7]);
+  if (has(spec.worst)) list.push(['worst', 7]);
+  if (has(spec.up)) list.push(['up', 6.5]);
+  if (has(spec.down)) list.push(['down', 6.5]);
   if (spec.bars && has(spec.bars.items)) list.push(['bars', 5.5]);
-  (spec.ranks || []).forEach((r, i) => { if (r && has(r.items)) list.push(['rank' + i, r.items.length > 5 ? 6 : 5]); });
+  (spec.ranks || []).forEach((r, i) => { if (r && has(r.items)) list.push(['rank' + i, r.items.length > 5 ? 7 : 6]); });
   list.push(['outro', 3.2]);
   let t = 0;
   return list.map(([n, d]) => { const s = [n, t, d]; t += d; return s; });
@@ -164,10 +170,10 @@ function frameSvg(spec, t) {
     const tz = fitSize(spec.title, 560, 28, 18);
     h += T(X(124), 54, tz, '#FFFFFF', cutTo(spec.title, 560, tz), 800, 1, aS);
     if (spec.sub) { const sz = fitSize(spec.sub, 560, 17, 12); h += T(X(124), 84, sz, SOFT, cutTo(spec.sub, 560, sz), 500, 1, aS); }
-    const st = cutTo(sceneTitle, 420, 26), pw = textW(st, 26) + 90;
+    const sz = fitSize(sceneTitle, 540, 24, 16), st = cutTo(sceneTitle, 540, sz), pw = textW(st, sz) * 1.1 + 90;
     h += `<rect x="${RX(1240 - pw, pw).toFixed(1)}" y="34" width="${pw.toFixed(1)}" height="50" rx="25" fill="#FFFFFF" fill-opacity="0.08" stroke="${GOLD}" stroke-opacity="0.55"/>`;
     h += N(X(1240 - pw + 34), 66, 18, GOLD, `${ci + 1}/${content.length}`, 800, 1, 'middle');
-    h += T(X(1240 - 18), 67, 24, '#FFFFFF', st, 800, 1, aE);
+    h += T(X(1240 - 18), 66, sz, '#FFFFFF', st, 800, 1, aE);
     return h + '</g>';
   };
 
@@ -361,8 +367,8 @@ function frameSvg(spec, t) {
   if (name === 'worst') tenScene(spec.worst, L.worst, true);
 
   const PAL = ['#2BB589', '#F4A11B', '#3B82C4', '#E0684B', '#9B7FD1', '#5E8C7E', '#D4B106'];
-  if (name === 'stack') {
-    const st = spec.stack, parts = st.parts.filter((p) => Number(p[2] || 0) > 0), sum = parts.reduce((a, p) => a + Number(p[2] || 0), 0) || 1;
+  if (name === 'stack' || name === 'pay') {
+    const st = name === 'pay' ? spec.pay : spec.stack, parts = st.parts.filter((p) => Number(p[2] || 0) > 0), sum = parts.reduce((a, p) => a + Number(p[2] || 0), 0) || 1;
     o += header(st.t);
     o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
     // the donut: each stage sweeps in, in turn
@@ -376,15 +382,17 @@ function frameSvg(spec, t) {
     });
     const r0 = st.rows && st.rows[0];
     if (r0) { o += T(cx, cy - 14, 18, MUTED, cutTo(r0[0], 220, 18), 700, pD); o += N(cx, cy + 26, fitSize(String(r0[1]), 230, 34, 16), INK, r0[1], 900, pD); }
+    else { const lb = (spec.hero || {}).label || ''; o += T(cx, cy - 14, 18, MUTED, cutTo(lb, 220, 18), 700, pD); o += N(cx, cy + 26, fitSize(fmt(sum, 0), 230, 36, 16), INK, fmt(sum * pD, 0), 900, pD); }
     // the legend: every stage, its amount and share
     const lx = 600, rh = Math.min(54, 300 / parts.length);
     o += T(X(lx), 172 + slide, 24, INK, st.t, 800, 1, aS);
     parts.forEach((p, i) => {
       const y = 214 + slide + i * rh, pL = easeOut(span(lt, 0.6 + i * 0.25, 1.1 + i * 0.25));
       o += `<rect x="${RX(lx, 20).toFixed(1)}" y="${y - 14}" width="20" height="20" rx="5" fill="${PAL[i % PAL.length]}"${op(pL)}/>`;
-      o += T(X(lx + 34), y + 2, 20, INK, cutTo(p[1], 330, 20), 700, pL, aS);
+      const lz = fitSize(p[1], 400, 20, 13);
+      o += T(X(lx + 34), y + 2, lz, INK, cutTo(p[1], 400, lz), 700, pL, aS);
       o += N(X(1204), y + 2, 20, INK, fmt(Number(p[2]) * pL, 0), 800, pL, aE);
-      o += N(X(1204 - 150), y + 2, 16, MUTED, Math.round(Number(p[2]) / sum * 100) + '%', 700, pL, aE);
+      o += N(X(1204 - 128), y + 2, 16, MUTED, Math.round(Number(p[2]) / sum * 100) + '%', 700, pL, aE);
     });
     // the totals: sent, banked, remaining
     (st.rows || []).forEach((rw, i) => {
@@ -429,6 +437,101 @@ function frameSvg(spec, t) {
     o += '</g>';
   };
   if (name === 'pairs') pairScene(spec.pairs, true);
+  if (name === 'dow') pairScene(spec.dow, true);
+  if (name === 'dowProd') pairScene(spec.dowProd, false);
+
+  // the cash equation as a ledger: each line slides in, the running figure under it, the result highlighted
+  if (name === 'eq') {
+    const rows = spec.eq.rows;
+    o += header(spec.eq.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 172 + slide, 24, INK, spec.eq.t, 800, 1, aS);
+    const rh = Math.min(70, 470 / rows.length);
+    rows.forEach((r, i) => {
+      const y = 232 + slide + i * rh, pR = easeOut(span(lt, 0.5 + i * 0.5, 1.0 + i * 0.5)), res = r[0] === '=';
+      if (pR <= 0) return;
+      const dxs = (1 - pR) * 60;
+      if (res) o += `<rect x="${RX(70, 1140).toFixed(1)}" y="${y - 34}" width="1140" height="${rh - 8}" rx="14" fill="${i === rows.length - 1 ? '#FFF4DC' : '#EEF8F3'}"${op(pR)}/>`;
+      const sym = r[0] === '-' ? '−' : r[0] === '+' ? '+' : r[0] === '=' ? '=' : '';
+      if (sym) { o += `<circle cx="${X(110)}" cy="${y - 8}" r="20" fill="${r[0] === '-' ? '#FBE3E1' : res ? '#2BB589' : '#E3EFEA'}"${op(pR)}/>`; o += N(X(110), y - 1, 22, r[0] === '-' ? RED : res ? '#FFFFFF' : INK, sym, 900, pR); }
+      const lz = fitSize(r[1], 700, res ? 25 : 22, 14);
+      o += T(X(150 + dxs), y, lz, INK, cutTo(r[1], 700, lz), res ? 900 : 700, pR, aS);
+      const full = String(r[2]), vz = fitSize(full, 300, res ? 30 : 24, 14);
+      o += N(X(1190), y, vz, r[0] === '-' ? RED : i === rows.length - 1 ? '#A35F00' : INK, counted(full, easeOut(span(lt, 0.6 + i * 0.5, 1.6 + i * 0.5))), res ? 900 : 800, pR, aE);
+      if (i < rows.length - 1 && !res) o += `<line x1="${X(150)}" y1="${y + rh / 2 - 6}" x2="${X(1190)}" y2="${y + rh / 2 - 6}" stroke="${RULE}" stroke-dasharray="4 6"${op(pR)}/>`;
+    });
+    o += '</g>';
+  }
+
+  // last week, last month, last quarter: three cards, each against the period before it
+  if (name === 'periods') {
+    const P = spec.periods, items = P.items;
+    o += header(P.t);
+    const w = (1200 - (items.length - 1) * 24) / items.length;
+    items.forEach((it, i) => {
+      const x = 40 + i * (w + 24), y = 124 + slide, pI = span(lt, 0.4 + i * 0.4, 1.0 + i * 0.4), sc = pI > 0 ? back(pI) : 0;
+      if (sc <= 0) return;
+      const bx = RX(x, w), cx = bx + w / 2, cy = y + 280, c = it.c, up = c != null && c >= 0, col = c == null ? MUTED : up ? '#127A52' : '#B3261E';
+      o += `<g opacity="${vis.toFixed(3)}" transform="translate(${cx.toFixed(1)} ${cy}) scale(${Math.min(1, sc).toFixed(3)}) translate(${(-cx).toFixed(1)} ${-cy})">`;
+      o += `<rect x="${bx.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="560" rx="24" fill="url(#tile)"/>`;
+      o += `<rect x="${bx.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="8" rx="4" fill="${col}"/>`;
+      o += T(X(x + 28), y + 52, 24, INK, cutTo(it.l, w - 60, 24), 900, 1, aS);
+      o += T(X(x + 28), y + 82, 16, MUTED, cutTo(it.d, w - 60, 16), 600, 1, aS);
+      const vt = fmt(Number(it.v || 0) * easeOut(span(lt, 0.7 + i * 0.4, 2.2 + i * 0.4)), 0), vz = fitSize(fmt(it.v, 0), w - 60, 46, 20);
+      o += N(X(x + 28), y + 150, vz, INK, vt, 900, 1, aS);
+      o += T(X(x + 28), y + 184, 15, MUTED, cutTo(P.n ? '' : '', w, 15), 600, 1, aS);
+      // now against before as two bars
+      const mx = Math.max(Number(it.v || 0), Number(it.pv || 0), 1), pB = easeOut(span(lt, 1.2 + i * 0.4, 2.4 + i * 0.4)), bw = w - 56;
+      o += `<rect x="${RX(x + 28, bw * it.v / mx * pB).toFixed(1)}" y="${y + 200}" width="${Math.max(0, bw * it.v / mx * pB).toFixed(1)}" height="14" rx="7" fill="url(#hb)"/>`;
+      o += `<rect x="${RX(x + 28, bw * it.pv / mx * pB).toFixed(1)}" y="${y + 220}" width="${Math.max(0, bw * it.pv / mx * pB).toFixed(1)}" height="10" rx="5" fill="#C9D5D1"/>`;
+      o += N(X(x + 28), y + 254, 15, MUTED, fmt(it.pv, 0), 700, pB, aS);
+      const cTxt = c == null ? '—' : (up ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%', cw = textW(cTxt, 22) + 30;
+      o += `<rect x="${RX(x + w - 28 - cw, cw).toFixed(1)}" y="${y + 236}" width="${cw.toFixed(1)}" height="36" rx="18" fill="${col}" fill-opacity="0.12"${op(pB)}/>`;
+      o += N(X(x + w - 28 - cw / 2), y + 261, 22, col, cTxt, 900, pB, 'middle');
+      (it.rows || []).slice(0, 4).forEach((r, j) => {
+        const ry = y + 320 + j * 56, pr = easeOut(span(lt, 2.0 + i * 0.3 + j * 0.2, 2.5 + i * 0.3 + j * 0.2));
+        o += `<line x1="${X(x + 28)}" y1="${ry - 30}" x2="${X(x + w - 28)}" y2="${ry - 30}" stroke="${RULE}"${op(pr)}/>`;
+        o += T(X(x + 28), ry, 17, MUTED, cutTo(r[0], w * 0.45, 17), 600, pr, aS);
+        o += T(X(x + w - 28), ry, fitSize(String(r[1]), w * 0.45, 19, 12), INK, cutTo(r[1], w * 0.5, 19), 800, pr, aE);
+      });
+      o += '</g>';
+    });
+  }
+
+  // this week against last week, by day name: two bars per day, the change above, the week so far underneath
+  if (name === 'week') {
+    const Wk = spec.week, items = Wk.items, vals = items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), max = Math.max(...vals, 1);
+    o += header(Wk.t);
+    o += `<g opacity="${vis.toFixed(3)}">` + card(40, 120 + slide, 1200, 570);
+    o += T(X(76), 170 + slide, 24, INK, Wk.t, 800, 1, aS);
+    const kx = 1204;
+    o += `<rect x="${RX(kx - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#C9D5D1"/>` + T(X(kx - 24), 170 + slide, 17, MUTED, Wk.before, 700, 1, aE);
+    const kx2 = kx - 50 - textW(Wk.before, 17);
+    o += `<rect x="${RX(kx2 - 16, 16).toFixed(1)}" y="${156 + slide}" width="16" height="16" rx="4" fill="#2BB589"/>` + T(X(kx2 - 24), 170 + slide, 17, MUTED, Wk.now, 700, 1, aE);
+    const x0 = 90, x1 = 1190, base = 560 + slide, top = 250 + slide, step = (x1 - x0) / items.length, bw = Math.min(54, step * 0.3);
+    o += `<line x1="${X(x0)}" y1="${base}" x2="${X(x1)}" y2="${base}" stroke="#C9DDD5" stroke-width="2"/>`;
+    items.forEach((it, i) => {
+      const cx = x0 + step * (i + 0.5), st = 0.5 + i * 0.35, pB = back(span(lt, st, st + 0.8)), a = it[1], b = Number(it[2] || 0);
+      const hb = (base - top) * b / max * Math.min(pB, 1.04), ha = a == null ? 0 : (base - top) * a / max * Math.min(pB, 1.04);
+      o += `<rect x="${(X(cx + (rtl ? -1 : 1) * (bw / 2 + 3)) - bw / 2).toFixed(1)}" y="${(base - hb).toFixed(1)}" width="${bw}" height="${Math.max(0, hb).toFixed(1)}" rx="7" fill="#C9D5D1"/>`;
+      if (a != null) o += `<rect x="${(X(cx - (rtl ? -1 : 1) * (bw / 2 + 3)) - bw / 2).toFixed(1)}" y="${(base - ha).toFixed(1)}" width="${bw}" height="${Math.max(0, ha).toFixed(1)}" rx="7" fill="url(#bar)"/>`;
+      o += T(X(cx), base + 30, fitSize(it[0], step - 6, 18, 11), a == null ? '#9AB0A8' : INK, it[0], 800, easeOut(span(lt, st, st + 0.5)), 'middle');
+      if (a != null && pB > 0.95) {
+        const c = b > 0.5 ? (a - b) / b * 100 : null, up = c == null || c >= 0, col = c == null ? MUTED : up ? '#127A52' : '#B3261E';
+        const ct = c == null ? '—' : (up ? '▲' : '▼') + Math.abs(c).toFixed(0) + '%', yy = base - Math.max(ha, hb) - 40;
+        const cw = textW(ct, 16) + 18;
+        o += `<rect x="${(X(cx) - cw / 2).toFixed(1)}" y="${(yy - 18).toFixed(1)}" width="${cw.toFixed(1)}" height="26" rx="13" fill="${col}" fill-opacity="0.12"${op(span(lt, st + 0.7, st + 1.1))}/>`;
+        o += N(X(cx), yy, 16, col, ct, 800, span(lt, st + 0.7, st + 1.1), 'middle');
+        o += N(X(cx), yy - 30, 14, INK, short(a), 800, span(lt, st + 0.7, st + 1.1), 'middle');
+      }
+    });
+    // the week so far against the same days last week
+    const pT = easeOut(span(lt, 3.6, 4.4)), c = Wk.sumBefore > 0.5 ? (Wk.sumNow - Wk.sumBefore) / Wk.sumBefore * 100 : null, col = c == null ? MUTED : c >= 0 ? '#127A52' : '#B3261E';
+    const line = Wk.now + '  ' + fmt(Wk.sumNow, 0) + '     ' + Wk.before + '  ' + fmt(Wk.sumBefore, 0) + (c == null ? '' : '     ' + (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%');
+    o += `<rect x="${RX(70, 1140).toFixed(1)}" y="${618 + slide}" width="1140" height="52" rx="14" fill="#F2F8F5"${op(pT)}/>`;
+    o += T(X(640), 652 + slide, fitSize(line, 1100, 21, 13), col, line, 800, pT, 'middle');
+    o += '</g>';
+  }
   if (name === 'pprod') pairScene(spec.pprod, false);
   if (name === 'pcity') pairScene(spec.pcity, true);
 

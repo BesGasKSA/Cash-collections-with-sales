@@ -725,13 +725,13 @@ function waSalesRange_(user, from, to, place) {
 // The ledger's own words (ar/en/ur), kept apart from waT_ so the long string lines stay readable
 var WA_LG_ = {
   ar: { s1: 'أولاً: المبيعات', s2: 'ثانياً: الخصومات', s3: 'ثالثاً: الإيداعات', qtyH: 'الكميات المباعة', qtyT: 'إجمالي الكميات', unit: 'وحدة', none: 'لا يوجد', fullT: 'إجمالي المبيعات كاملة', toCollect: 'صافي المطلوب تحصيله', cashLeft: 'الكاش المتبقي', otherLess: 'خصومات أخرى', todayH: 'اليوم حتى الآن', amounts: 'المبالغ بالريال', less: 'الخصومات', plus: 'الإضافات', lessT: 'إجمالي الخصومات', plusT: 'إجمالي الإضافات', branches: 'الفروع', entered: 'أدخلت', top: 'الأعلى مبيعاً',
-    dep: 'إيداعات الموازنات', credit: 'مبيعات آجلة', transfers: 'تحويلات بنكية', expenses: 'مصروفات', discounts: 'خصومات للعملاء', delivery: 'رسوم توصيل (بعد الضريبة)',
+    dep: 'مبيعات الشبكة والموازنات (تودع مباشرة في البنك)', credit: 'مبيعات آجلة', transfers: 'تحويلات بنكية', expenses: 'مصروفات', discounts: 'خصومات للعملاء', delivery: 'رسوم توصيل (بعد الضريبة)',
     creditCom: 'عمولات عملاء الآجل', channelCom: 'عمولات القنوات', creditDelUnpaid: 'توصيل الآجل غير المحصّل', other: 'تحصيلات أخرى', creditDel: 'رسوم توصيل الآجل', channelDel: 'رسوم توصيل القنوات' },
   en: { s1: 'Step 1: Sales', s2: 'Step 2: Deductions', s3: 'Step 3: Deposits', qtyH: 'Quantities sold', qtyT: 'Total quantity', unit: 'units', none: 'None', fullT: 'Total sales in full', toCollect: 'Net to collect', cashLeft: 'Cash remaining', otherLess: 'Other deductions', todayH: 'Today so far', amounts: 'Amounts in SAR', less: 'Deductions', plus: 'Additions', lessT: 'Total deductions', plusT: 'Total additions', branches: 'Branches', entered: 'entered', top: 'Top branches',
-    dep: 'POS deposits', credit: 'Credit sales', transfers: 'Bank transfers', expenses: 'Expenses', discounts: 'Customer discounts', delivery: 'Delivery fees (net of VAT)',
+    dep: 'POS sales and deposits, straight to the bank', credit: 'Credit sales', transfers: 'Bank transfers', expenses: 'Expenses', discounts: 'Customer discounts', delivery: 'Delivery fees (net of VAT)',
     creditCom: 'Credit customer commissions', channelCom: 'Channel commissions', creditDelUnpaid: 'Credit delivery not collected', other: 'Other collections', creditDel: 'Credit delivery fees', channelDel: 'Channel delivery fees' },
   ur: { s1: 'پہلا: فروخت', s2: 'دوسرا: کٹوتیاں', s3: 'تیسرا: جمع', qtyH: 'فروخت شدہ مقدار', qtyT: 'کل مقدار', unit: 'یونٹ', none: 'کوئی نہیں', fullT: 'مکمل کل فروخت', toCollect: 'خالص قابل وصول', cashLeft: 'باقی نقدی', otherLess: 'دیگر کٹوتیاں', todayH: 'آج اب تک', amounts: 'رقم ریال میں', less: 'کٹوتیاں', plus: 'اضافے', lessT: 'کل کٹوتیاں', plusT: 'کل اضافے', branches: 'برانچیں', entered: 'نے اندراج کیا', top: 'سب سے زیادہ فروخت',
-    dep: 'موازنہ جمع', credit: 'ادھار فروخت', transfers: 'بینک ٹرانسفر', expenses: 'اخراجات', discounts: 'گاہکوں کی رعایت', delivery: 'ڈیلیوری فیس (VAT کے بعد)',
+    dep: 'کارڈ فروخت اور موازنہ (سیدھا بینک میں)', credit: 'ادھار فروخت', transfers: 'بینک ٹرانسفر', expenses: 'اخراجات', discounts: 'گاہکوں کی رعایت', delivery: 'ڈیلیوری فیس (VAT کے بعد)',
     creditCom: 'ادھار گاہکوں کا کمیشن', channelCom: 'چینل کمیشن', creditDelUnpaid: 'ادھار ڈیلیوری وصول نہیں', other: 'دیگر وصولیاں', creditDel: 'ادھار ڈیلیوری فیس', channelDel: 'چینل ڈیلیوری فیس' }
 };
 // The sales report as WhatsApp reads best: bold headings, one figure per line, a blank line between blocks
@@ -1196,9 +1196,9 @@ var WA_PG_ = { ar: { top: 'الفروع حسب المبيعات', prod: 'الأ�
 // I need it full with every chart, card and detail"): six cards, the cash equation, the periods against the ones
 // before them, 30 days, 12 months, branches, products and the collections, all for the place asked about.
 var WA_DASH_ = {
-  ar: { sales: 'المبيعات', card: 'مبيعات الشبكة', net: 'صافي النقد', dep: 'المودع', br: 'الفروع', units: 'الوحدات المباعة', trend: 'المبيعات آخر 30 يوماً', months: 'المبيعات شهراً بشهر', col: 'التحصيل', top: 'الفروع حسب المبيعات', prod: 'الأصناف الأكثر بيعاً (وحدات)', credit: 'المبيعات الآجلة', avg: 'متوسط الفرع', cashShare: 'نسبة النقد', spark: 'آخر 30 يوماً' },
-  en: { sales: 'Sales', card: 'Card sales', net: 'Net cash', dep: 'Deposited', br: 'Branches', units: 'Units sold', trend: 'Sales, last 30 days', months: 'Sales month by month', col: 'Collections', top: 'Branches by sales', prod: 'Top products (units)', credit: 'Credit sales', avg: 'Average per branch', cashShare: 'Paid in cash', spark: 'Last 30 days' },
-  ur: { sales: 'فروخت', card: 'کارڈ فروخت', net: 'خالص نقد', dep: 'جمع شدہ', br: 'برانچیں', units: 'فروخت شدہ یونٹ', trend: 'فروخت، آخری 30 دن', months: 'ماہانہ فروخت', col: 'وصولی', top: 'فروخت کے لحاظ سے برانچیں', prod: 'سب سے زیادہ بکنے والی اشیاء (یونٹ)', credit: 'ادھار فروخت', avg: 'فی برانچ اوسط', cashShare: 'نقد ادائیگی', spark: 'آخری 30 دن' } };
+  ar: { posNote: 'تودع مباشرة في البنك', ddep: 'إيداعات الموازنات', sales: 'المبيعات', card: 'مبيعات الشبكة (POS)', net: 'صافي النقد', dep: 'المودع', br: 'الفروع', units: 'الوحدات المباعة', trend: 'المبيعات آخر 30 يوماً', months: 'المبيعات شهراً بشهر', col: 'التحصيل', top: 'الفروع حسب المبيعات', prod: 'الأصناف الأكثر بيعاً (وحدات)', credit: 'المبيعات الآجلة', avg: 'متوسط الفرع', cashShare: 'نسبة النقد', spark: 'آخر 30 يوماً' },
+  en: { posNote: 'Deposited straight to the bank', ddep: 'Other bank deposits', sales: 'Sales', card: 'POS sales', net: 'Net cash', dep: 'Deposited', br: 'Branches', units: 'Units sold', trend: 'Sales, last 30 days', months: 'Sales month by month', col: 'Collections', top: 'Branches by sales', prod: 'Top products (units)', credit: 'Credit sales', avg: 'Average per branch', cashShare: 'Paid in cash', spark: 'Last 30 days' },
+  ur: { posNote: 'سیدھا بینک میں جمع', ddep: 'دیگر بینک جمع', sales: 'فروخت', card: 'کارڈ (POS) فروخت', net: 'خالص نقد', dep: 'جمع شدہ', br: 'برانچیں', units: 'فروخت شدہ یونٹ', trend: 'فروخت، آخری 30 دن', months: 'ماہانہ فروخت', col: 'وصولی', top: 'فروخت کے لحاظ سے برانچیں', prod: 'سب سے زیادہ بکنے والی اشیاء (یونٹ)', credit: 'ادھار فروخت', avg: 'فی برانچ اوسط', cashShare: 'نقد ادائیگی', spark: 'آخری 30 دن' } };
 function waSalesDash_(user, T, lang, o) {
   var D = WA_DASH_[lang] || WA_DASH_.en, G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, R = function (n) { return Math.round(Number(n || 0)); };
   var safe = function (f) { try { return f(); } catch (e) { return null; } };
@@ -1212,12 +1212,12 @@ function waSalesDash_(user, T, lang, o) {
   for (var si = 0; si < sN && si < 62; si++) spark.push(R(bd[waAddDays_(sFrom, si)]));
   var active = sd.branches.filter(function (b) { return b.v > 0.004; }).length;
   B.push({ k: 'hero', label: o.title, value: m(sd.gross), unit: T.sar, note: pct == null ? '' : Math.abs(pct).toFixed(1) + '% ' + (o.vs || T.vsPrev),
-    dir: pct == null ? '' : pct >= 0 ? 'up' : 'down', side: [[D.net, m(sd.net)], [D.dep, m(sd.dep)]], spark: spark, sparkLabel: rng ? '' : D.spark });
-  var tiles = [[D.card, m(sd.pos), '', ''], [D.credit, m(sd.credit), '', '']];
+    dir: pct == null ? '' : pct >= 0 ? 'up' : 'down', side: [[D.net, m(sd.net)]].concat(sd.dep - sd.pos > 0.004 ? [[D.ddep, m(sd.dep - sd.pos)]] : []), spark: spark, sparkLabel: rng ? '' : D.spark });
+  var tiles = [[D.card, m(sd.pos), D.posNote, ''], [D.credit, m(sd.credit), '', '']];
   if (o.missing != null) tiles.push([D.br, String(sd.branches.length), T.of + ' ' + (sd.branches.length + o.missing) + (o.missing ? '   ' + o.missing + ' ' + T.fMiss : ''), o.missing ? 'down' : 'ok']);
   else tiles.push([D.br, String(active), '', '']);
   tiles.push([D.units, String(waAiR2_(units)), '', ''], [D.avg, m(active ? sd.gross / active : 0), '', ''],
-    [D.cashShare, sd.gross > 0.004 ? Math.round(sd.cash / sd.gross * 100) + '%' : '0%', '', '']);
+    [D.cashShare, sd.gross > 0.004 ? Math.round((sd.cash - sd.credit) / sd.gross * 100) + '%' : '0%', '', '']);
   B.push({ k: 'tiles', items: tiles });
   if (o.eq && o.eq.length) B.push({ k: 'eq', t: T.fEq, rows: o.eq });
   // a range: its days; a day: the last week, month and quarter against the ones before them
@@ -1254,9 +1254,52 @@ function waSalesDash_(user, T, lang, o) {
     B.push({ k: 'stack', t: D.col, parts: parts, rows: [[T.cSent, m(col.total)], [T.cDep, m(col.dep)], [T.cRem, m(col.rem)]] });
   }
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
-  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: safe(function () { return waVideoData_(sd, lang); }) };
+  return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: safe(function () { var x = waVideoData_(sd, lang); if (x && !rng) { var w = safe(function () { return waVideoWeek_(user, day, place, sd, lang); }); if (w) for (var k in w) x[k] = w[k]; } return x; }) };
 }
 // what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
+var WA_VIDX_ = {
+  ar: { pay: 'كيف دُفعت المبيعات', cash: 'نقداً', pos: 'شبكة (POS) - تودع مباشرة في البنك', credit: 'آجل', dow: 'أمس مقابل نفس اليوم من الأسبوع الماضي', week: 'هذا الأسبوع مقابل الأسبوع الماضي، يوماً بيوم',
+    thisW: 'هذا الأسبوع', lastW: 'الأسبوع الماضي', cashS: 'المبيعات النقدية', days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
+  en: { pay: 'How the sales were paid', cash: 'Cash', pos: 'POS, deposited straight to the bank', credit: 'Credit', dow: 'Yesterday vs the same day last week', week: 'This week vs last week, day by day',
+    thisW: 'This week', lastW: 'Last week', cashS: 'Cash sales', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+  ur: { pay: 'فروخت کی ادائیگی کیسے ہوئی', cash: 'نقد', pos: 'کارڈ (POS)، سیدھا بینک میں', credit: 'ادھار', dow: 'کل بمقابلہ پچھلے ہفتے کا یہی دن', week: 'یہ ہفتہ بمقابلہ پچھلا ہفتہ، دن بہ دن',
+    thisW: 'یہ ہفتہ', lastW: 'پچھلا ہفتہ', cashS: 'نقد فروخت', days: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
+};
+// one day against the same weekday a week before, and the week so far (Sunday on) against the same days of last week
+function waVideoWeek_(user, day, place, sd, lang) {
+  var X = WA_VIDX_[lang] || WA_VIDX_.en, V = WA_CMPV_[lang] || WA_CMPV_.en, R = function (n) { return Math.round(Number(n || 0)); };
+  var units = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
+  var sellers = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
+  var out = {}, wd = waAddDays_(day, -7), sw = null;
+  try { sw = waSalesDay_(user, wd, place); } catch (e) { sw = null; }
+  if (sw) {
+    var dn = X.days[new Date(day + 'T12:00:00Z').getUTCDay()];
+    out.dow = { t: X.dow, now: dn + ' ' + day.slice(8, 10) + '/' + day.slice(5, 7), before: dn + ' ' + wd.slice(8, 10) + '/' + wd.slice(5, 7),
+      items: [[V.sales, R(sd.gross), R(sw.gross)], [X.cashS, R(sd.cash - sd.credit), R(sw.cash - sw.credit)], [V.card, R(sd.pos), R(sw.pos)], [V.credit, R(sd.credit), R(sw.credit)],
+        [V.net, R(sd.net), R(sw.net)], [V.units, R(units(sd)), R(units(sw))], [V.br, sellers(sd), sellers(sw)]] };
+    var pb = Object.create(null); (sw.products || []).forEach(function (x) { pb[x.name] = x.units; });
+    if ((sd.products || []).length) out.dowProd = { t: X.dow + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: out.dow.now, before: out.dow.before,
+      items: sd.products.slice(0, 8).map(function (x) { return [x.name, R(x.units), R(pb[x.name] || 0)]; }) };
+  }
+  var dw = new Date(day + 'T12:00:00Z').getUTCDay(), start = waAddDays_(day, -dw), lStart = waAddDays_(start, -7);
+  var a = null, b = null;
+  try { a = waSalesRange_(user, start, day, place); b = waSalesRange_(user, lStart, waAddDays_(lStart, 6), place); } catch (e2) { a = b = null; }
+  if (a && b) {
+    var ma = Object.create(null), mb = Object.create(null);
+    ((a.rep && a.rep.byDate) || []).forEach(function (r) { ma[String(r.date).slice(0, 10)] = Number(r.total || 0); });
+    ((b.rep && b.rep.byDate) || []).forEach(function (r) { mb[String(r.date).slice(0, 10)] = Number(r.total || 0); });
+    var items = [], ta = 0, tb = 0;
+    for (var i = 0; i < 7; i++) {
+      var d1 = waAddDays_(start, i), d0 = waAddDays_(lStart, i), has = i <= dw;
+      if (has) { ta += ma[d1] || 0; tb += mb[d0] || 0; }
+      items.push([X.days[i], has ? R(ma[d1]) : null, R(mb[d0])]);
+    }
+    out.week = { t: X.week, now: X.thisW, before: X.lastW, items: items, sumNow: R(ta), sumBefore: R(tb), lastFull: R(b.gross) };
+  }
+  out.pay = { t: X.pay, parts: [['cash', X.cash, R(sd.cash - sd.credit)], ['pos', X.pos, R(sd.pos)], ['credit', X.credit, R(sd.credit)]].filter(function (x) { return x[2] > 0; }),
+    rows: [] };
+  return out;
+}
 function waVideoData_(sd, lang) {
   var R = function (n) { return Math.round(Number(n || 0)); }, act = sd.branches.filter(function (b) { return b.v > 0.004; });
   var cities = Object.create(null);
@@ -1960,11 +2003,11 @@ var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 
 // the comparison video (the owner, 2026-12-15: 'the same full video for comparison, with more details'): every key figure
 // now against before, products, cities, the branches that rose and fell most, and the period's days
 var WA_CMPV_ = {
-  ar: { sales: 'المبيعات', card: 'مبيعات الشبكة', credit: 'المبيعات الآجلة', net: 'صافي النقد', dep: 'المودع في البنك', units: 'الوحدات المباعة', br: 'الفروع البائعة', diff: 'الفرق', vs: 'مقابل',
+  ar: { sales: 'المبيعات', card: 'مبيعات الشبكة (تودع في البنك)', credit: 'المبيعات الآجلة', net: 'صافي النقد', dep: 'المودع في البنك', units: 'الوحدات المباعة', br: 'الفروع البائعة', diff: 'الفرق', vs: 'مقابل',
     key: 'الأرقام الرئيسية مقارنة', prod: 'الكميات حسب الصنف', city: 'المبيعات حسب المدينة', up: 'أكبر الفروع ارتفاعاً', down: 'أكبر الفروع انخفاضاً', days: 'المبيعات يوماً بيوم' },
-  en: { sales: 'Sales', card: 'Card sales', credit: 'Credit sales', net: 'Net cash', dep: 'Banked', units: 'Units sold', br: 'Branches selling', diff: 'Difference', vs: 'vs',
+  en: { sales: 'Sales', card: 'POS sales (to the bank)', credit: 'Credit sales', net: 'Net cash', dep: 'Banked', units: 'Units sold', br: 'Branches selling', diff: 'Difference', vs: 'vs',
     key: 'Key figures compared', prod: 'Quantities by item', city: 'Sales by city', up: 'Branches that rose most', down: 'Branches that fell most', days: 'Sales day by day' },
-  ur: { sales: 'فروخت', card: 'کارڈ فروخت', credit: 'ادھار فروخت', net: 'خالص نقد', dep: 'بینک میں جمع', units: 'فروخت شدہ یونٹ', br: 'فروخت والی برانچز', diff: 'فرق', vs: 'بمقابلہ',
+  ur: { sales: 'فروخت', card: 'کارڈ فروخت (بینک میں)', credit: 'ادھار فروخت', net: 'خالص نقد', dep: 'بینک میں جمع', units: 'فروخت شدہ یونٹ', br: 'فروخت والی برانچز', diff: 'فرق', vs: 'بمقابلہ',
     key: 'اہم اعداد کا موازنہ', prod: 'اشیاء کے لحاظ سے مقدار', city: 'شہر کے لحاظ سے فروخت', up: 'سب سے زیادہ بڑھنے والی برانچز', down: 'سب سے زیادہ گرنے والی برانچز', days: 'روزانہ فروخت' }
 };
 function waCompareVideo_(cm, T, lang, p, place) {
@@ -2004,7 +2047,7 @@ function waVideoSpec_(page) {
   return { lang: page.lang, title: page.title, sub: page.sub,
     hero: { label: h.label, value: h.value, unit: h.unit, note: h.note, dir: h.dir, side: (h.side || []).slice(0, 3), spark: (h.spark || []).slice(-30) },
     // cash, collections, pending: the stages donut and every ranking on the page, one scene each
-    stack: !v && find('stack') ? { t: find('stack').t, parts: (find('stack').parts || []).slice(0, 7), rows: (find('stack').rows || []).slice(0, 3) } : null,
+    stack: find('stack') ? { t: find('stack').t, parts: (find('stack').parts || []).slice(0, 7), rows: (find('stack').rows || []).slice(0, 3) } : null,
     ranks: v ? null : page.b.filter(function (x) { return x && x.k === 'bars' && (x.items || []).length; }).slice(0, 5)
       .map(function (x) { return { t: x.t, n: x.n || '', q: x.q ? 1 : 0, items: x.items.slice(0, 10).map(function (y) { return [y[0], y[1]]; }) }; }),
     tiles: tl ? (tl.items || []).slice(0, 6).map(function (x) { return [x[0], x[1], x[2] || '', x[3] || '']; }) : null,
@@ -2014,6 +2057,9 @@ function waVideoSpec_(page) {
     cities: v && v.cities && v.cities.length > 1 ? v.cities : null,
     best: v && v.best && v.best.length > 1 ? v.best : null, worst: v && v.worst && v.worst.length ? v.worst : null,
     active: v ? v.active : 0, idle: v ? v.idle : 0,
+    pay: v && v.pay && v.pay.parts.length > 1 ? v.pay : null, dow: v && v.dow ? v.dow : null, dowProd: v && v.dowProd ? v.dowProd : null, week: v && v.week ? v.week : null,
+    eq: find('eq') ? { t: find('eq').t, rows: (find('eq').rows || []).slice(0, 8) } : null,
+    periods: find('periods') ? { t: find('periods').t, n: find('periods').n, items: (find('periods').items || []).slice(0, 3) } : null,
     bars: null };
 }
 function waVideoQueue_(to, user, intent, page) {
