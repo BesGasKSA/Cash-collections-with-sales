@@ -5353,7 +5353,9 @@ function actionRedFlags_(req, user) {
     if (inScope && !inScope(h.locationId, h.clusterId)) return;
     var amt = Number(h.amount || 0);
     if (h.status === 'confirmed' && !h.consumedBy) part(h.toUserId, 'held', amt, h.resolvedAt || h.confirmedAt || h.createdAt);
-    else if (h.status === 'pending') part(h.toUserId, 'awaiting', amt, h.createdAt);
+    // a request moved to another collector waits on him from the move (2026-12-15, the owner: the ARAR collector
+    // was red at once for 150 old requests of two collectors who left)
+    else if (h.status === 'pending') part(h.toUserId, 'awaiting', amt, h.collectorChangedAt && h.collectorChangedAt > (h.createdAt || '') ? h.collectorChangedAt : h.createdAt);
     else if (h.status === 'pending_deputy') part('_deputy', 'awaiting', amt, h.createdAt);
   });
   var open = Object.create(null);
