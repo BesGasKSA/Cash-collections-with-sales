@@ -524,7 +524,14 @@ export function pageSvg(spec, meta) {
       out += tx(rtl ? X0 + tw / 2 : X1 - tw / 2, y0 - 8, 14, MUTED, 'middle', cut(b.tw || 'Total', 10), 700);
       rows.forEach((r, i) => {
         const cy = y0 + RH * i;
-        out += tx(S, cy + RH / 2 + 6, 17, INK, aS, cut(r[0], 16), 700);
+        const nm = Array.from(clean(r[0]));
+        if (nm.length <= 16) out += tx(S, cy + RH / 2 + 6, 17, INK, aS, nm.join(''), 700);
+        else { // a long name on two lines, broken at the space nearest the middle
+          const w = nm.join('').split(' '); let l1 = '', k = 0;
+          while (k < w.length && Array.from(l1 + ' ' + w[k]).length <= Math.max(10, nm.length / 2 + 3)) l1 = (l1 ? l1 + ' ' : '') + w[k++];
+          if (!l1) { l1 = w[0]; k = 1; }
+          out += tx(S, cy + RH / 2 - 3, 14, INK, aS, cut(l1, 18), 700) + tx(S, cy + RH / 2 + 14, 14, INK, aS, cut(w.slice(k).join(' '), 18), 700);
+        }
         r[1].forEach((v, j) => { const t = v / max, x = colX(j) + 2;
           out += rect(x, cy + 2, cw - 4, RH - 6, heatFill(t), 6);
           if (v > 0 && cw >= 36) out += num(x + (cw - 4) / 2, cy + RH / 2 + 4, cw >= 52 ? 13 : 11, t > 0.55 ? '#FFFFFF' : INK, 'middle', fmtK(v), 700); });
