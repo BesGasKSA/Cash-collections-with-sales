@@ -1370,6 +1370,26 @@ function waSalesDash_(user, T, lang, o) {
   }
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
   var vid = safe(function () { var x = waVideoData_(sd, lang); if (x && !rng) { var w = safe(function () { return waVideoWeek_(user, day, place, sd, lang); }); if (w) for (var k in w) x[k] = w[k]; } return x; });
+  // a range (this month, last month) gets the same analysis as a day (2026-12-16, the owner: "still many data and
+  // analysis missed"): the period against the one before, line by line and product by product, then the weeks of
+  // its month against the month before, and the branch heat maps of its last days
+  if (vid && rng) {
+    var w2 = safe(function () { return waVideoWeek_(user, rng.to, place, safe(function () { return waSalesDay_(user, rng.to, place); }) || sd, lang); });
+    if (w2 && w2.mweek && rng.to < waAddDays_(todayRiyadh_(), -1)) { w2.mweek.t = (rng.label || o.title) + ' ↔ ' + (rng.pLabel || '') ; w2.mweek.now = rng.label || w2.mweek.now; w2.mweek.before = rng.pLabel || w2.mweek.before; }
+    if (w2) ['mweek', 'heat', 'heat2'].concat(rng.to >= waAddDays_(todayRiyadh_(), -1) ? ['week'] : []).forEach(function (k) { if (w2[k]) vid[k] = w2[k]; });
+    if (prev && (prev.gross > 0.004 || sd.gross > 0.004)) {
+      var V2 = WA_CMPV_[lang] || WA_CMPV_.en, X2 = WA_VIDX_[lang] || WA_VIDX_.en;
+      var un2 = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
+      var sl2 = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
+      var cash2 = function (x) { return Math.max(0, x.gross - x.dep - x.credit); };
+      var nl = rng.label || o.title, bl = rng.pLabel || (o.vs || T.vsPrev), pt = nl + ' ↔ ' + bl;
+      vid.dow = { t: pt, now: nl, before: bl, items: [[V2.sales, R(sd.gross), R(prev.gross)], [X2.cashS, R(cash2(sd)), R(cash2(prev))], [V2.card, R(sd.dep), R(prev.dep)],
+        [V2.credit, R(sd.credit), R(prev.credit)], [V2.net, R(sd.net), R(prev.net)], [V2.units, R(un2(sd)), R(un2(prev))], [V2.br, sl2(sd), sl2(prev)]] };
+      var pb2 = Object.create(null); (prev.products || []).forEach(function (x) { pb2[x.name] = x.units; });
+      if ((sd.products || []).length) vid.dowProd = { t: pt + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: nl, before: bl,
+        items: sd.products.slice(0, 8).map(function (x) { return [x.name, R(x.units), R(pb2[x.name] || 0)]; }) };
+    }
+  }
   waAddAnalysis_(B, vid, lang);
   return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: vid };
 }
