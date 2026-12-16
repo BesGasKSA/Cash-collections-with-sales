@@ -6936,7 +6936,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-16 15:49 · 900d849';
+var BUILD_ID = '2026-12-16 15:55 · cd5bd1f';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -10524,8 +10524,8 @@ function navItemsForRole_(){
   if (permHas_('scr_comparison')) items.push(['comparison','nav_comparison']);
   if (permHas_('reconcile_view')) items.push(['reconciliation','nav_reconciliation']);
   // Odoo sales against the app, live (2026-12-09)
-  if (permHas_('odoo')) items.push(['odooVar','nav_odooVar']);
-  if (permHas_('odoo')) items.push(['odooPvs','nav_odooPvs']);
+  if (permHas_('odoo_var')) items.push(['odooVar','nav_odooVar']);
+  if (permHas_('odoo_pvs')) items.push(['odooPvs','nav_odooPvs']);
   if (permHas_('scr_inventory')) items.push(['inventory','nav_inventory']);
   // profit and costs: the admin, finance and the accountant (a salary is in there)
   if (permHas_('profit_view')) items.push(['profit','nav_profit']);
@@ -34855,7 +34855,7 @@ var PERM_CW_C_ = ['admin','finance','accountant','operations_manager','deputy_op
 var PERM_RPT_C_ = PERM_CW_C_.concat(['cluster_manager','store_manager']);
 var PERM_FALLBACK_ = {
   reconcile_view: ['admin','finance','deputy_operations_manager'], audit: PERM_CW_C_, risk_view: PERM_CW_C_,
-  profit_view: ['admin','finance','accountant'], costs_edit: ['admin','finance'], odoo: PERM_CW_C_,
+  profit_view: ['admin','finance','accountant'], costs_edit: ['admin','finance'], odoo_var: PERM_CW_C_, odoo_pvs: PERM_CW_C_,
   deputy_validate: ['admin','operations_manager','deputy_operations_manager'], deputy_approve: ['admin','operations_manager','deputy_operations_manager'],
   scr_dashboard: PERM_CW_C_, scr_entries: PERM_CW_C_.concat(['cluster_manager','store_manager','driver','branch_worker']),
   scr_collections: PERM_ROLES, scr_colReports: PERM_ROLES, scr_report: PERM_RPT_C_, scr_comparison: PERM_RPT_C_,
@@ -34892,7 +34892,8 @@ var PERM_ROWS = [
   { key:'perm_reconcile', g:'act', roles:['admin','finance'], why:'money' },
   { key:'perm_reconcileView', g:'scr', pk:'reconcile_view' },
   { key:'perm_entriesView', g:'scr', roles:['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager'], why:'scopeRow' },
-  { key:'perm_odoo', g:'scr', pk:'odoo' },
+  { key:'perm_odoo_var', g:'scr', pk:'odoo_var' },
+  { key:'perm_odoo_pvs', g:'scr', pk:'odoo_pvs' },
   { key:'perm_scr_inventory', g:'scr', pk:'scr_inventory' },
   { key:'perm_scr_customers', g:'scr', pk:'scr_customers' },
   { key:'perm_risk_report', g:'act', roles:PERM_ROLES, why:'always' },
@@ -34905,7 +34906,7 @@ var PERM_ROWS = [
 ];
 var PM_DRAFT_ = {};   // 'key|role' -> true/false, not saved yet
 // the menu screens renderShell will not draw for a role whose menu leaves them out
-var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo'], odooPvs:['odoo'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
+var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo_var'], odooPvs:['odoo_pvs'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
 // only a screen the role has by default and the admin's table took away: nothing else changes how screens open
 function permTakenScreen_(screen){
   var keys = Object.prototype.hasOwnProperty.call(PERM_GATED_SCREENS_, screen) ? PERM_GATED_SCREENS_[screen] : null;
@@ -35055,7 +35056,7 @@ function renderAdminPermissions(content){
 }
 (function(){
   var X = {
-    en: { perm_scr_entries:'Entries screen', perm_scr_collections:'Collections screen', perm_scr_colReports:'Collection reports screen', perm_scr_report:'Sales report screen', perm_scr_comparison:'Comparison screen', perm_scr_inventory:'Stock screen', perm_scr_customers:'Customers screen', perm_odoo:'Odoo screens (sales and purchases against the app)',
+    en: { perm_scr_entries:'Entries screen', perm_scr_collections:'Collections screen', perm_scr_colReports:'Collection reports screen', perm_scr_report:'Sales report screen', perm_scr_comparison:'Comparison screen', perm_scr_inventory:'Stock screen', perm_scr_customers:'Customers screen', perm_odoo_var:'Odoo vs App screen (sales against the app)', perm_odoo_pvs:'Purchased vs sold screen (Odoo purchases against app sales)',
       pm_editHint:'Tick or untick a cell, then Save. Grey cells are fixed by the money-chain rules; hover one to see why.', pm_save:'Save changes', pm_discard:'Discard', pm_reset:'Reset to defaults', pm_nChanges:'{n} change(s) not saved',
       pm_confirm:'Save these permission changes? They take effect at once.', pm_confirmReset:'Put every editable cell back to its default? This is recorded in the history.', pm_saved:'Permissions saved',
       pm_conflict:'Someone saved the permissions in the meantime. The table was reloaded; check it and save again.', pm_locked:'That cell is fixed and cannot change.', pm_needs:'"{a}" needs "{b}" for {r}.',
@@ -35064,7 +35065,7 @@ function renderAdminPermissions(content){
       err_adminReserved:'There is one admin. This role cannot be given to anyone else.', err_adminProtected:'Only the admin changes the admin account.', pm_why_costs:'Shows unit costs, which this role does not see.', pm_why_stock:'This role records its branch stock here, so it keeps the screen.', pm_why_admin:'The admin keeps it, so nobody can be locked out.', pm_why_chain:'Part of the money chain: only the person in the chain acts.', pm_why_scope:'Company-wide data: head-office roles only.', pm_why_acts:'Always on: this role acts on it, so it must see it.',
       pm_why_receiver:'Only the receiver confirms a receipt.', pm_why_money:'Stays with admin and finance (nobody approves their own).', pm_why_users:'Users and passwords stay with the admin.', pm_why_always:'Everyone has this.', pm_why_settings:'Settings and master data are fixed in code.', pm_why_old:'Needs the newest server.', pm_why_scopeRow:'Which data each role sees follows its place in the chain.',
       pm_pivot:'Access by role', pm_screens:'Screens', pm_actions:'Actions', pm_count:'{s} screens · {a} actions', pm_menuNote:'Screen rows hide the screen in the app; what each role may read is still checked by the server for its role.' },
-    ar: { perm_scr_entries:'شاشة الإدخالات', perm_scr_collections:'شاشة التحصيل', perm_scr_colReports:'شاشة تقارير التحصيل', perm_scr_report:'شاشة تقرير المبيعات', perm_scr_comparison:'شاشة المقارنة', perm_scr_inventory:'شاشة المخزون', perm_scr_customers:'شاشة العملاء', perm_odoo:'شاشات أودو (المبيعات والمشتريات مقابل النظام)',
+    ar: { perm_scr_entries:'شاشة الإدخالات', perm_scr_collections:'شاشة التحصيل', perm_scr_colReports:'شاشة تقارير التحصيل', perm_scr_report:'شاشة تقرير المبيعات', perm_scr_comparison:'شاشة المقارنة', perm_scr_inventory:'شاشة المخزون', perm_scr_customers:'شاشة العملاء', perm_odoo_var:'شاشة أودو مقابل النظام (المبيعات)', perm_odoo_pvs:'شاشة المشتريات مقابل المبيعات (مشتريات أودو مقابل مبيعات النظام)',
       pm_editHint:'ضع علامة أو أزلها في الخلية ثم احفظ. الخلايا الرمادية ثابتة بقواعد سلسلة النقد؛ مرّر عليها لترى السبب.', pm_save:'حفظ التغييرات', pm_discard:'تجاهل', pm_reset:'إعادة الافتراضي', pm_nChanges:'{n} تغيير غير محفوظ',
       pm_confirm:'حفظ تغييرات الصلاحيات هذه؟ تسري فوراً.', pm_confirmReset:'إعادة كل خلية قابلة للتعديل إلى وضعها الافتراضي؟ يُسجَّل ذلك في السجل.', pm_saved:'حُفظت الصلاحيات',
       pm_conflict:'حفظ شخص آخر الصلاحيات في الأثناء. أُعيد تحميل الجدول؛ راجعه واحفظ مرة أخرى.', pm_locked:'هذه الخلية ثابتة ولا يمكن تغييرها.', pm_needs:'"{a}" تحتاج "{b}" لـ {r}.',
@@ -35073,7 +35074,7 @@ function renderAdminPermissions(content){
       err_adminReserved:'يوجد مدير نظام واحد فقط، ولا يمكن منح هذا الدور لأي شخص آخر.', err_adminProtected:'حساب مدير النظام يغيّره صاحبه فقط.', pm_why_costs:'تعرض تكلفة الوحدة، وهذا الدور لا يطّلع عليها.', pm_why_stock:'يسجّل هذا الدور مخزون فرعه هنا، فتبقى الشاشة له.', pm_why_admin:'تبقى لمدير النظام حتى لا يُغلق أحد على نفسه.', pm_why_chain:'جزء من سلسلة النقد: يتصرف فيها صاحب الدور في السلسلة فقط.', pm_why_scope:'بيانات على مستوى الشركة: لأدوار الإدارة العامة فقط.', pm_why_acts:'دائماً مفعّلة: هذا الدور يعمل عليها فلا بد أن يراها.',
       pm_why_receiver:'المستلم وحده يؤكد الاستلام.', pm_why_money:'تبقى لمدير النظام والمالية (لا أحد يعتمد ما يخصه).', pm_why_users:'المستخدمون وكلمات المرور لمدير النظام وحده.', pm_why_always:'متاحة للجميع.', pm_why_settings:'الإعدادات والبيانات الأساسية ثابتة في النظام.', pm_why_old:'تحتاج أحدث نسخة من الخادم.', pm_why_scopeRow:'البيانات التي يراها كل دور تتبع موقعه في السلسلة.',
       pm_pivot:'الصلاحيات حسب الدور', pm_screens:'الشاشات', pm_actions:'الإجراءات', pm_count:'{s} شاشة · {a} إجراء', pm_menuNote:'صفوف الشاشات تخفي الشاشة في التطبيق؛ وما يحق لكل دور قراءته يتحقق منه الخادم حسب دوره.' },
-    ur: { perm_scr_entries:'اندراج کی اسکرین', perm_scr_collections:'وصولی کی اسکرین', perm_scr_colReports:'وصولی رپورٹس کی اسکرین', perm_scr_report:'سیلز رپورٹ کی اسکرین', perm_scr_comparison:'موازنہ کی اسکرین', perm_scr_inventory:'اسٹاک کی اسکرین', perm_scr_customers:'گاہکوں کی اسکرین', perm_odoo:'اوڈو اسکرینیں (ایپ کے مقابلے میں فروخت اور خریداری)',
+    ur: { perm_scr_entries:'اندراج کی اسکرین', perm_scr_collections:'وصولی کی اسکرین', perm_scr_colReports:'وصولی رپورٹس کی اسکرین', perm_scr_report:'سیلز رپورٹ کی اسکرین', perm_scr_comparison:'موازنہ کی اسکرین', perm_scr_inventory:'اسٹاک کی اسکرین', perm_scr_customers:'گاہکوں کی اسکرین', perm_odoo_var:'اوڈو بمقابلہ ایپ اسکرین (فروخت)', perm_odoo_pvs:'خریداری بمقابلہ فروخت اسکرین (اوڈو خریداری بمقابلہ ایپ فروخت)',
       pm_editHint:'خانے پر نشان لگائیں یا ہٹائیں، پھر محفوظ کریں۔ سرمئی خانے رقم کی زنجیر کے اصولوں سے طے ہیں؛ وجہ دیکھنے کے لیے ان پر ماؤس لے جائیں۔', pm_save:'تبدیلیاں محفوظ کریں', pm_discard:'منسوخ', pm_reset:'ڈیفالٹ پر واپس', pm_nChanges:'{n} تبدیلی محفوظ نہیں',
       pm_confirm:'یہ اجازت کی تبدیلیاں محفوظ کریں؟ یہ فوراً لاگو ہوں گی۔', pm_confirmReset:'ہر قابلِ ترمیم خانہ ڈیفالٹ پر واپس کریں؟ یہ تاریخ میں درج ہوگا۔', pm_saved:'اجازتیں محفوظ ہو گئیں',
       pm_conflict:'اس دوران کسی اور نے اجازتیں محفوظ کیں۔ جدول دوبارہ لوڈ ہوا؛ دیکھ کر پھر محفوظ کریں۔', pm_locked:'یہ خانہ طے شدہ ہے اور بدلا نہیں جا سکتا۔', pm_needs:'"{a}" کو {r} کے لیے "{b}" درکار ہے۔',
