@@ -386,7 +386,7 @@ const server = http.createServer(async (req, res) => {
         } catch (eS) { /* not JSON: the .gs code ignores it too */ }
         // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
         try {
-          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write');
+          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write', 40);   // a report reply reads many tables and sends several messages: each new one is a replay, and the tables are learned only once a run succeeds
           let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
           if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
           if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
