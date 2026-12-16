@@ -443,6 +443,7 @@ var WA_FOOT_ = { ar: 'Best Gas · تحصيل النقدية', en: 'Best Gas · C
 var WA_STICKER_OF_ = { today: 'sales', yday: 'sales', mtd: 'sales', lastm: 'sales', monthly: 'sales', cash: 'cash', collect: 'bank',
   pending: 'pending', compare: 'compare', full: 'report', report: 'report', pick: 'pick', hello: 'hello' };
 function waSticker_(to, user, kind) {
+  return null;   // no stickers (2026-12-16, the owner: "no need stickers")
   var k = WA_STICKER_OF_[kind]; if (!k) return null;
   try {
     var cc = CacheService.getScriptCache(), ck = 'wastk_' + user.id + '_' + k;
