@@ -551,7 +551,20 @@ function actionOdooVariance_(req, user) {
   Object.keys(names).forEach(function (k) { var m = /^odoo:p(\d+)$/.exec(k); if (m) odooRef.products[k] = { id: Number(m[1]), name: names[k] }; });
   Object.keys(anRef).forEach(function (k) { odooRef.branches[k] = anRef[k].map(function (x) { return { id: x[0], name: x[1] }; }); });
   Object.keys(unAn).forEach(function (aid) { odooRef.branches['odoo:a' + aid] = [{ id: Number(aid), name: unAn[aid] }]; });
-  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, byMonth: byMonth, odooRef: odooRef,
+  // variance cost (2026-12-16, the owner): the quantity difference at the app's unit cost on the period's last day
+  // (costOfProduct_, the profit report's rule); only for a cost reader, and only for products in the app
+  var costShown = costCanRead_(user);
+  if (costShown) {
+    var cHist = costHistory_(), cItems = stockItemsById_(), uc = Object.create(null);
+    cells.forEach(function (x) {
+      var pr = prods[x.p];
+      if (!pr || pr.type === 'services') return;
+      if (!(x.p in uc)) { var v = 0; try { v = Number(costOfProduct_(pr, to, cHist, prods, cItems)) || 0; } catch (eC) { v = 0; } uc[x.p] = v > 0 ? v : null; }
+      if (uc[x.p] == null) return;
+      x.unitCost = uc[x.p]; x.varCost = Math.round((Number(x.qtyDiff) || 0) * uc[x.p] * 100) / 100;
+    });
+  }
+  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, byMonth: byMonth, odooRef: odooRef, costShown: costShown,
     T: fin(T), cities: cities, branches: branches, products: products, days: days, cells: cells, branchDays: bdays,
     flags: flags.slice(0, 300), flagCount: flags.length,
     unmatched: Object.keys(unAn).map(function (k) { return { id: Number(k), name: unAn[k] }; }) };

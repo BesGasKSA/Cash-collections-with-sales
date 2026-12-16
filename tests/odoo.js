@@ -122,6 +122,14 @@ check(v.ok && v.products.some(function (x) { return x.noProduct && x.app === 70 
 var d2 = v.ok && v.days.filter(function (x) { return x.key === '2026-12-02'; })[0];
 check(d2 && d2.odoo === 640 && d2.app === 320, 'variance: by day in Riyadh days (' + JSON.stringify(d2) + ')');
 check(v.ok && v.flags.some(function (f) { return f.kind === 'missing_app' && f.bName === 'Mystery Site'; }), 'variance: Odoo sales with nothing in the app are flagged');
+check(v.ok && v.costShown === true && !v.cells.some(function (x) { return 'varCost' in x; }), 'variance: no unit cost in the app, no variance cost (never 0)');
+c.writeRow(S.PRODUCTS, { id: 'oP1', name: 'Gas 11kg', type: 'goods', unitCost: 15 }); c.resetExecMemo_();
+var vc = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
+var cc = vc.ok && vc.cells.filter(function (x) { return x.b === 'oL1' && x.p === 'oP1'; })[0];
+check(cc && cc.unitCost === 15 && cc.varCost === Math.round(cc.qtyDiff * 15 * 100) / 100 && cc.varCost !== 0, 'variance: variance cost = qty difference x unit cost (' + JSON.stringify(cc) + ')');
+user('oOps', 'operations_manager'); c.resetExecMemo_();
+var vo = call({ action: 'odooVariance', token: tok('oOps'), dateFrom: '2026-12-01', dateTo: '2026-12-02' });
+check(vo.ok && vo.costShown === false && !vo.cells.some(function (x) { return 'unitCost' in x; }), 'variance: a role that may not read costs gets none (' + (vo.error || '') + ')');
 var vp = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02', locationId: 'oL1' });
 check(vp.ok && vp.T.odoo === 940 && vp.branches.length === 1, 'variance: the branch filter narrows both sides');
 var vm = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '12': 'oL1' } } });
