@@ -123,7 +123,7 @@ function requireCompanyWide_(user) {
 // with config.permVersion counting saves. A stored value is read only for an
 // editable cell, so a tampered row cannot open a fixed one.
 var PERM_HQ_ = ['finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
-var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo', 'deputy_validate', 'deputy_approve',
+var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo_var', 'odoo_pvs', 'deputy_validate', 'deputy_approve',
   'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers'];
 // The screens in the menu (scr_*, the owner the same day: "my decision which role opens which screen"):
 // the app hides a screen a role may not open and will not show it. What each role may READ is still the
@@ -142,7 +142,10 @@ var PERM_DEFS_ = {
   profit_view: { roles: ['admin', 'finance', 'accountant'], edit: PERM_HQ_ },
   // adding, changing, ending and voiding cost lines; needs profit_view
   costs_edit: { roles: ['admin', 'finance'], edit: PERM_HQ_, needs: 'profit_view' },
-  odoo: { roles: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
+  // the two Odoo screens, each its own row (2026-12-16, the owner: "every screen with a different access option");
+  // a choice saved for the old single 'odoo' row before the split still holds for both until changed
+  odoo_var: { roles: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_, was: 'odoo' },
+  odoo_pvs: { roles: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_, was: 'odoo' },
   // checking the area manager's request to the collector; the admin stands in when no one else may
   deputy_validate: { roles: ['admin', 'operations_manager', 'deputy_operations_manager'], edit: PERM_HQ_ },
   // approving or rejecting an area manager's uploaded day (area batch)
@@ -208,6 +211,10 @@ function permRoleHasIn_(key, role, o) {
   if (!permLockReason_(key, role)) {
     var row = hasOwn_(o, key) ? o[key] : null;
     if (row && typeof row === 'object' && hasOwn_(row, role) && typeof row[role] === 'boolean') on = row[role];
+    else if (d.was && hasOwn_(o, d.was)) {
+      var old = o[d.was];
+      if (old && typeof old === 'object' && hasOwn_(old, role) && typeof old[role] === 'boolean') on = old[role];
+    }
   }
   // a row that needs another (editing costs needs seeing them) is off without it
   if (on && d.needs && !permRoleHasIn_(d.needs, role, o)) on = false;

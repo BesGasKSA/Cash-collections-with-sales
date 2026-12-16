@@ -10385,7 +10385,8 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
     risk_view: function (u) { return ctx.actionListRiskItems_({}, u); },
     profit_view: function (u) { return ctx.actionListCosts_({}, u); },
     costs_edit: function (u) { return ctx.actionVoidCostLine_({ id: 'nope', reason: 'x' }, u); },
-    odoo: function (u) { return ctx.actionOdooVariance_({}, u); },
+    odoo_var: function (u) { return ctx.actionOdooVariance_({}, u); },
+    odoo_pvs: function (u) { return ctx.actionOdooPurchVsSold_({}, u); },
     deputy_validate: function (u) { return ctx.actionDeputyValidateHandoff_({ id: 'nope' }, u); },
     deputy_approve: function (u) { return ctx.actionDeputyApproveBatch_({ id: 'nope' }, u); }
   };
@@ -10402,7 +10403,8 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
     risk_view: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
     profit_view: ['admin', 'finance', 'accountant'],
     costs_edit: ['admin', 'finance'],
-    odoo: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
+    odoo_var: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
+    odoo_pvs: ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'],
     deputy_validate: ['admin', 'operations_manager', 'deputy_operations_manager'],
     deputy_approve: ['admin', 'operations_manager', 'deputy_operations_manager']
   };
@@ -10425,7 +10427,7 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
 
   // locked cells cannot be changed through the API, whatever is sent
   [['audit', 'admin', false], ['audit', 'driver', true], ['deputy_validate', 'cluster_manager', true], ['deputy_approve', 'collector', true],
-   ['reconcile_view', 'finance', false], ['risk_view', 'finance', false], ['profit_view', 'store_manager', true], ['odoo', 'admin', false]].forEach(function (c) {
+   ['reconcile_view', 'finance', false], ['risk_view', 'finance', false], ['profit_view', 'store_manager', true], ['odoo_var', 'admin', false], ['odoo_pvs', 'admin', false]].forEach(function (c) {
     var res = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [{ key: c[0], role: c[1], on: c[2] }] });
     check(!res.ok && res.error === 'perm_locked', 'perm: ' + c[0] + ' / ' + c[1] + ' is fixed (' + res.error + ')');
   });
@@ -10448,7 +10450,7 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   // an unticked cell is refused on the server, a ticked one allowed
   var a1 = call({ action: 'adminSetPermissions', token: T.admin, version: 0, changes: [
     { key: 'audit', role: 'accountant', on: false }, { key: 'reconcile_view', role: 'accountant', on: true },
-    { key: 'deputy_validate', role: 'operations_manager', on: false }, { key: 'odoo', role: 'deputy_operations_manager', on: false },
+    { key: 'deputy_validate', role: 'operations_manager', on: false }, { key: 'odoo_var', role: 'deputy_operations_manager', on: false },
     { key: 'profit_view', role: 'operations_manager', on: true }] });
   check(a1.ok && a1.changed === 5 && a1.perms.version === 1, 'perm: the admin saves five cells (' + JSON.stringify(a1).slice(0, 120) + ')');
   check(!allowed('audit', 'accountant') && call({ action: 'listAudit', token: T.accountant }).error === 'forbidden', 'perm: unticked audit: the accountant is refused by the server');
@@ -10456,7 +10458,14 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   check(call({ action: 'importBankStatement', token: T.accountant, rows: [] }).error === 'forbidden', 'perm: seeing the reconciliation is not acting on it');
   check(!allowed('deputy_validate', 'operations_manager') && allowed('deputy_validate', 'deputy_operations_manager'), 'perm: unticked request checks: the operations manager is refused, the deputy still acts');
   check(allowed('deputy_approve', 'operations_manager'), 'perm: the area batches are their own row');
-  check(call({ action: 'odooVariance', token: T.deputy_operations_manager }).error === 'forbidden', 'perm: unticked Odoo: refused');
+  check(call({ action: 'odooVariance', token: T.deputy_operations_manager }).error === 'forbidden', 'perm: unticked Odoo vs app: refused');
+  check(allowed('odoo_pvs', 'deputy_operations_manager'), 'perm: the purchased-vs-sold screen is its own row: still open');
+  // a choice saved under the old single Odoo row holds for both screens until each is changed
+  ctx.resetExecMemo_();
+  var cfgO = ctx.configRW_(), keepP = cfgO.permissions; cfgO.permissions = { odoo: { accountant: false } }; ctx.writeRow(SHEETS.CONFIG, cfgO);
+  check(!allowed('odoo_var', 'accountant') && !allowed('odoo_pvs', 'accountant') && allowed('odoo_var', 'finance'), 'perm: the old Odoo row still counts for both screens');
+  ctx.resetExecMemo_();
+  cfgO = ctx.configRW_(); cfgO.permissions = keepP; ctx.writeRow(SHEETS.CONFIG, cfgO);
   check(call({ action: 'getProfitReport', token: T.operations_manager, dateFrom: '2026-03-01', dateTo: '2026-03-31' }).ok, 'perm: ticked profit: the operations manager reads the profit report');
   check(call({ action: 'listMeta', token: T.operations_manager }).costTypes, 'perm: and gets the cost types with it');
   // the to-do list follows: the operations manager no longer sees request checks
@@ -10536,7 +10545,7 @@ console.log('--- the permissions matrix is edited by the admin, and the server f
   var dl = call({ action: 'getSalesReport', token: T.driver, dateFrom: '2026-12-01', dateTo: '2026-12-01', locationId: 'pm-L2' });
   check(dl.ok && !(dl.entries || []).some(function (e) { return e.locationId === 'pm-L2'; }), 'perm: asking for another branch gives the driver nothing of it');
   check(JSON.stringify(ctx.permBranchIds_(U.collector)) === '["pm-L1"]' && JSON.stringify(ctx.permBranchIds_(U.driver)) === '["pm-L1"]', 'perm: a granted role\'s branches are its own');
-  ['scr_customers', 'scr_inventory', 'reconcile_view', 'profit_view', 'odoo', 'risk_view'].forEach(function (k) {
+  ['scr_customers', 'scr_inventory', 'reconcile_view', 'profit_view', 'odoo_var', 'odoo_pvs', 'risk_view'].forEach(function (k) {
     check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: k, role: 'driver', on: true }] }).error === 'perm_locked', 'perm: ' + k + ' (company-wide data) is never given to a branch role');
   });
   check(call({ action: 'adminSetPermissions', token: T.admin, version: 8, changes: [{ key: 'scr_entries', role: 'collector', on: true }] }).error === 'perm_locked', 'perm: the entry screen is never given outside the chain');
