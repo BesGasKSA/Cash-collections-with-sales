@@ -149,8 +149,6 @@ export function cardSvg(spec) {
 // pictures (a phone screen's shape), each cut falling between two blocks; a block taller than a page is cut
 // through. Pages after the first carry a slim band with the title and the page number.
 const PH = 1920, BAND = 96;
-// drawn at twice the size (2160 wide): WhatsApp re-compresses a picture, and at 1080 the small text went soft
-const ZOOM = 2;
 export function pagePngs(spec) {
   const meta = { cuts: [], H: 0 };
   const inner = pageSvg(spec, meta), H = meta.H || PH;
@@ -167,7 +165,7 @@ export function pagePngs(spec) {
   }
   const n = slices.length, rtl = spec.lang === 'ar' || spec.lang === 'ur';
   const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const opts = { fitTo: { mode: 'zoom', value: ZOOM }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: '#EDF4F1' };
+  const opts = { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: '#EDF4F1' };
   if (n === 1) return [new Resvg(inner, opts).render().asPng()];
   const full64 = Buffer.from(new Resvg(inner, opts).render().asPng()).toString('base64');
   return slices.map(([a, b], i) => {
@@ -190,7 +188,6 @@ export function pagePngs(spec) {
 }
 
 export function cardPng(spec) {
-  if (spec && spec.page) return pagePngs(spec)[0];
-  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'zoom', value: ZOOM }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: spec && spec.page ? '#EDF4F1' : C.bg });
+  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: spec && spec.page ? '#EDF4F1' : C.bg });
   return r.render().asPng();
 }
