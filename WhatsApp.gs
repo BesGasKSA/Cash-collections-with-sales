@@ -62,18 +62,91 @@ function waVerifyToken_() {
 // A right-to-left mark (U+200F) at the start of every line of a text that holds Arabic script fixes that;
 // the text is cut again to its limit, since each mark is one more character.
 var WA_RLM_ = '\u200F';
+// The chat layout (2026-12-16, the owner: headers highlighted and bold, totals and subtotals bold and
+// highlighted, more space). WhatsApp draws its own font, so the layout uses what its markup offers:
+// a section header becomes a quote block (a bar and a tinted band) in bold, a result's figure becomes inline
+// code (a shaded box), and each block gets a blank line around it. Applied once to every message here.
+var WA_RULE_ = /^\s*━{6,}\s*$/;
+function waStyle_(s) {
+  if (typeof s !== 'string' || s.indexOf('\n') < 0) return s;
+  // an English message carries a left-to-right mark on each line (Arabic names inside it): taken off for the
+  // layout and put back on every line after it
+  var ltr = /^\u200F?\u200E/m.test(s);
+  var L = s.split('\n').map(function (x) { return x.replace(/^[\u200F\u200E]+/, ''); }), out = [];
+  var bold = function (t) { t = t.trim(); return /^\*[^*]+\*$/.test(t) ? t : '*' + t.replace(/\*/g, '') + '*'; };
+  var push = function (l) { out.push(l); }, rankOn = false, tipOn = false;
+  var gap = function () { if (out.length && out[out.length - 1].trim() !== '') out.push(''); };
+  for (var i = 0; i < L.length; i++) {
+    var l = L[i];
+    if (/^\S+\s+\*[^*]+\*\s*$/.test(l)) { rankOn = /^(🏆|👤|🏪|📍|🥇)/.test(l.trim()); tipOn = /^💡/.test(l.trim()); }
+    else if (!l.trim() && !/^\s*\d+\./.test(L[i + 1] || '')) rankOn = tipOn = false;
+    // a header between two rules, or a header with a rule only above it, becomes one highlighted line
+    if (WA_RULE_.test(l) && i + 1 < L.length && /\*/.test(L[i + 1]) && !WA_RULE_.test(L[i + 1]) && L[i + 1].trim() && !/^\s{2,}/.test(L[i + 1])) {
+      var h = L[i + 1], skip = 2;
+      if (i + 2 < L.length && WA_RULE_.test(L[i + 2])) {
+        gap(); push('> ' + bold(h)); push('');
+        i += skip; while (i + 1 < L.length && L[i + 1].trim() === '') i++;
+        continue;
+      }
+    }
+    // a rule left on its own: a short quiet divider with space around it
+    // (none straight under the title block: the space is the divider there)
+    if (WA_RULE_.test(l) && out.filter(function (x) { return x.trim(); }).length <= 2 && !/^\s*>/.test(out[out.length - 1] || '')) { gap(); while (i + 1 < L.length && L[i + 1].trim() === '') i++; continue; }
+    if (WA_RULE_.test(l)) { gap(); push('┈┈┈┈┈┈┈┈┈┈┈┈'); push(''); while (i + 1 < L.length && L[i + 1].trim() === '') i++; continue; }
+    // a result: its name, then its figure on an indented line of its own. The figure goes in a shaded box;
+    // the closing results (✅ cash left, 📥 net to collect, ⏱️ still out) become one highlighted block
+    var mv = /^(\s{4,})\*([^*]+)\*(.*)$/.exec(l);
+    if (mv && /\d/.test(mv[2])) {
+      var prev = out.length ? out[out.length - 1] : '';
+      if (/^(✅|📥|⏱️|⏱)\s*\*/.test(prev)) { out[out.length - 1] = '> ' + prev; push('> `' + mv[2].trim() + '`' + mv[3]); continue; }
+      push('      `' + mv[2].trim() + '`' + mv[3]); continue;
+    }
+    // a comparison's current figure ("      Now:  *7,210.00*"): boxed, the earlier one stays plain
+    var mc = /^(\s{4,}[^*`:：]+[:：]\s+)\*([^*]*\d[^*]*)\*(.*)$/.exec(l);
+    if (mc && l.indexOf(' · ') < 0) { push(mc[1] + '`' + mc[2].trim() + '`' + mc[3]); continue; }
+    // a ranking (1. 2. 3. under 🏆 / 👤 / 🏪 / 📍): the first three get medals
+    var mr = /^([1-3])\.\s+(.*)$/.exec(l);
+    // recommendations (under 💡) get keycap numbers
+    var mk = /^([1-9])\.\s+(.*)$/.exec(l);
+    if (mk && tipOn) { push(mk[1] + '\uFE0F\u20E3 ' + mk[2]); continue; }
+    if (mr && rankOn) { push(['🥇', '🥈', '🥉'][Number(mr[1]) - 1] + ' ' + mr[2]); continue; }
+    // the closing link line: quiet, under a thin divider
+    if (/https?:\/\//.test(l) && i >= L.length - 3 && !/^\s*[>*_]/.test(l)) {
+      gap(); push('┈┈┈┈┈┈┈┈┈┈┈┈'); var u = /(https?:\/\/\S+)/.exec(l)[1], pre = l.replace(u, '').trim();
+      push((pre ? '_' + pre.replace(/[_*]/g, '') + '_\n' : '') + '🔗 ' + u); continue;
+    }
+    // a total or subtotal line ("*Total:  190 units*"): the label bold, the figure boxed
+    var mt = /^(\s*\S*\s*)\*([^*:：]+)[:：]\s+([^*]*\d[^*]*)\*(.*)$/.exec(l);
+    if (mt) { push(mt[1] + '*' + mt[2].trim() + ':*  `' + mt[3].trim() + '`' + mt[4]); continue; }
+    // a subtotal: "💰 Sales:  *7,210.00*", "🏦 *Card:* 370.00", or the current figure of a comparison
+    // ("      Now:  *7,210.00*"): its figure boxed. Item rows (▫️, 1.) stay plain bold, or every line would shout.
+    var ms = /^(\s*(?!▫|\d+\.)\S+\s+[^*`]+?[:：]\s+)\*([^*]*\d[^*]*)\*(.*)$/.exec(l);
+    if (ms && !/^\s*\d+\./.test(l) && l.indexOf(' · ') < 0) { push(ms[1] + '`' + ms[2].trim() + '`' + ms[3]); continue; }
+    var mb = /^(\s*\S+\s+\*[^*]+[:：]\*)\s*([0-9][0-9,.]*(?:\s*\S+)?)\s*$/.exec(l);
+    if (mb && !/^\s*(▫|\d+\.)/.test(l)) { push(mb[1] + '  `' + mb[2] + '`'); continue; }
+    // a bold heading on its own below the title ("*🧮 Period total*"): a highlighted section header
+    if (/^\*[^*]+\*$/.test(l.trim()) && out.filter(function (x) { return x.trim(); }).length >= 2 && !/^\s/.test(l)) { gap(); push('> ' + l.trim()); continue; }
+    // a heading line of its own ("💡 *Recommendations*") gets a blank line above it
+    if (/^\S+\s+\*[^*]+\*\s*$/.test(l) && !/^[0-9▫️•-]/.test(l)) gap();
+    push(l);
+  }
+  var res = out.join('\n').replace(/\n{3,}/g, '\n\n');
+  if (ltr) res = res.split('\n').map(function (x) { return x.slice(0, 2) === '> ' ? '> \u200E' + x.slice(2) : '\u200E' + x; }).join('\n');
+  return res;
+}
 function waRtl_(s, max) {
   if (typeof s !== 'string' || !/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s)) return s;
-  var out = s.split('\n').map(function (l) { return l.charAt(0) === WA_RLM_ ? l : WA_RLM_ + l; }).join('\n');
+  // a quote line keeps its "> " first, or WhatsApp no longer draws it as a quote: the mark goes after it
+  var out = s.split('\n').map(function (l) { if (l.charAt(0) === WA_RLM_) return l; if (l.slice(0, 2) === '> ') return '> ' + WA_RLM_ + l.slice(2); return WA_RLM_ + l; }).join('\n');
   return max && out.length > max ? out.slice(0, max - 1) + '\u2026' : out;
 }
 function waRtlPayload_(p) {
   try {
-    if (p.text && p.text.body) p.text.body = waRtl_(p.text.body, 4096);
-    if (p.image && p.image.caption) p.image.caption = waRtl_(p.image.caption, 1024);
+    if (p.text && p.text.body) p.text.body = waRtl_(waStyle_(p.text.body), 4096);
+    if (p.image && p.image.caption) p.image.caption = waRtl_(waStyle_(p.image.caption), 1024);
     var it = p.interactive;
     if (it) {
-      if (it.body && it.body.text) it.body.text = waRtl_(it.body.text, 1024);
+      if (it.body && it.body.text) it.body.text = waRtl_(waStyle_(it.body.text), 1024);
       if (it.footer && it.footer.text) it.footer.text = waRtl_(it.footer.text, 60);
       if (it.header && it.header.type === 'text' && it.header.text) it.header.text = waRtl_(it.header.text, 60);
     }
