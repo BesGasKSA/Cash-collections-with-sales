@@ -6936,7 +6936,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-16 16:11 · 22236b0';
+var BUILD_ID = '2026-12-16 16:18 · 086e9f9';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -26917,12 +26917,36 @@ function renderOdooVar(body){
   }
   function row(x, nameHtml, attrs){
     return '<tr '+(attrs || '')+'><td>'+nameHtml+'</td><td class="num">'+money(x.odoo)+'</td><td class="num">'+money(x.app)+'</td><td class="num '+tone(x.diff, x.odoo)+'"><b>'+sgn(x.diff)+'</b>'+pct(x)+'</td>' +
-      '<td class="num">'+qn(x.odooQty)+'</td><td class="num">'+qn(x.appQty)+(x.appNoQty ? '<small class="ov-noq" title="'+esc(t('ov_noQtyHint'))+'">+'+money(x.appNoQty)+' '+esc(t('ov_noQty'))+'</small>' : '')+'</td><td class="num '+tone(x.qtyDiff * 10, x.odooQty * 10)+'">'+qsgn(x.qtyDiff)+'</td></tr>';
+      '<td class="num">'+qn(x.odooQty)+'</td><td class="num">'+qn(x.appQty)+(x.appNoQty ? '<small class="ov-noq" title="'+esc(t('ov_noQtyHint'))+'">+'+money(x.appNoQty)+' '+esc(t('ov_noQty'))+'</small>' : '')+'</td><td class="num '+tone(x.qtyDiff * 10, x.odooQty * 10)+'">'+qsgn(x.qtyDiff)+'</td>'+vcTd(x)+'</tr>';
   }
-  var COLS = function(first){ return [first, t('ov_odoo'), t('ov_app'), t('ov_diff'), t('ov_odooQty'), t('ov_appQty'), t('ov_qtyDiff')]; };
+  // variance cost (2026-12-16, the owner): only when the server sent costs (a cost reader). A cell carries its own
+  // (varCost, unitCost); a branch, product or city carries the sum of its cells (_vc); a day has none.
+  var VCX = false;
+  function vcTd(x){
+    if (!VCX) return '';
+    var v = x.varCost != null ? x.varCost : x._vc;
+    if (v == null) return '<td class="num"><span class="muted"'+(Math.abs(x.qtyDiff || 0) >= 0.005 ? ' title="'+esc(t('ps_noCostHint'))+'"' : '')+'>'+(Math.abs(x.qtyDiff || 0) >= 0.005 ? '—' : '')+'</span></td>';
+    return '<td class="num '+tone(v, Math.abs(x.app || 0))+'"><b>'+(v < 0 ? '−' : v > 0.004 ? '+' : '')+money(Math.abs(v))+'</b>'+(x.unitCost != null ? '<small class="ov-pct">@ '+money(x.unitCost)+'</small>' : '')+'</td>';
+  }
+  var COLS = function(first){ return [first, t('ov_odoo'), t('ov_app'), t('ov_diff'), t('ov_odooQty'), t('ov_appQty'), t('ov_qtyDiff')].concat(VCX ? [t('ps_varCost')] : []); };
   var FLAG_T = { missing_app: 'ov_fMissApp', missing_odoo: 'ov_fMissOdoo', big_diff: 'ov_fBig', price_diff: 'ov_fPrice', repeat: 'ov_fRepeat' };
   function draw(r){
     var T = r.T;
+    VCX = !!r.costShown;
+    var vcMiss = 0;
+    if (VCX) {
+      var vB = {}, vP = {}, vC = {}, cityOf = {}, vT = 0, has = {};
+      (r.branches || []).forEach(function(b){ cityOf[b.key] = b.city || ''; });
+      (r.cells || []).forEach(function(c){
+        if (c.varCost == null) { if (Math.abs(c.qtyDiff || 0) >= 0.005) vcMiss++; return; }
+        vB[c.b] = (vB[c.b] || 0) + c.varCost; vP[c.p] = (vP[c.p] || 0) + c.varCost; vT += c.varCost;
+        var ck = cityOf[c.b] || ''; vC[ck] = (vC[ck] || 0) + c.varCost; has[c.b] = has[c.p] = has['c:' + ck] = 1;
+      });
+      (r.branches || []).forEach(function(x){ x._vc = has[x.key] ? ovR2_(vB[x.key]) : null; });
+      (r.products || []).forEach(function(x){ x._vc = has[x.key] ? ovR2_(vP[x.key]) : null; });
+      (r.cities || []).forEach(function(x){ x._vc = has['c:' + x.key] ? ovR2_(vC[x.key]) : null; });
+      T._vc = ovR2_(vT);
+    }
     out.innerHTML = '';
     out.appendChild(el('<div class="ov-scope"><b>'+esc(t('ov_counted'))+'</b> '+esc(scopeLine(r))+' <small>'+esc(t('ov_asked').replace('{t}', fmtStamp_(r.at)))+'</small></div>'));
     out.appendChild(el('<div class="ov-kpis">' +
@@ -26930,6 +26954,7 @@ function renderOdooVar(body){
       '<div class="ov-k"><span>'+esc(t('ov_app'))+'</span><b class="num">'+money(T.app)+'</b><small>'+esc(t('ov_qtyN').replace('{q}', qn(T.appQty)))+(T.appNoQty ? ' · '+esc(t('ov_noQtyN').replace('{a}', money(T.appNoQty))) : '')+'</small></div>' +
       '<div class="ov-k ov-k-diff '+tone(T.diff, T.odoo)+'"><span>'+esc(t('ov_diff'))+'</span><b class="num">'+sgn(T.diff)+'</b><small>'+(T.pct == null ? '' : (T.pct > 0 ? '+' : '')+T.pct+'% · ')+esc(t(T.diff > 0.5 ? 'ov_appMore' : T.diff < -0.5 ? 'ov_odooMore' : 'ov_same'))+'</small></div>' +
       '<div class="ov-k ov-k-q '+tone(T.qtyDiff * 10, T.odooQty * 10)+'"><span>'+esc(t('ov_qtyDiff'))+'</span><b class="num">'+qsgn(T.qtyDiff)+'</b><small>'+esc(t('ov_qtyNote'))+'</small></div>' +
+      (VCX ? '<div class="ov-k '+tone(T._vc, Math.abs(T.app || 0))+'"><span>'+esc(t('ps_varCost'))+'</span><b class="num">'+(T._vc < 0 ? '−' : T._vc > 0.004 ? '+' : '')+money(Math.abs(T._vc))+'</b><small>'+esc(vcMiss ? t('ps_noCostN').replace('{n}', vcMiss) : t('ps_varCostHint'))+'</small></div>' : '') +
     '</div>'));
     if (r.unmatched && r.unmatched.length) out.appendChild(el('<div class="msg warn">'+esc(t('ov_unmatched').replace('{n}', r.unmatched.length).replace('{names}', r.unmatched.slice(0, 6).map(function(u){ return u.name; }).join('، ')))+'</div>'));
     var fl = el('<section class="card ov-flags no-collapse"><h2>'+icon_('alert')+esc(t('ov_flags'))+' <span class="ov-n">'+r.flagCount+'</span></h2><div class="ov-fl"></div></section>');
