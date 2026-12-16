@@ -15592,6 +15592,7 @@ function reportTabs_(entries, res, note, filters, payload){
           { h: t('cu_code'), v: function(r){ return r.code; } },
           { h: t('rp_customer'), v: function(r){ return r.name; } },
           { h: t('report_city'), v: function(r){ return r.city; } },
+          { h: t('cus_contractCol'), v: function(r){ var c = byId(meta.customers, r.id); return c && c.contract ? c.contract.no + (c.contract.version > 1 ? ' v' + c.contract.version : '') : ''; } },
           // a customer whose credit has no items has no known quantity: blank here, a dash on screen
           { h: t('rp_qty'), num: true, int: true, dash: true, v: function(r){ return r.qty > 0 || !r.noQty ? Math.round(r.qty * 100) / 100 : ''; } }
         ].concat(custItemIds.map(function(pid){
@@ -32846,8 +32847,8 @@ function docLangSeg_(onChange){
 function companyCard_(content){
   var co = ((state.meta || {}).config || {}).company || {};
   var F = [['nameAr', 'co_nameAr'], ['nameEn', 'co_nameEn'], ['vatNumber', 'co_vat'], ['crNumber', 'co_cr'], ['buildingNo', 'co_building'], ['street', 'co_street'], ['district', 'co_district'], ['city', 'co_city'],
-    ['postalCode', 'co_postal'], ['additionalNo', 'co_additional'], ['phone', 'co_phone'], ['email', 'co_email'], ['bankName', 'co_bank'], ['iban', 'co_iban'], ['paymentTermsDays', 'co_terms'],
-    ['unifiedNo', 'co_unified'], ['signatoryName', 'co_signatory'], ['signatoryTitle', 'co_signatoryTitle'], ['signatoryPhone', 'co_signatoryPhone']];
+    ['postalCode', 'co_postal'], ['additionalNo', 'co_additional'], ['phone', 'co_phone'], ['email', 'co_email'], ['bankName', 'co_bank'], ['iban', 'co_iban'], ['paymentTermsDays', 'co_terms']];
+  if (typeof qtCanSee_ === 'function' && qtCanSee_()) F.push(['unifiedNo', 'co_unified'], ['signatoryName', 'co_signatory'], ['signatoryTitle', 'co_signatoryTitle'], ['signatoryPhone', 'co_signatoryPhone']);
   var card = el('<div class="card co-card"><h2>'+icon_('doc')+esc(t('co_title'))+'</h2><p class="muted">'+esc(t('co_lead'))+'</p><div class="grid">' +
     F.map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(co[f[0]] || '')+'"'+(/vat|cr|iban|postal|phone|email|terms|building|additional/i.test(f[0]) ? ' dir="ltr"' : '')+'></div>'; }).join('') +
     '</div><div class="field"><label>'+esc(t('co_note'))+'</label><textarea data-k="invoiceNote" rows="2" maxlength="600">'+esc(co.invoiceNote || '')+'</textarea></div>' +
@@ -32918,7 +32919,7 @@ function qtPendGo_(it){
       seal_lead:'A PNG with a transparent background works best. Stored privately; printed on approved contracts only.', seal_upload:'Upload seal', seal_done:'Seal saved',
       vf_title:'Contract verification', vf_ok:'This contract is genuine and matches the approved version.', vf_bad:'Not verified: the number or the stamp does not match an approved contract.', vf_party1:'Party One',
       vf_party2:'Party Two', vf_approved:'Approved', vf_open:'Open the app', cr_contract:'Contract {n} · price {p}',
-      pa_quote_approve:'A quotation waits for your approval', pa_contract_approve:'A contract waits for your approval', pa_quote_returned:'Your quotation was rejected', pa_contract_returned:'Your contract was returned',
+      pa_quote_approve:'A quotation waits for your approval', qh_created:'Created', qh_edited:'Edited', qh_submitted:'Submitted', qh_approved:'Approved', qh_rejected:'Rejected', qh_returned:'Returned for changes', qh_accepted:'Customer accepted', qh_converted:'Converted to contract', qh_unconverted:'Contract cancelled, quotation back', qh_cancelled:'Cancelled', qh_superseded:'Replaced by a revision', qh_revised:'New revision', qh_amendment:'Amendment opened', qh_amended:'Amended', qh_terminated:'Terminated', qh_stamped:'Approved and stamped', qh_profile:'Contract profile changed', cus_contractCol:'Contract', pa_contract_approve:'A contract waits for your approval', pa_quote_returned:'Your quotation was rejected', pa_contract_returned:'Your contract was returned',
       pa_contract_renewal:'A contract\'s non-renewal notice is due', pa_credit_over_limit:'A customer is over the credit limit', mss_quote_approve:'Quotes', mss_contract_approve:'Contracts', mss_quote_returned:'Quote back',
       mss_contract_returned:'Contract back', mss_contract_renewal:'Renewal', mss_credit_over_limit:'Credit limit', act_v_quote_approve:'Review', act_v_contract_approve:'Review', act_v_quote_returned:'Fix',
       act_v_contract_returned:'Fix', act_v_contract_renewal:'Open', act_v_credit_over_limit:'Open',
@@ -32952,7 +32953,7 @@ function qtPendGo_(it){
       seal_lead:'الأفضل صورة PNG بخلفية شفافة. تُحفظ بشكل خاص ولا تُطبع إلا على العقود المعتمدة.', seal_upload:'رفع الختم', seal_done:'حُفظ الختم',
       vf_title:'التحقق من العقد', vf_ok:'هذا العقد صحيح ومطابق للنسخة المعتمدة.', vf_bad:'لم يتم التحقق: الرقم أو الختم لا يطابق عقداً معتمداً.', vf_party1:'الطرف الأول',
       vf_party2:'الطرف الثاني', vf_approved:'تاريخ الاعتماد', vf_open:'فتح النظام', cr_contract:'عقد {n} · السعر {p}',
-      pa_quote_approve:'عرض سعر بانتظار اعتمادك', pa_contract_approve:'عقد بانتظار اعتمادك', pa_quote_returned:'رُفض عرض السعر الذي أعددته', pa_contract_returned:'أُعيد العقد للتعديل',
+      pa_quote_approve:'عرض سعر بانتظار اعتمادك', qh_created:'أُنشئ', qh_edited:'عُدّل', qh_submitted:'أُرسل للاعتماد', qh_approved:'اعتُمد', qh_rejected:'رُفض', qh_returned:'أُعيد للتعديل', qh_accepted:'وافق العميل', qh_converted:'حُوّل إلى عقد', qh_unconverted:'أُلغي العقد وعاد العرض', qh_cancelled:'أُلغي', qh_superseded:'استُبدل بمراجعة', qh_revised:'مراجعة جديدة', qh_amendment:'فُتح تعديل', qh_amended:'عُدّل بنسخة جديدة', qh_terminated:'فُسخ', qh_stamped:'اعتُمد وخُتم', qh_profile:'تغيّرت بيانات التعاقد', cus_contractCol:'العقد', pa_contract_approve:'عقد بانتظار اعتمادك', pa_quote_returned:'رُفض عرض السعر الذي أعددته', pa_contract_returned:'أُعيد العقد للتعديل',
       pa_contract_renewal:'اقترب موعد إشعار عدم تجديد عقد', pa_credit_over_limit:'عميل تجاوز حد الائتمان', mss_quote_approve:'عروض', mss_contract_approve:'عقود', mss_quote_returned:'عرض مرفوض',
       mss_contract_returned:'عقد معاد', mss_contract_renewal:'تجديد', mss_credit_over_limit:'حد الائتمان', act_v_quote_approve:'راجِع', act_v_contract_approve:'راجِع', act_v_quote_returned:'عدّل',
       act_v_contract_returned:'عدّل', act_v_contract_renewal:'افتح', act_v_credit_over_limit:'افتح',
@@ -32986,7 +32987,7 @@ function qtPendGo_(it){
       seal_lead:'شفاف پس منظر والی PNG بہتر ہے۔ نجی طور پر محفوظ؛ صرف منظور شدہ معاہدوں پر چھپتی ہے۔', seal_upload:'مہر اپ لوڈ کریں', seal_done:'مہر محفوظ ہو گئی',
       vf_title:'معاہدے کی تصدیق', vf_ok:'یہ معاہدہ اصلی ہے اور منظور شدہ ورژن سے مطابقت رکھتا ہے۔', vf_bad:'تصدیق نہیں ہوئی: نمبر یا مہر کسی منظور شدہ معاہدے سے نہیں ملتی۔', vf_party1:'فریق اول',
       vf_party2:'فریق دوم', vf_approved:'منظوری', vf_open:'ایپ کھولیں', cr_contract:'معاہدہ {n} · قیمت {p}',
-      pa_quote_approve:'ایک کوٹیشن آپ کی منظوری کی منتظر ہے', pa_contract_approve:'ایک معاہدہ آپ کی منظوری کا منتظر ہے', pa_quote_returned:'آپ کی کوٹیشن مسترد ہوئی', pa_contract_returned:'آپ کا معاہدہ واپس کیا گیا',
+      pa_quote_approve:'ایک کوٹیشن آپ کی منظوری کی منتظر ہے', qh_created:'بنائی گئی', qh_edited:'ترمیم ہوئی', qh_submitted:'منظوری کے لیے بھیجی', qh_approved:'منظور', qh_rejected:'مسترد', qh_returned:'ترمیم کے لیے واپس', qh_accepted:'گاہک نے قبول کیا', qh_converted:'معاہدے میں تبدیل', qh_unconverted:'معاہدہ منسوخ، کوٹیشن واپس', qh_cancelled:'منسوخ', qh_superseded:'نظرثانی سے تبدیل', qh_revised:'نئی نظرثانی', qh_amendment:'ترمیم کھولی گئی', qh_amended:'ترمیم شدہ ورژن', qh_terminated:'ختم', qh_stamped:'منظور اور مہر شدہ', qh_profile:'معاہدہ پروفائل تبدیل', cus_contractCol:'معاہدہ', pa_contract_approve:'ایک معاہدہ آپ کی منظوری کا منتظر ہے', pa_quote_returned:'آپ کی کوٹیشن مسترد ہوئی', pa_contract_returned:'آپ کا معاہدہ واپس کیا گیا',
       pa_contract_renewal:'ایک معاہدے کے عدم تجدید نوٹس کا وقت قریب ہے', pa_credit_over_limit:'ایک گاہک کریڈٹ کی حد سے تجاوز کر گیا', mss_quote_approve:'کوٹیشنز', mss_contract_approve:'معاہدے', mss_quote_returned:'کوٹیشن واپس',
       mss_contract_returned:'معاہدہ واپس', mss_contract_renewal:'تجدید', mss_credit_over_limit:'کریڈٹ حد', act_v_quote_approve:'دیکھیں', act_v_contract_approve:'دیکھیں', act_v_quote_returned:'درست کریں',
       act_v_contract_returned:'درست کریں', act_v_contract_renewal:'کھولیں', act_v_credit_over_limit:'کھولیں',
@@ -33014,7 +33015,7 @@ function qtPendGo_(it){
     '.qt-stamp{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;margin:10px 0;background:#E9F5EB;color:#1F6B33}.qt-stamp.bad{background:#FBE4E1;color:#A3261B}.qt-stamp small{display:block}.qt-stamp code{font-size:11px;word-break:break-all;direction:ltr;display:block}' +
     '.qt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.qt-seg{display:inline-flex;margin-bottom:12px;border:1px solid var(--border,#E3DCCB);border-radius:999px;overflow:hidden;margin-top:10px}.qt-seg button{border:0;background:transparent;padding:7px 14px;font:inherit;cursor:pointer;color:inherit}.qt-seg button.on{background:var(--primary,#4D6D51);color:#fff}' +
     '.cr-con{font-size:12.5px;margin:2px 0 6px;color:#1F6B33}.cr-con.over{color:#A3261B}.vf{max-width:520px;margin:8vh auto;padding:0 16px}.vf .card{text-align:center}.vf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:start;margin:14px 0}.vf dt{color:#6B7468}' +
-    '@media (max-width:640px){.qt-item{grid-template-columns:1fr auto}.qt-lines thead{display:none}.qt-lines tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0}.qt-lines td{border:0}}';
+    '@media (max-width:640px){.qt-item{grid-template-columns:1fr auto}.qt-lines thead{display:none}.qt-lines tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0}.qt-lines td{border:0;text-align:start}.qt-lines td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#6B7468}}';
   var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 })();
 
@@ -33032,7 +33033,7 @@ var QT_FIELD_KEYS_ = { contractDate:'con_contractDate', contractCity:'con_city',
 function qtFieldName_(f){ return QT_FIELD_KEYS_[f] ? t(QT_FIELD_KEYS_[f]) : f; }
 function qtHistHtml_(h){
   return '<details><summary>'+esc(t('qt_history'))+'</summary><ul class="qt-hist">' + (h || []).slice().reverse().map(function(x){
-    return '<li><time dir="ltr">'+esc(qtTime_(x.at))+'</time> · <b>'+esc(t('qt_st_' + x.a) !== 'qt_st_' + x.a ? t('qt_st_' + x.a) : x.a)+'</b> · '+esc(userName(x.by) || x.byName || '')+(x.note ? ' — <i>'+esc(x.note)+'</i>' : '')+'</li>'; }).join('') + '</ul></details>';
+    return '<li><time dir="ltr">'+esc(qtTime_(x.at))+'</time> · <b>'+esc(t('qh_' + x.a) !== 'qh_' + x.a ? t('qh_' + x.a) : t('qt_st_' + x.a) !== 'qt_st_' + x.a ? t('qt_st_' + x.a) : x.a)+'</b> · '+esc(userName(x.by) || x.byName || '')+(x.note ? ' — <i>'+esc(x.note)+'</i>' : '')+'</li>'; }).join('') + '</ul></details>';
 }
 // the shared terms form (quotation and contract); `legal` folds the notice periods away
 var QT_TERMS_MAIN_ = ['paymentMode', 'paymentDays', 'deliveryDays', 'termMonths', 'ownership', 'custodyCount', 'depositPerCylinder', 'orderMode', 'orderDetails', 'deliveryPoints', 'minQty'];
@@ -33068,7 +33069,7 @@ var QT_PROFILE_F_ = [['legalName', 'cp_legalName'], ['crNumber', 'cp_cr'], ['uni
   ['district', 'cp_district'], ['city', 'cp_city'], ['postalCode', 'cp_postal'], ['additionalNo', 'cp_additional'], ['shortAddress', 'cp_short'], ['phone', 'cp_phone'], ['email', 'cp_email'],
   ['contactName', 'cp_contact'], ['contactTitle', 'cp_contactTitle'], ['contactPhone', 'cp_contactPhone'], ['contactEmail', 'cp_contactEmail'], ['creditLimit', 'cp_limit']];
 function qtTabProfile_(card, id, onSaved){
-  var c = byId(state.meta.customers, id) || {}, ro = !qtCanDraft_();
+  var c = byId(state.meta.customers, id) || {}, ro = !(qtCanSee_() && state.user.role === 'admin');
   card.innerHTML = '<p class="muted">'+esc(t('cp_lead'))+'</p><div class="qt-grid"><div class="field"><label>'+esc(t('cp_entityType'))+'</label><select data-k="entityType"'+(ro ? ' disabled' : '')+'>' +
     [['company', 'et_company'], ['establishment', 'et_establishment']].map(function(o){ return '<option value="'+o[0]+'"'+((c.entityType || 'company') === o[0] ? ' selected' : '')+'>'+esc(t(o[1]))+'</option>'; }).join('') + '</select></div>' +
     QT_PROFILE_F_.map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]] == null ? '' : c[f[0]])+'"'+(/Number|No|postal|phone|Phone|email|Email|creditLimit|crNumber/.test(f[0]) ? ' dir="ltr"' : '')+(ro ? ' disabled' : '')+'></div>'; }).join('') +
@@ -33184,7 +33185,7 @@ function qtView_(card, qid, custId, refresh){
       (q.belowList ? '<div class="qt-warn">'+icon_('alert')+esc(t('qt_belowList'))+'</div>' : '') +
       (q.rejectReason && st === 'rejected' ? '<div class="qt-warn">'+esc(t('qt_reason'))+': '+esc(q.rejectReason)+'</div>' : '') +
       '<div class="tbl-scroll"><table class="qt-lines"><thead><tr><th>'+esc(t('qt_product'))+'</th><th class="n">'+esc(t('qt_qty'))+'</th><th class="n">'+esc(t('qt_price'))+'</th><th class="n">'+esc(t('qt_list'))+'</th><th class="n">'+esc(t('qt_amount'))+'</th></tr></thead><tbody>' +
-      (q.lines || []).map(function(l){ return '<tr><td>'+esc(l.name)+(l.manual ? ' <span class="chip">'+esc(t('qt_manual'))+'</span>' : '')+'</td><td class="n">'+esc(l.qty)+'</td><td class="n"><bdi dir="ltr">'+money(l.unitPrice)+'</bdi></td><td class="n"><bdi dir="ltr">'+money(l.listPrice)+'</bdi></td><td class="n"><bdi dir="ltr">'+money(l.amount)+'</bdi></td></tr>'; }).join('') +
+      (q.lines || []).map(function(l){ return '<tr><td>'+esc(l.name)+(l.manual ? ' <span class="chip">'+esc(t('qt_manual'))+'</span>' : '')+'</td><td class="n" data-l="'+esc(t('qt_qty'))+'">'+esc(l.qty)+'</td><td class="n" data-l="'+esc(t('qt_price'))+'"><bdi dir="ltr">'+money(l.unitPrice)+'</bdi></td><td class="n" data-l="'+esc(t('qt_list'))+'"><bdi dir="ltr">'+money(l.listPrice)+'</bdi></td><td class="n" data-l="'+esc(t('qt_amount'))+'"><bdi dir="ltr">'+money(l.amount)+'</bdi></td></tr>'; }).join('') +
       '</tbody></table></div><div class="qt-tot"><span>'+esc(t('qt_ex'))+' <b dir="ltr">'+money(q.totals.ex)+'</b></span><span>'+esc(t('qt_vat'))+' <b dir="ltr">'+money(q.totals.vat)+'</b></span><span>'+esc(t('qt_total'))+' <b dir="ltr">'+money(q.totals.total)+'</b></span></div>' +
       '<p class="muted">'+esc(t('qt_valid'))+' <bdi dir="ltr">'+esc(q.validUntil)+'</bdi></p>' + qtTermsHtml_(q.terms, true) +
       (q.note ? '<p>'+esc(q.note)+'</p>' : '') + '<div class="field qtReasonW" hidden><label>'+esc(t('qt_reason'))+'</label><input class="qtReason" maxlength="1000"></div><div class="qt-act"></div><div class="qtMsg"></div>' + qtHistHtml_(q.history);
@@ -33206,7 +33207,7 @@ function qtView_(card, qid, custId, refresh){
     }
     if (st === 'approved' && qtCanDraft_()) btn(t('qt_accept'), '', function(){ go('acceptQuotation'); });
     if (st === 'accepted' && qtCanDraft_()) btn(t('qt_toContract'), '', function(){
-      api('createContract', { quotationId: q.id, clientRef: 'c' + q.id }).then(function(r2){
+      api('createContract', { quotationId: q.id, clientRef: 'c' + q.id + '-' + Date.now().toString(36) }).then(function(r2){
         if (!r2.ok){ qtErr_(msg, r2); return; }
         QT_.open = null; QT_.cOpen = r2.contract.id; CUS_.tab = 'contracts'; refresh();
       });
@@ -33312,7 +33313,7 @@ function quotationDocHtml_(q){
   var pm = { monthly: 'شهري', advance: 'مقدّم', on_delivery: 'عند التسليم' }[T.paymentMode] || '';
   var inner = '<div class="pg"><div class="wm"><span><img src="'+ICON_SRC+'" alt=""></span></div>' + (q.state !== 'approved' && q.state !== 'accepted' && q.state !== 'converted' ? '<div class="stamp">مسودة<small>DRAFT</small></div>' : '') +
     docBand_(co, 'عرض سعر', { title: 'Quotation', vat: 'VAT', cr: 'CR' }, 'en') + '<div class="main">' +
-    '<div class="meta"><div><span>رقم العرض · No.</span><b>'+docEsc_(qtNo_(q))+'</b></div><div><span>التاريخ · Date</span><b>'+docEsc_(String(q.createdAt || '').slice(0, 10))+'</b></div>' +
+    '<div class="meta"><div><span>رقم العرض · No.</span><b>'+docEsc_(qtNo_(q))+'</b></div><div><span>التاريخ · Date</span><b>'+docEsc_(qtTime_(q.submittedAt || q.createdAt).slice(0, 10))+'</b></div>' +
     '<div><span>ساري حتى · Valid until</span><b>'+docEsc_(q.validUntil)+'</b></div><div><span>العملة · Currency</span><b>SAR</b></div></div>' +
     '<div class="parties"><div class="party"><h3><span>العميل</span><span>Customer</span></h3><div class="nm">'+docEsc_(b.legalName || cu.legalName || cu.name || '')+'</div><table>' +
     '<tr><td>السجل التجاري</td><td dir="ltr">'+docEsc_(b.crNumber || cu.crNumber || '—')+'</td></tr><tr><td>الرقم الضريبي</td><td dir="ltr">'+docEsc_(b.vatNumber || cu.vatNumber || '—')+'</td></tr>' +
@@ -33443,7 +33444,7 @@ function renderVerify_(){
     var c = r.contract;
     b.innerHTML = '<div class="qt-stamp">'+icon_('check')+'<b>'+esc(t('vf_ok'))+'</b></div><dl><dt>'+esc(t('qt_no'))+'</dt><dd dir="ltr">'+esc(c.no)+' v'+esc(c.version)+'</dd>' +
       '<dt>'+esc(t('vf_party1'))+'</dt><dd>'+esc(c.partyOne)+'</dd><dt>'+esc(t('vf_party2'))+'</dt><dd>'+esc(c.partyTwo)+'</dd>' +
-      '<dt>'+esc(t('con_start'))+'</dt><dd dir="ltr">'+esc(c.startDate)+' → '+esc(c.currentEnd || c.endDate)+'</dd><dt>'+esc(t('vf_approved'))+'</dt><dd dir="ltr">'+esc(String(c.approvedAt).slice(0, 10))+'</dd>' +
+      '<dt>'+esc(t('con_start'))+'</dt><dd dir="ltr">'+esc(c.startDate)+' → '+esc(c.currentEnd || c.endDate)+'</dd><dt>'+esc(t('vf_approved'))+'</dt><dd dir="ltr">'+esc(qtTime_(c.approvedAt).slice(0, 10))+'</dd>' +
       '<dt>'+esc(t('qt_state'))+'</dt><dd>'+qtSt_(c.state)+'</dd></dl>';
   });
 }
