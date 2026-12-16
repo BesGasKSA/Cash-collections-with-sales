@@ -2202,6 +2202,8 @@ function actionMeta_(req, user) {
   var incomeItems = readSheet(SHEETS.INCOME_ITEMS);
   var expenseItems = readSheet(SHEETS.EXPENSE_ITEMS);
   var customers = readSheet(SHEETS.CUSTOMERS);
+  // each customer's contract in force, for the credit-sale form and the customer pages (Contracts.gs)
+  try { var conBy = qtActiveContracts_(); customers = customers.map(function (c) { if (!conBy[c.id]) return c; var o = {}; safeOwnKeys_(c).forEach(function (k) { o[k] = c[k]; }); o.contract = conBy[c.id]; return o; }); } catch (eCon) { console.error('contracts meta: ' + eCon); }
   var channels = readSheet(SHEETS.CHANNELS);
   var cities = readSheet(SHEETS.CITIES);
   // the inventory items the branches count (LPG Task 1b)
@@ -2224,7 +2226,7 @@ function actionMeta_(req, user) {
   if (!isCompanyWide_(user.role)) {
     // holders' iqama numbers are private, and they are sign-in names
     pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
-    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null }; });
+    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null, contract: c.contract || null }; });
     // non-admins get every row (ids needed for pickers/labels) but only the
     // safe columns per the reference app's rule: restrict fields, not rows.
     users = users.map(function (u) {

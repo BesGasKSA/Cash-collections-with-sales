@@ -10738,6 +10738,8 @@ console.log('--- quotations and supply contracts: quote, four eyes, contract fro
   check(cl({ action: 'submitContract', token: ops, id: am.contract.id }).ok, 'qt: the amendment is submitted');
   check(cl({ action: 'decideContract', token: adm, id: am.contract.id, decision: 'approve' }).ok, 'qt: and approved by someone else');
   check(q7.getById_(S.CONTRACTS, cid).status === 'superseded', 'qt: version 1 is superseded, still on file');
+  var bmMeta = cl({ action: 'listMeta', token: bm }), bmCu = ((bmMeta.customers) || []).filter(function (c) { return c.id === 'cuX'; })[0] || {};
+  check(bmCu.contract && bmCu.contract.version === 2 && bmCu.contract.prices.p11 === 22 && bmCu.creditLimit === 5000 && !bmCu.crNumber, 'qt: the credit-sale form gets the contract in force (v2, its prices) and the credit limit, not the legal file');
   check(cl({ action: 'verifyContract', no: row.txNo, h: row.stamp.hash }).contract.state === 'superseded', 'qt: and its QR says so');
   check(cl({ action: 'terminateContract', token: fin, id: am.contract.id }).error === 'reason_required', 'qt: termination needs a reason');
   check(cl({ action: 'terminateContract', token: fin, id: am.contract.id, reason: 'customer closed' }).ok, 'qt: finance terminates with a reason');

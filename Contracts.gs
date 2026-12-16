@@ -716,3 +716,18 @@ function qtNotify_(kind, row) {
     });
   } catch (e) { console.error('qt notify: ' + e); }
 }
+
+// the contract in force per customer (approved, started or scheduled, not superseded or terminated):
+// its number, version, dates and prices, for listMeta
+function qtActiveContracts_() {
+  var out = Object.create(null);
+  readSheetRO_(SHEETS.CONTRACTS).forEach(function (c) {
+    if (c.status !== 'approved') return;
+    var prev = out[c.customerId];
+    if (prev && prev.version > Number(c.version || 1)) return;
+    var prices = {}; (c.lines || []).forEach(function (l) { prices[l.productId] = l.unitPrice; });
+    out[c.customerId] = { id: c.id, no: c.txNo || '', version: Number(c.version || 1), state: conState_(c), startDate: c.startDate, end: conCurrentEnd_(c), prices: prices,
+      paymentMode: (c.terms || {}).paymentMode || '', paymentDays: (c.terms || {}).paymentDays };
+  });
+  return out;
+}
