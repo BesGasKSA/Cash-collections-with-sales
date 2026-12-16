@@ -48,7 +48,8 @@ var ENTITY_CHILDREN = {
   expense_item: [{ sheet: SHEETS.ENTRIES, field: 'expenseItemId' }],
   // a customer with credit history stays on file (deactivate instead)
   customer: [{ sheet: SHEETS.ENTRIES, field: 'creditCustomerId' }, { sheet: SHEETS.ENTRIES, field: 'paymentCustomerId' },
-    { sheet: SHEETS.CUSTOMER_PAYMENTS, field: 'customerId' }, { sheet: SHEETS.SALES_INVOICES, field: 'customerId' }],
+    { sheet: SHEETS.CUSTOMER_PAYMENTS, field: 'customerId' }, { sheet: SHEETS.SALES_INVOICES, field: 'customerId' },
+    { sheet: SHEETS.QUOTATIONS, field: 'customerId' }, { sheet: SHEETS.CONTRACTS, field: 'customerId' }],
   // a channel with sales on it stays on file (deactivate instead)
   channel: [{ sheet: SHEETS.ENTRIES, field: 'channelId' }],
   // a city is referenced by name, not id — see actionAdminDeleteEntity_
@@ -908,6 +909,9 @@ function validateEntity_(kind, d) {
     if (d.vatNumber != null && String(d.vatNumber).trim() !== '' && !saVatOk_(String(d.vatNumber).trim())) return 'invalid_vat_number';
     if (d.crNumber != null && String(d.crNumber).trim() !== '' && !saCrOk_(String(d.crNumber).trim())) return 'invalid_cr_number';
     if (d.postalCode != null && String(d.postalCode).trim() !== '' && !/^\d{5}$/.test(String(d.postalCode).trim())) return 'invalid_postal_code';
+    // the contract profile (Contracts.gs): unified national number 10 digits starting with 7, a credit limit never negative
+    if (d.unifiedNo != null && String(d.unifiedNo).trim() !== '' && !saUnifiedOk_(String(d.unifiedNo).trim())) return 'invalid_unified_number';
+    if (d.creditLimit != null && d.creditLimit !== '' && !(isFinite(Number(d.creditLimit)) && Number(d.creditLimit) >= 0)) return 'invalid_amount';
     // the customer's delivery fee per unit, product by product; it is added
     // to their credit lines on its own (special prices were dropped 2026-09-29)
     // and the driver's commission per unit (2026-09-29)
@@ -2220,7 +2224,7 @@ function actionMeta_(req, user) {
   if (!isCompanyWide_(user.role)) {
     // holders' iqama numbers are private, and they are sign-in names
     pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
-    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions) }; });
+    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null }; });
     // non-admins get every row (ids needed for pickers/labels) but only the
     // safe columns per the reference app's rule: restrict fields, not rows.
     users = users.map(function (u) {

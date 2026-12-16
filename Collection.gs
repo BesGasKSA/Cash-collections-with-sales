@@ -4083,7 +4083,8 @@ function actionDashboard_(req, user) {
 // a person is told only about what they may act on. Nothing is written.
 // kind order below is the order the client lists them in.
 var PENDING_KINDS_ = ['confirm_receipt', 'deputy_validate', 'deputy_batch', 'returned_fix', 'batch_rejected',
-  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'deposit_confirm', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high'];
+  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'deposit_confirm', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high',
+  'quote_approve', 'contract_approve', 'quote_returned', 'contract_returned', 'contract_renewal', 'credit_over_limit'];
 function actionMyPendingActions_(req, user) {
   var items = [];
   function add(kind, o) { o.kind = kind; items.push(o); }
@@ -4256,6 +4257,8 @@ function actionMyPendingActions_(req, user) {
     } catch (x) { console.error('remaining: ' + x); }
   }
 
+  // quotations, contracts and credit limits (Contracts.gs)
+  try { qtPendingItems_(user, add); } catch (eQt) { console.error('quotations pending: ' + eQt); }
   items.sort(function (a, b) {
     var k = PENDING_KINDS_.indexOf(a.kind) - PENDING_KINDS_.indexOf(b.kind);
     if (k) return k;

@@ -79,7 +79,10 @@ var SHEETS = {
   CUSTOMER_PAYMENTS: 'customer_payments',
   SALES_INVOICES: 'sales_invoices',
   // the devices that receive push notifications, one row per browser or phone (Push.gs, 2026-10-26)
-  PUSH_TOKENS: 'push_tokens'
+  PUSH_TOKENS: 'push_tokens',
+  // quotations and supply contracts of credit customers (Contracts.gs, 2026-12-16)
+  QUOTATIONS: 'quotations',
+  CONTRACTS: 'contracts'
 };
 
 var IDLE_MS = 2 * 3600 * 1000;   // was 12h; the screens sign out after 10 idle minutes (security review 2026-10-04)
@@ -448,7 +451,8 @@ function writeRows_(name, rows) {
 var TX_PREFIX_ = {
   daily_entries: 'DAY', area_bulk_batches: 'ABU', inventory_moves: 'STM', bank_statement_lines: 'BST',
   risk_items: 'RSK', cost_lines: 'CSL', product_costs: 'PCH', rate_changes: 'RCH', entry_photos: 'PHO',
-  customer_payments: 'CPY', sales_invoices: 'INV', stock_counts: 'CNT'
+  customer_payments: 'CPY', sales_invoices: 'INV', stock_counts: 'CNT',
+  quotations: 'QT', contracts: 'CON'
 };
 var TX_HANDOFF_PREFIX_ = { car_to_location: 'HCB', location_to_cluster: 'HBA', cluster_to_collector: 'HAC', collector_to_collector: 'HCC', deposit: 'DEP' };
 var TX_FLAG_ = 'TX_NUMBERED_V1';
@@ -1127,6 +1131,8 @@ function route_(req) {
   if (action === 'acceptInvite') return actionAcceptInvite_(req);
   // the sign-in page's city bubbles: cities and active branch counts only, nothing else (the owner, 2026-12-03)
   if (action === 'signInCities') return actionSignInCities_();
+  // the QR on a printed contract: number, parties, dates and state for the holder of its stamp (Contracts.gs)
+  if (action === 'verifyContract') return actionVerifyContract_(req);
 
   // every other action requires a session
   var session = requireAuth_(req);
@@ -1252,6 +1258,27 @@ function route_(req) {
     createInvoice: function () { return actionCreateInvoice_(req, user); },
     creditInvoice: function () { return actionCreditInvoice_(req, user); },
     listInvoices: function () { return actionListInvoices_(req, user); },
+    // quotations and supply contracts (Contracts.gs)
+    saveCustomerProfile: function () { return actionSaveCustomerProfile_(req, user); },
+    listQuotations: function () { return actionListQuotations_(req, user); },
+    getQuotation: function () { return actionGetQuotation_(req, user); },
+    saveQuotation: function () { return actionSaveQuotation_(req, user); },
+    submitQuotation: function () { return actionSubmitQuotation_(req, user); },
+    decideQuotation: function () { return actionDecideQuotation_(req, user); },
+    acceptQuotation: function () { return actionAcceptQuotation_(req, user); },
+    cancelQuotation: function () { return actionCancelQuotation_(req, user); },
+    reviseQuotation: function () { return actionReviseQuotation_(req, user); },
+    listContracts: function () { return actionListContracts_(req, user); },
+    getContract: function () { return actionGetContract_(req, user); },
+    createContract: function () { return actionCreateContract_(req, user); },
+    saveContract: function () { return actionSaveContract_(req, user); },
+    submitContract: function () { return actionSubmitContract_(req, user); },
+    decideContract: function () { return actionDecideContract_(req, user); },
+    amendContract: function () { return actionAmendContract_(req, user); },
+    terminateContract: function () { return actionTerminateContract_(req, user); },
+    cancelContract: function () { return actionCancelContract_(req, user); },
+    uploadCompanySeal: function () { return actionUploadCompanySeal_(req, user); },
+    getSealImage: function () { return actionGetSealImage_(req, user); },
     transferInventory: function () { return actionTransferInventory_(req, user); },
     carStockMove: function () { return actionCarStockMove_(req, user); },
     importInventoryDay: function () { return actionImportInventoryDay_(req, user); },

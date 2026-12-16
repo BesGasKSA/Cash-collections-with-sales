@@ -20,7 +20,9 @@ function saCrOk_(v) { return /^\d{10}$/.test(String(v || '')); }
 var r2_ = function (x) { return Math.round(Number(x || 0) * 100) / 100; };
 // The company profile as Settings sends it: text trimmed, numbers checked.
 var COMPANY_FIELDS_ = ['nameAr', 'nameEn', 'vatNumber', 'crNumber', 'buildingNo', 'street', 'district', 'city', 'postalCode', 'additionalNo',
-  'country', 'phone', 'email', 'iban', 'bankName', 'paymentTermsDays', 'invoiceNote'];
+  'country', 'phone', 'email', 'iban', 'bankName', 'paymentTermsDays', 'invoiceNote',
+  // Party One of the supply contract (2026-12-16): the unified national number and who signs for the company
+  'unifiedNo', 'signatoryName', 'signatoryTitle', 'signatoryPhone'];
 function companyClean_(d) {
   if (!d || typeof d !== 'object') return { error: 'invalid_input' };
   var co = {};
@@ -31,6 +33,8 @@ function companyClean_(d) {
   if (co.crNumber && !saCrOk_(co.crNumber)) return { error: 'invalid_cr_number' };
   if (co.postalCode && !/^\d{5}$/.test(co.postalCode)) return { error: 'invalid_postal_code' };
   if (co.iban && !/^SA\d{22}$/.test(co.iban)) return { error: 'invalid_iban' };
+  co.unifiedNo = (co.unifiedNo || '').replace(/\s+/g, '');
+  if (co.unifiedNo && !/^7\d{9}$/.test(co.unifiedNo)) return { error: 'invalid_unified_number' };
   if (co.paymentTermsDays && !(/^\d{1,3}$/.test(co.paymentTermsDays))) return { error: 'invalid_setting' };
   if (!co.country) co.country = 'SA';
   return { company: co };

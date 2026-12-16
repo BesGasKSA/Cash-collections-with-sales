@@ -10629,5 +10629,125 @@ console.log('--- two-factor sign-in required for admin and finance (2026-12-12) 
   check(tc.ok && call({ action: 'listEntries', token: tc.token || tl.token }).error === 'twofa_setup_required', '2fa required: then the 2FA setup comes next');
   ctx.TFA_REQUIRED_ROLES_ = keep;
 })();
+console.log('--- quotations and supply contracts: quote, four eyes, contract from the template, stamp, verify (2026-12-16) ---');
+(function () {
+  var q7 = harness.buildContext(), S = q7.SHEETS, salt = q7.randomSalt_();
+  function cl(p) { try { return q7.route_(p); } catch (e) { return { ok: false, error: String(e && e.message || e) }; } }
+  function u(id, role) { q7.writeRow(S.USERS, { id: id, name: id, email: id + '@bestgas.sa', role: role, active: true, language: 'en', salt: salt, pass: q7.hashPw_('Bootstrap#1', salt), mustChangePw: false }); }
+  function tk(id) { return cl({ action: 'login', email: id + '@bestgas.sa', password: 'Bootstrap#1' }).token; }
+  ['qtAdm:admin', 'qtFin:finance', 'qtOps:operations_manager', 'qtDep:deputy_operations_manager', 'qtBm:store_manager', 'qtAcc:accountant'].forEach(function (x) { var p = x.split(':'); u(p[0], p[1]); });
+  var adm = tk('qtAdm'), fin = tk('qtFin'), ops = tk('qtOps'), dep = tk('qtDep'), bm = tk('qtBm'), acc = tk('qtAcc');
+  q7.writeRow(S.PRODUCTS, { id: 'p11', code: 'PR-1', name: 'أسطوانة حديد 11 كجم (إعادة تعبئة)', type: 'goods', unitPrice: 20, active: true });
+  q7.writeRow(S.PRODUCTS, { id: 'p48', code: 'PR-2', name: 'أسطوانة 48 كجم', type: 'goods', unitPrice: 90, active: true });
+  q7.writeRow(S.CUSTOMERS, { id: 'cuX', code: 'CUS-0001', name: 'مطعم الاختبار', active: true, deliveryFees: { p11: 2 } });
+
+  // the customer's legal identity, address and signatory
+  check(cl({ action: 'saveCustomerProfile', token: bm, customerId: 'cuX', profile: { crNumber: '1010101010' } }).error === 'forbidden', 'qt: a branch manager does not edit a customer profile');
+  check(cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { unifiedNo: '1234' } }).error === 'invalid_unified_number', 'qt: the unified number is 10 digits starting with 7');
+  check(cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { creditLimit: '-5' } }).error === 'invalid_amount', 'qt: a credit limit is never negative');
+  var prof = cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { entityType: 'company', legalName: 'شركة مطاعم الاختبار', crNumber: '١٠١٠١٠١٠١٠',
+    unifiedNo: '7000000001', vatNumber: '300000000000003', city: 'الرياض', district: 'العليا', street: 'التحلية', buildingNo: '1234', postalCode: '12345',
+    phone: '0110000000', contactName: 'فهد', contactTitle: 'المدير العام', creditLimit: '5000' } });
+  check(prof.ok && prof.customer.crNumber === '1010101010' && prof.customer.creditLimit === 5000, 'qt: the deputy fills the contract profile; Arabic digits are read (' + (prof.error || '') + ')');
+  check(q7.readSheet(S.AUDIT).some(function (a) { return a.action === 'customer_profile' && /creditLimit/.test(a.detail); }), 'qt: every profile change is audited with old and new');
+
+  // a quotation: lines priced from the product plus the customer's delivery fee
+  check(cl({ action: 'saveQuotation', token: acc, quotation: { customerId: 'cuX', lines: [{ productId: 'p11', qty: 10 }] } }).error === 'forbidden', 'qt: the accountant reads but does not draft');
+  check(cl({ action: 'saveQuotation', token: dep, quotation: { customerId: 'cuX', lines: [] } }).error === 'lines_required', 'qt: a quotation needs a line');
+  var q1 = cl({ action: 'saveQuotation', token: dep, clientRef: 'r1', quotation: { customerId: 'cuX', lines: [{ productId: 'p11', qty: 100 }, { productId: 'p48', qty: 5, unitPrice: 80 }],
+    terms: { paymentMode: 'monthly', paymentDays: 30, custodyCount: 20, depositPerCylinder: 50, deliveryPoints: 'فرع العليا' } } });
+  check(q1.ok && /^QT-\d{4}-\d{6}$/.test(q1.quotation.txNo), 'qt: a draft is numbered QT-YYYY-NNNNNN (' + (q1.error || q1.quotation.txNo) + ')');
+  var l11 = q1.quotation.lines[0], l48 = q1.quotation.lines[1];
+  check(l11.unitPrice === 22 && l11.listPrice === 22 && !l11.manual && l11.amount === 2200, 'qt: default price = product 20 + the customer\'s delivery fee 2 (delivery is inside the contract price)');
+  check(l48.manual && l48.belowList && q1.quotation.belowList, 'qt: a price below the list is marked manual and flagged for the approver');
+  close(q1.quotation.totals.total, 2600, 'qt: total with VAT');
+  close(q1.quotation.totals.vat, Math.round(2600 / 1.15 * 0.15 * 100) / 100, 'qt: VAT inside the prices');
+  check(cl({ action: 'saveQuotation', token: dep, clientRef: 'r1', quotation: { customerId: 'cuX', lines: [{ productId: 'p11', qty: 1 }] } }).already, 'qt: a second tap of the same draft writes nothing new');
+  var qid = q1.quotation.id;
+  check(cl({ action: 'submitQuotation', token: dep, id: qid }).ok, 'qt: the author submits');
+  check(cl({ action: 'saveQuotation', token: dep, quotation: { id: qid, lines: [{ productId: 'p11', qty: 1 }] } }).error === 'quote_locked', 'qt: a submitted quotation is no longer edited');
+  // four eyes
+  check(cl({ action: 'decideQuotation', token: dep, id: qid, decision: 'approve' }).error === 'forbidden', 'qt: the deputy drafts but does not approve');
+  var pOps = cl({ action: 'myPendingActions', token: ops });
+  check(pOps.ok && pOps.items.some(function (i) { return i.kind === 'quote_approve' && i.refId === qid; }), 'qt: the approver sees it in the to-do list');
+  check(cl({ action: 'decideQuotation', token: ops, id: qid, decision: 'reject' }).error === 'reason_required', 'qt: a rejection needs its reason');
+  check(cl({ action: 'decideQuotation', token: ops, id: qid, decision: 'reject', note: 'price of 48 kg too low' }).ok, 'qt: operations rejects with a reason');
+  check(cl({ action: 'myPendingActions', token: dep }).items.some(function (i) { return i.kind === 'quote_returned' && i.refId === qid; }), 'qt: the author sees the rejection');
+  var q2 = cl({ action: 'reviseQuotation', token: dep, id: qid, clientRef: 'rv1' });
+  check(q2.ok && q2.quotation.rev === 2 && q2.quotation.txNo === q1.quotation.txNo && q2.quotation.status === 'draft', 'qt: a revision keeps the number, rev 2, as a new draft');
+  check(q7.getById_(S.QUOTATIONS, qid).status === 'superseded', 'qt: the earlier revision stays on file, superseded');
+  var q2id = q2.quotation.id;
+  check(cl({ action: 'saveQuotation', token: ops, quotation: { id: q2id, lines: [{ productId: 'p11', qty: 100 }, { productId: 'p48', qty: 5 }], terms: { termMonths: 24 } } }).ok, 'qt: operations edits the new revision');
+  check(cl({ action: 'submitQuotation', token: dep, id: q2id }).ok, 'qt: and the deputy submits it');
+  check(cl({ action: 'decideQuotation', token: ops, id: q2id, decision: 'approve' }).error === 'conflict_of_interest', 'qt: whoever edited a revision never approves it');
+  check(cl({ action: 'createContract', token: dep, quotationId: q2id }).error === 'quote_not_accepted', 'qt: no contract before the customer accepts');
+  check(cl({ action: 'decideQuotation', token: fin, id: q2id, decision: 'approve', note: 'ok' }).ok, 'qt: finance approves (not a party)');
+  check(cl({ action: 'acceptQuotation', token: dep, id: q2id, acceptedOn: '2999-01-01' }).error === 'invalid_date', 'qt: acceptance is not dated in the future');
+  check(cl({ action: 'acceptQuotation', token: dep, id: q2id }).ok, 'qt: the customer\'s acceptance is recorded');
+
+  // the contract from the template
+  var c1 = cl({ action: 'createContract', token: dep, quotationId: q2id, clientRef: 'c1' });
+  check(c1.ok && /^CON-\d{4}-\d{6}$/.test(c1.contract.txNo), 'qt: the accepted quotation becomes a contract CON-YYYY-NNNNNN (' + (c1.error || c1.contract.txNo) + ')');
+  check(cl({ action: 'createContract', token: dep, quotationId: q2id }).error === 'already_converted', 'qt: a quotation is converted once');
+  check(cl({ action: 'createContract', token: dep, quotationId: q2id, clientRef: 'c1' }).already, 'qt: a second tap returns the same contract');
+  var cid = c1.contract.id, doc = c1.contract.doc;
+  check(doc.blocks.length === q7.CON_TEMPLATE_V1_.blocks.length, 'qt: every paragraph of the template is rendered');
+  var txt = doc.blocks.map(function (b) { return b.x + ' ' + (b.y || ''); }).join('\n');
+  check(/\{\{/.test(txt) === false, 'qt: no {{field}} is left in the text');
+  check(txt.indexOf('1010101010') >= 0 && txt.indexOf('7000000001') >= 0 && txt.indexOf('شركة مطاعم الاختبار') >= 0 && txt.indexOf('فهد') >= 0, 'qt: Party Two\'s CR, unified number, legal name and signatory fill their blanks');
+  check(txt.indexOf('سنتان ميلاديتان') >= 0 && txt.indexOf('( ✓ ) مملوكة للطرف الأول') >= 0, 'qt: the term (24 months) and the ownership tick come from the quotation\'s terms');
+  check(doc.required.indexOf('coSignatory') >= 0 && doc.required.indexOf('coCr') >= 0, 'qt: Party One\'s missing details are listed, not invented');
+  check(cl({ action: 'submitContract', token: dep, id: cid }).error === 'contract_incomplete', 'qt: an incomplete contract cannot be submitted');
+  check(cl({ action: 'adminSetConfig', token: adm, data: { company: { nameAr: 'شركة المورد', crNumber: '2020202020', unifiedNo: '7111111111', vatNumber: '311111111111113',
+    city: 'الرياض', district: 'القدس', street: 'الأول', postalCode: '13226', bankName: 'البنك', iban: 'SA0380000000608010167519', signatoryName: 'المفوض', signatoryTitle: 'الرئيس التنفيذي', signatoryPhone: '0500000000' } } }).ok, 'qt: Party One comes from the company profile in Settings');
+  check(cl({ action: 'adminSetConfig', token: adm, data: { company: { nameAr: 'x', unifiedNo: '12' } } }).error === 'invalid_unified_number', 'qt: the company\'s unified number is checked too');
+  check(cl({ action: 'saveContract', token: dep, contract: { id: cid, startDate: 'soon' } }).error === 'invalid_date', 'qt: contract dates are checked');
+  check(cl({ action: 'saveContract', token: dep, contract: { id: cid, terms: { paymentDays: -1 } } }).error === 'invalid_term', 'qt: terms are checked');
+  var cs = cl({ action: 'saveContract', token: dep, contract: { id: cid, contractDate: '2026-12-20', startDate: '2027-01-01', contractCity: 'الرياض', terms: { deliveryDays: 2 } } });
+  check(cs.ok && cs.contract.endDate === '2028-12-31' && cs.contract.doc.required.length === 0, 'qt: start 1 Jan 2027 for 24 months ends 31 Dec 2028; nothing required is missing (' + JSON.stringify(cs.contract && cs.contract.doc.required) + ')');
+  check(cs.contract.doc.blocks[1].x.replace(/\s+/g, ' ').indexOf('يوم الأحد الموافق 20/12/2026 م، وبمدينة الرياض') > 0, 'qt: the day name and date are written as the template reads');
+  check(cl({ action: 'submitContract', token: dep, id: cid }).ok, 'qt: the complete contract is submitted');
+  check(cl({ action: 'saveContract', token: dep, contract: { id: cid, contractCity: 'جدة' } }).error === 'contract_locked', 'qt: a submitted contract is not edited');
+  check(cl({ action: 'decideContract', token: ops, id: cid, decision: 'approve' }).error === 'forbidden', 'qt: only admin or finance approve a contract');
+  check(cl({ action: 'myPendingActions', token: adm }).items.some(function (i) { return i.kind === 'contract_approve' && i.refId === cid; }), 'qt: the admin sees the contract waiting');
+  check(cl({ action: 'decideContract', token: adm, id: cid, decision: 'reject', note: 'fix the sites' }).ok, 'qt: the admin returns it with a reason');
+  check(q7.getById_(S.CONTRACTS, cid).status === 'draft', 'qt: a returned contract is a draft again');
+  check(cl({ action: 'saveContract', token: dep, contract: { id: cid, terms: { deliveryPoints: 'فرع العليا وفرع الملز' } } }).ok && cl({ action: 'submitContract', token: dep, id: cid }).ok, 'qt: fixed and submitted again');
+  var ap = cl({ action: 'decideContract', token: fin, id: cid, decision: 'approve' });
+  check(ap.ok && ap.contract.status === 'approved' && /^[0-9a-f]{64}$/.test(ap.contract.stamp.hash), 'qt: finance approves; the contract is stamped (' + (ap.error || '') + ')');
+  check(ap.ok && ap.contract.state === 'scheduled', 'qt: before its start date the contract is scheduled');
+
+  // locked for good
+  var row = q7.getById_(S.CONTRACTS, cid);
+  check(cl({ action: 'saveContract', token: dep, contract: { id: cid, contractCity: 'جدة' } }).error === 'contract_locked', 'qt: an approved contract is never edited');
+  q7.writeRow(S.CUSTOMERS, Object.assign(q7.getById_(S.CUSTOMERS, 'cuX'), { legalName: 'اسم آخر' }));
+  var after = cl({ action: 'getContract', token: acc, id: cid });
+  check(after.ok && after.contract.doc.partyTwo.legalName === 'شركة مطاعم الاختبار' && after.contract.stampValid === true, 'qt: a later change to the customer leaves the approved text as it was, and the stamp still checks');
+  var v = cl({ action: 'verifyContract', no: row.txNo, version: 1, h: row.stamp.hash });
+  check(v.ok && v.valid && v.contract.partyTwo === 'شركة مطاعم الاختبار' && !v.contract.lines, 'qt: the QR verifies without a sign-in and tells only number, parties, dates and state');
+  check(cl({ action: 'verifyContract', no: row.txNo, h: row.stamp.hash.replace(/^./, row.stamp.hash[0] === 'a' ? 'b' : 'a') }).valid === false, 'qt: a wrong stamp does not verify');
+  var tam = q7.getById_(S.CONTRACTS, cid); tam.snapshot.lines[0].unitPrice = 1; q7.writeRow(S.CONTRACTS, tam);
+  check(cl({ action: 'verifyContract', no: row.txNo, h: row.stamp.hash }).valid === false && cl({ action: 'getContract', token: adm, id: cid }).contract.stampValid === false, 'qt: a price changed in the database outside the app breaks the stamp');
+  q7.writeRow(S.CONTRACTS, row);
+  check(cl({ action: 'verifyContract', no: row.txNo, h: row.stamp.hash }).valid === true, 'qt: and the original verifies again');
+
+  // amendment, termination
+  var am = cl({ action: 'amendContract', token: ops, id: cid });
+  check(am.ok && am.contract.version === 2 && am.contract.txNo === row.txNo && am.contract.status === 'draft', 'qt: a change is an amendment: version 2, same number, a draft');
+  check(cl({ action: 'amendContract', token: ops, id: cid }).already, 'qt: one open amendment at a time');
+  check(cl({ action: 'submitContract', token: ops, id: am.contract.id }).ok, 'qt: the amendment is submitted');
+  check(cl({ action: 'decideContract', token: adm, id: am.contract.id, decision: 'approve' }).ok, 'qt: and approved by someone else');
+  check(q7.getById_(S.CONTRACTS, cid).status === 'superseded', 'qt: version 1 is superseded, still on file');
+  check(cl({ action: 'verifyContract', no: row.txNo, h: row.stamp.hash }).contract.state === 'superseded', 'qt: and its QR says so');
+  check(cl({ action: 'terminateContract', token: fin, id: am.contract.id }).error === 'reason_required', 'qt: termination needs a reason');
+  check(cl({ action: 'terminateContract', token: fin, id: am.contract.id, reason: 'customer closed' }).ok, 'qt: finance terminates with a reason');
+
+  // links: the credit limit and the record of who did what
+  q7.writeRow(S.ENTRIES, { id: 'eX', date: '2026-12-01', sourceType: 'store', sourceId: 's', locationId: 'l', creditCustomerId: 'cuX', creditSales: 6000, cashSales: 6000, salesIncludeVat: true, vatRate: 0.15 });
+  check(cl({ action: 'myPendingActions', token: fin }).items.some(function (i) { return i.kind === 'credit_over_limit' && i.refId === 'cuX' && i.amount === 1000; }), 'qt: a customer 1,000 over his 5,000 credit limit is on finance\'s to-do list (a flag, sales are never stopped)');
+  check(q7.getById_(S.CONTRACTS, cid).history.map(function (h) { return h.a; }).join(',') === 'created,edited,submitted,returned,edited,submitted,approved,superseded', 'qt: the contract keeps its whole history');
+  check(cl({ action: 'adminDeleteEntity', token: adm, kind: 'customer', id: 'cuX' }).ok !== true, 'qt: a customer with quotations or contracts is never deleted');
+  check(cl({ action: 'listQuotations', token: bm }).error === 'forbidden' && cl({ action: 'listContracts', token: acc, customerId: 'cuX' }).contracts.length === 2, 'qt: company-wide roles read; a branch manager does not');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
