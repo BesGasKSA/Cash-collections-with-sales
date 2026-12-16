@@ -82,7 +82,8 @@ var SHEETS = {
   PUSH_TOKENS: 'push_tokens',
   // quotations and supply contracts of credit customers (Contracts.gs, 2026-12-16)
   QUOTATIONS: 'quotations',
-  CONTRACTS: 'contracts'
+  CONTRACTS: 'contracts',
+  CUSTOMER_COMPANIES: 'customer_companies'
 };
 
 var IDLE_MS = 2 * 3600 * 1000;   // was 12h; the screens sign out after 10 idle minutes (security review 2026-10-04)
@@ -1260,6 +1261,13 @@ function route_(req) {
     listInvoices: function () { return actionListInvoices_(req, user); },
     // quotations and supply contracts (Contracts.gs)
     saveCustomerProfile: function () { return actionSaveCustomerProfile_(req, user); },
+    suggestCustomerCompanies: function () { return actionSuggestCustomerCompanies_(req, user); },
+    applyCustomerCompanies: function () { return actionApplyCustomerCompanies_(req, user); },
+    saveCustomerCompany: function () { return actionSaveCustomerCompany_(req, user); },
+    setCustomerBranches: function () { return actionSetCustomerBranches_(req, user); },
+    deleteCustomerCompany: function () { return actionDeleteCustomerCompany_(req, user); },
+    companyStatement: function () { return actionCompanyStatement_(req, user); },
+    recordCompanyPayment: function () { return actionRecordCompanyPayment_(req, user); },
     listQuotations: function () { return actionListQuotations_(req, user); },
     getQuotation: function () { return actionGetQuotation_(req, user); },
     saveQuotation: function () { return actionSaveQuotation_(req, user); },

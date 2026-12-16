@@ -1292,6 +1292,8 @@ function saveEntity_(req, user) {
   // a record's number is the system's, never the form's
   // (nor its id or stamps: a form id would overwrite another record, 2026-10-04 review)
   var dc = {}; safeOwnKeys_(d).forEach(function (k2) { if (['code', 'id', 'createdAt', 'updatedAt'].indexOf(k2) < 0) dc[k2] = d[k2]; }); d = dc;
+  // a customer joins or leaves a company only through setCustomerBranches (CustomerCompanies.gs)
+  if (kind === 'customer') { delete d.companyId; delete d.branchName; }
   if (kind === 'location' && d.lat != null && d.lat !== '' && d.lng != null && d.lng !== '') { d.lat = Number(d.lat); d.lng = Number(d.lng); }
 
   var obj = req.id ? getById_(sheetName, req.id) : null;
@@ -1914,9 +1916,9 @@ function cityDuplicateOf_(name, selfId) {
 // script lock.
 var CODE_PREFIX_ = {
   location: 'BR', cluster: 'AR', city: 'CT', zone: 'ZN', store: 'ST', car: 'CR', pos: 'POS',
-  product: 'PR', income_item: 'INC', expense_item: 'EXP', customer: 'CUS', user: 'EMP', channel: 'CH', cost_type: 'CST', stock_item: 'STK'
+  product: 'PR', income_item: 'INC', expense_item: 'EXP', customer: 'CUS', user: 'EMP', channel: 'CH', cost_type: 'CST', stock_item: 'STK', customer_company: 'CG'
 };
-function codeSheet_(kind) { return kind === 'user' ? SHEETS.USERS : ENTITY_SHEET[kind]; }
+function codeSheet_(kind) { return kind === 'user' ? SHEETS.USERS : kind === 'customer_company' ? SHEETS.CUSTOMER_COMPANIES : ENTITY_SHEET[kind]; }
 function isCodedSheet_(name) {
   return Object.keys(CODE_PREFIX_).some(function (k) { return codeSheet_(k) === name; });
 }
@@ -2284,7 +2286,7 @@ function actionMeta_(req, user) {
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
     perms: permMeta_(),
-    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true }
+    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
   };
 }
 
