@@ -91,6 +91,21 @@ check(r.ok && r.unmatchedProducts.length === 1 && r.unmatchedProducts[0].name ==
 check(r.ok && r.T.net === 1517 && r.T.net === r.odooAll.net && r.odooAll.purchased === 1557 && r.odooAll.returned === 40, 'pvs: with no filter the table equals everything Odoo received (' + JSON.stringify(r.T) + ' / ' + JSON.stringify(r.odooAll) + ')');
 check(r.ok && r.T.sold === 730 && r.app.amountOnlyLines === 1 && r.app.amountOnlyAmount === 900 && r.app.serviceLines === 1, 'pvs: sold 550 + 180; the service and the amount-only day are counted apart');
 check(r.ok && r.nonStock.length === 1 && r.nonStock[0].name === 'Water' && r.nonStock[0].qty === 89, 'pvs: products Odoo keeps no stock of are listed apart');
+
+console.log('--- variance cost ---');
+c.writeRow(S.PRODUCTS, { id: 'pIron', name: 'Iron exchange', type: 'goods', unitCost: 20 });
+c.resetExecMemo_();
+var rv = call({ action: 'odooPurchVsSold', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30' });
+var cv = rv.ok && rv.cells.filter(function (x) { return x.b === 'pL1' && x.p === 'pIron'; })[0];
+check(rv.costShown && cv && cv.unitCost === 20 && cv.varCost === 9200, 'pvs: variance cost = qty difference x unit cost (' + JSON.stringify(cv) + ')');
+var fv = rv.ok && rv.cells.filter(function (x) { return x.p === 'pFib'; })[0];
+check(fv && fv.unitCost == null && fv.varCost == null, 'pvs: a product with no unit cost has no variance cost, never 0');
+var pv = rv.ok && rv.products.filter(function (x) { return x.key === 'pIron'; })[0];
+check(pv && pv.varCost === 15200 && pv.unitCost === 20, 'pvs: the product adds its branches, the unmatched warehouse too (' + JSON.stringify(pv) + ')');
+check(rv.T.varCost === 15200 && rv.T.varCostMissing === 2, 'pvs: the total adds what has a cost and counts what has none (' + rv.T.varCost + ' / ' + rv.T.varCostMissing + ')');
+user('pOps', 'operations_manager'); c.resetExecMemo_();
+var ro = call({ action: 'odooPurchVsSold', token: tok('pOps'), dateFrom: '2026-11-01', dateTo: '2026-11-30' });
+check(ro.ok && ro.costShown === false && !ro.cells.some(function (x) { return 'unitCost' in x || 'varCost' in x; }) && !('varCost' in ro.T), 'pvs: a role that may not read costs gets no costs (' + (ro.error || '') + ')');
 var sumCells = r.ok && r.cells.reduce(function (s, x) { return s + x.net; }, 0);
 check(r.ok && Math.abs(sumCells - r.T.net) < 0.001, 'pvs: the cells add up to the total');
 

@@ -747,9 +747,42 @@ function actionOdooPurchVsSold_(req, user) {
     .sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff) || String(a.name).localeCompare(String(b.name)); });
   var cities = Object.keys(byCity).map(function (k) { var o = fin(byCity[k]); o.key = k; o.name = k; return o; }).sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
   cells.forEach(function (o) { o.bName = bName(o.b); o.pName = pName(o.p); });
+  // variance cost (2026-12-16, the owner): the quantity difference at the app's unit cost on the period's
+  // last day (costOfProduct_, the profit report's own rule). Unit costs carry salaries' neighbours, so only
+  // a cost reader gets them; a product with no cost, or not matched to the app, has none (counted apart).
+  var showCost = costCanRead_(user), costHist = null, costById = null, costItems = null, unitCost = Object.create(null);
+  function costOf(pk) {
+    if (pk in unitCost) return unitCost[pk];
+    var pr = A.prods[pk], v = null;
+    if (pr) {
+      if (!costHist) { costHist = costHistory_(); costById = Object.create(null); readSheet(SHEETS.PRODUCTS).forEach(function (x) { costById[x.id] = x; }); costItems = stockItemsById_(); }
+      try { v = Number(costOfProduct_(costById[pk] || pr, to, costHist, costById, costItems)) || 0; } catch (eC) { v = 0; }
+      if (!(v > 0)) v = null;
+    }
+    return (unitCost[pk] = v);
+  }
+  function vcAdd(acc, o) {
+    if (Math.abs(o.diff) < 0.0005) return;
+    if (o.unitCost == null) { acc.varCostMissing = (acc.varCostMissing || 0) + 1; return; }
+    acc.varCost = Math.round(((acc.varCost || 0) + o.varCost) * 100) / 100;
+  }
+  if (showCost) {
+    var vB = Object.create(null), vP = Object.create(null), vC = Object.create(null), vT = {};
+    cells.forEach(function (o) {
+      o.unitCost = costOf(o.p);
+      o.varCost = o.unitCost == null ? null : Math.round(o.diff * o.unitCost * 100) / 100;
+      var city = A.locBy[o.b] ? A.locBy[o.b].city || '' : '';
+      [vB[o.b] || (vB[o.b] = {}), vP[o.p] || (vP[o.p] = {}), vC[city] || (vC[city] = {}), vT].forEach(function (acc) { vcAdd(acc, o); });
+    });
+    function put(o, acc) { acc = acc || {}; o.varCost = acc.varCost || 0; o.varCostMissing = acc.varCostMissing || 0; }
+    branches.forEach(function (o) { put(o, vB[o.key]); });
+    products.forEach(function (o) { put(o, vP[o.key]); o.unitCost = costOf(o.key); });
+    cities.forEach(function (o) { put(o, vC[o.key]); });
+  }
   var out = fin(T);
+  if (showCost) { out.varCost = vT.varCost || 0; out.varCostMissing = vT.varCostMissing || 0; }
   out.noQtyLines = appT.noQtyLines; out.noQtyAmount = Math.round(appT.noQtyAmount * 100) / 100;
-  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, utc: bounds,
+  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, utc: bounds, costShown: showCost,
     T: out, cities: cities, branches: branches, products: products, cells: cells,
     // everything Odoo received in the period, whatever the filter: the check that nothing was dropped
     odooAll: { purchased: r3(odooT.rec), returned: r3(odooT.ret), net: r3(odooT.rec - odooT.ret) },
