@@ -49,8 +49,9 @@ function toAsciiDigits_(s) {
   return String(s == null ? '' : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
     .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x6F0); });
 }
+// the profile is master data (VAT, CR and address print on tax invoices, the credit limit flags sales): admin only
 function actionSaveCustomerProfile_(req, user) {
-  if (!qtCanDraft_(user)) return { ok: false, error: 'forbidden' };
+  if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
   var c = cuProfileClean_(req.profile);
   if (c.error) return { ok: false, error: c.error, field: c.field };
   return withCashLock_(function () {
@@ -461,7 +462,7 @@ function actionCreateContract_(req, user) {
   if (!qtCanDraft_(user)) return { ok: false, error: 'forbidden' };
   return withCashLock_(function () {
     var again = qtFind_(req.clientRef, user.id, SHEETS.CONTRACTS);
-    if (again) return { ok: true, contract: conOut_(again, false), already: true };
+    if (again && again.status !== 'cancelled') return { ok: true, contract: conOut_(again, false), already: true };
     var q = getById_(SHEETS.QUOTATIONS, String(req.quotationId || ''));
     if (!q) return { ok: false, error: 'not_found' };
     if (q.status === 'converted') return { ok: false, error: 'already_converted', contractId: q.convertedTo || null };

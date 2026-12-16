@@ -10643,9 +10643,11 @@ console.log('--- quotations and supply contracts: quote, four eyes, contract fro
 
   // the customer's legal identity, address and signatory
   check(cl({ action: 'saveCustomerProfile', token: bm, customerId: 'cuX', profile: { crNumber: '1010101010' } }).error === 'forbidden', 'qt: a branch manager does not edit a customer profile');
-  check(cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { unifiedNo: '1234' } }).error === 'invalid_unified_number', 'qt: the unified number is 10 digits starting with 7');
-  check(cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { creditLimit: '-5' } }).error === 'invalid_amount', 'qt: a credit limit is never negative');
-  var prof = cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { entityType: 'company', legalName: 'شركة مطاعم الاختبار', crNumber: '١٠١٠١٠١٠١٠',
+  check(cl({ action: 'saveCustomerProfile', token: dep, customerId: 'cuX', profile: { crNumber: '1010101010' } }).error === 'forbidden', 'qt: the profile is master data: the deputy does not edit it');
+  check(cl({ action: 'saveCustomerProfile', token: fin, customerId: 'cuX', profile: { crNumber: '1010101010' } }).error === 'forbidden', 'qt: finance does not edit master data either');
+  check(cl({ action: 'saveCustomerProfile', token: adm, customerId: 'cuX', profile: { unifiedNo: '1234' } }).error === 'invalid_unified_number', 'qt: the unified number is 10 digits starting with 7');
+  check(cl({ action: 'saveCustomerProfile', token: adm, customerId: 'cuX', profile: { creditLimit: '-5' } }).error === 'invalid_amount', 'qt: a credit limit is never negative');
+  var prof = cl({ action: 'saveCustomerProfile', token: adm, customerId: 'cuX', profile: { entityType: 'company', legalName: 'شركة مطاعم الاختبار', crNumber: '١٠١٠١٠١٠١٠',
     unifiedNo: '7000000001', vatNumber: '300000000000003', city: 'الرياض', district: 'العليا', street: 'التحلية', buildingNo: '1234', postalCode: '12345',
     phone: '0110000000', contactName: 'فهد', contactTitle: 'المدير العام', creditLimit: '5000' } });
   check(prof.ok && prof.customer.crNumber === '1010101010' && prof.customer.creditLimit === 5000, 'qt: the deputy fills the contract profile; Arabic digits are read (' + (prof.error || '') + ')');
@@ -10690,6 +10692,11 @@ console.log('--- quotations and supply contracts: quote, four eyes, contract fro
   check(c1.ok && /^CON-\d{4}-\d{6}$/.test(c1.contract.txNo), 'qt: the accepted quotation becomes a contract CON-YYYY-NNNNNN (' + (c1.error || c1.contract.txNo) + ')');
   check(cl({ action: 'createContract', token: dep, quotationId: q2id }).error === 'already_converted', 'qt: a quotation is converted once');
   check(cl({ action: 'createContract', token: dep, quotationId: q2id, clientRef: 'c1' }).already, 'qt: a second tap returns the same contract');
+  check(cl({ action: 'cancelContract', token: dep, id: c1.contract.id, reason: 'wrong start date' }).ok, 'qt: a draft contract is cancelled with a reason');
+  check(cl({ action: 'getQuotation', token: dep, id: q2id }).quotation.status === 'accepted', 'qt: cancelling the contract gives the quotation back');
+  var c1b = cl({ action: 'createContract', token: dep, quotationId: q2id, clientRef: 'c1' });
+  check(c1b.ok && !c1b.already && c1b.contract.id !== c1.contract.id, 'qt: after a cancel the quotation converts again, even with the old tap reference');
+  c1 = c1b;
   var cid = c1.contract.id, doc = c1.contract.doc;
   check(doc.blocks.length === q7.CON_TEMPLATE_V1_.blocks.length, 'qt: every paragraph of the template is rendered');
   var txt = doc.blocks.map(function (b) { return b.x + ' ' + (b.y || ''); }).join('\n');
@@ -10749,7 +10756,7 @@ console.log('--- quotations and supply contracts: quote, four eyes, contract fro
   check(cl({ action: 'myPendingActions', token: fin }).items.some(function (i) { return i.kind === 'credit_over_limit' && i.refId === 'cuX' && i.amount === 1000; }), 'qt: a customer 1,000 over his 5,000 credit limit is on finance\'s to-do list (a flag, sales are never stopped)');
   check(q7.getById_(S.CONTRACTS, cid).history.map(function (h) { return h.a; }).join(',') === 'created,edited,submitted,returned,edited,submitted,approved,superseded', 'qt: the contract keeps its whole history');
   check(cl({ action: 'adminDeleteEntity', token: adm, kind: 'customer', id: 'cuX' }).ok !== true, 'qt: a customer with quotations or contracts is never deleted');
-  check(cl({ action: 'listQuotations', token: bm }).error === 'forbidden' && cl({ action: 'listContracts', token: acc, customerId: 'cuX' }).contracts.length === 2, 'qt: company-wide roles read; a branch manager does not');
+  check(cl({ action: 'listQuotations', token: bm }).error === 'forbidden' && cl({ action: 'listContracts', token: acc, customerId: 'cuX' }).contracts.length === 3, 'qt: company-wide roles read (cancelled, approved and amended rows); a branch manager does not');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
