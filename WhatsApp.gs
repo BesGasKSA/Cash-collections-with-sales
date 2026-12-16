@@ -2435,6 +2435,7 @@ function waVideoSpec_(page) {
     bars: null };
 }
 function waVideoQueue_(to, user, intent, page) {
+  return false;   // videos off (2026-12-16, the owner: "if it will create problem dont go with it"): drawing one ties up the server
   if (WA_VIDEO_INTENTS_.indexOf(intent) < 0) return false;
   var spec = waVideoSpec_(page); if (!spec) return false;
   try {
