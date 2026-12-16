@@ -31,6 +31,12 @@ F.responder = function (url, o) {
   if (model === 'account.move.line' && m === 'read_group' && p.args[5][0].some(function (d) { return d[0] === 'move_id.move_type'; })) {
     var dm = p.args[5][0], gb2 = p.args[5][2], mt = dm.filter(function (d) { return d[0] === 'move_id.move_type'; })[0][2];
     var A = [11, 'Branch One Riyadh'], X = [12, 'Mystery Site'];
+    if (gb2[1] === 'partner_id' || gb2[1] === 'journal_id') {
+      var top = gb2[1] === 'partner_id' ? [7, 'Cash Customer'] : [3, 'Sales'], low = gb2[1] === 'partner_id' ? [8, 'Other Co'] : [4, 'Misc'];
+      var r1 = { analytic_account_id_main: A, __count: 9 }, r2 = { analytic_account_id_main: A, __count: 2 }, r3 = { analytic_account_id_main: X, __count: 5 };
+      r1[gb2[1]] = top; r2[gb2[1]] = low; r3[gb2[1]] = low;
+      return ok([r1, r2, r3]);
+    }
     if (gb2[1] === 'product_id') return ok(mt === 'out_invoice'
       ? [{ analytic_account_id_main: A, product_id: [9, 'Gas Refill'], price_total: 1000, quantity: 50 }, { analytic_account_id_main: X, product_id: [9, 'Gas Refill'], price_total: 300, quantity: 15 }, { analytic_account_id_main: A, product_id: [77, 'Odd Item'], price_total: 40, quantity: 2 }]
       : [{ analytic_account_id_main: A, product_id: [9, 'Gas Refill'], price_total: 100, quantity: 5 }]);
@@ -104,6 +110,9 @@ check(call({ action: 'odooVariance', token: col, dateFrom: '2026-12-01', dateTo:
 check(call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-05', dateTo: '2026-12-01' }).error === 'invalid_period', 'variance: a reversed period is refused');
 var v = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
 check(v.ok && v.T.odoo === 1240 && v.T.app === 920 && v.T.diff === -320, 'variance: Odoo 1,000 + 300 + 40 - 100 refund = 1,240; app 600 + 250 + 70 = 920, voided left out (' + JSON.stringify(v.T || v) + ')');
+var R = v.ok && v.odooRef;
+check(R && R.use.oL1 && R.use.oL1.partner.id === 7 && R.use.oL1.journal.id === 3 && R.use['*'].partner.id === 7, 'variance: each branch carries the customer and journal its Odoo invoices use most (' + JSON.stringify(R && R.use) + ')');
+check(R && R.products.oP1 && R.products.oP1.id === 9 && R.branches.oL1 && R.branches.oL1[0].id === 11, 'variance: the Odoo product and analytic account behind each line come back for the drafts');
 var b1 = v.ok && v.branches.filter(function (x) { return x.key === 'oL1'; })[0], bx = v.ok && v.branches.filter(function (x) { return !x.matched; })[0];
 check(b1 && b1.odoo === 940 && b1.app === 920 && b1.diff === -20, 'variance: the analytic account matched its branch by name (' + JSON.stringify(b1) + ')');
 check(bx && bx.name === 'Mystery Site' && bx.odoo === 300 && v.unmatched.length === 1, 'variance: an Odoo branch with no match keeps its own line, so the totals add up');

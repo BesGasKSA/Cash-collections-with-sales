@@ -421,22 +421,32 @@ function actionOdooVariance_(req, user) {
   var res = odooBatch_(c, [g('out_invoice', ['analytic_account_id_main', 'product_id']), g('out_refund', ['analytic_account_id_main', 'product_id']),
     g('out_invoice', ['analytic_account_id_main', dkey]), g('out_refund', ['analytic_account_id_main', dkey])]);
   for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
+  // the customer and journal each branch's Odoo invoices use most, to prefill the drafts the export writes (read only;
+  // a refusal leaves them blank for the user to fill)
+  var useG = null;
+  try {
+    var dg = function (gb) { return kw('account.move.line', 'read_group', [dom('out_invoice'), ['price_total:sum'], gb], { lazy: false, context: ctx }); };
+    useG = odooBatch_(c, [dg(['analytic_account_id_main', 'partner_id']), dg(['analytic_account_id_main', 'journal_id'])]);
+    if (!odooOk_(useG[0]) || !odooOk_(useG[1])) useG = null;
+  } catch (eU) { if (eU && eU.replay) throw eU; useG = null; }
   var odooTotal = { amount: 0, qty: 0 };
   // cells: key branchKey|productKey and branchKey|day
   var BP = Object.create(null), BD = Object.create(null), names = Object.create(null), anMatch = Object.create(null), unAn = Object.create(null), fromAn = Object.create(null), cityW = odooCityWords_(locs);
+  // the Odoo records behind each line, so the export can write drafts Odoo takes as they are (2026-12-16, the owner)
+  var anRef = Object.create(null), pRef = Object.create(null);
   function branchKey(an) {
     if (!an) return 'odoo:none';
     var aid = an[0];
     if (!(aid in anMatch)) anMatch[aid] = odooAnalyticBranch_(String(aid), an[1], map, locs, disc, cityW);
     var lid = anMatch[aid];
-    if (lid) { var fl = fromAn[lid] || (fromAn[lid] = []); if (fl.indexOf(an[1]) < 0) fl.push(an[1]); }
+    if (lid) { var fl = fromAn[lid] || (fromAn[lid] = []); if (fl.indexOf(an[1]) < 0) fl.push(an[1]); var fi = anRef[lid] || (anRef[lid] = []); if (!fi.some(function (x) { return x[0] === aid; })) fi.push([aid, an[1]]); }
     if (!lid) { unAn[aid] = an[1]; names['odoo:a' + aid] = an[1]; return 'odoo:a' + aid; }
     return lid;
   }
   function prodKey(p) {
     if (!p) return 'odoo:p0';
     var pid = map.products && map.products[p[0]];
-    if (pid) return pid;
+    if (pid) { if (!pRef[pid]) pRef[pid] = [p[0], p[1]]; return pid; }
     names['odoo:p' + p[0]] = p[1]; return 'odoo:p' + p[0];
   }
   function add(M, k, sign, amt, qty, side) {
@@ -514,7 +524,34 @@ function actionOdooVariance_(req, user) {
   Object.keys(allDays).forEach(function (b) { if (allDays[b] >= 5 && (offDays[b] || 0) / allDays[b] >= 0.6) flags.push({ kind: 'repeat', b: b, days: offDays[b], of: allDays[b], amount: r2(byB[b].aA - byB[b].oA) }); });
   flags.forEach(function (f) { f.bName = nameOfB(f.b); if (f.p) f.pName = nameOfP(f.p); f.amount = r2(f.amount); });
   flags.sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
-  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, byMonth: byMonth,
+  // a branch or product with no Odoo line in the period: its saved match, named from the last discovery
+  var dProd = Object.create(null), dAn = Object.create(null);
+  ((disc && disc.products) || []).forEach(function (x) { if (x && x.id != null) dProd[x.id] = x.name; });
+  ((disc && disc.probe && Array.isArray(disc.probe.byAnalytic) && disc.probe.byAnalytic) || []).forEach(function (x) { if (x && x.id != null) dAn[x.id] = x.name; });
+  Object.keys(map.products || {}).forEach(function (oid) { var pid = map.products[oid]; if (pid && !pRef[pid] && byP[pid]) pRef[pid] = [Number(oid), dProd[oid] || '']; });
+  Object.keys(map.analytics || {}).forEach(function (aid) { var lid = map.analytics[aid]; if (lid && !anRef[lid] && byB[lid]) anRef[lid] = [[Number(aid), dAn[aid] || '']]; });
+  var odooRef = { products: {}, branches: {}, use: {} };
+  // most-used customer and journal per branch key, and over every branch ('*')
+  if (useG) [['partner', useG[0], 'partner_id'], ['journal', useG[1], 'journal_id']].forEach(function (u) {
+    var best = Object.create(null);
+    (u[1] || []).forEach(function (row) {
+      var v = row[u[2]]; if (!v) return;
+      var n = Number(row.__count || row[u[2] + '_count'] || 0) || 1;
+      [branchKey(row.analytic_account_id_main), '*'].forEach(function (bk) {
+        var m = best[bk] || (best[bk] = Object.create(null)), x = m[v[0]] || (m[v[0]] = { id: v[0], name: v[1], n: 0 });
+        x.n += n;
+      });
+    });
+    Object.keys(best).forEach(function (bk) {
+      var top = null; Object.keys(best[bk]).forEach(function (id) { var x = best[bk][id]; if (!top || x.n > top.n) top = x; });
+      if (top) (odooRef.use[bk] || (odooRef.use[bk] = {}))[u[0]] = { id: top.id, name: top.name };
+    });
+  });
+  Object.keys(pRef).forEach(function (k) { odooRef.products[k] = { id: pRef[k][0], name: pRef[k][1] }; });
+  Object.keys(names).forEach(function (k) { var m = /^odoo:p(\d+)$/.exec(k); if (m) odooRef.products[k] = { id: Number(m[1]), name: names[k] }; });
+  Object.keys(anRef).forEach(function (k) { odooRef.branches[k] = anRef[k].map(function (x) { return { id: x[0], name: x[1] }; }); });
+  Object.keys(unAn).forEach(function (aid) { odooRef.branches['odoo:a' + aid] = [{ id: Number(aid), name: unAn[aid] }]; });
+  return { ok: true, live: true, at: new Date().toISOString(), from: from, to: to, byMonth: byMonth, odooRef: odooRef,
     T: fin(T), cities: cities, branches: branches, products: products, days: days, cells: cells, branchDays: bdays,
     flags: flags.slice(0, 300), flagCount: flags.length,
     unmatched: Object.keys(unAn).map(function (k) { return { id: Number(k), name: unAn[k] }; }) };
