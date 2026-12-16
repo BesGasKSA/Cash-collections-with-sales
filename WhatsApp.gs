@@ -183,6 +183,7 @@ function waWebhook_(e) {
   }
   if (WA_AI_JOBS_ && WA_AI_JOBS_.length) out.ai = WA_AI_JOBS_;
   if (WA_VID_JOBS_ && WA_VID_JOBS_.length) out.vid = WA_VID_JOBS_;
+  if (WA_PAGE_JOBS_ && WA_PAGE_JOBS_.length) out.pages = WA_PAGE_JOBS_;
   if (WA_SLIP_JOBS_ && WA_SLIP_JOBS_.length) out.slip = WA_SLIP_JOBS_;
   return json_(out);
 }
@@ -416,16 +417,10 @@ function waSendPage_(to, lang, body, spec) {
   var url = waCardUrl_(spec);
   if (!url) return null;
   var cap = String(body || '') + '\n\n' + waT_(lang).fCap;
-  // a full report is several phone-size pages (2026-12-16, the owner: sharp, fits the phone, scroll down): the server
-  // says how many, page 1 carries the caption, the rest follow in order numbered k/n
-  var n = 1;
-  if (spec && spec.page) try {
-    var cr = UrlFetchApp.fetch(url.replace(/\.png$/, '.n'), { muteHttpExceptions: true });
-    if (cr.getResponseCode() === 200) n = Math.max(1, Math.min(10, Number(JSON.parse(cr.getContentText()).n) || 1));
-  } catch (eN) { if (eN && eN.replay) throw eN; n = 1; }
-  var first = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_((n > 1 ? '1/' + n + ' · ' : '') + cap, 1024) } });
-  if (!first || !first.ok) return first;
-  for (var k = 2; k <= n; k++) waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url.replace(/\.png$/, '.p' + k + '.png'), caption: k + '/' + n } });
+  // a full report is several phone-size pages (2026-12-16, the owner: sharp, fits the phone, scroll down): page 1
+  // goes now with the caption; the server sends the rest after this reply (asking it here took a replay per page)
+  var first = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
+  if (first && first.ok && spec && spec.page) (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), url: url });
   return first;
 }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
@@ -971,6 +966,95 @@ function waMonthSpans_(n) {
   }
   return out;
 }
+// The monthly trend as a full dashboard (2026-12-16, the owner: "monthly trend also, all reports"): the months' key
+// figures, the last full month against the one before, the daily average, where the money went, and every branch and
+// product month by month
+var WA_MX_ = {
+  ar: { best: 'أفضل شهر', avgM: 'متوسط الشهر', avgD: 'متوسط اليوم', bankR: 'نسبة الإيداع', units: 'الوحدات', months: 'الأشهر', avgDay: 'متوسط المبيعات اليومي شهراً بشهر',
+    br: 'الفروع شهراً بشهر', pr: 'الأصناف شهراً بشهر (وحدات)', mix: 'أين ذهبت الأموال شهراً بشهر', cash: 'النقد', card: 'الشبكة', credit: 'الآجل', net: 'صافي النقد', banked: 'المودع', left: 'غير مودع', tot: 'الإجمالي',
+    sales: 'المبيعات', sellers: 'الفروع البائعة', share: 'نصيب الشبكة شهراً بشهر (٪)' },
+  en: { best: 'Best month', avgM: 'Average month', avgD: 'Average day', bankR: 'Banked', units: 'Units', months: 'Months', avgDay: 'Average sales per day, month by month',
+    br: 'Branches month by month', pr: 'Products month by month (units)', mix: 'Where the money went, month by month', cash: 'Cash', card: 'POS card', credit: 'Credit', net: 'Net cash', banked: 'Banked', left: 'Not banked', tot: 'Total',
+    sales: 'Sales', sellers: 'Branches selling', share: 'POS card share, month by month (%)' },
+  ur: { best: 'بہترین مہینہ', avgM: 'اوسط مہینہ', avgD: 'اوسط دن', bankR: 'جمع شدہ', units: 'یونٹ', months: 'مہینے', avgDay: 'ماہ بہ ماہ اوسط یومیہ فروخت',
+    br: 'برانچیں ماہ بہ ماہ', pr: 'اشیاء ماہ بہ ماہ (یونٹ)', mix: 'رقم کہاں گئی، ماہ بہ ماہ', cash: 'نقد', card: 'کارڈ', credit: 'ادھار', net: 'خالص نقد', banked: 'جمع شدہ', left: 'جمع نہیں', tot: 'کل',
+    sales: 'فروخت', sellers: 'فروخت کرنے والی برانچیں', share: 'کارڈ کا حصہ، ماہ بہ ماہ (%)' } };
+function waMonthlyBlocks_(ml, T, lang) {
+  var M = WA_MX_[lang] || WA_MX_.en, mn = WA_MONTHS_[lang] || WA_MONTHS_.en, m = waMoney_, R = function (n) { return Math.round(Number(n || 0)); };
+  var rows = (ml && ml.rows || []).filter(function (r) { return r.sd; }); if (!rows.length) return [];
+  var lab = function (r) { return mn[Number(r.s.ym.slice(5, 7)) - 1]; }, days = function (r) { return Math.max(1, waDays_(r.s.from, r.s.to)); };
+  var cash = function (x) { return Math.max(0, x.gross - x.dep - x.credit); };
+  var units = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
+  var sellers = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
+  var full = rows.filter(function (r) { return !r.s.partial; }), best = rows.slice().sort(function (a, b) { return b.gross - a.gross; })[0];
+  var gT = rows.reduce(function (t, r) { return t + r.gross; }, 0), dT = rows.reduce(function (t, r) { return t + days(r); }, 0), nT = rows.reduce(function (t, r) { return t + r.net; }, 0);
+  var bT = rows.reduce(function (t, r) { return t + r.banked; }, 0), uT = rows.reduce(function (t, r) { return t + r.units; }, 0);
+  var B = [{ k: 'tiles', items: [[M.best, best ? m(best.gross) : '—', best ? waMonthName_(best.s.ym, lang) : '', 'up'], [M.avgM, m(gT / rows.length), rows.length + ' ' + M.months, ''],
+    [M.avgD, m(gT / dT), '', ''], [M.bankR, nT > 0.004 ? Math.round(bT / nT * 100) + '%' : '—', m(bT), nT > 0.004 && bT / nT < 0.8 ? 'warn' : 'ok'], [M.units, waQty_(uT), '', '']] }];
+  // the last full month against the one before it
+  if (full.length >= 2) {
+    var a = full[full.length - 1], b = full[full.length - 2], A = a.sd, P = b.sd, pb = Object.create(null);
+    var V = WA_CMPV_[lang] || WA_CMPV_.en;
+    B.push({ k: 'pairs', t: waMonthName_(a.s.ym, lang) + ' ↔ ' + waMonthName_(b.s.ym, lang), now: waMonthName_(a.s.ym, lang), before: waMonthName_(b.s.ym, lang),
+      items: [[V.sales, R(A.gross), R(P.gross)], [M.cash, R(cash(A)), R(cash(P))], [V.card, R(A.dep), R(P.dep)], [V.credit, R(A.credit), R(P.credit)], [V.net, R(A.net), R(P.net)],
+        [M.banked, R(a.banked), R(b.banked)], [V.units, R(units(A)), R(units(P))], [M.sellers, sellers(A), sellers(P)], [M.avgD, R(a.gross / days(a)), R(b.gross / days(b))]] });
+    (P.products || []).forEach(function (x) { pb[x.name] = x.units; });
+    if ((A.products || []).length) B.push({ k: 'pairs', t: waMonthName_(a.s.ym, lang) + ' ↔ ' + waMonthName_(b.s.ym, lang) + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: waMonthName_(a.s.ym, lang),
+      before: waMonthName_(b.s.ym, lang), items: A.products.slice(0, 8).map(function (x) { return [x.name, R(x.units), R(pb[x.name] || 0)]; }) });
+  }
+  if (rows.length > 1) B.push({ k: 'cols', t: M.avgDay, n: M.avgD + '  ' + m(gT / dT), items: rows.map(function (r) { return [lab(r), R(r.gross / days(r)), r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) });
+  var hd = rows.map(function (r) { return [lab(r), r.s.ym.slice(2, 4)]; });
+  var heat = function (t, keyRows) { return keyRows.length ? { k: 'heat', t: t, days: hd, rows: keyRows, tw: M.tot } : null; };
+  B.push(heat(M.mix, [[M.cash, rows.map(function (r) { return R(cash(r.sd)); })], [M.card, rows.map(function (r) { return R(r.sd.dep); })], [M.credit, rows.map(function (r) { return R(r.sd.credit); })],
+    [M.net, rows.map(function (r) { return R(r.net); })], [M.banked, rows.map(function (r) { return R(r.banked); })], [M.left, rows.map(function (r) { return R(r.left); })]]
+    .filter(function (x) { return x[1].some(function (v) { return v > 0; }); }).map(function (x) { return [x[0], x[1], x[1].reduce(function (t, v) { return t + v; }, 0)]; })));
+  if (rows.length > 1) B.push({ k: 'cols', t: M.share, items: rows.map(function (r) { return [lab(r), r.gross > 0.004 ? Math.round(r.sd.dep / r.gross * 100) : 0, r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) });
+  var grid = function (get) {
+    var G = Object.create(null);
+    rows.forEach(function (r, j) { get(r.sd).forEach(function (x) { if (!(x[1] > 0)) return; (G[x[0]] || (G[x[0]] = rows.map(function () { return 0; })))[j] += R(x[1]); }); });
+    return Object.keys(G).map(function (k) { return [k, G[k], G[k].reduce(function (t, v) { return t + v; }, 0)]; }).sort(function (x, y) { return y[2] - x[2]; }).slice(0, 10);
+  };
+  B.push(heat(M.br, grid(function (x) { return (x.branches || []).map(function (y) { return [waTrName_(y.name, lang), y.v]; }); })));
+  B.push(heat(M.pr, grid(function (x) { return (x.products || []).map(function (y) { return [y.name, y.units]; }); })));
+  return B.filter(Boolean);
+}
+// a comparison of two periods, line by line, product by product and branch by branch (2026-12-16, the owner: all reports)
+function waCompareBlocks_(cm, T, lang, pp) {
+  var M = WA_MX_[lang] || WA_MX_.en, V = WA_CMPV_[lang] || WA_CMPV_.en, R = function (n) { return Math.round(Number(n || 0)); };
+  var A = cm.a, P = cm.b, now = pp.label || T.xNow, bef = pp.pLabel || T.xBefore, t0 = now + ' ↔ ' + bef;
+  var cash = function (x) { return Math.max(0, x.gross - x.dep - x.credit); };
+  var units = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
+  var sellers = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
+  var dA = Math.max(1, waDays_(pp.from, pp.to)), dP = Math.max(1, waDays_(pp.pFrom, pp.pTo));
+  var B = [{ k: 'pairs', t: t0, now: now, before: bef, items: [[V.sales, R(A.gross), R(P.gross)], [M.cash, R(cash(A)), R(cash(P))], [V.card, R(A.dep), R(P.dep)], [V.credit, R(A.credit), R(P.credit)],
+    [V.net, R(A.net), R(P.net)], [V.units, R(units(A)), R(units(P))], [M.sellers, sellers(A), sellers(P)], [M.avgD, R(A.gross / dA), R(P.gross / dP)]] }];
+  var pb = Object.create(null); (P.products || []).forEach(function (x) { pb[x.name] = x.units; });
+  var pn = (A.products || []).map(function (x) { return x.name; }); (P.products || []).forEach(function (x) { if (pn.indexOf(x.name) < 0) pn.push(x.name); });
+  var pa = Object.create(null); (A.products || []).forEach(function (x) { pa[x.name] = x.units; });
+  if (pn.length) B.push({ k: 'pairs', t: t0 + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: now, before: bef, items: pn.slice(0, 10).map(function (k) { return [k, R(pa[k] || 0), R(pb[k] || 0)]; }) });
+  var ba = Object.create(null), bb = Object.create(null), bn = [];
+  (A.branches || []).forEach(function (x) { var k = waTrName_(x.name, lang); ba[k] = (ba[k] || 0) + x.v; if (bn.indexOf(k) < 0) bn.push(k); });
+  (P.branches || []).forEach(function (x) { var k = waTrName_(x.name, lang); bb[k] = (bb[k] || 0) + x.v; if (bn.indexOf(k) < 0) bn.push(k); });
+  bn.sort(function (x, y) { return (ba[y] || 0) - (ba[x] || 0); });
+  if (bn.length > 1) B.push({ k: 'pairs', t: t0 + ' · ' + M.br.split(/\s+/)[0], now: now, before: bef, items: bn.slice(0, 12).map(function (k) { return [k, R(ba[k] || 0), R(bb[k] || 0)]; }) });
+  return B;
+}
+// yesterday's sales analysis (the day against the same day last week, the weeks, the branch heat map), the
+// collections analysis and the branches month by month, added to a report that only had its own blocks
+function waMoreAnalysis_(B, user, day, sd, col, ml, T, lang) {
+  var safe = function (f) { try { return f(); } catch (e) { return null; } };
+  if (sd && sd.gross > 0.004) {
+    var vx = safe(function () { var x = waVideoData_(sd, lang), w = safe(function () { return waVideoWeek_(user, day, null, sd, lang); }); if (x && w) for (var k in w) x[k] = w[k]; return x; });
+    if (vx) safe(function () { waAddAnalysis_(B, vx, lang); });
+  }
+  if (col && col.cv) safe(function () {
+    var cv = Object.assign({}, col.cv);
+    if (cv.dow) cv.dow = Object.assign({}, cv.dow, { t: String(T.colH).replace(/[:：]\s*$/, '') + ' · ' + cv.dow.t });
+    waAddAnalysis_(B, cv, lang);
+  });
+  if (ml) { var M = WA_MX_[lang] || WA_MX_.en; safe(function () { waMonthlyBlocks_(ml, T, lang).forEach(function (b) { if (b.k === 'heat' && b.t === M.br) B.push(b); }); }); }
+  return B;
+}
 function waMonthlyLines_(user, T, lang, n, place) {
   var G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, LINE = '━━━━━━━━━━━━━━', out = [], rows = [];
   var spans = waMonthSpans_(n);
@@ -978,7 +1062,7 @@ function waMonthlyLines_(user, T, lang, n, place) {
     var sd = waSalesRange_(user, spans[i].from, spans[i].to, place);
     if (!sd) return null;
     var coh = ((sd.rep || {}).cohort || {}).totals || {};
-    rows.push({ s: spans[i], gross: sd.gross, net: sd.net, banked: Number(coh.deposited || 0), left: Math.max(0, Number(coh.remaining || 0)), units: sd.products.reduce(function (t, p) { return t + p.units; }, 0) });
+    rows.push({ s: spans[i], sd: sd, gross: sd.gross, net: sd.net, banked: Number(coh.deposited || 0), left: Math.max(0, Number(coh.remaining || 0)), units: sd.products.reduce(function (t, p) { return t + p.units; }, 0) });
   }
   // the months before the first sale say nothing (the system went live in September 2026)
   while (rows.length && !(rows[0].gross > 0.004)) rows.shift();
@@ -1278,6 +1362,8 @@ function waFullPage_(user, T, lang) {
     if (col.byCol && col.byCol.length) B.push({ k: 'bars', t: T.fColBy, n: T.cAllOpen + '  ' + m(col.open), items: col.byCol.map(function (x) { return [x[0], R(x[1])]; }) });
     if (col.byLoc && col.byLoc.length > 1) B.push({ k: 'bars', t: T.fBrRem, items: col.byLoc.map(function (x) { return [x[0], R(x[1])]; }) });
   }
+  // the analysis the sales and collections reports carry (2026-12-16, the owner: all reports)
+  waMoreAnalysis_(B, user, y, sd, col, ml, T, lang);
   // what waits on the person
   B.push({ k: 'list', t: T.fPend, items: order.length ? order.map(function (k) { var x = by[k]; return [T.kinds[k] || k, String(x.n), x.a > 0.004 ? m(x.a) + ' ' + T.sar : '']; }) : [[T.fNoPend, '']] });
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
@@ -1700,7 +1786,9 @@ function waAnswer_(user, intent, out, text) {
         [T.sGot, waMoney_(f.got)], f.dep > 0.004 || user.role === 'collector' ? [T.sDep, waMoney_(f.dep)] : null,
         f.sales != null ? [T.sSales, waMoney_(f.sales)] : null,
         f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
-      try { out.extra = (f.company && f.yd ? waSalesBlocks_(f.yd, T, lang) : []).concat(waCollectBlocks_(waCollectLines_(user, T, lang, waPeriod_('', T), null), T)); } catch (eX) { out.extra = null; }
+      var rCol = null;
+      try { rCol = waCollectLines_(user, T, lang, waPeriod_('', T), null); out.extra = (f.company && f.yd ? waSalesBlocks_(f.yd, T, lang) : []).concat(waCollectBlocks_(rCol, T)); } catch (eX) { out.extra = null; }
+      if (out.extra) try { waMoreAnalysis_(out.extra, user, yesterdayRiyadh_(), f.company ? f.yd : null, rCol, null, T, lang); } catch (eMA) { /* the report as it was */ }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'collect') {
       var pc = waPeriod_(text, T), plc = waPlace_(user, text), cl = waCollectLines_(user, T, lang, pc, plc);
@@ -1726,6 +1814,7 @@ function waAnswer_(user, intent, out, text) {
       var mnm = WA_MONTHS_[lang] || WA_MONTHS_.en;
       out.extra = [{ k: 'cols', t: T.fMonths, n: T.fTotal + '  ' + waMoney_(ml.gross), p: ml.rows.some(function (r) { return r.s.partial; }) ? T.fPartial : '',
         items: ml.rows.map(function (r) { return [mnm[Number(r.s.ym.slice(5, 7)) - 1], Math.round(r.gross), r.s.partial ? 1 : 0, r.s.ym.slice(0, 4)]; }) }];
+      try { waMonthlyBlocks_(ml, T, lang).forEach(function (b) { out.extra.push(b); }); } catch (eMB) { /* the trend alone */ }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'compare') {
       var pp = waPeriod_(text, T), plp = waPlace_(user, text), cm = waCompareLines_(user, T, lang, pp, plp);
@@ -1737,7 +1826,9 @@ function waAnswer_(user, intent, out, text) {
         [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net)],
         [GC.qtyT + ' · ' + T.xNow, waQty_(cm.a.products.reduce(function (s, x) { return s + x.units; }, 0))]]);
       out.extra = [{ k: 'tiles', items: [[T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross), '', ''], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross), '', ''],
-        [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waMoney_(cm.b.net), '', '']] }].concat(waSalesBlocks_(cm.a, T, lang));
+        [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waMoney_(cm.b.net), '', '']] }];
+      try { waCompareBlocks_(cm, T, lang, pp).forEach(function (b) { out.extra.push(b); }); } catch (eCB) { /* the tiles alone */ }
+      waSalesBlocks_(cm.a, T, lang).forEach(function (b) { out.extra.push(b); });
       try { out.vspec = waCompareVideo_(cm, T, lang, pp, plp); } catch (eV) { out.vspec = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday' || intent === 'mtd' || intent === 'lastm') {
@@ -2277,7 +2368,7 @@ var WA_AI_JOBS_ = null;
 // The animated report (the owner, 2026-12-15, motion graphics): after a report's picture and buttons have gone, the
 // server draws a five-second video of its main figure and chart (server/wa-video.mjs) and sends it with
 // waSendVideo_. Queued here, made there, so nobody waits for it. Once per report per person in ten minutes.
-var WA_VID_JOBS_ = null, WA_SLIP_JOBS_ = null;
+var WA_VID_JOBS_ = null, WA_SLIP_JOBS_ = null, WA_PAGE_JOBS_ = null;
 var WA_VIDEO_INTENTS_ = ['today', 'yday', 'mtd', 'lastm', 'monthly', 'collect', 'cash', 'pending', 'compare'];
 // the comparison video (the owner, 2026-12-15: 'the same full video for comparison, with more details'): every key figure
 // now against before, products, cities, the branches that rose and fell most, and the period's days

@@ -281,6 +281,24 @@ function waVideoQueue(job) {
     } catch (err) { console.error(new Date().toISOString(), 'wa-video', err && err.message || err); }
   });
 }
+// a full report's pages after the first (WhatsApp.gs waSendPage_ sends page 1 in the reply): drawn here, sent in order
+// numbered k/n. Asking the page count from inside the reply cost a replay per page and once ran the webhook out.
+async function waPagesSend(job) {
+  try {
+    const mm = /\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(String(job && job.url || ''));
+    if (!mm) return;
+    const pngs = await waCard(mm[1], mm[2]);
+    if (!pngs || pngs.length < 2) return;
+    const n = Math.min(10, pngs.length);
+    await new Promise((ok) => setTimeout(ok, 1500));
+    for (let k = 2; k <= n; k++) {
+      const r = await runGs('waPost_', { messaging_product: 'whatsapp', recipient_type: 'individual', to: String(job.to), type: 'image',
+        image: { link: job.url.replace(/\.png$/, '.p' + k + '.png'), caption: k + '/' + n } }, 'waPage', 'read');
+      if (!(r && r.ok)) { console.error(new Date().toISOString(), 'wa-pages refused', k, r && (r.code || r.error) || ''); break; }
+    }
+    console.log(new Date().toISOString(), 'wa-pages', n, 'sent');
+  } catch (err) { console.error(new Date().toISOString(), 'wa-pages', err && err.message || err); }
+}
 // a file the assistant was asked for (WhatsApp.gs send_file): built here after the answer, kept 30 minutes under a
 // random id Meta fetches once, then sent through WhatsApp.gs waSendDoc_. A failure only costs the file.
 let waFileMod = null;
@@ -394,6 +412,7 @@ const server = http.createServer(async (req, res) => {
           if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
           if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
           if (o && Array.isArray(o.slip)) for (const job of o.slip) waSlipQueue(job);
+          if (o && Array.isArray(o.pages)) for (const job of o.pages) waPagesSend(job);
         }
         catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
         if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');
