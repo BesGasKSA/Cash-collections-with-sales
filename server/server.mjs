@@ -384,7 +384,13 @@ const server = http.createServer(async (req, res) => {
           for (const en of JSON.parse(text).entry || []) for (const ch of en.changes || []) for (const st of (ch.value && ch.value.statuses) || [])
             if (st.status === 'failed') console.error(new Date().toISOString(), 'whatsapp delivery failed', (st.errors || []).map((x) => x.code + ' ' + (x.title || '') + ' ' + ((x.error_data && x.error_data.details) || '')).join('; ').slice(0, 300));
         } catch (eS) { /* not JSON: the .gs code ignores it too */ }
-        // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
+        // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code.
+        // A call that carries only delivery statuses (sent, delivered, read: three for every message we send) has
+        // nothing for the .gs code, which ignores it; running it anyway took the company-wide write lock three
+        // times per reply and timed out behind a report being built (2026-12-16)
+        let hasMsg = true;
+        try { hasMsg = (JSON.parse(text).entry || []).some((en) => (en.changes || []).some((ch) => ch.value && Array.isArray(ch.value.messages) && ch.value.messages.length)); } catch (eM) { hasMsg = true; }
+        if (!hasMsg) return send(req, res, 200, '{"ok":true}');
         try {
           const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write', 40);   // a report reply reads many tables and sends several messages: each new one is a replay, and the tables are learned only once a run succeeds
           let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
