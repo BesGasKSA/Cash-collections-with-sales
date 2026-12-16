@@ -281,6 +281,23 @@ function waVideoQueue(job) {
     } catch (err) { console.error(new Date().toISOString(), 'wa-video', err && err.message || err); }
   });
 }
+// The WhatsApp work after Meta got its 200. A run still going after 100 s is logged and left behind, so one
+// stuck report never holds up the next message.
+async function waWork(text, sig, t0) {
+  const lim = new Promise((ok) => setTimeout(() => ok('timeout'), 100000));
+  const job = (async () => {
+    const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write', 40);   // a report reply reads many tables and sends several messages: each new one is a replay
+    let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
+    if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
+    if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
+    if (o && Array.isArray(o.slip)) for (const job of o.slip) waSlipQueue(job);
+    if (o && Array.isArray(o.pages)) for (const job of o.pages) waPagesSend(job);
+    return 'ok';
+  })().catch((err) => { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); return 'error'; });
+  const how = await Promise.race([job, lim]);
+  if (how === 'timeout') console.error(new Date().toISOString(), 'whatsapp still running after 100 s');
+  if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', how, (Date.now() - t0) + 'ms');
+}
 // a full report's pages after the first (WhatsApp.gs waSendPage_ sends page 1 in the reply): drawn here, sent in order
 // numbered k/n. Asking the page count from inside the reply cost a replay per page and once ran the webhook out.
 async function waPagesSend(job) {
@@ -409,17 +426,12 @@ const server = http.createServer(async (req, res) => {
         let hasMsg = true;
         try { hasMsg = (JSON.parse(text).entry || []).some((en) => (en.changes || []).some((ch) => ch.value && Array.isArray(ch.value.messages) && ch.value.messages.length)); } catch (eM) { hasMsg = true; }
         if (!hasMsg) return send(req, res, 200, '{"ok":true}');
-        try {
-          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write', 40);   // a report reply reads many tables and sends several messages: each new one is a replay, and the tables are learned only once a run succeeds
-          let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
-          if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
-          if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
-          if (o && Array.isArray(o.slip)) for (const job of o.slip) waSlipQueue(job);
-          if (o && Array.isArray(o.pages)) for (const job of o.pages) waPagesSend(job);
-        }
-        catch (err) { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); }
-        if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', (Date.now() - t0) + 'ms');
-        return send(req, res, 200, '{"ok":true}');
+        // Answer Meta at once, then do the work (2026-12-16 outage): a call that waited on a slow report or a
+        // database timeout (121 s) made Meta give up and hold back later messages for hours. The answer to the
+        // person goes out through the Graph API either way.
+        send(req, res, 200, '{"ok":true}');
+        waWork(text, sig, t0);
+        return;
       }
     }
     if (req.method === 'POST' && (url.pathname === '/' || url.pathname === '/exec')) {
