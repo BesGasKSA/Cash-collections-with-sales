@@ -288,7 +288,7 @@ async function waPagesSend(job) {
     const mm = /\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(String(job && job.url || ''));
     if (!mm) return;
     const pngs = await waCard(mm[1], mm[2]);
-    if (!pngs || pngs.length < 2) return;
+    if (!Array.isArray(pngs) || pngs.length < 2) return;   // one tall picture (the 2x pages were reverted): nothing more to send
     const n = Math.min(10, pngs.length);
     await new Promise((ok) => setTimeout(ok, 1500));
     for (let k = 2; k <= n; k++) {
@@ -320,7 +320,7 @@ const waCards = new Map();   // data -> {png, at}
 async function waCard(data, sig) {
   const now = Date.now();
   for (const [k, v] of waCards) if (now - v.at > 900000) waCards.delete(k);
-  if (waCards.has(data)) return waCards.get(data).pngs;
+  if (waCards.has(data)) return waCards.get(data).png;
   const want = createHmac('sha256', envProps.WA_CARD_KEY).update(data).digest('hex').slice(0, 32);
   if (!secretOk(sig, want)) return null;
   let o = null;
@@ -332,11 +332,10 @@ async function waCard(data, sig) {
   } catch (e) { return null; }
   if (!o || !o.s || !(now - Number(o.t) < 864e5)) return null;
   waCardMod = waCardMod || await import('./wa-card.mjs');
-  // a full report comes as phone-size pages (1080x1920 drawn at 2x), each fills the screen when opened
-  const pngs = (o.s && o.s.page ? waCardMod.pagePngs(o.s) : [waCardMod.cardPng(o.s)]).map((b) => Buffer.from(b));
-  if (waCards.size > 60) waCards.delete(waCards.keys().next().value);
-  waCards.set(data, { pngs, at: now });
-  return pngs;
+  const png = Buffer.from(waCardMod.cardPng(o.s));
+  if (waCards.size > 200) waCards.delete(waCards.keys().next().value);
+  waCards.set(data, { png, at: now });
+  return png;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -365,7 +364,7 @@ const server = http.createServer(async (req, res) => {
     }
     // WhatsApp Cloud API webhook (WhatsApp.gs): GET is Meta's one-time check, POST the signed messages.
     // Only this route sets parameter.wa, so /exec can never reach the webhook; the .gs code checks the HMAC.
-    const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})(?:\.p([1-9]\d?))?\.(png|n)$/.exec(url.pathname);
+    const cardM = req.method === 'GET' && /^\/wa-card\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(url.pathname);
     const vidM = req.method === 'GET' && /^\/wa-card\/v\/([0-9a-f]{32})\.mp4$/.exec(url.pathname);
     const fileM = req.method === 'GET' && /^\/wa-card\/f\/([0-9a-f]{32})\.(xlsx|pdf)$/.exec(url.pathname);
     if (fileM) {
@@ -383,9 +382,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(v.buf);
     }
     if (cardM) {
-      const pngs = await waCard(cardM[1], cardM[2]);
-      if (pngs && cardM[4] === 'n') return send(req, res, 200, JSON.stringify({ ok: true, n: pngs.length }));
-      const png = pngs && pngs[(Number(cardM[3]) || 1) - 1];
+      const png = await waCard(cardM[1], cardM[2]);
       console.log(new Date().toISOString(), 'wa-card', png ? 'served ' + png.length : 'not found', String(req.headers['user-agent'] || '').slice(0, 60));
       if (!png) return send(req, res, 404, '{"ok":false}');
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'private, max-age=900', 'X-Content-Type-Options': 'nosniff' });
@@ -405,9 +402,15 @@ const server = http.createServer(async (req, res) => {
           for (const en of JSON.parse(text).entry || []) for (const ch of en.changes || []) for (const st of (ch.value && ch.value.statuses) || [])
             if (st.status === 'failed') console.error(new Date().toISOString(), 'whatsapp delivery failed', (st.errors || []).map((x) => x.code + ' ' + (x.title || '') + ' ' + ((x.error_data && x.error_data.details) || '')).join('; ').slice(0, 300));
         } catch (eS) { /* not JSON: the .gs code ignores it too */ }
-        // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code
+        // Meta retries anything but a 200 for days: the answer is always 200, the work is in the .gs code.
+        // A call that carries only delivery statuses (sent, delivered, read: three for every message we send) has
+        // nothing for the .gs code, which ignores it; running it anyway took the company-wide write lock three
+        // times per reply and timed out behind a report being built (2026-12-16)
+        let hasMsg = true;
+        try { hasMsg = (JSON.parse(text).entry || []).some((en) => (en.changes || []).some((ch) => ch.value && Array.isArray(ch.value.messages) && ch.value.messages.length)); } catch (eM) { hasMsg = true; }
+        if (!hasMsg) return send(req, res, 200, '{"ok":true}');
         try {
-          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write');
+          const r = await runGs('doPost', { postData: { contents: text, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sig } }, 'waWebhook', 'write', 40);   // a report reply reads many tables and sends several messages: each new one is a replay, and the tables are learned only once a run succeeds
           let o = null; try { o = JSON.parse(contentOf(r)); } catch (eJ) { /* no jobs */ }
           if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
           if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);

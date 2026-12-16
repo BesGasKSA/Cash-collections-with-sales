@@ -420,7 +420,7 @@ function waSendPage_(to, lang, body, spec) {
   // a full report is several phone-size pages (2026-12-16, the owner: sharp, fits the phone, scroll down): page 1
   // goes now with the caption; the server sends the rest after this reply (asking it here took a replay per page)
   var first = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
-  if (first && first.ok && spec && spec.page) (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), url: url });
+  // (pages after the first: switched off with the 2x pages, reverted 2026-12-16 after the webhook outage)
   return first;
 }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
@@ -448,6 +448,7 @@ var WA_FOOT_ = { ar: 'Best Gas · تحصيل النقدية', en: 'Best Gas · C
 var WA_STICKER_OF_ = { today: 'sales', yday: 'sales', mtd: 'sales', lastm: 'sales', monthly: 'sales', cash: 'cash', collect: 'bank',
   pending: 'pending', compare: 'compare', full: 'report', report: 'report', pick: 'pick', hello: 'hello' };
 function waSticker_(to, user, kind) {
+  return null;   // no stickers (2026-12-16, the owner: "no need stickers")
   var k = WA_STICKER_OF_[kind]; if (!k) return null;
   try {
     var cc = CacheService.getScriptCache(), ck = 'wastk_' + user.id + '_' + k;
