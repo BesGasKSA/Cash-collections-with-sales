@@ -12024,6 +12024,7 @@ function pendRow_(it, compact){
 // Go: open the screen, with the row or panel the item is about already open.
 function pendGo_(it){
   pendClose_(); sharedClear_();
+  if (QT_PEND_[it.kind]) return qtPendGo_(it);
   var scr = PEND_SCREEN_[it.kind] || 'handoffs';
   if (!navItemsForRole_().some(function(n){ return n[0] === scr; })) scr = 'handoffs';
   var scroll = null;
@@ -22350,6 +22351,7 @@ function renderEntries(body){
         p.readOnly = locked;
         p.classList.toggle('locked', locked);
         p.title = locked ? t('entry_priceFixed') : '';
+        try { crConHint_(row); } catch (e) {}
         recompute();
       }
       it._price = price_;
@@ -22370,6 +22372,7 @@ function renderEntries(body){
         '<div class="ml-head"><span class="mlNo">1</span>' +
           '<button type="button" class="ico-btn danger mlDel" title="'+esc(t('admin_delete'))+'">'+icon_('close')+'</button></div>' +
         '<div class="field"><label>'+esc(t('entry_creditCustomer'))+'<span class="req">*</span></label><select class="crCustomer">'+custOpts+'</select></div>' +
+        '<div class="cr-con crCon" hidden></div>' +
         '<div class="field crAmountWrap" hidden><input class="mlAmount" type="text" inputmode="decimal" value="0" tabindex="-1" aria-hidden="true"></div>' +
         '<div class="cr-fee crFee" hidden></div>' +
         '<div class="crItemsWrap"><div class="crItems"></div>' +
@@ -22381,7 +22384,7 @@ function renderEntries(body){
       wireCommaInput_(qs('.mlAmount', row), true);
       ['input','blur'].forEach(function(ev){ qs('.mlAmount', row).addEventListener(ev, recompute); });
       // a different customer may have their own prices
-      qs('.crCustomer', row).addEventListener('change', function(){ qsa('.crItem', row).forEach(function(it){ if (it._price) it._price(); }); recompute(); });
+      qs('.crCustomer', row).addEventListener('change', function(){ qsa('.crItem', row).forEach(function(it){ if (it._price) it._price(); }); try { crConHint_(row); } catch (e) {} recompute(); });
       qs('.crAddItem', row).addEventListener('click', function(){ var it = addItem_(row); var f = qs('select', it); if (f && f._dd) f._dd.focus(); });
       qs('.mlDel', row).addEventListener('click', function(){ row.remove(); recompute(); });
       addItem_(row);
@@ -32368,6 +32371,13 @@ function renderCustomers(body){
   if (CUS_.id) return renderCustomerPage_(body, CUS_.id);
   var wrap = el('<div class="cus"></div>');
   body.appendChild(wrap);
+  if (QT_.list !== 'customers' && qtCanSee_()) {
+    var qh = el('<div class="card cus-hero"><div class="cus-hero-t"><h2>'+icon_(QT_.list === 'quotes' ? 'quote' : 'contract')+esc(t(QT_.list === 'quotes' ? 'qt_viewQuotes' : 'qt_viewContracts'))+'</h2></div></div>');
+    qtListSwitch_(qs('.cus-hero-t', qh), body);
+    wrap.appendChild(qh);
+    qtListAll_(wrap, body);
+    return;
+  }
   wrap.innerHTML = '<div class="card"><div class="skeleton" style="height:120px"></div></div>';
   apiCached('getCustomerBalances', {}, wrap, function(res){
     if (!res.ok){ wrap.innerHTML = '<div class="card"><div class="msg err">'+esc(errMsg_(res))+'</div></div>'; return; }
@@ -32378,6 +32388,7 @@ function renderCustomers(body){
     });
     wrap.innerHTML = '';
     var head = el('<div class="card cus-hero"><div class="cus-hero-t"><h2>'+icon_('customers')+esc(t('cus_title'))+'</h2><p class="muted">'+esc(t('cus_lead'))+'</p></div></div>');
+    qtListSwitch_(qs('.cus-hero-t', head), body);
     var tilesHost = el('<div class="cus-tiles"></div>');
     head.appendChild(tilesHost);
     function paintTiles(list){
@@ -32441,6 +32452,7 @@ function renderCustomerPage_(body, id){
   var tabsHost = el('<section class="rp-tabs-wrap"><div class="rp-tabs-head"><div class="rp-tabs" role="tablist"></div></div><div class="rp-tab-body"></div></section>');
   page.appendChild(tabsHost);
   var tabs = [['statement', 'cus_tabStatement'], ['invoices', 'cus_tabInvoices'], ['toInvoice', 'cus_tabToInvoice'], ['payments', 'cus_tabPayments']];
+  if (qtCanSee_()) tabs.push(['quotes', 'qt_tabQuotes'], ['contracts', 'qt_tabContracts'], ['profile', 'qt_tabProfile']);
   var bar = qs('.rp-tabs', tabsHost), tbody = qs('.rp-tab-body', tabsHost);
   tabs.forEach(function(tb){
     var b = el('<button type="button" class="rp-tab" role="tab" data-k="'+tb[0]+'">'+esc(t(tb[1]))+'</button>');
@@ -32459,7 +32471,7 @@ function renderCustomerPage_(body, id){
           '<div class="cus-meta"><span class="chip"><bdi dir="ltr">'+esc(c.code || '')+'</bdi></span>'+(c.city ? '<span>'+icon_('pin')+esc(c.city)+'</span>' : '')+(c.phone ? '<span>'+icon_('user')+'<bdi dir="ltr">'+esc(c.phone)+'</bdi></span>' : '') +
           (c.vatNumber ? '<span class="chip ok">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(c.vatNumber)+'</bdi></span>' : '<span class="chip">'+esc(t('cus_noVat'))+'</span>') +
           (c.crNumber ? '<span class="chip">'+esc(t('cus_crShort'))+' <bdi dir="ltr">'+esc(c.crNumber)+'</bdi></span>' : '') + '</div>' +
-          (addr ? '<div class="muted cus-addr">'+esc(addr)+'</div>' : '') + '</div></div>' +
+          (addr ? '<div class="muted cus-addr">'+esc(addr)+'</div>' : '') + qtHeroChips_(c, bal) + '</div></div>' +
         '<div class="cus-ph-bal '+(bal > 0.004 ? 'owe' : bal < -0.004 ? 'adv' : 'zero')+'"><span>'+esc(cusBalTxt_(bal))+'</span><b>'+cusAmt_(Math.abs(bal))+'</b><i>'+esc(t('cus_sar'))+'</i></div></div>' +
         '<div class="cus-ph-nums"><div><span>'+esc(t('cus_owedCol'))+'</span><b>'+cusAmt_(res.debit)+'</b></div><div><span>'+esc(t('cus_paidCol'))+'</span><b>'+cusAmt_(res.credit)+'</b></div>' +
           '<div><span>'+esc(t('cus_lines'))+'</span><b>'+res.lines.length+'</b></div></div>' +
@@ -32480,6 +32492,11 @@ function renderCustomerPage_(body, id){
     tbody.innerHTML = '';
     var card = el('<div class="card"></div>');
     tbody.appendChild(card);
+    if (k !== 'quotes') { QT_.open = null; QT_.edit = null; }
+    if (k !== 'contracts') QT_.cOpen = null;
+    if (k === 'quotes') return qtTabQuotes_(card, id, refreshAll);
+    if (k === 'contracts') return conTabContracts_(card, id, refreshAll);
+    if (k === 'profile') return qtTabProfile_(card, id, loadHero);
     ({ statement: tabStatement, invoices: tabInvoices, toInvoice: tabToInvoice, payments: tabPayments })[k](card);
   }
   function refreshAll(){ loadHero(); show(CUS_.tab); }
@@ -32829,7 +32846,8 @@ function docLangSeg_(onChange){
 function companyCard_(content){
   var co = ((state.meta || {}).config || {}).company || {};
   var F = [['nameAr', 'co_nameAr'], ['nameEn', 'co_nameEn'], ['vatNumber', 'co_vat'], ['crNumber', 'co_cr'], ['buildingNo', 'co_building'], ['street', 'co_street'], ['district', 'co_district'], ['city', 'co_city'],
-    ['postalCode', 'co_postal'], ['additionalNo', 'co_additional'], ['phone', 'co_phone'], ['email', 'co_email'], ['bankName', 'co_bank'], ['iban', 'co_iban'], ['paymentTermsDays', 'co_terms']];
+    ['postalCode', 'co_postal'], ['additionalNo', 'co_additional'], ['phone', 'co_phone'], ['email', 'co_email'], ['bankName', 'co_bank'], ['iban', 'co_iban'], ['paymentTermsDays', 'co_terms'],
+    ['unifiedNo', 'co_unified'], ['signatoryName', 'co_signatory'], ['signatoryTitle', 'co_signatoryTitle'], ['signatoryPhone', 'co_signatoryPhone']];
   var card = el('<div class="card co-card"><h2>'+icon_('doc')+esc(t('co_title'))+'</h2><p class="muted">'+esc(t('co_lead'))+'</p><div class="grid">' +
     F.map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(co[f[0]] || '')+'"'+(/vat|cr|iban|postal|phone|email|terms|building|additional/i.test(f[0]) ? ' dir="ltr"' : '')+'></div>'; }).join('') +
     '</div><div class="field"><label>'+esc(t('co_note'))+'</label><textarea data-k="invoiceNote" rows="2" maxlength="600">'+esc(co.invoiceNote || '')+'</textarea></div>' +
@@ -32843,7 +32861,593 @@ function companyCard_(content){
     });
   });
   content.appendChild(card);
+  try { qtSealCard_(content); } catch (e) {}
 }
+// ---------- Quotations and supply contracts (2026-12-16, the owner) ----------
+// The customer's commercial file inside the Customers screen: the contract profile (legal identity,
+// national address, signatory, credit limit), quotations QT- with revisions and four-eyes approval,
+// and contracts CON- filled from the owner's Word template, approved, frozen and stamped (QR to
+// ?verify=, the company seal), printed as A4. The contract text is Arabic in every screen language
+// (clause 19.5), so it carries data-notr. The server (Contracts.gs) owns every rule; this only draws.
+var QT_ = { open: null, edit: null, cOpen: null, list: 'customers' };
+var QT_DRAFT_R_ = ['admin', 'finance', 'operations_manager', 'deputy_operations_manager'];
+var QT_APPR_R_ = ['admin', 'finance', 'operations_manager'];
+var CON_APPR_R_ = ['admin', 'finance'];
+function qtCanDraft_(){ return qtCanSee_() && QT_DRAFT_R_.indexOf(state.user.role) >= 0; }
+function qtCanSee_(){ return !!state.user && !!((state.meta || {}).config || {}).quotesContracts && ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager'].indexOf(state.user.role) >= 0; }
+ICONS.contract = '<path class="d" d="M6 3h9l4 4v14H6z"/><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h7M9 14h7M9 17h4"/><circle cx="16.5" cy="17.5" r="2"/>';
+ICONS.quote = '<path class="d" d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 12h6"/>';
+Object.assign(READ_ACTIONS, { listQuotations:1, getQuotation:1, listContracts:1, getContract:1, getSealImage:1 });
+Object.assign(ERROR_KEYS_, { quote_locked:'err_quoteLocked', quote_expired:'err_quoteExpired', quote_not_pending:'err_alreadyActed', quote_not_approved:'err_quoteNotApproved',
+  quote_not_accepted:'err_quoteNotAccepted', already_converted:'err_alreadyConverted', contract_open:'err_contractOpen', contract_locked:'err_contractLocked',
+  contract_not_pending:'err_alreadyActed', contract_not_approved:'err_contractNotApproved', contract_incomplete:'err_contractIncomplete', lines_required:'err_linesRequired',
+  duplicate_line:'err_duplicateLine', invalid_term:'err_invalidTerm', valid_until_past:'err_validUntilPast', invalid_unified_number:'err_invalidUnified', invalid_email:'err_invalidEmail', invalid_file:'err_invalidFile' });
+Object.assign(PEND_ICON_, { quote_approve:'check', contract_approve:'check', quote_returned:'back', contract_returned:'back', contract_renewal:'contract', credit_over_limit:'alert' });
+Object.assign(PEND_SCREEN_, { quote_approve:'customers', contract_approve:'customers', quote_returned:'customers', contract_returned:'customers', contract_renewal:'customers', credit_over_limit:'customers' });
+var QT_PEND_ = { quote_approve:'quotes', quote_returned:'quotes', contract_approve:'contracts', contract_returned:'contracts', contract_renewal:'contracts', credit_over_limit:'statement' };
+function qtPendGo_(it){
+  CUS_.id = it.customerId || it.refId; CUS_.tab = QT_PEND_[it.kind];
+  if (CUS_.tab === 'quotes') QT_.open = it.refId; else if (CUS_.tab === 'contracts') QT_.cOpen = it.refId;
+  if (state.screen === 'customers') render(); else goScreen_('customers', true);
+}
+
+(function(){
+  var add = {
+    en: { qt_tabQuotes:'Quotations', qt_tabContracts:'Contracts', qt_tabProfile:'Contract profile', qt_viewCustomers:'Customers', qt_viewQuotes:'All quotations', qt_viewContracts:'All contracts',
+      qt_new:'New quotation', qt_none:'No quotations yet', qt_noneC:'No contracts yet', qt_no:'No.', qt_rev:'Rev.', qt_date:'Date', qt_valid:'Valid until', qt_total:'Total incl. VAT', qt_state:'Status',
+      qt_st_draft:'Draft', qt_st_pending:'Waiting for approval', qt_st_approved:'Approved', qt_st_rejected:'Rejected', qt_st_accepted:'Accepted by customer', qt_st_converted:'Converted to contract',
+      qt_st_cancelled:'Cancelled', qt_st_superseded:'Superseded', qt_st_expired:'Expired', qt_st_scheduled:'Approved, starts later', qt_st_active:'In force', qt_st_terminated:'Terminated',
+      qt_product:'Product', qt_qty:'Est. qty / month', qt_price:'Unit price incl. VAT and delivery', qt_list:'List', qt_amount:'Amount', qt_addLine:'+ Add a product', qt_note:'Note to the customer',
+      qt_terms:'Commercial terms', qt_legal:'Notice and cure periods (days)', qt_saveDraft:'Save draft', qt_submit:'Submit for approval', qt_approve:'Approve', qt_reject:'Reject', qt_accept:'Customer accepted',
+      qt_revise:'New revision', qt_cancel:'Cancel', qt_toContract:'Convert to contract', qt_print:'Print / PDF', qt_edit:'Edit', qt_back:'Back to the list', qt_reason:'Reason', qt_belowList:'A price is below the list price',
+      qt_manual:'manual', qt_history:'History', qt_ex:'Before VAT', qt_vat:'VAT', qt_saved:'Saved', qt_sentApprove:'Sent for approval', qt_by:'by', qt_selfNo:'You drafted or edited this one, so someone else approves it.',
+      t_paymentMode:'Payment', pm_monthly:'Monthly', pm_advance:'In advance', pm_on_delivery:'On delivery', t_paymentDays:'Pay within (days)', t_deliveryDays:'Supply within (working days)', t_termMonths:'Term (months)',
+      t_ownership:'Cylinders owned by', ow_first:'Best Gas (custody)', ow_second:'The customer', t_custodyCount:'Custody cylinders', t_depositPerCylinder:'Deposit per cylinder (SAR)', t_orderMode:'Ordering',
+      om_delegate:'Customer\'s delegate orders', om_periodic:'Periodic refill by consumption', t_orderDetails:'Ordering details', t_deliveryPoints:'Delivery points (sites)', t_minQty:'Minimum quantity (optional)',
+      t_returnDays:'Return cylinders within', t_priceRejectDays:'Reject a price change within', t_suspendAfterDays:'Suspend supply after late payment of', t_renewNoticeDays:'Non-renewal notice',
+      t_cureDays:'Cure period', t_convenienceDays:'Termination for convenience notice', t_forceNoticeDays:'Force majeure notice', t_forceMaxDays:'Force majeure maximum', t_disputeDays:'Amicable settlement',
+      con_contractDate:'Contract date', con_city:'Signed in (city)', con_start:'Start date', con_end:'End date', con_currentEnd:'Current period ends', con_submit:'Submit for approval', con_approve:'Approve and stamp',
+      con_return:'Return for changes', con_amend:'Amend (new version)', con_terminate:'Terminate', con_preview:'Contract text', con_missing:'Still blank in the text: {x}', con_version:'Version', con_versions:'Versions',
+      con_stamp:'Digital stamp', con_stampOk:'Stamp checks: the text is as approved', con_stampBad:'Stamp does NOT check: the stored contract was changed outside the app', con_fromQuote:'From quotation',
+      con_noSeal:'No company seal uploaded: the stamp prints a neutral "digitally approved" mark', con_terminatedOn:'Terminated on', con_open:'Open', con_profileFirst:'Fill the customer\'s contract profile first.',
+      cp_lead:'The legal identity printed as Party Two of the contract.', cp_entityType:'Entity', et_company:'Company', et_establishment:'Establishment', cp_legalName:'Legal name (as in the CR)', cp_cr:'Commercial registration',
+      cp_unified:'Unified national number (700…)', cp_vat:'VAT number', cp_building:'Building no.', cp_street:'Street', cp_district:'District', cp_city:'City', cp_postal:'Postal code', cp_additional:'Additional no.',
+      cp_short:'Short address', cp_phone:'Phone', cp_email:'Email', cp_contact:'Signatory name', cp_contactTitle:'Signatory title', cp_contactPhone:'Signatory mobile', cp_contactEmail:'Signatory email',
+      cp_limit:'Credit limit (SAR, empty = none)', cp_save:'Save profile', cu_limit:'Credit limit', cu_overLimit:'Over the credit limit by {a}', cu_contractChip:'Contract {n} until {d}',
+      co_unified:'Unified national number', co_signatory:'Signatory (contracts)', co_signatoryTitle:'Signatory title', co_signatoryPhone:'Signatory mobile', seal_title:'Company seal for contracts',
+      seal_lead:'A PNG with a transparent background works best. Stored privately; printed on approved contracts only.', seal_upload:'Upload seal', seal_done:'Seal saved',
+      vf_title:'Contract verification', vf_ok:'This contract is genuine and matches the approved version.', vf_bad:'Not verified: the number or the stamp does not match an approved contract.', vf_party1:'Party One',
+      vf_party2:'Party Two', vf_approved:'Approved', vf_open:'Open the app', cr_contract:'Contract {n} · price {p}',
+      pa_quote_approve:'A quotation waits for your approval', pa_contract_approve:'A contract waits for your approval', pa_quote_returned:'Your quotation was rejected', pa_contract_returned:'Your contract was returned',
+      pa_contract_renewal:'A contract\'s non-renewal notice is due', pa_credit_over_limit:'A customer is over the credit limit', mss_quote_approve:'Quotes', mss_contract_approve:'Contracts', mss_quote_returned:'Quote back',
+      mss_contract_returned:'Contract back', mss_contract_renewal:'Renewal', mss_credit_over_limit:'Credit limit', act_v_quote_approve:'Review', act_v_contract_approve:'Review', act_v_quote_returned:'Fix',
+      act_v_contract_returned:'Fix', act_v_contract_renewal:'Open', act_v_credit_over_limit:'Open',
+      err_quoteLocked:'This quotation can no longer be changed', err_quoteExpired:'The quotation has expired: make a new revision', err_quoteNotApproved:'The quotation is not approved yet',
+      err_quoteNotAccepted:'Record the customer\'s acceptance first', err_alreadyConverted:'This quotation already has a contract', err_contractOpen:'This customer already has a contract being prepared',
+      err_contractLocked:'An approved or submitted contract is never edited: amend it', err_contractNotApproved:'Only an approved contract can be amended or terminated',
+      err_contractIncomplete:'Some details are still missing', err_linesRequired:'Add at least one product', err_duplicateLine:'A product is listed twice', err_invalidTerm:'A term is out of range',
+      err_validUntilPast:'The validity date is in the past', err_invalidUnified:'The unified number is 10 digits starting with 7', err_invalidEmail:'The email address is not valid', err_invalidFile:'Use a PNG, JPEG or WebP image under 1.5 MB' },
+    ar: { qt_tabQuotes:'عروض الأسعار', qt_tabContracts:'العقود', qt_tabProfile:'بيانات التعاقد', qt_viewCustomers:'العملاء', qt_viewQuotes:'كل عروض الأسعار', qt_viewContracts:'كل العقود',
+      qt_new:'عرض سعر جديد', qt_none:'لا توجد عروض أسعار بعد', qt_noneC:'لا توجد عقود بعد', qt_no:'الرقم', qt_rev:'المراجعة', qt_date:'التاريخ', qt_valid:'ساري حتى', qt_total:'الإجمالي شامل الضريبة', qt_state:'الحالة',
+      qt_st_draft:'مسودة', qt_st_pending:'بانتظار الاعتماد', qt_st_approved:'معتمد', qt_st_rejected:'مرفوض', qt_st_accepted:'وافق العميل', qt_st_converted:'حُوّل إلى عقد',
+      qt_st_cancelled:'ملغى', qt_st_superseded:'استُبدل بمراجعة أحدث', qt_st_expired:'منتهي الصلاحية', qt_st_scheduled:'معتمد ويبدأ لاحقاً', qt_st_active:'ساري', qt_st_terminated:'منتهٍ بالفسخ',
+      qt_product:'المنتج', qt_qty:'الكمية الشهرية التقديرية', qt_price:'سعر الوحدة شامل الضريبة والتوصيل', qt_list:'سعر القائمة', qt_amount:'المبلغ', qt_addLine:'+ إضافة منتج', qt_note:'ملاحظة للعميل',
+      qt_terms:'الشروط التجارية', qt_legal:'مدد الإشعار والتصحيح (بالأيام)', qt_saveDraft:'حفظ كمسودة', qt_submit:'إرسال للاعتماد', qt_approve:'اعتماد', qt_reject:'رفض', qt_accept:'وافق العميل',
+      qt_revise:'مراجعة جديدة', qt_cancel:'إلغاء', qt_toContract:'تحويل إلى عقد', qt_print:'طباعة / PDF', qt_edit:'تعديل', qt_back:'العودة إلى القائمة', qt_reason:'السبب', qt_belowList:'يوجد سعر أقل من سعر القائمة',
+      qt_manual:'يدوي', qt_history:'السجل', qt_ex:'قبل الضريبة', qt_vat:'ضريبة القيمة المضافة', qt_saved:'حُفظ', qt_sentApprove:'أُرسل للاعتماد', qt_by:'بواسطة', qt_selfNo:'أنت من أعدّ هذا أو عدّله، لذلك يعتمده شخص آخر.',
+      t_paymentMode:'نظام الدفع', pm_monthly:'شهري', pm_advance:'مقدّم', pm_on_delivery:'عند التسليم', t_paymentDays:'السداد خلال (يوماً)', t_deliveryDays:'تلبية الطلب خلال (يوم عمل)', t_termMonths:'مدة العقد (شهراً)',
+      t_ownership:'ملكية الأسطوانات', ow_first:'الطرف الأول (عهدة)', ow_second:'الطرف الثاني', t_custodyCount:'عدد أسطوانات العهدة', t_depositPerCylinder:'التأمين لكل أسطوانة (ريال)', t_orderMode:'آلية الطلب',
+      om_delegate:'شخص يفوّضه العميل', om_periodic:'إعادة تزويد دوري حسب الاستهلاك', t_orderDetails:'تفاصيل آلية الطلب', t_deliveryPoints:'مواقع التوريد (نقاط التسليم)', t_minQty:'الكمية الدنيا (اختياري)',
+      t_returnDays:'إعادة الأسطوانات خلال', t_priceRejectDays:'رفض تعديل السعر خلال', t_suspendAfterDays:'إيقاف التوريد بعد تأخر السداد', t_renewNoticeDays:'إشعار عدم التجديد قبل',
+      t_cureDays:'مهلة تصحيح الإخلال', t_convenienceDays:'إشعار الإنهاء للملاءمة', t_forceNoticeDays:'إشعار القوة القاهرة خلال', t_forceMaxDays:'أقصى مدة للقوة القاهرة', t_disputeDays:'مدة التسوية الودية',
+      con_contractDate:'تاريخ العقد', con_city:'مدينة التوقيع', con_start:'تاريخ البدء', con_end:'تاريخ الانتهاء', con_currentEnd:'تنتهي المدة الحالية', con_submit:'إرسال للاعتماد', con_approve:'اعتماد وختم',
+      con_return:'إعادة للتعديل', con_amend:'تعديل (نسخة جديدة)', con_terminate:'فسخ العقد', con_preview:'نص العقد', con_missing:'لا تزال فارغة في النص: {x}', con_version:'النسخة', con_versions:'النسخ',
+      con_stamp:'الختم الرقمي', con_stampOk:'الختم سليم: النص كما اعتُمد', con_stampBad:'الختم غير مطابق: عُدّل العقد المحفوظ خارج النظام', con_fromQuote:'من عرض السعر',
+      con_noSeal:'لم يُرفع ختم الشركة: يُطبع شعار «معتمد رقمياً» محايد', con_terminatedOn:'فُسخ بتاريخ', con_open:'فتح', con_profileFirst:'أكمل بيانات التعاقد للعميل أولاً.',
+      cp_lead:'البيانات النظامية التي تُطبع للطرف الثاني في العقد.', cp_entityType:'نوع الكيان', et_company:'شركة', et_establishment:'مؤسسة', cp_legalName:'الاسم النظامي (كما في السجل)', cp_cr:'السجل التجاري',
+      cp_unified:'الرقم الوطني الموحّد (700…)', cp_vat:'الرقم الضريبي', cp_building:'رقم المبنى', cp_street:'الشارع', cp_district:'الحي', cp_city:'المدينة', cp_postal:'الرمز البريدي', cp_additional:'الرقم الإضافي',
+      cp_short:'العنوان المختصر', cp_phone:'الهاتف', cp_email:'البريد الإلكتروني', cp_contact:'اسم المفوّض بالتوقيع', cp_contactTitle:'صفته', cp_contactPhone:'جوال المفوّض', cp_contactEmail:'بريد المفوّض',
+      cp_limit:'حد الائتمان (ريال، فارغ = بلا حد)', cp_save:'حفظ البيانات', cu_limit:'حد الائتمان', cu_overLimit:'تجاوز حد الائتمان بمبلغ {a}', cu_contractChip:'عقد {n} حتى {d}',
+      co_unified:'الرقم الوطني الموحّد', co_signatory:'المفوّض بالتوقيع (العقود)', co_signatoryTitle:'صفة المفوّض', co_signatoryPhone:'جوال المفوّض', seal_title:'ختم الشركة للعقود',
+      seal_lead:'الأفضل صورة PNG بخلفية شفافة. تُحفظ بشكل خاص ولا تُطبع إلا على العقود المعتمدة.', seal_upload:'رفع الختم', seal_done:'حُفظ الختم',
+      vf_title:'التحقق من العقد', vf_ok:'هذا العقد صحيح ومطابق للنسخة المعتمدة.', vf_bad:'لم يتم التحقق: الرقم أو الختم لا يطابق عقداً معتمداً.', vf_party1:'الطرف الأول',
+      vf_party2:'الطرف الثاني', vf_approved:'تاريخ الاعتماد', vf_open:'فتح النظام', cr_contract:'عقد {n} · السعر {p}',
+      pa_quote_approve:'عرض سعر بانتظار اعتمادك', pa_contract_approve:'عقد بانتظار اعتمادك', pa_quote_returned:'رُفض عرض السعر الذي أعددته', pa_contract_returned:'أُعيد العقد للتعديل',
+      pa_contract_renewal:'اقترب موعد إشعار عدم تجديد عقد', pa_credit_over_limit:'عميل تجاوز حد الائتمان', mss_quote_approve:'عروض', mss_contract_approve:'عقود', mss_quote_returned:'عرض مرفوض',
+      mss_contract_returned:'عقد معاد', mss_contract_renewal:'تجديد', mss_credit_over_limit:'حد الائتمان', act_v_quote_approve:'راجِع', act_v_contract_approve:'راجِع', act_v_quote_returned:'عدّل',
+      act_v_contract_returned:'عدّل', act_v_contract_renewal:'افتح', act_v_credit_over_limit:'افتح',
+      err_quoteLocked:'لا يمكن تعديل عرض السعر الآن', err_quoteExpired:'انتهت صلاحية العرض: أنشئ مراجعة جديدة', err_quoteNotApproved:'العرض لم يُعتمد بعد',
+      err_quoteNotAccepted:'سجّل موافقة العميل أولاً', err_alreadyConverted:'لهذا العرض عقد بالفعل', err_contractOpen:'يوجد عقد قيد الإعداد لهذا العميل',
+      err_contractLocked:'العقد المرسل أو المعتمد لا يُعدّل: أنشئ نسخة معدّلة', err_contractNotApproved:'التعديل أو الفسخ للعقد المعتمد فقط',
+      err_contractIncomplete:'بعض البيانات ما زالت ناقصة', err_linesRequired:'أضف منتجاً واحداً على الأقل', err_duplicateLine:'منتج مكرر في العرض', err_invalidTerm:'أحد الشروط خارج النطاق المسموح',
+      err_validUntilPast:'تاريخ الصلاحية في الماضي', err_invalidUnified:'الرقم الموحّد 10 أرقام يبدأ بـ 7', err_invalidEmail:'البريد الإلكتروني غير صحيح', err_invalidFile:'استخدم صورة PNG أو JPEG أو WebP أقل من 1.5 ميجابايت' },
+    ur: { qt_tabQuotes:'کوٹیشنز', qt_tabContracts:'معاہدے', qt_tabProfile:'معاہدہ پروفائل', qt_viewCustomers:'گاہک', qt_viewQuotes:'تمام کوٹیشنز', qt_viewContracts:'تمام معاہدے',
+      qt_new:'نئی کوٹیشن', qt_none:'ابھی کوئی کوٹیشن نہیں', qt_noneC:'ابھی کوئی معاہدہ نہیں', qt_no:'نمبر', qt_rev:'نظرثانی', qt_date:'تاریخ', qt_valid:'درست تا', qt_total:'کل بشمول VAT', qt_state:'حالت',
+      qt_st_draft:'مسودہ', qt_st_pending:'منظوری کا منتظر', qt_st_approved:'منظور شدہ', qt_st_rejected:'مسترد', qt_st_accepted:'گاہک نے قبول کیا', qt_st_converted:'معاہدے میں تبدیل',
+      qt_st_cancelled:'منسوخ', qt_st_superseded:'نئی نظرثانی سے تبدیل', qt_st_expired:'میعاد ختم', qt_st_scheduled:'منظور، بعد میں شروع', qt_st_active:'نافذ', qt_st_terminated:'ختم کر دیا گیا',
+      qt_product:'پروڈکٹ', qt_qty:'اندازاً ماہانہ مقدار', qt_price:'فی یونٹ قیمت بشمول VAT اور ڈلیوری', qt_list:'فہرستی قیمت', qt_amount:'رقم', qt_addLine:'+ پروڈکٹ شامل کریں', qt_note:'گاہک کے لیے نوٹ',
+      qt_terms:'تجارتی شرائط', qt_legal:'نوٹس اور اصلاح کی مدتیں (دن)', qt_saveDraft:'مسودہ محفوظ کریں', qt_submit:'منظوری کے لیے بھیجیں', qt_approve:'منظور کریں', qt_reject:'مسترد کریں', qt_accept:'گاہک نے قبول کیا',
+      qt_revise:'نئی نظرثانی', qt_cancel:'منسوخ کریں', qt_toContract:'معاہدے میں تبدیل کریں', qt_print:'پرنٹ / PDF', qt_edit:'ترمیم', qt_back:'فہرست پر واپس', qt_reason:'وجہ', qt_belowList:'ایک قیمت فہرستی قیمت سے کم ہے',
+      qt_manual:'دستی', qt_history:'تاریخچہ', qt_ex:'VAT سے پہلے', qt_vat:'VAT', qt_saved:'محفوظ ہو گیا', qt_sentApprove:'منظوری کے لیے بھیج دیا', qt_by:'از', qt_selfNo:'یہ آپ نے تیار یا تبدیل کیا ہے، اس لیے کوئی اور منظور کرے گا۔',
+      t_paymentMode:'ادائیگی', pm_monthly:'ماہانہ', pm_advance:'پیشگی', pm_on_delivery:'ڈلیوری پر', t_paymentDays:'ادائیگی کی مدت (دن)', t_deliveryDays:'فراہمی کی مدت (کاروباری دن)', t_termMonths:'مدت (مہینے)',
+      t_ownership:'سلنڈروں کی ملکیت', ow_first:'بیسٹ گیس (امانت)', ow_second:'گاہک', t_custodyCount:'امانتی سلنڈر', t_depositPerCylinder:'فی سلنڈر ضمانت (ریال)', t_orderMode:'آرڈر کا طریقہ',
+      om_delegate:'گاہک کا نمائندہ آرڈر کرے', om_periodic:'کھپت کے مطابق باقاعدہ فراہمی', t_orderDetails:'آرڈر کی تفصیل', t_deliveryPoints:'ڈلیوری کے مقامات', t_minQty:'کم از کم مقدار (اختیاری)',
+      t_returnDays:'سلنڈر واپسی کی مدت', t_priceRejectDays:'قیمت میں تبدیلی رد کرنے کی مدت', t_suspendAfterDays:'تاخیر پر فراہمی روکنا', t_renewNoticeDays:'عدم تجدید کا نوٹس',
+      t_cureDays:'اصلاح کی مہلت', t_convenienceDays:'سہولت کے لیے خاتمے کا نوٹس', t_forceNoticeDays:'فورس میجر نوٹس', t_forceMaxDays:'فورس میجر کی زیادہ سے زیادہ مدت', t_disputeDays:'دوستانہ تصفیہ',
+      con_contractDate:'معاہدے کی تاریخ', con_city:'دستخط کا شہر', con_start:'آغاز کی تاریخ', con_end:'اختتام کی تاریخ', con_currentEnd:'موجودہ مدت کا اختتام', con_submit:'منظوری کے لیے بھیجیں', con_approve:'منظور کریں اور مہر لگائیں',
+      con_return:'ترمیم کے لیے واپس', con_amend:'ترمیم (نیا ورژن)', con_terminate:'معاہدہ ختم کریں', con_preview:'معاہدے کا متن', con_missing:'متن میں ابھی خالی: {x}', con_version:'ورژن', con_versions:'ورژنز',
+      con_stamp:'ڈیجیٹل مہر', con_stampOk:'مہر درست ہے: متن منظور شدہ جیسا ہے', con_stampBad:'مہر درست نہیں: محفوظ معاہدہ ایپ کے باہر تبدیل ہوا', con_fromQuote:'کوٹیشن سے',
+      con_noSeal:'کمپنی کی مہر اپ لوڈ نہیں ہوئی: ایک غیر جانبدار "ڈیجیٹل منظور شدہ" نشان چھپے گا', con_terminatedOn:'ختم کرنے کی تاریخ', con_open:'کھولیں', con_profileFirst:'پہلے گاہک کا معاہدہ پروفائل مکمل کریں۔',
+      cp_lead:'معاہدے میں فریق دوم کے طور پر چھپنے والی قانونی معلومات۔', cp_entityType:'ادارے کی قسم', et_company:'کمپنی', et_establishment:'ادارہ', cp_legalName:'قانونی نام (CR کے مطابق)', cp_cr:'تجارتی رجسٹریشن',
+      cp_unified:'یونیفائیڈ قومی نمبر (700…)', cp_vat:'VAT نمبر', cp_building:'عمارت نمبر', cp_street:'گلی', cp_district:'محلہ', cp_city:'شہر', cp_postal:'پوسٹل کوڈ', cp_additional:'اضافی نمبر',
+      cp_short:'مختصر پتہ', cp_phone:'فون', cp_email:'ای میل', cp_contact:'دستخط کنندہ کا نام', cp_contactTitle:'عہدہ', cp_contactPhone:'دستخط کنندہ کا موبائل', cp_contactEmail:'دستخط کنندہ کی ای میل',
+      cp_limit:'کریڈٹ کی حد (ریال، خالی = کوئی حد نہیں)', cp_save:'پروفائل محفوظ کریں', cu_limit:'کریڈٹ کی حد', cu_overLimit:'کریڈٹ کی حد سے {a} زیادہ', cu_contractChip:'معاہدہ {n} تا {d}',
+      co_unified:'یونیفائیڈ قومی نمبر', co_signatory:'دستخط کنندہ (معاہدے)', co_signatoryTitle:'دستخط کنندہ کا عہدہ', co_signatoryPhone:'دستخط کنندہ کا موبائل', seal_title:'معاہدوں کے لیے کمپنی کی مہر',
+      seal_lead:'شفاف پس منظر والی PNG بہتر ہے۔ نجی طور پر محفوظ؛ صرف منظور شدہ معاہدوں پر چھپتی ہے۔', seal_upload:'مہر اپ لوڈ کریں', seal_done:'مہر محفوظ ہو گئی',
+      vf_title:'معاہدے کی تصدیق', vf_ok:'یہ معاہدہ اصلی ہے اور منظور شدہ ورژن سے مطابقت رکھتا ہے۔', vf_bad:'تصدیق نہیں ہوئی: نمبر یا مہر کسی منظور شدہ معاہدے سے نہیں ملتی۔', vf_party1:'فریق اول',
+      vf_party2:'فریق دوم', vf_approved:'منظوری', vf_open:'ایپ کھولیں', cr_contract:'معاہدہ {n} · قیمت {p}',
+      pa_quote_approve:'ایک کوٹیشن آپ کی منظوری کی منتظر ہے', pa_contract_approve:'ایک معاہدہ آپ کی منظوری کا منتظر ہے', pa_quote_returned:'آپ کی کوٹیشن مسترد ہوئی', pa_contract_returned:'آپ کا معاہدہ واپس کیا گیا',
+      pa_contract_renewal:'ایک معاہدے کے عدم تجدید نوٹس کا وقت قریب ہے', pa_credit_over_limit:'ایک گاہک کریڈٹ کی حد سے تجاوز کر گیا', mss_quote_approve:'کوٹیشنز', mss_contract_approve:'معاہدے', mss_quote_returned:'کوٹیشن واپس',
+      mss_contract_returned:'معاہدہ واپس', mss_contract_renewal:'تجدید', mss_credit_over_limit:'کریڈٹ حد', act_v_quote_approve:'دیکھیں', act_v_contract_approve:'دیکھیں', act_v_quote_returned:'درست کریں',
+      act_v_contract_returned:'درست کریں', act_v_contract_renewal:'کھولیں', act_v_credit_over_limit:'کھولیں',
+      err_quoteLocked:'یہ کوٹیشن اب تبدیل نہیں ہو سکتی', err_quoteExpired:'کوٹیشن کی میعاد ختم: نئی نظرثانی بنائیں', err_quoteNotApproved:'کوٹیشن ابھی منظور نہیں ہوئی',
+      err_quoteNotAccepted:'پہلے گاہک کی قبولیت درج کریں', err_alreadyConverted:'اس کوٹیشن کا معاہدہ پہلے سے موجود ہے', err_contractOpen:'اس گاہک کا ایک معاہدہ تیاری میں ہے',
+      err_contractLocked:'بھیجا گیا یا منظور شدہ معاہدہ تبدیل نہیں ہوتا: ترمیم بنائیں', err_contractNotApproved:'ترمیم یا خاتمہ صرف منظور شدہ معاہدے کا ہو سکتا ہے',
+      err_contractIncomplete:'کچھ معلومات ابھی باقی ہیں', err_linesRequired:'کم از کم ایک پروڈکٹ شامل کریں', err_duplicateLine:'ایک پروڈکٹ دو بار ہے', err_invalidTerm:'ایک شرط حد سے باہر ہے',
+      err_validUntilPast:'میعاد کی تاریخ گزر چکی ہے', err_invalidUnified:'یونیفائیڈ نمبر 7 سے شروع ہونے والے 10 ہندسے ہیں', err_invalidEmail:'ای میل درست نہیں', err_invalidFile:'1.5 MB سے کم PNG، JPEG یا WebP تصویر استعمال کریں' }
+  };
+  ['en', 'ar', 'ur'].forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+})();
+
+(function(){
+  var css = '.qt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.qt-list{display:flex;flex-direction:column;gap:8px}' +
+    '.qt-item{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--border,#E3DCCB);border-radius:12px;background:var(--card,#fff);cursor:pointer;text-align:start;font:inherit;color:inherit;width:100%}' +
+    '.qt-item:hover{border-color:var(--primary,#4D6D51)}.qt-item b bdi{font-variant-numeric:tabular-nums}.qt-item small{display:block;color:var(--muted,#6B7468)}' +
+    '.qt-st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#EEF1EA;color:#3E5A42;white-space:nowrap}.qt-st.pending,.qt-st.scheduled{background:#FFF3D6;color:#8A5A00}' +
+    '.qt-st.rejected,.qt-st.cancelled,.qt-st.expired,.qt-st.terminated{background:#FBE4E1;color:#A3261B}.qt-st.superseded{background:#EDEDED;color:#666}.qt-st.approved,.qt-st.accepted,.qt-st.active,.qt-st.converted{background:#DFF2E1;color:#1F6B33}' +
+    '.qt-lines{width:100%;border-collapse:collapse}.qt-lines th,.qt-lines td{padding:6px;border-bottom:1px solid var(--border,#ECE6D8);text-align:start;vertical-align:middle}.qt-lines td.n,.qt-lines th.n{text-align:end}' +
+    '.qt-lines input,.qt-lines select{width:100%;min-width:70px}.qt-tot{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:flex-end;margin:10px 0;font-size:14px}.qt-tot b{font-variant-numeric:tabular-nums}' +
+    '.qt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.qt-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.qt-warn{color:#8A5A00;background:#FFF7E6;border-radius:10px;padding:8px 12px;margin:8px 0}' +
+    '.qt-hist{list-style:none;padding:0;margin:8px 0 0;font-size:13px}.qt-hist li{padding:5px 0;border-bottom:1px dashed var(--border,#E3DCCB)}.qt-hist time{color:var(--muted,#6B7468);font-variant-numeric:tabular-nums}' +
+    '.qt-doc{direction:rtl;text-align:right;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;line-height:2;max-height:70vh;overflow:auto;border:1px solid var(--border,#E3DCCB);border-radius:12px;padding:16px 20px;background:#FFFDF8;color:#1F2A22}' +
+    '.qt-doc h3{margin:14px 0 4px;color:#3E5A42;font-size:16px}.qt-doc p{margin:4px 0}.qt-doc mark{background:#FFE9A8;border-radius:4px;padding:0 3px}.qt-doc table{width:100%;border-collapse:collapse;margin:8px 0}.qt-doc td,.qt-doc th{border:1px solid #D9D2C1;padding:5px 8px}' +
+    '.qt-stamp{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;margin:10px 0;background:#E9F5EB;color:#1F6B33}.qt-stamp.bad{background:#FBE4E1;color:#A3261B}.qt-stamp small{display:block}.qt-stamp code{font-size:11px;word-break:break-all;direction:ltr;display:block}' +
+    '.qt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.qt-seg{display:inline-flex;margin-bottom:12px;border:1px solid var(--border,#E3DCCB);border-radius:999px;overflow:hidden;margin-top:10px}.qt-seg button{border:0;background:transparent;padding:7px 14px;font:inherit;cursor:pointer;color:inherit}.qt-seg button.on{background:var(--primary,#4D6D51);color:#fff}' +
+    '.cr-con{font-size:12.5px;margin:2px 0 6px;color:#1F6B33}.cr-con.over{color:#A3261B}.vf{max-width:520px;margin:8vh auto;padding:0 16px}.vf .card{text-align:center}.vf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:start;margin:14px 0}.vf dt{color:#6B7468}' +
+    '@media (max-width:640px){.qt-item{grid-template-columns:1fr auto}.qt-lines thead{display:none}.qt-lines tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0}.qt-lines td{border:0}}';
+  var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
+
+function qtTime_(at){ var ms = Date.parse(at || ''); return isNaN(ms) ? '' : new Date(ms + 3 * 3600000).toISOString().slice(0, 16).replace('T', ' '); }
+function qtSt_(st){ return '<span class="qt-st '+esc(st || '')+'">'+esc(t('qt_st_' + st))+'</span>'; }
+function qtNo_(r){ return (r.txNo || '') + (Number(r.rev || 1) > 1 ? ' R' + r.rev : '') + (Number(r.version || 1) > 1 ? ' v' + r.version : ''); }
+function qtErr_(host, res){
+  var m = errMsg_(res);
+  if (res && res.fields && res.fields.length) m += ': ' + res.fields.map(function(f){ return qtFieldName_(f); }).join('، ');
+  host.innerHTML = '<div class="msg err">'+esc(m)+'</div>';
+}
+var QT_FIELD_KEYS_ = { contractDate:'con_contractDate', contractCity:'con_city', startDate:'con_start', coNameAr:'co_nameAr', coCr:'co_cr', coUnified:'co_unified', coVat:'co_vat', coAddress:'co_street',
+  coSignatory:'co_signatory', coSignatoryTitle:'co_signatoryTitle', coBank:'co_bank', coIban:'co_iban', cuName:'cp_legalName', cuCr:'cp_cr', cuAddress:'cp_city', cuSignatory:'cp_contact',
+  cuSignatoryTitle:'cp_contactTitle', deliveryPoints:'t_deliveryPoints', capacitiesText:'qt_product' };
+function qtFieldName_(f){ return QT_FIELD_KEYS_[f] ? t(QT_FIELD_KEYS_[f]) : f; }
+function qtHistHtml_(h){
+  return '<details><summary>'+esc(t('qt_history'))+'</summary><ul class="qt-hist">' + (h || []).slice().reverse().map(function(x){
+    return '<li><time dir="ltr">'+esc(qtTime_(x.at))+'</time> · <b>'+esc(t('qt_st_' + x.a) !== 'qt_st_' + x.a ? t('qt_st_' + x.a) : x.a)+'</b> · '+esc(userName(x.by) || x.byName || '')+(x.note ? ' — <i>'+esc(x.note)+'</i>' : '')+'</li>'; }).join('') + '</ul></details>';
+}
+// the shared terms form (quotation and contract); `legal` folds the notice periods away
+var QT_TERMS_MAIN_ = ['paymentMode', 'paymentDays', 'deliveryDays', 'termMonths', 'ownership', 'custodyCount', 'depositPerCylinder', 'orderMode', 'orderDetails', 'deliveryPoints', 'minQty'];
+var QT_TERMS_LEGAL_ = ['returnDays', 'priceRejectDays', 'suspendAfterDays', 'renewNoticeDays', 'cureDays', 'convenienceDays', 'forceNoticeDays', 'forceMaxDays', 'disputeDays'];
+var QT_ENUMS_ = { paymentMode: [['monthly', 'pm_monthly'], ['advance', 'pm_advance'], ['on_delivery', 'pm_on_delivery']], ownership: [['first', 'ow_first'], ['second', 'ow_second']], orderMode: [['delegate', 'om_delegate'], ['periodic', 'om_periodic']] };
+function qtTermField_(k, v, ro){
+  var dis = ro ? ' disabled' : '';
+  if (QT_ENUMS_[k]) return '<div class="field"><label>'+esc(t('t_' + k))+'</label><select data-t="'+k+'"'+dis+'>'+QT_ENUMS_[k].map(function(o){ return '<option value="'+o[0]+'"'+(v === o[0] ? ' selected' : '')+'>'+esc(t(o[1]))+'</option>'; }).join('')+'</select></div>';
+  if (k === 'deliveryPoints' || k === 'orderDetails') return '<div class="field" style="grid-column:1/-1"><label>'+esc(t('t_' + k))+'</label><textarea data-t="'+k+'" rows="2" maxlength="1000"'+dis+'>'+esc(v || '')+'</textarea></div>';
+  return '<div class="field"><label>'+esc(t('t_' + k))+'</label><input data-t="'+k+'" inputmode="decimal" dir="ltr" value="'+esc(v == null ? '' : v)+'"'+dis+'></div>';
+}
+function qtTermsHtml_(terms, ro){
+  terms = terms || {};
+  return '<h3>'+esc(t('qt_terms'))+'</h3><div class="qt-grid">'+QT_TERMS_MAIN_.map(function(k){ return qtTermField_(k, terms[k], ro); }).join('')+'</div>' +
+    '<details><summary>'+esc(t('qt_legal'))+'</summary><div class="qt-grid">'+QT_TERMS_LEGAL_.map(function(k){ return qtTermField_(k, terms[k], ro); }).join('')+'</div></details>';
+}
+function qtTermsRead_(host){ var o = {}; qsa('[data-t]', host).forEach(function(x){ o[x.dataset.t] = x.value.trim(); }); return o; }
+
+// ---- the customer page: credit limit and contract on the hero ----
+function qtHeroChips_(c, balance){
+  var bits = [];
+  if (c.contract) bits.push('<span class="chip ok">'+icon_('contract')+esc(t('cu_contractChip').replace('{n}', qtNo_({ txNo: c.contract.no, version: c.contract.version })).replace('{d}', c.contract.end || ''))+'</span>');
+  if (c.creditLimit != null && c.creditLimit !== ''){
+    var over = Number(balance || 0) - Number(c.creditLimit);
+    bits.push('<span class="chip'+(over > 0.004 ? ' err' : '')+'">'+esc(t('cu_limit'))+' <bdi dir="ltr">'+money(c.creditLimit)+'</bdi></span>');
+    if (over > 0.004) bits.push('<span class="chip err">'+icon_('alert')+esc(t('cu_overLimit').replace('{a}', money(over)))+'</span>');
+  }
+  return bits.length ? '<div class="qt-chips">'+bits.join('')+'</div>' : '';
+}
+
+// ---- contract profile tab ----
+var QT_PROFILE_F_ = [['legalName', 'cp_legalName'], ['crNumber', 'cp_cr'], ['unifiedNo', 'cp_unified'], ['vatNumber', 'cp_vat'], ['buildingNo', 'cp_building'], ['street', 'cp_street'],
+  ['district', 'cp_district'], ['city', 'cp_city'], ['postalCode', 'cp_postal'], ['additionalNo', 'cp_additional'], ['shortAddress', 'cp_short'], ['phone', 'cp_phone'], ['email', 'cp_email'],
+  ['contactName', 'cp_contact'], ['contactTitle', 'cp_contactTitle'], ['contactPhone', 'cp_contactPhone'], ['contactEmail', 'cp_contactEmail'], ['creditLimit', 'cp_limit']];
+function qtTabProfile_(card, id, onSaved){
+  var c = byId(state.meta.customers, id) || {}, ro = !qtCanDraft_();
+  card.innerHTML = '<p class="muted">'+esc(t('cp_lead'))+'</p><div class="qt-grid"><div class="field"><label>'+esc(t('cp_entityType'))+'</label><select data-k="entityType"'+(ro ? ' disabled' : '')+'>' +
+    [['company', 'et_company'], ['establishment', 'et_establishment']].map(function(o){ return '<option value="'+o[0]+'"'+((c.entityType || 'company') === o[0] ? ' selected' : '')+'>'+esc(t(o[1]))+'</option>'; }).join('') + '</select></div>' +
+    QT_PROFILE_F_.map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]] == null ? '' : c[f[0]])+'"'+(/Number|No|postal|phone|Phone|email|Email|creditLimit|crNumber/.test(f[0]) ? ' dir="ltr"' : '')+(ro ? ' disabled' : '')+'></div>'; }).join('') +
+    '</div>' + (ro ? '' : '<div class="qt-act"><button type="button" class="btn qpSave">'+esc(t('cp_save'))+'</button></div>') + '<div class="qpMsg"></div>';
+  var sv = qs('.qpSave', card);
+  if (sv) sv.addEventListener('click', function(){
+    var d = {}; qsa('[data-k]', card).forEach(function(x){ d[x.dataset.k] = x.value.trim(); });
+    sv.disabled = true;
+    api('saveCustomerProfile', { customerId: id, profile: d }).then(function(res){
+      sv.disabled = false;
+      if (!res.ok){ qtErr_(qs('.qpMsg', card), res); markErrField_(card, res); return; }
+      var m = byId(state.meta.customers, id); if (m) Object.assign(m, res.customer);
+      qs('.qpMsg', card).innerHTML = '<div class="msg ok">'+esc(t('qt_saved'))+'</div>'; if (onSaved) onSaved();
+    });
+  });
+}
+
+// ---- quotations tab ----
+function qtTabQuotes_(card, id, refresh){
+  if (QT_.edit) return qtEditor_(card, id, QT_.edit === 'new' ? null : QT_.edit, refresh);
+  if (QT_.open) return qtView_(card, QT_.open, id, refresh);
+  card.innerHTML = '<div class="skeleton" style="height:100px"></div>';
+  api('listQuotations', { customerId: id }).then(function(res){
+    if (!res.ok){ qtErr_(card, res); return; }
+    card.innerHTML = '<div class="qt-bar">'+(qtCanDraft_() ? '<button type="button" class="btn qtNew">'+icon_('quote')+esc(t('qt_new'))+'</button>' : '')+'</div><div class="qt-list"></div>';
+    var nb = qs('.qtNew', card); if (nb) nb.addEventListener('click', function(){ QT_.edit = 'new'; qtTabQuotes_(card, id, refresh); });
+    qtListInto_(qs('.qt-list', card), (res.quotations || []).filter(function(q){ return q.state !== 'superseded'; }), false, function(q){ QT_.open = q.id; qtTabQuotes_(card, id, refresh); });
+  });
+}
+function qtListInto_(host, list, withCustomer, onPick){
+  if (!list.length){ host.innerHTML = '<div class="lf-empty">'+esc(t('qt_none'))+'</div>'; return; }
+  list.sort(function(a, b){ return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).forEach(function(q){
+    var cu = byId(state.meta.customers, q.customerId) || {};
+    var b = el('<button type="button" class="qt-item"><span>'+icon_('quote')+'</span><span><b><bdi dir="ltr">'+esc(qtNo_(q))+'</bdi></b>'+(withCustomer ? ' · '+esc(cu.name || '') : '') +
+      '<small>'+esc(t('qt_valid'))+' <bdi dir="ltr">'+esc(q.validUntil || '')+'</bdi> · '+esc(userName(q.createdBy))+'</small></span><b><bdi dir="ltr">'+money(q.totals ? q.totals.total : 0)+'</bdi></b>'+qtSt_(q.state)+'</button>');
+    b.addEventListener('click', function(){ onPick(q); });
+    host.appendChild(b);
+  });
+}
+function qtListPrice_(cu, p){ return Math.round((Number(p.unitPrice || 0) + Number(((cu && cu.deliveryFees) || {})[p.id] || 0)) * 100) / 100; }
+function qtEditor_(card, custId, qid, refresh){
+  var cu = byId(state.meta.customers, custId) || {};
+  function draw(q){
+    q = q || { lines: [], terms: null, validUntil: '', note: '' };
+    var prods = (state.meta.products || []).filter(function(p){ return p.active !== false; });
+    card.innerHTML = '<button type="button" class="btn secondary qtBack">'+icon_('back')+esc(t('qt_back'))+'</button><h3>'+esc(q.txNo ? qtNo_(q) : t('qt_new'))+' · '+esc(cu.name || '')+'</h3>' +
+      '<div class="tbl-scroll" data-noexport><table class="qt-lines" data-nosort><thead><tr><th>'+esc(t('qt_product'))+'</th><th class="n">'+esc(t('qt_qty'))+'</th><th class="n">'+esc(t('qt_price'))+'</th><th class="n">'+esc(t('qt_list'))+'</th><th class="n">'+esc(t('qt_amount'))+'</th><th></th></tr></thead><tbody></tbody></table></div>' +
+      '<button type="button" class="btn secondary qtAdd">'+esc(t('qt_addLine'))+'</button><div class="qt-tot"></div>' +
+      '<div class="qt-grid"><div class="field"><label>'+esc(t('qt_valid'))+'</label><input type="date" class="qtValid" value="'+esc(q.validUntil || '')+'"></div></div>' +
+      qtTermsHtml_(q.terms, false) + '<div class="field"><label>'+esc(t('qt_note'))+'</label><textarea class="qtNote" rows="2" maxlength="2000">'+esc(q.note || '')+'</textarea></div>' +
+      '<div class="qt-act"><button type="button" class="btn secondary qtSave">'+esc(t('qt_saveDraft'))+'</button><button type="button" class="btn qtSub">'+icon_('paperPlane')+esc(t('qt_submit'))+'</button></div><div class="qtMsg"></div>';
+    var tb = qs('tbody', card);
+    function addLine(l){
+      l = l || {};
+      var tr = el('<tr><td><select class="qlP"><option value=""></option>'+prods.map(function(p){ return '<option value="'+esc(p.id)+'"'+(l.productId === p.id ? ' selected' : '')+'>'+esc(p.name)+'</option>'; }).join('')+'</select></td>' +
+        '<td class="n"><input class="qlQ" inputmode="decimal" dir="ltr" value="'+esc(l.qty == null ? '' : l.qty)+'"></td><td class="n"><input class="qlPr" inputmode="decimal" dir="ltr" value="'+esc(l.manual ? l.unitPrice : '')+'"></td>' +
+        '<td class="n qlL"></td><td class="n qlA"></td><td><button type="button" class="ico-btn danger qlX">'+icon_('close')+'</button></td></tr>');
+      tb.appendChild(tr);
+      function upd(){
+        var p = byId(prods, qs('.qlP', tr).value), lp = p ? qtListPrice_(cu, p) : 0;
+        qs('.qlPr', tr).placeholder = p ? String(lp) : '';
+        qs('.qlL', tr).innerHTML = p ? '<bdi dir="ltr">'+money(lp)+'</bdi>' : '';
+        var pr = qs('.qlPr', tr).value.trim() === '' ? lp : numFromInput_(qs('.qlPr', tr));
+        qs('.qlA', tr).innerHTML = '<bdi dir="ltr">'+money((numFromInput_(qs('.qlQ', tr)) || 0) * pr)+'</bdi>';
+        tot();
+      }
+      ['change', 'input'].forEach(function(ev){ tr.addEventListener(ev, upd); });
+      qs('.qlX', tr).addEventListener('click', function(){ tr.remove(); tot(); });
+      upd();
+    }
+    function lines(){
+      return qsa('tr', tb).map(function(tr){ return { productId: qs('.qlP', tr).value, qty: qs('.qlQ', tr).value.trim(), unitPrice: qs('.qlPr', tr).value.trim() }; }).filter(function(l){ return l.productId; });
+    }
+    function tot(){
+      var vat = Number((state.meta.config || {}).vatRate || 0.15), sum = 0;
+      qsa('tr', tb).forEach(function(tr){ var p = byId(prods, qs('.qlP', tr).value); if (!p) return; var pr = qs('.qlPr', tr).value.trim() === '' ? qtListPrice_(cu, p) : numFromInput_(qs('.qlPr', tr)); sum += (numFromInput_(qs('.qlQ', tr)) || 0) * pr; });
+      qs('.qt-tot', card).innerHTML = '<span>'+esc(t('qt_ex'))+' <b dir="ltr">'+money(sum / (1 + vat))+'</b></span><span>'+esc(t('qt_vat'))+' <b dir="ltr">'+money(sum - sum / (1 + vat))+'</b></span><span>'+esc(t('qt_total'))+' <b dir="ltr">'+money(sum)+'</b></span>';
+    }
+    (q.lines.length ? q.lines : [{}]).forEach(addLine);
+    qs('.qtAdd', card).addEventListener('click', function(){ addLine(); });
+    qs('.qtBack', card).addEventListener('click', function(){ QT_.edit = null; qtTabQuotes_(card, custId, refresh); });
+    var ref = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    function save(then){
+      var payload = { quotation: { id: q.id || undefined, customerId: custId, lines: lines(), validUntil: qs('.qtValid', card).value, terms: qtTermsRead_(card), note: qs('.qtNote', card).value.trim() }, clientRef: q.id ? undefined : ref };
+      qsa('.qt-act .btn', card).forEach(function(b){ b.disabled = true; });
+      api('saveQuotation', payload).then(function(res){
+        qsa('.qt-act .btn', card).forEach(function(b){ b.disabled = false; });
+        if (!res.ok){ qtErr_(qs('.qtMsg', card), res); markErrField_(card, res); return; }
+        q = res.quotation;
+        if (then) then(q); else { showToast_(t('qt_saved'), 'ok'); QT_.edit = null; QT_.open = q.id; qtTabQuotes_(card, custId, refresh); }
+      });
+    }
+    qs('.qtSave', card).addEventListener('click', function(){ save(); });
+    qs('.qtSub', card).addEventListener('click', function(){ save(function(q2){
+      api('submitQuotation', { id: q2.id }).then(function(r2){
+        if (!r2.ok){ qtErr_(qs('.qtMsg', card), r2); return; }
+        showToast_(t('qt_sentApprove'), 'ok'); QT_.edit = null; QT_.open = q2.id; qtTabQuotes_(card, custId, refresh);
+      });
+    }); });
+  }
+  if (!qid) return draw(null);
+  card.innerHTML = '<div class="skeleton" style="height:100px"></div>';
+  api('getQuotation', { id: qid }, { fresh: true }).then(function(res){ if (!res.ok) return qtErr_(card, res); draw(res.quotation); });
+}
+function qtView_(card, qid, custId, refresh){
+  card.innerHTML = '<div class="skeleton" style="height:100px"></div>';
+  api('getQuotation', { id: qid }, { fresh: true }).then(function(res){
+    if (!res.ok){ qtErr_(card, res); return; }
+    var q = res.quotation, st = q.state, me = state.user.role;
+    card.innerHTML = '<button type="button" class="btn secondary qtBack">'+icon_('back')+esc(t('qt_back'))+'</button>' +
+      '<h3><bdi dir="ltr">'+esc(qtNo_(q))+'</bdi> '+qtSt_(st)+'</h3>' +
+      (q.revisions && q.revisions.length > 1 ? '<div class="qt-chips">'+q.revisions.map(function(r){ return '<button type="button" class="chip'+(r.id === q.id ? ' ok' : '')+'" data-rev="'+esc(r.id)+'">'+esc(t('qt_rev'))+' '+r.rev+'</button>'; }).join('')+'</div>' : '') +
+      (q.belowList ? '<div class="qt-warn">'+icon_('alert')+esc(t('qt_belowList'))+'</div>' : '') +
+      (q.rejectReason && st === 'rejected' ? '<div class="qt-warn">'+esc(t('qt_reason'))+': '+esc(q.rejectReason)+'</div>' : '') +
+      '<div class="tbl-scroll"><table class="qt-lines"><thead><tr><th>'+esc(t('qt_product'))+'</th><th class="n">'+esc(t('qt_qty'))+'</th><th class="n">'+esc(t('qt_price'))+'</th><th class="n">'+esc(t('qt_list'))+'</th><th class="n">'+esc(t('qt_amount'))+'</th></tr></thead><tbody>' +
+      (q.lines || []).map(function(l){ return '<tr><td>'+esc(l.name)+(l.manual ? ' <span class="chip">'+esc(t('qt_manual'))+'</span>' : '')+'</td><td class="n">'+esc(l.qty)+'</td><td class="n"><bdi dir="ltr">'+money(l.unitPrice)+'</bdi></td><td class="n"><bdi dir="ltr">'+money(l.listPrice)+'</bdi></td><td class="n"><bdi dir="ltr">'+money(l.amount)+'</bdi></td></tr>'; }).join('') +
+      '</tbody></table></div><div class="qt-tot"><span>'+esc(t('qt_ex'))+' <b dir="ltr">'+money(q.totals.ex)+'</b></span><span>'+esc(t('qt_vat'))+' <b dir="ltr">'+money(q.totals.vat)+'</b></span><span>'+esc(t('qt_total'))+' <b dir="ltr">'+money(q.totals.total)+'</b></span></div>' +
+      '<p class="muted">'+esc(t('qt_valid'))+' <bdi dir="ltr">'+esc(q.validUntil)+'</bdi></p>' + qtTermsHtml_(q.terms, true) +
+      (q.note ? '<p>'+esc(q.note)+'</p>' : '') + '<div class="field qtReasonW" hidden><label>'+esc(t('qt_reason'))+'</label><input class="qtReason" maxlength="1000"></div><div class="qt-act"></div><div class="qtMsg"></div>' + qtHistHtml_(q.history);
+    var act = qs('.qt-act', card), msg = qs('.qtMsg', card);
+    function btn(label, cls, fn){ var b = el('<button type="button" class="btn '+(cls || '')+'">'+esc(label)+'</button>'); b.addEventListener('click', fn); act.appendChild(b); return b; }
+    function go(action, extra, needReason, after){
+      var w = qs('.qtReasonW', card), r = qs('.qtReason', card);
+      if (needReason && !r.value.trim()){ w.hidden = false; r.focus(); msg.innerHTML = '<div class="msg err">'+esc(t('err_reasonRequired'))+'</div>'; return; }
+      api(action, Object.assign({ id: q.id, note: r.value.trim(), reason: r.value.trim() }, extra || {})).then(function(r2){
+        if (!r2.ok){ qtErr_(msg, r2); return; }
+        if (after) after(r2); else qtView_(card, (r2.quotation && r2.quotation.id) || q.id, custId, refresh);
+      });
+    }
+    btn(t('qt_print'), 'secondary', function(){ cusOpenDoc_(quotationDocHtml_(q)); });
+    if (st === 'draft' && qtCanDraft_()) { btn(t('qt_edit'), 'secondary', function(){ QT_.edit = q.id; QT_.open = null; qtTabQuotes_(card, custId, refresh); }); btn(t('qt_submit'), '', function(){ go('submitQuotation'); }); }
+    if (st === 'pending' && QT_APPR_R_.indexOf(me) >= 0) {
+      if (q.canApprove) { btn(t('qt_approve'), '', function(){ go('decideQuotation', { decision: 'approve' }); }); btn(t('qt_reject'), 'danger', function(){ go('decideQuotation', { decision: 'reject' }, true); }); }
+      else act.appendChild(el('<span class="muted">'+esc(t('qt_selfNo'))+'</span>'));
+    }
+    if (st === 'approved' && qtCanDraft_()) btn(t('qt_accept'), '', function(){ go('acceptQuotation'); });
+    if (st === 'accepted' && qtCanDraft_()) btn(t('qt_toContract'), '', function(){
+      api('createContract', { quotationId: q.id, clientRef: 'c' + q.id }).then(function(r2){
+        if (!r2.ok){ qtErr_(msg, r2); return; }
+        QT_.open = null; QT_.cOpen = r2.contract.id; CUS_.tab = 'contracts'; refresh();
+      });
+    });
+    if (['rejected', 'approved', 'accepted', 'expired'].indexOf(st) >= 0 && qtCanDraft_()) btn(t('qt_revise'), 'secondary', function(){
+      api('reviseQuotation', { id: q.id, clientRef: 'r' + q.id }).then(function(r2){ if (!r2.ok) return qtErr_(msg, r2); QT_.open = null; QT_.edit = r2.quotation.id; qtTabQuotes_(card, custId, refresh); });
+    });
+    if (['converted', 'cancelled', 'superseded'].indexOf(q.status) < 0 && qtCanDraft_()) btn(t('qt_cancel'), 'danger', function(){ go('cancelQuotation', null, true); });
+    qs('.qtBack', card).addEventListener('click', function(){ QT_.open = null; qtTabQuotes_(card, custId, refresh); });
+    qsa('[data-rev]', card).forEach(function(b){ b.addEventListener('click', function(){ QT_.open = b.dataset.rev; qtView_(card, b.dataset.rev, custId, refresh); }); });
+  });
+}
+
+// ---- contracts tab ----
+function conTabContracts_(card, id, refresh){
+  if (QT_.cOpen) return conView_(card, QT_.cOpen, id, refresh);
+  card.innerHTML = '<div class="skeleton" style="height:100px"></div>';
+  api('listContracts', { customerId: id }).then(function(res){
+    if (!res.ok){ qtErr_(card, res); return; }
+    card.innerHTML = '<div class="qt-list"></div>';
+    conListInto_(qs('.qt-list', card), res.contracts || [], false, function(c){ QT_.cOpen = c.id; conTabContracts_(card, id, refresh); });
+  });
+}
+function conListInto_(host, list, withCustomer, onPick){
+  if (!list.length){ host.innerHTML = '<div class="lf-empty">'+esc(t('qt_noneC'))+'</div>'; return; }
+  list.sort(function(a, b){ return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).forEach(function(c){
+    var cu = byId(state.meta.customers, c.customerId) || {};
+    var b = el('<button type="button" class="qt-item"><span>'+icon_('contract')+'</span><span><b><bdi dir="ltr">'+esc(qtNo_(c))+'</bdi></b>'+(withCustomer ? ' · '+esc(cu.name || '') : '') +
+      '<small><bdi dir="ltr">'+esc(c.startDate || '')+' → '+esc(c.currentEnd || c.endDate || '')+'</bdi> · '+esc(t('con_fromQuote'))+' <bdi dir="ltr">'+esc(c.quotationNo || '')+'</bdi></small></span><b><bdi dir="ltr">'+money(c.totals ? c.totals.total : 0)+'</bdi></b>'+qtSt_(c.state)+'</button>');
+    b.addEventListener('click', function(){ onPick(c); });
+    host.appendChild(b);
+  });
+}
+// the contract's text as blocks; blanks still empty are marked in the preview
+function conBlocksHtml_(doc, forPrint){
+  function x(s){ var h = esc(s || ''); if (!forPrint) h = h.split('(        )').join('<mark>(        )</mark>'); return h.replace(/\(( +)\)/g, function(m, sp){ return '(' + new Array(sp.length + 1).join('&#160;') + ')'; }); }
+  var out = [], sig = { 1: [], 2: [] }, rows = [];
+  (doc.blocks || []).forEach(function(b){
+    if (b.t === 'title') out.push('<h2 class="c-ttl">'+x(b.x)+'</h2>');
+    else if (b.t === 'h') out.push('<h3>'+x(b.x)+'</h3>');
+    else if (b.t === 'bullet' || b.t === 'num' || b.t === 'sub' || b.t === 'p') out.push('<p class="c-'+b.t+'">'+x(b.x)+'</p>');
+    else if (b.t === 'close') out.push('<p class="c-close">'+x(b.x)+'</p>');
+    else if (/^sig/.test(b.t)) sig[b.side || 1].push(b.t === 'sigHead' ? '<h4>'+x(b.x)+'</h4>' : '<p class="'+b.t+'">'+x(b.x)+'</p>');
+    else if (b.t === 'annexTitle') { out.push('%SIG%'); out.push('<h3 class="c-annex">'+x(b.x)+'</h3>'); }
+    else if (b.t === 'rowHead') rows.push('<tr><th>'+x(b.x)+'</th><th>'+x(b.y)+'</th></tr>');
+    else if (b.t === 'row') rows.push('<tr><td>'+x(b.x)+'</td><td>'+x(b.y)+'</td></tr>');
+    else if (b.t === 'priceTitle') { out.push('<table class="c-annex-t">'+rows.join('')+'</table>'); rows = []; out.push('<p><b>'+x(b.x)+'</b></p>'); }
+    else if (b.t === 'priceHead') out.push('<table class="c-price"><tr><th>'+x(b.x)+'</th><th>'+x(b.y)+'</th></tr>' + (doc.lines || []).map(function(l){
+      return '<tr><td>'+esc(l.name)+'</td><td class="n">'+esc(docMoney_(l.unitPrice))+'</td></tr>'; }).join('') + '</table>');
+    else if (b.t === 'note') out.push('<p class="c-note">'+x(b.x)+'</p>');
+  });
+  var sigHtml = '<div class="c-sig"><div class="c-sig1">'+sig[1].join('')+'</div><div class="c-sig2">'+sig[2].join('')+'</div></div>';
+  return out.join('').replace('%SIG%', sigHtml);
+}
+function conVerifyUrl_(c){ return appUrl_() + '?verify=' + encodeURIComponent(c.txNo || '') + '&v=' + (c.version || 1) + '&h=' + (c.stamp ? c.stamp.hash : ''); }
+function conView_(card, cid, custId, refresh){
+  card.innerHTML = '<div class="skeleton" style="height:140px"></div>';
+  api('getContract', { id: cid }, { fresh: true }).then(function(res){
+    if (!res.ok){ qtErr_(card, res); return; }
+    var c = res.contract, st = c.state, doc = c.doc || {}, me = state.user.role, draft = c.status === 'draft' && qtCanDraft_();
+    var req = (doc.required || []);
+    card.innerHTML = '<button type="button" class="btn secondary qtBack">'+icon_('back')+esc(t('qt_back'))+'</button>' +
+      '<h3><bdi dir="ltr">'+esc(qtNo_(c))+'</bdi> '+qtSt_(st)+'</h3>' +
+      (c.versions && c.versions.length > 1 ? '<div class="qt-chips">'+c.versions.map(function(v){ return '<button type="button" class="chip'+(v.id === c.id ? ' ok' : '')+'" data-ver="'+esc(v.id)+'">'+esc(t('con_version'))+' '+v.version+' · '+esc(t('qt_st_' + v.state))+'</button>'; }).join('')+'</div>' : '') +
+      (c.lastReturn && c.status === 'draft' ? '<div class="qt-warn">'+esc(t('qt_reason'))+': '+esc(c.lastReturn.reason)+'</div>' : '') +
+      (c.status === 'terminated' ? '<div class="qt-warn">'+esc(t('con_terminatedOn'))+' <bdi dir="ltr">'+esc(c.terminatedOn)+'</bdi> — '+esc(c.terminateReason || '')+'</div>' : '') +
+      (c.stamp ? '<div class="qt-stamp'+(c.stampValid === false ? ' bad' : '')+'">'+icon_(c.stampValid === false ? 'alert' : 'check')+'<div><b>'+esc(t('con_stamp'))+' · '+esc(c.stampValid === false ? t('con_stampBad') : t('con_stampOk'))+'</b>' +
+        '<small>'+esc(c.stamp.byName || userName(c.stamp.by))+' · <bdi dir="ltr">'+esc(qtTime_(c.stamp.at))+'</bdi></small><code>'+esc(c.stamp.hash)+'</code></div></div>' : '') +
+      '<div class="qt-grid"><div class="field"><label>'+esc(t('con_contractDate'))+'</label><input type="date" data-c="contractDate" value="'+esc(c.contractDate || '')+'"'+(draft ? '' : ' disabled')+'></div>' +
+      '<div class="field"><label>'+esc(t('con_city'))+'</label><input data-c="contractCity" value="'+esc(c.contractCity || '')+'"'+(draft ? '' : ' disabled')+'></div>' +
+      '<div class="field"><label>'+esc(t('con_start'))+'</label><input type="date" data-c="startDate" value="'+esc(c.startDate || '')+'"'+(draft ? '' : ' disabled')+'></div>' +
+      '<div class="field"><label>'+esc(t('con_end'))+'</label><input value="'+esc(c.endDate || '')+'" disabled dir="ltr"></div>' +
+      (c.currentEnd && c.currentEnd !== c.endDate ? '<div class="field"><label>'+esc(t('con_currentEnd'))+'</label><input value="'+esc(c.currentEnd)+'" disabled dir="ltr"></div>' : '') + '</div>' +
+      qtTermsHtml_(c.terms, !draft) +
+      (req.length ? '<div class="qt-warn">'+icon_('alert')+esc(t('con_missing').replace('{x}', req.map(qtFieldName_).join('، ')))+'</div>' : '') +
+      '<h3>'+esc(t('con_preview'))+'</h3><div class="qt-doc" data-notr dir="rtl" lang="ar">'+conBlocksHtml_(doc, false)+'</div>' +
+      '<div class="field qtReasonW" hidden><label>'+esc(t('qt_reason'))+'</label><input class="qtReason" maxlength="1000"></div><div class="qt-act"></div><div class="qtMsg"></div>' + qtHistHtml_(c.history);
+    var act = qs('.qt-act', card), msg = qs('.qtMsg', card);
+    function btn(label, cls, fn){ var b = el('<button type="button" class="btn '+(cls || '')+'">'+esc(label)+'</button>'); b.addEventListener('click', fn); act.appendChild(b); return b; }
+    function reason(){ var w = qs('.qtReasonW', card), r = qs('.qtReason', card); if (!r.value.trim()){ w.hidden = false; r.focus(); msg.innerHTML = '<div class="msg err">'+esc(t('err_reasonRequired'))+'</div>'; return null; } return r.value.trim(); }
+    function go(action, extra){ api(action, Object.assign({ id: c.id }, extra || {})).then(function(r2){ if (!r2.ok){ qtErr_(msg, r2); markErrField_(card, r2); return; } conView_(card, (r2.contract && r2.contract.id) || c.id, custId, refresh); }); }
+    function saveDraft(then){
+      var d = { id: c.id, terms: qtTermsRead_(card) }; qsa('[data-c]', card).forEach(function(x){ d[x.dataset.c] = x.value.trim(); });
+      api('saveContract', { contract: d }).then(function(r2){ if (!r2.ok){ qtErr_(msg, r2); markErrField_(card, r2); return; } if (then) then(); else conView_(card, c.id, custId, refresh); });
+    }
+    btn(t('qt_print'), 'secondary', function(){ var pw = cusPreOpen_(); conPrint_(c, pw); });
+    if (draft) { btn(t('qt_saveDraft'), 'secondary', function(){ saveDraft(); }); btn(t('con_submit'), '', function(){ saveDraft(function(){ go('submitContract'); }); }); btn(t('qt_cancel'), 'danger', function(){ var r = reason(); if (r) go('cancelContract', { reason: r }); }); }
+    if (c.status === 'pending' && CON_APPR_R_.indexOf(me) >= 0) {
+      if (c.canApprove) { btn(t('con_approve'), '', function(){ go('decideContract', { decision: 'approve' }); }); btn(t('con_return'), 'danger', function(){ var r = reason(); if (r) go('decideContract', { decision: 'reject', note: r }); }); }
+      else act.appendChild(el('<span class="muted">'+esc(t('qt_selfNo'))+'</span>'));
+    }
+    if (c.status === 'approved' && qtCanDraft_()) btn(t('con_amend'), 'secondary', function(){ go('amendContract'); });
+    if (c.status === 'approved' && CON_APPR_R_.indexOf(me) >= 0) btn(t('con_terminate'), 'danger', function(){ var r = reason(); if (r) go('terminateContract', { reason: r }); });
+    qs('.qtBack', card).addEventListener('click', function(){ QT_.cOpen = null; conTabContracts_(card, custId, refresh); });
+    qsa('[data-ver]', card).forEach(function(b){ b.addEventListener('click', function(){ QT_.cOpen = b.dataset.ver; conView_(card, b.dataset.ver, custId, refresh); }); });
+  });
+}
+
+// ---- documents ----
+function quotationDocHtml_(q){
+  var co = (state.meta.config || {}).company || {}, cu = byId(state.meta.customers, q.customerId) || {}, b = q.buyer || {};
+  var D = { title: 'Quotation · ' + (q.txNo || '') }, T = q.terms || {};
+  var pm = { monthly: 'شهري', advance: 'مقدّم', on_delivery: 'عند التسليم' }[T.paymentMode] || '';
+  var inner = '<div class="pg"><div class="wm"><span><img src="'+ICON_SRC+'" alt=""></span></div>' + (q.state !== 'approved' && q.state !== 'accepted' && q.state !== 'converted' ? '<div class="stamp">مسودة<small>DRAFT</small></div>' : '') +
+    docBand_(co, 'عرض سعر', { title: 'Quotation', vat: 'VAT', cr: 'CR' }, 'en') + '<div class="main">' +
+    '<div class="meta"><div><span>رقم العرض · No.</span><b>'+docEsc_(qtNo_(q))+'</b></div><div><span>التاريخ · Date</span><b>'+docEsc_(String(q.createdAt || '').slice(0, 10))+'</b></div>' +
+    '<div><span>ساري حتى · Valid until</span><b>'+docEsc_(q.validUntil)+'</b></div><div><span>العملة · Currency</span><b>SAR</b></div></div>' +
+    '<div class="parties"><div class="party"><h3><span>العميل</span><span>Customer</span></h3><div class="nm">'+docEsc_(b.legalName || cu.legalName || cu.name || '')+'</div><table>' +
+    '<tr><td>السجل التجاري</td><td dir="ltr">'+docEsc_(b.crNumber || cu.crNumber || '—')+'</td></tr><tr><td>الرقم الضريبي</td><td dir="ltr">'+docEsc_(b.vatNumber || cu.vatNumber || '—')+'</td></tr>' +
+    '<tr><td>العنوان</td><td>'+docEsc_(docAddr_(b.address || cu))+'</td></tr></table></div>' +
+    '<div class="party"><h3><span>الشروط</span><span>Terms</span></h3><table><tr><td>نظام الدفع</td><td>'+docEsc_(pm)+' · '+docEsc_(T.paymentDays)+' يوماً</td></tr><tr><td>مدة العقد</td><td>'+docEsc_(T.termMonths)+' شهراً</td></tr>' +
+    '<tr><td>تلبية الطلب</td><td>'+docEsc_(T.deliveryDays)+' يوم عمل</td></tr><tr><td>أسطوانات العهدة</td><td>'+docEsc_(T.custodyCount)+' · تأمين '+docEsc_(docMoney_(T.depositPerCylinder))+' ريال</td></tr>' +
+    (T.deliveryPoints ? '<tr><td>مواقع التوريد</td><td>'+docEsc_(T.deliveryPoints)+'</td></tr>' : '') + '</table></div></div>' +
+    '<table class="ln"><thead><tr><th>#</th><th>الصنف<small>Item</small></th><th class="c">الكمية الشهرية<small>Qty / month</small></th><th class="n">سعر الوحدة شامل الضريبة والتوصيل<small>Unit price incl. VAT & delivery</small></th><th class="n">المبلغ<small>Amount</small></th></tr></thead><tbody>' +
+    (q.lines || []).map(function(l, i){ return '<tr><td class="c">'+(i + 1)+'</td><td>'+docEsc_(l.name)+(l.nameEn ? '<span class="en">'+docEsc_(l.nameEn)+'</span>' : '')+'</td><td class="c">'+docEsc_(l.qty)+'</td><td class="n">'+docMoney_(l.unitPrice)+'</td><td class="n">'+docMoney_(l.amount)+'</td></tr>'; }).join('') +
+    '</tbody></table><div class="foot"><div class="note">الأسعار شاملة ضريبة القيمة المضافة ورسوم التوصيل إلى نقاط التسليم المتفق عليها.'+(q.note ? '<br>'+docEsc_(q.note) : '')+'</div>' +
+    '<div class="tot"><div><span>الإجمالي قبل الضريبة<small>Total excl. VAT</small></span><b dir="ltr">'+docMoney_(q.totals.ex)+'</b></div><div><span>ضريبة القيمة المضافة<small>VAT</small></span><b dir="ltr">'+docMoney_(q.totals.vat)+'</b></div>' +
+    '<div class="g"><span>الإجمالي<small>Total</small></span><b dir="ltr">'+docMoney_(q.totals.total)+'</b></div></div></div></div>' +
+    '<div class="ftr"><span>'+docEsc_(co.nameAr || '')+'</span><span dir="ltr">'+docEsc_(qtNo_(q))+'</span></div></div>';
+  return docShell_('Quotation ' + qtNo_(q), inner, null, 'en');
+}
+var CON_DOC_CSS_ = '@page{size:A4;margin:16mm 16mm 18mm}*{box-sizing:border-box}body{margin:0;background:#E9E5DA;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#1F2A22;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  '.pg{width:210mm;margin:12mm auto;background:#FFFDF8;padding:16mm 18mm;box-shadow:0 10px 40px rgba(31,42,34,.18);position:relative;line-height:1.95;font-size:12.5px}' +
+  '.hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #4D6D51;padding-bottom:8px;margin-bottom:10px}.hd .lg{width:20mm;height:20mm;border-radius:50%;overflow:hidden;position:relative;background:#4D6D51;flex:none}.hd .lg img{position:absolute;max-width:none;width:45.5mm;height:37.5mm;left:-12.1mm;top:-3.5mm}' +
+  '.hd b{font-size:16px;color:#3E5A42}.hd span{display:block;font-size:11px;color:#6B7468}.hd .no{margin-inline-start:auto;text-align:left;direction:ltr;font-weight:700;color:#3E5A42}' +
+  'h2.c-ttl{text-align:center;font-size:19px;color:#3E5A42;margin:6px 0 12px}h3{font-size:14px;color:#3E5A42;margin:14px 0 4px;break-after:avoid}p{margin:3px 0;text-align:justify}.c-bullet,.c-num{padding-inline-start:10px}.c-sub{padding-inline-start:24px}.c-close{text-align:center;font-weight:700;margin-top:10px}' +
+  '.c-sig{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin:12px 0 6px;break-inside:avoid}.c-sig h4{margin:0 0 4px;color:#3E5A42}.c-sig p{margin:2px 0}.c-sig .sigSign,.c-sig .sigSeal{min-height:16mm}' +
+  'table{width:100%;border-collapse:collapse;margin:6px 0 10px;break-inside:auto}td,th{border:1px solid #CFC7B4;padding:5px 8px;vertical-align:top}th{background:#4D6D51;color:#F2EEE4}.c-annex-t td:first-child{width:38%;background:#F7F4EC;font-weight:600}td.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}' +
+  '.c-annex{page-break-before:always}.c-note{font-size:11.5px;color:#55604F}' +
+  '.dft{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:72px;font-weight:900;color:rgba(178,34,34,.13);border:8px solid rgba(178,34,34,.13);padding:4px 30px;border-radius:18px;pointer-events:none;z-index:5;white-space:nowrap}' +
+  '.stp{display:grid;grid-template-columns:34mm 1fr 36mm;gap:5mm;align-items:center;border:2px solid #4D6D51;border-radius:12px;padding:5mm;margin-top:8mm;break-inside:avoid;background:#F4F8F2}' +
+  '.stp .qr svg{width:34mm;height:34mm}.stp .seal{width:36mm;height:36mm;display:flex;align-items:center;justify-content:center}.stp .seal img{max-width:100%;max-height:100%;transform:rotate(-8deg);opacity:.92}' +
+  '.stp .mark{width:34mm;height:34mm;border-radius:50%;border:3px double #3E5A42;color:#3E5A42;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:12px;line-height:1.4;transform:rotate(-8deg)}' +
+  '.stp b{color:#3E5A42;font-size:14px}.stp code{display:block;direction:ltr;font-size:9.5px;word-break:break-all;color:#55604F;margin-top:3px}.ft{margin-top:8mm;border-top:1px solid #D9D2C1;padding-top:3mm;font-size:10px;color:#7A8276;text-align:center}' +
+  '.tools{position:fixed;top:12px;left:12px;z-index:9}.tools button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 18px;background:#4D6D51;color:#F2EEE4;cursor:pointer}' +
+  '@media print{body{background:#fff}.pg{margin:0;box-shadow:none;width:auto;padding:0}.tools{display:none}}@media screen and (max-width:820px){.pg{width:auto;margin:0;padding:6mm}}';
+function contractDocHtml_(c, sealSrc){
+  var doc = c.doc || {}, approved = !!c.stamp, url = approved ? conVerifyUrl_(c) : '';
+  var foot = (doc.blocks || []).filter(function(b){ return b.t === 'footer'; })[0];
+  var p1 = doc.partyOne || {};
+  var stamp = approved ? '<div class="stp"><div class="qr" id="qr"></div><div><b>معتمد رقمياً · Digitally approved</b><div>رقم العقد <bdi dir="ltr">'+docEsc_(qtNo_(c))+'</bdi> · اعتمده '+docEsc_(c.stamp.byName || '')+' · <bdi dir="ltr" style="white-space:nowrap">'+docEsc_(qtTime_(c.stamp.at))+'</bdi></div>' +
+    '<div>امسح الرمز للتحقق من صحة هذا العقد · Scan to verify</div><code>HMAC-SHA256 '+docEsc_(c.stamp.hash)+'</code></div>' +
+    '<div class="seal">'+(sealSrc ? '<img src="'+sealSrc+'" alt="">' : '<div class="mark">'+docEsc_(p1.nameAr || '')+'<br>معتمد رقمياً</div>')+'</div></div>' : '';
+  var inner = '<div class="pg">'+(approved ? '' : '<div class="dft">مسودة · DRAFT</div>') +
+    '<div class="hd"><div class="lg"><img src="'+ICON_SRC+'" alt=""></div><div><b>'+docEsc_(p1.nameAr || '')+'</b><span>'+docEsc_(p1.nameEn || '')+'</span></div><div class="no">'+docEsc_(qtNo_(c))+'</div></div>' +
+    conBlocksHtml_(doc, true) + stamp + '<div class="ft">'+docEsc_(foot ? foot.x : '')+'</div></div>';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+docEsc_('عقد ' + qtNo_(c))+'</title>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><style>'+CON_DOC_CSS_+'</style></head><body>' +
+    '<div class="tools"><button onclick="window.print()">طباعة / حفظ PDF</button></div>' + inner +
+    (approved ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script><script>(function(){try{var q=qrcode(0,"M");q.addData('+JSON.stringify(url)+');q.make();document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});}catch(e){document.getElementById("qr").textContent="QR";}})();<\/script>' : '') +
+    '</body></html>';
+}
+function conPrint_(c, pw){
+  if (!c.stamp || !c.stamp.sealFileId) { cusOpenDoc_(contractDocHtml_(c, null), pw); return; }
+  api('getSealImage', { fileId: c.stamp.sealFileId }).then(function(r){
+    cusOpenDoc_(contractDocHtml_(c, r && r.ok && r.base64 ? 'data:' + (r.mime || 'image/png') + ';base64,' + r.base64 : null), pw);
+  });
+}
+
+// ---- the customers list: all quotations / all contracts ----
+function qtListSwitch_(head, body){
+  if (!qtCanSee_()) return;
+  var seg = el('<div class="qt-seg" role="tablist">'+[['customers', 'qt_viewCustomers'], ['quotes', 'qt_viewQuotes'], ['contracts', 'qt_viewContracts']].map(function(o){
+    return '<button type="button" data-v="'+o[0]+'"'+(QT_.list === o[0] ? ' class="on"' : '')+'>'+esc(t(o[1]))+'</button>'; }).join('')+'</div>');
+  qsa('button', seg).forEach(function(b){ b.addEventListener('click', function(){ QT_.list = b.dataset.v; renderCustomers(body); }); });
+  head.appendChild(seg);
+}
+function qtListAll_(wrap, body){
+  var card = el('<div class="card"><div class="qt-list"><div class="skeleton" style="height:100px"></div></div></div>');
+  wrap.appendChild(card);
+  var quotes = QT_.list === 'quotes';
+  api(quotes ? 'listQuotations' : 'listContracts', {}).then(function(res){
+    var host = qs('.qt-list', card); host.innerHTML = '';
+    if (!res.ok){ qtErr_(host, res); return; }
+    var pick = function(r){ CUS_.id = r.customerId; CUS_.tab = quotes ? 'quotes' : 'contracts'; if (quotes) QT_.open = r.id; else QT_.cOpen = r.id; renderCustomers(body); window.scrollTo(0, 0); };
+    if (quotes) qtListInto_(host, (res.quotations || []).filter(function(q){ return q.state !== 'superseded'; }), true, pick);
+    else conListInto_(host, res.contracts || [], true, pick);
+  });
+}
+
+// ---- Settings: Party One's signatory and the seal ----
+function qtSealCard_(content){
+  if (state.user.role !== 'admin' || !qtCanSee_()) return;
+  var card = el('<div class="card"><h2>'+icon_('contract')+esc(t('seal_title'))+'</h2><p class="muted">'+esc(t('seal_lead'))+'</p><div class="qtSealPrev"></div>' +
+    '<input type="file" class="qtSealF" accept="image/png,image/jpeg,image/webp"><div class="sealMsg"></div></div>');
+  content.appendChild(card);
+  api('getSealImage', {}).then(function(r){ if (r && r.ok && r.base64) qs('.qtSealPrev', card).innerHTML = '<img alt="" style="max-height:110px" src="data:'+esc(r.mime || 'image/png')+';base64,'+r.base64+'">'; });
+  qs('.qtSealF', card).addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      var b64 = String(rd.result).split(',')[1] || '';
+      api('uploadCompanySeal', { fileBase64: b64, mime: f.type }).then(function(r){
+        if (!r.ok){ qtErr_(qs('.sealMsg', card), r); return; }
+        qs('.sealMsg', card).innerHTML = '<div class="msg ok">'+esc(t('seal_done'))+'</div>';
+        qs('.qtSealPrev', card).innerHTML = '<img alt="" style="max-height:110px" src="'+esc(String(rd.result))+'">';
+      });
+    };
+    rd.readAsDataURL(f);
+  });
+}
+
+// ---- the credit-sale form: the customer's contract and limit ----
+function crConHint_(row){
+  var host = qs('.crCon', row); if (!host) return;
+  var c = byId((state.meta || {}).customers, qs('.crCustomer', row).value);
+  if (!c || (!c.contract && (c.creditLimit == null || c.creditLimit === ''))) { host.hidden = true; host.innerHTML = ''; return; }
+  var bits = [];
+  if (c.contract) bits.push(t('cu_contractChip').replace('{n}', qtNo_({ txNo: c.contract.no, version: c.contract.version })).replace('{d}', c.contract.end || ''));
+  if (c.creditLimit != null && c.creditLimit !== '') bits.push(t('cu_limit') + ' ' + money(c.creditLimit));
+  host.hidden = false; host.innerHTML = icon_('contract') + ' ' + esc(bits.join(' · '));
+  qsa('.crItem', row).forEach(function(it){
+    var pid = qs('.ciProduct', it).value, pr = c.contract && c.contract.prices ? c.contract.prices[pid] : null;
+    var lab = qs('.ciP label', it); if (!lab) return;
+    var tag = qs('.ciConP', lab); if (tag) tag.remove();
+    if (pr != null) lab.appendChild(el('<small class="ciConP muted"> · '+esc(t('cr_contract').replace('{n}', c.contract.no).replace('{p}', money(pr)))+'</small>'));
+  });
+}
+
+// ---- ?verify=: the QR on a printed contract (no sign-in) ----
+function verifyFromUrl_(){
+  try { var p = new URLSearchParams(location.search); var no = p.get('verify'); return no ? { no: no, v: Number(p.get('v') || 0), h: String(p.get('h') || '') } : null; } catch (e) { return null; }
+}
+function renderVerify_(){
+  var root = qs('#app'); root.innerHTML = '';
+  var V = state.verify;
+  var box = el('<div class="vf"><div class="card"><img src="'+ICON_SRC+'" alt="" style="height:64px;width:auto"><h2>'+esc(t('vf_title'))+'</h2><div class="vfBody"><div class="skeleton" style="height:80px"></div></div>' +
+    '<button type="button" class="btn secondary vfClose">'+esc(t('vf_open'))+'</button></div></div>');
+  root.appendChild(box);
+  qs('.vfClose', box).addEventListener('click', function(){ state.verify = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} render(); });
+  api('verifyContract', { no: V.no, version: V.v, h: V.h }, { silent: true }).then(function(r){
+    var b = qs('.vfBody', box);
+    if (!r || !r.ok || !r.valid){ b.innerHTML = '<div class="qt-stamp bad">'+icon_('alert')+'<b>'+esc(t('vf_bad'))+'</b></div>'; return; }
+    var c = r.contract;
+    b.innerHTML = '<div class="qt-stamp">'+icon_('check')+'<b>'+esc(t('vf_ok'))+'</b></div><dl><dt>'+esc(t('qt_no'))+'</dt><dd dir="ltr">'+esc(c.no)+' v'+esc(c.version)+'</dd>' +
+      '<dt>'+esc(t('vf_party1'))+'</dt><dd>'+esc(c.partyOne)+'</dd><dt>'+esc(t('vf_party2'))+'</dt><dd>'+esc(c.partyTwo)+'</dd>' +
+      '<dt>'+esc(t('con_start'))+'</dt><dd dir="ltr">'+esc(c.startDate)+' → '+esc(c.currentEnd || c.endDate)+'</dd><dt>'+esc(t('vf_approved'))+'</dt><dd dir="ltr">'+esc(String(c.approvedAt).slice(0, 10))+'</dd>' +
+      '<dt>'+esc(t('qt_state'))+'</dt><dd>'+qtSt_(c.state)+'</dd></dl>';
+  });
+}
+state.verify = verifyFromUrl_();
 
 // The income statement of one place over the period, in the accountant's order.
 // The statement of profit or loss (2026-10-30). The user: every number clickable with its full
@@ -38583,6 +39187,7 @@ function render(){
   var appEl = qs('#app');
   if (appEl && appEl.className) appEl.className = '';
   if (!state.apiUrl) { renderUrlSetup(); return; }
+  if (state.verify) { renderVerify_(); return; }
   if (state.inviteToken) { renderAcceptInvite(); return; }
   if (!state.token) { renderLogin(); return; }
   if (!state.user) {
