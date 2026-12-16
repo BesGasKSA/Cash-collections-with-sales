@@ -75,6 +75,11 @@ function waStyle_(s) {
   var L = s.split('\n').map(function (x) { return x.replace(/^[\u200F\u200E]+/, ''); }), out = [];
   var bold = function (t) { t = t.trim(); return /^\*[^*]+\*$/.test(t) ? t : '*' + t.replace(/\*/g, '') + '*'; };
   var push = function (l) { out.push(l); }, rankOn = false, tipOn = false;
+  // a section header: bold, after a heavy bar, so it reads as a title band
+  var head = function (h) { return '*▍ ' + h.replace(/\*/g, '').trim() + '*'; };
+  var TOTAL_ = /إجمالي|صافي|المتبقي|الكاش|total|net|remaining|کل|خالص|باقی/i;
+  // "💰 Sales:  " -> "💰 *Sales:*  "
+  var bLabel = function (p) { var m = /^(\s*\S+\s+)(.+?[:：])(\s+)$/.exec(p); return m ? m[1] + '*' + m[2].replace(/\*/g, '') + '*' + m[3] : p; };
   var gap = function () { if (out.length && out[out.length - 1].trim() !== '') out.push(''); };
   for (var i = 0; i < L.length; i++) {
     var l = L[i];
@@ -84,7 +89,7 @@ function waStyle_(s) {
     if (WA_RULE_.test(l) && i + 1 < L.length && /\*/.test(L[i + 1]) && !WA_RULE_.test(L[i + 1]) && L[i + 1].trim() && !/^\s{2,}/.test(L[i + 1])) {
       var h = L[i + 1], skip = 2;
       if (i + 2 < L.length && WA_RULE_.test(L[i + 2])) {
-        gap(); push('> ' + bold(h)); push('');
+        gap(); push(head(h)); push('');
         i += skip; while (i + 1 < L.length && L[i + 1].trim() === '') i++;
         continue;
       }
@@ -98,12 +103,13 @@ function waStyle_(s) {
     var mv = /^(\s{4,})\*([^*]+)\*(.*)$/.exec(l);
     if (mv && /\d/.test(mv[2])) {
       var prev = out.length ? out[out.length - 1] : '';
-      if (/^(✅|📥|⏱️|⏱)\s*\*/.test(prev)) { out[out.length - 1] = '> ' + prev; push('> `' + mv[2].trim() + '`' + mv[3]); continue; }
-      push('      `' + mv[2].trim() + '`' + mv[3]); continue;
+      var big = /^(✅|📥|⏱️|⏱)/.test(prev);
+      if (prev.trim() && prev.slice(0, 2) !== '> ') out[out.length - 1] = '> ' + prev;
+      push('> ' + (big ? '💵 ' : '') + '*' + mv[2].trim() + '*' + mv[3]); continue;
     }
     // a comparison's current figure ("      Now:  *7,210.00*"): boxed, the earlier one stays plain
     var mc = /^(\s{4,}[^*`:：]+[:：]\s+)\*([^*]*\d[^*]*)\*(.*)$/.exec(l);
-    if (mc && l.indexOf(' · ') < 0) { push(mc[1] + '`' + mc[2].trim() + '`' + mc[3]); continue; }
+    if (mc && l.indexOf(' · ') < 0) { push(mc[1] + '*' + mc[2].trim() + '*' + mc[3]); continue; }
     // a ranking (1. 2. 3. under 🏆 / 👤 / 🏪 / 📍): the first three get medals
     var mr = /^([1-3])\.\s+(.*)$/.exec(l);
     // recommendations (under 💡) get keycap numbers
@@ -117,17 +123,22 @@ function waStyle_(s) {
     }
     // a total or subtotal line ("*Total:  190 units*"): the label bold, the figure boxed
     var mt = /^(\s*\S*\s*)\*([^*:：]+)[:：]\s+([^*]*\d[^*]*)\*(.*)$/.exec(l);
-    if (mt) { push(mt[1] + '*' + mt[2].trim() + ':*  `' + mt[3].trim() + '`' + mt[4]); continue; }
+    if (mt) { gap(); push('> ' + mt[1] + '*' + mt[2].trim() + ':  ' + mt[3].trim() + '*' + mt[4]); continue; }
     // a subtotal: "💰 Sales:  *7,210.00*", "🏦 *Card:* 370.00", or the current figure of a comparison
     // ("      Now:  *7,210.00*"): its figure boxed. Item rows (▫️, 1.) stay plain bold, or every line would shout.
     var ms = /^(\s*(?!▫|\d+\.)\S+\s+[^*`]+?[:：]\s+)\*([^*]*\d[^*]*)\*(.*)$/.exec(l);
-    if (ms && !/^\s*\d+\./.test(l) && l.indexOf(' · ') < 0) { push(ms[1] + '`' + ms[2].trim() + '`' + ms[3]); continue; }
+    if (ms && !/^\s*\d+\./.test(l) && l.indexOf(' · ') < 0) {
+      var line = bLabel(ms[1]) + '*' + ms[2].trim() + '*' + ms[3];
+      if (TOTAL_.test(ms[1]) && !/^\s{2,}/.test(l)) { push('> ' + line); if (/^\s{4,}_/.test(L[i + 1] || '')) { push('> ' + L[i + 1].trim()); i++; } }
+      else push(line);
+      continue;
+    }
     var mb = /^(\s*\S+\s+\*[^*]+[:：]\*)\s*([0-9][0-9,.]*(?:\s*\S+)?)\s*$/.exec(l);
-    if (mb && !/^\s*(▫|\d+\.)/.test(l)) { push(mb[1] + '  `' + mb[2] + '`'); continue; }
+    if (mb && !/^\s*(▫|\d+\.)/.test(l)) { push(mb[1] + '  *' + mb[2] + '*'); continue; }
     // a bold heading on its own below the title ("*🧮 Period total*"): a highlighted section header
-    if (/^\*[^*]+\*$/.test(l.trim()) && out.filter(function (x) { return x.trim(); }).length >= 2 && !/^\s/.test(l)) { gap(); push('> ' + l.trim()); continue; }
+    if (/^\*[^*]+\*$/.test(l.trim()) && out.filter(function (x) { return x.trim(); }).length >= 2 && !/^\s/.test(l)) { gap(); push(head(l)); push(''); continue; }
     // a heading line of its own ("💡 *Recommendations*") gets a blank line above it
-    if (/^\S+\s+\*[^*]+\*\s*$/.test(l) && !/^[0-9▫️•-]/.test(l)) gap();
+    if (/^\S+\s+\*[^*]+\*\s*$/.test(l) && !/^[0-9▫️•-]/.test(l)) { gap(); if (!/^\s{2,}\S/.test(L[i + 1] || '')) { push(head(l)); continue; } }
     push(l);
   }
   var res = out.join('\n').replace(/\n{3,}/g, '\n\n');
