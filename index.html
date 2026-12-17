@@ -4781,6 +4781,15 @@
   .dov-b{margin:0 0 12px;line-height:1.8;font-weight:600;}
   .sd-remgap{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#FFF1D6;color:#6B4A0E;font-weight:700;}
   .pdt tr.pdt-grp{cursor:pointer;}
+  .rp-table tbody tr.pcat-h{cursor:pointer;}
+  .rp-table tbody tr.pcat-h td,.rp-table tbody tr.pcat-h:nth-child(even) td{background:#3F5B43;color:#fff;font-weight:800;border-top:3px solid #fff;padding-top:12px;padding-bottom:12px;}
+  .rp-table tbody tr.pcat-h td :not(.pl-mpill):not(.pl-mpill *):not(small){color:inherit;}
+  .rp-table tbody tr.pcat-h td:first-child{white-space:nowrap;}
+  .rp-table tbody tr.pcat-h:hover td{background:#35503A;}
+  .rp-table tbody tr.pcat-h td small{font-weight:800;color:#23372A !important;background:#F3EEDF;border-radius:999px;padding:0 7px;margin-inline-start:6px;}
+  .rp-table tbody tr.pcat-h[aria-expanded="true"] .pdt-chev{transform:rotate(90deg);}
+  .rp-table tbody tr.pcat-m td:first-child{padding-inline-start:28px;}
+  @media print{.rp-table tbody tr.pcat-m[hidden]{display:table-row !important;}}
   /* .rp-table.pdt tbody: must outrank the table zebra (.rp-table tbody tr:nth-child(even) td) and its hover; hidden product rows count as children, so a group row often lands on an even row (2026-12-07: white text on a pale row) */
   .rp-table.pdt tbody tr.pdt-grp td,.pdt tr.pdt-grp td{background:#3F5B43;color:#fff;font-weight:800;font-size:.875rem;border-top:3px solid #fff;padding-top:12px;padding-bottom:12px;}
   .rp-table.pdt tbody tr.pdt-grp:hover td{background:#35503A;}
@@ -15294,12 +15303,14 @@ function rpGroup_(entries, keyFn, nameFn){
   return order.map(function(k){ var g = map[k]; g.T = eqTotals_(g.entries); g.name = nameFn(k, g.e0); return g; });
 }
 // cols: [{ h, v(row), num }]; rows: objects; foot: row for the totals line
-function rpTableCard_(title, cols, rows, foot, onRow){
+function rpTableCard_(title, cols, rows, foot, onRow, opts){
+  opts = opts || {};
   var card = el('<div class="card rp-card" data-noexport="1"><div class="rp-head"><h2>'+esc(title)+' <span class="rp-n">'+rows.length+'</span></h2></div>' +
-    '<div class="tbl-scroll rp-scroll"><table class="rp-table"><thead><tr>' + cols.map(function(c){ return '<th'+(c.num ? ' class="n"' : '')+'>'+esc(c.h)+'</th>'; }).join('') + '</tr></thead><tbody></tbody>' +
+    '<div class="tbl-scroll rp-scroll"><table class="rp-table"'+(opts.pcat ? ' data-nosort' : '')+'><thead><tr>' + cols.map(function(c){ return '<th'+(c.num ? ' class="n"' : '')+'>'+esc(c.h)+'</th>'; }).join('') + '</tr></thead><tbody></tbody>' +
     (foot ? '<tfoot><tr>' + cols.map(function(c, i){ var v = i === 0 ? t('rp_total') : c.num ? c.v(foot) : ''; return '<td'+(c.num ? ' class="n num"' : '')+'>'+esc(c.num && typeof v === 'number' ? (c.int ? Number(v).toLocaleString('en-US') : money(v)) : (v == null ? '' : v))+'</td>'; }).join('') + '</tr></tfoot>' : '') +
     '</table></div>' + (rows.length ? '' : '<div class="muted rp-empty">'+esc(t('eq_nothingHere'))+'</div>') + '</div>');
-  var tb = qs('tbody', card);
+  var tb = qs('tbody', card), TRS = [];
+  function cellsOf(r){ return cols.map(function(c){ var v = c.v(r); return '<td'+(c.num ? ' class="n num"' : '')+'>'+esc(c.num && typeof v === 'number' ? (c.int ? Number(v).toLocaleString('en-US') : money(v)) : (v == null || v === '' ? (c.dash ? '—' : '') : v))+'</td>'; }).join(''); }
   rows.forEach(function(r){
     var tr = el('<tr'+(onRow ? ' class="pf-row" tabindex="0"' : '')+'>' + cols.map(function(c){
       var v = c.v(r);
@@ -15309,8 +15320,11 @@ function rpTableCard_(title, cols, rows, foot, onRow){
       tr.addEventListener('click', function(){ onRow(r); });
       tr.addEventListener('keydown', function(e){ if (e.key === 'Enter') onRow(r); });
     }
-    tb.appendChild(tr);
+    tb.appendChild(tr); TRS.push(tr);
   });
+  // grouped by product category, each group with its totals, folded at first (2026-12-17, the owner)
+  if (opts.pcat && rows.length) pcatApply_(tb, pcatGroups_(rows, opts.pcat.id, opts.pcat.name), function(r){ return TRS[rows.indexOf(r)]; },
+    function(g){ return pcatTr_('<tr>' + cellsOf(opts.pcat.sum(g.rows)) + '</tr>'); });
   function aoa(){ return [cols.map(function(c){ return c.h; })].concat(rows.map(function(r){ return cols.map(function(c){ var v = c.v(r); return v == null ? '' : v; }); }))
     .concat(foot ? [cols.map(function(c, i){ return i === 0 ? t('rp_total') : !c.num ? '' : (c.v(foot) == null ? '' : c.v(foot)); })] : []); }
   qs('.rp-head', card).appendChild(exButtons_(function(){ return [Object.assign({ name: title, rows: card._aoa() }, rpSheetMeta_(cols))]; }, function(){ return title; }, function(){ return { note: card._note || '', filters: card._filters || [] }; }));
@@ -15493,11 +15507,11 @@ function reportTabs_(entries, res, note, filters, payload){
   var prodMap = {};
   entries.forEach(function(e){
     if (e.productId) {
-      var p = prodMap[e.productId] || (prodMap[e.productId] = { name: productName_(e.productId) || t('report_unspecified'), qty: 0, sales: 0, credit: 0, count: 0 });
+      var p = prodMap[e.productId] || (prodMap[e.productId] = { pid: e.productId, name: productName_(e.productId) || t('report_unspecified'), qty: 0, sales: 0, credit: 0, count: 0 });
       p.qty += Number(e.qty || 0); p.sales += Number(e.cashSales || 0) + Number(e.posSales || 0); p.count++;
     }
     (e.creditItems || []).forEach(function(it){
-      var p2 = prodMap[it.productId] || (prodMap[it.productId] = { name: productName_(it.productId) || t('report_unspecified'), qty: 0, sales: 0, credit: 0, count: 0 });
+      var p2 = prodMap[it.productId] || (prodMap[it.productId] = { pid: it.productId, name: productName_(it.productId) || t('report_unspecified'), qty: 0, sales: 0, credit: 0, count: 0 });
       p2.credit += Number(it.amount || (Number(it.qty || 0) * Number(it.unitPrice || 0)));
     });
   });
@@ -15586,7 +15600,8 @@ function reportTabs_(entries, res, note, filters, payload){
           { h: t('eq_sales'), num: true, v: function(r){ return Math.round(r.sales * 100) / 100; } },
           { h: t('rp_creditOfIt'), num: true, v: function(r){ return Math.round(r.credit * 100) / 100; } },
           { h: t('rp_count'), num: true, int: true, v: function(r){ return r.count; } }
-        ]), products, ptot); } },
+        ]), products, ptot, null, { pcat: { id: function(p){ return p.pid; }, name: function(p){ return p.name; },
+          sum: function(list){ var ch = {}; list.forEach(function(p){ Object.keys(p.ch || {}).forEach(function(k){ ch[k] = (ch[k] || 0) + p.ch[k]; }); }); return { ch: ch, name: '', qty: list.reduce(function(a, p){ return a + p.qty; }, 0), sales: list.reduce(function(a, p){ return a + p.sales; }, 0), credit: list.reduce(function(a, p){ return a + p.credit; }, 0), count: list.reduce(function(a, p){ return a + p.count; }, 0) }; } } }); } },
     { key: 'customers', label: t('rp_tabCustomers'), card: function(){
         var ctot = { code: '', name: '', city: '', items: {}, noQty: customers.reduce(function(a, c){ return a + c.noQty; }, 0), credit: customers.reduce(function(a, c){ return a + c.credit; }, 0), qty: customers.reduce(function(a, c){ return a + c.qty; }, 0), fee: customers.reduce(function(a, c){ return a + c.fee; }, 0), com: customers.reduce(function(a, c){ return a + c.com; }, 0), count: customers.reduce(function(a, c){ return a + c.count; }, 0), last: '' };
         return rpTableCard_(t('rp_tabCustomers'), [
@@ -18425,6 +18440,68 @@ function eqForScreen_(entries, handoffs, report, open){
 // the person who entered it while nothing was handed over, else the receiver of the last live handover its
 // cash travels in. What was received short at a handover is its own line. The rows add up to Remaining to
 // the cent under any filter; the old list summed handover amounts and needed a "differs" note.
+// ---- Every product table grouped by category (2026-12-17, the owner: "all products screen reports categorized") ----
+// The dashboard's By-product card already folded its products into replacement (gas exchange), empty
+// cylinders and accessories. The same three groups now open every other product table: the sales report's
+// Products tab, Odoo vs app, Odoo purchased vs sold and the profitability By-product report. A group row
+// carries its products' totals, worked out by each table's own row renderer from the summed figures, so
+// ratios (margin %, per unit, difference %) are the group's own, never a sum of percentages. Folded at
+// first; tap a group to open it. Exports stay flat, one row per product.
+var PCAT_ORDER_ = ['pdt_gEx', 'pdt_gEmpty', 'pdt_gOther'];
+function pcatOf_(productId, name){
+  var P = (state.meta && state.meta.products) || [];
+  var pr = productId ? byId(P, productId) : null;
+  if (!pr && name) { var nn = normName_(name); pr = P.filter(function(p){ return normName_(p.name) === nn; })[0] || null; }
+  var nm = String((pr && pr.name) || name || '');
+  if ((pr && pr.stockEffect === 'exchange') || /^\s*[اأإآ]ستبدال/.test(nm)) return 'pdt_gEx';
+  if ((pr && pr.stockEffect === 'sell_empty') || /فارغ/.test(nm)) return 'pdt_gEmpty';
+  return 'pdt_gOther';
+}
+function pcatGroups_(rows, idOf, nameOf){
+  var m = Object.create(null);
+  rows.forEach(function(r){ var k = pcatOf_(idOf(r), nameOf(r)); (m[k] = m[k] || []).push(r); });
+  return PCAT_ORDER_.filter(function(k){ return m[k]; }).map(function(k){ return { key: k, label: t(k), rows: m[k] }; });
+}
+// the sum of each named figure over a group (null stays null when every row has none)
+function pcatSum_(rows, fields){
+  var o = {};
+  fields.forEach(function(f){ var any = false, s = 0; rows.forEach(function(r){ if (r[f] != null && r[f] !== '') { any = true; s += Number(r[f]) || 0; } }); o[f] = any ? s : null; });
+  return o;
+}
+// reorder a table body into groups: a header row per group (made by headTr), its products under it, folded
+function pcatApply_(tbody, groups, trOf, headTr){
+  if (!tbody || !groups.length) return;
+  var frag = document.createDocumentFragment();
+  groups.forEach(function(g){
+    var h = headTr(g);
+    if (!h) return;
+    h.className = (h.className ? h.className + ' ' : '') + 'pcat-h';
+    h.setAttribute('tabindex', '0'); h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', 'false'); h.setAttribute('data-pcat', g.key);
+    if (h.cells[0]) h.cells[0].innerHTML = '<span class="pdt-chev" aria-hidden="true">' + icon_('chevron') + '</span>' + esc(g.label) + ' <small>' + g.rows.length + '</small>';
+    frag.appendChild(h);
+    g.rows.forEach(function(r){ var tr = trOf(r); if (!tr) return; tr.hidden = true; tr.setAttribute('data-pcat-in', g.key); tr.classList.add('pcat-m'); frag.appendChild(tr); });
+  });
+  tbody.insertBefore(frag, tbody.firstChild);
+  if (tbody._pcat) return;
+  tbody._pcat = true;
+  function toggle(h){
+    var open = h.getAttribute('aria-expanded') !== 'true';
+    h.setAttribute('aria-expanded', String(open));
+    var n = h.nextElementSibling;
+    while (n && !n.classList.contains('pcat-h')) {
+      var nx = n.nextElementSibling;
+      // a product row opened to its branches (Odoo screens): close it with its group
+      if (n.classList.contains('ov-sub')) { if (!open) n.remove(); }
+      else if (n.hasAttribute('data-pcat-in')) { n.hidden = !open; if (!open) n.classList.remove('open'); }
+      else break;
+      n = nx;
+    }
+  }
+  tbody.addEventListener('click', function(ev){ var h = ev.target.closest && ev.target.closest('tr.pcat-h'); if (h && tbody.contains(h)) { ev.stopPropagation(); toggle(h); } }, true);
+  tbody.addEventListener('keydown', function(ev){ var h = ev.target.closest && ev.target.closest('tr.pcat-h'); if (h && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); toggle(h); } }, true);
+}
+// a row of HTML cells as a <tr> element (el() cannot parse a bare row)
+function pcatTr_(html){ var tb = document.createElement('tbody'); tb.innerHTML = html; return tb.firstElementChild; }
 // "By product" with quantity, share and a total line (2026-12-06, the owner: "total at the end, also QTY and %").
 function prodPanel_(list, open, withChannels, entries){
   // a table, so quantity reads as clearly as the amount (2026-12-06, the owner: "the Qty data not clear")
@@ -26811,7 +26888,14 @@ function renderOdooPvs(body){
       });
       return sec;
     }
-    out.appendChild(section(t('ov_byProduct'), t('ps_tapRow'), t('ov_product'), r.products, 'p', 'b', 'bName'));
+    var psProd = section(t('ov_byProduct'), t('ps_tapRow'), t('ov_product'), r.products, 'p', 'b', 'bName');
+    // by category (2026-12-17, the owner): gas exchange, empty cylinders, accessories, each with its totals
+    pcatApply_(qs('tbody', psProd), pcatGroups_(r.products, function(x){ return x.key; }, function(x){ return x.name; }), function(x){
+      return [].filter.call(psProd.querySelectorAll('tr.ov-br'), function(tr){ return tr.getAttribute('data-k') === String(x.key); })[0]; },
+      function(g){ var o = pcatSum_(g.rows, ['purchased', 'returned', 'net', 'sold', 'noQtyLines', 'varCost', 'varCostMissing']);
+        o.diff = Math.round(((o.net || 0) - (o.sold || 0)) * 1000) / 1000; o.pct = Math.abs(o.net || 0) > 0.0005 ? Math.round(o.diff / o.net * 1000) / 10 : null; o.unitCost = null;
+        return pcatTr_(row(o, '', '')); });
+    out.appendChild(psProd);
     out.appendChild(section(t('ov_byBranch'), t('ps_tapRow'), t('ov_branch'), r.branches, 'b', 'p', 'pName'));
     if (r.cities.length > 1) out.appendChild(el('<section class="card ov-sec no-collapse"><h2>'+esc(t('ov_byCity'))+'</h2>'+table(COLS(t('ov_city')), r.cities.map(function(x){ return row(x, esc(x.name || '—')); }).concat([totRow(T)]))+'</section>'));
     if (COST) out.appendChild(el('<div class="msg">'+esc(t('ps_varCostNote'))+'</div>'));
@@ -26988,7 +27072,16 @@ function renderOdooVar(body){
       }
       tr.addEventListener('click', toggle); tr.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
     });
-    out.appendChild(el('<section class="card ov-sec no-collapse"><h2>'+esc(t('ov_byProduct'))+'</h2>'+table(COLS(t('ov_product')), r.products.map(function(x){ return row(x, (x.noProduct ? esc(t('ov_noProduct')) : esc(x.name)) + (!x.matched && !x.noProduct ? ' <small class="ov-um">'+esc(t('ov_notMatched'))+'</small>' : '')); }))+'</section>'));
+    var ovProd = el('<section class="card ov-sec no-collapse"><h2>'+esc(t('ov_byProduct'))+'</h2>'+table(COLS(t('ov_product')), r.products.map(function(x){ return row(x, (x.noProduct ? esc(t('ov_noProduct')) : esc(x.name)) + (!x.matched && !x.noProduct ? ' <small class="ov-um">'+esc(t('ov_notMatched'))+'</small>' : ''), 'data-pk="'+esc(x.key)+'"'); }))+'</section>');
+    // by category (2026-12-17, the owner), each with its totals
+    pcatApply_(qs('tbody', ovProd), pcatGroups_(r.products, function(x){ return x.noProduct ? null : x.key; }, function(x){ return x.name; }), function(x){
+      return [].filter.call(ovProd.querySelectorAll('tr[data-pk]'), function(tr){ return tr.getAttribute('data-pk') === String(x.key); })[0]; },
+      function(g){ var o = pcatSum_(g.rows, ['odoo', 'app', 'odooQty', 'appQty', 'appNoQty', '_vc']);
+        ['odoo', 'app', 'odooQty', 'appQty', 'appNoQty'].forEach(function(f){ o[f] = Math.round((o[f] || 0) * 100) / 100; });
+        o.diff = Math.round((o.app - o.odoo) * 100) / 100; o.qtyDiff = Math.round((o.appQty - o.odooQty) * 100) / 100;
+        o.pct = Math.abs(o.odoo) > 0.005 ? Math.round(o.diff / o.odoo * 1000) / 10 : null; o._vc = o._vc == null ? null : Math.round(o._vc * 100) / 100;
+        return pcatTr_(row(o, '', '')); });
+    out.appendChild(ovProd);
     if (r.days.length > 1) out.appendChild(el('<section class="card ov-sec no-collapse"><h2>'+esc(t(r.byMonth ? 'ov_byMonth' : 'ov_byDay'))+'</h2>'+table(COLS(t(r.byMonth ? 'ov_month' : 'ov_day')), r.days.map(function(x){ return row(x, '<bdi dir="ltr">'+esc(x.key)+'</bdi>'); }))+'</section>'));
     var ex = qs('.ovEx', head); ex.innerHTML = ''; ex.appendChild(exButtons_(function(){ return ovSheets_(last); }, function(){ return t('nav_odooVar'); }, function(){ return { note: scopeLine(last) }; }));
     var imp = el('<button type="button" class="ex-btn ov-imp">'+icon_('doc')+'<span>'+esc(t('ovd_importBtn'))+'</span></button>');
@@ -34447,15 +34540,17 @@ function renderProfit(body){
       '<div class="tbl-scroll rp-scroll"><table class="rp-table pl-table" data-nosort><thead><tr>' + cols.map(function(c){ return '<th' + (isNum(c) ? ' class="n' + (c.k === 'less' ? ' pl-less-c' : '') + '"' : '') + '>' + (c.k === 'less' ? '<small>' + esc(t('is_less')) + '</small> ' : '') + esc(c.h) + '</th>'; }).join('') + '</tr></thead><tbody></tbody>' +
       (o.foot ? '<tfoot><tr>' + cols.map(function(c, i){ return '<td' + (isNum(c) ? ' class="n"' : '') + '>' + (i === 0 ? esc(o.footLabel || t('rp_total')) : c.noFoot ? '' : cell(c, o.foot)) + '</td>'; }).join('') + '</tr></tfoot>' : '') +
       '</table></div>' + (rows.length ? '' : '<div class="muted rp-empty">' + esc(o.empty || t('eq_nothingHere')) + '</div>') + '</div>');
-    var tb = qs('tbody', card);
+    var tb = qs('tbody', card), TRS = [];
     rows.forEach(function(r){
       var tr = el('<table><tbody><tr class="' + (o.rowClass ? o.rowClass(r) : '') + (o.onRow ? ' pf-row' : '') + '"' + (o.onRow ? ' tabindex="0"' : '') + '>' + cols.map(function(c){ return '<td' + (isNum(c) ? ' class="n' + (c.k === 'less' ? ' pl-less-c' : '') + '"' : '') + '>' + cell(c, r) + '</td>'; }).join('') + '</tr></tbody></table>').querySelector('tr');
       if (o.onRow) {
         tr.addEventListener('click', function(){ o.onRow(r); });
         tr.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onRow(r); } });
       }
-      tb.appendChild(tr);
+      tb.appendChild(tr); TRS.push(tr);
     });
+    if (o.pcat && rows.length) pcatApply_(tb, pcatGroups_(rows, o.pcat.id, o.pcat.name), function(r){ return TRS[rows.indexOf(r)]; },
+      function(g){ var sm = o.pcat.sum(g.rows); return pcatTr_('<tr>' + cols.map(function(c){ return '<td' + (isNum(c) ? ' class="n' + (c.k === 'less' ? ' pl-less-c' : '') + '"' : '') + '>' + (c.noFoot ? '' : cell(c, sm)) + '</td>'; }).join('') + '</tr>'); });
     function sheetVal(c, r){ var v = c.x ? c.x(r) : c.k === 'html' ? '' : c.v(r); return v == null ? '' : typeof v === 'number' ? r2(v) : v; }
     function aoa(){
       var a = [cols.map(function(c){ return c.h; })].concat(rows.map(function(r){ return cols.map(function(c){ return sheetVal(c, r); }); }));
@@ -34630,6 +34725,7 @@ function renderProfit(body){
         var gmAll = rows.reduce(function(a, r){ return a + r.gm; }, 0);
         var foot = rows.reduce(function(a, r){ a.u += r.u; a.net += r.net; a.cogs += r.cogs; a.gm += r.gm; return a; }, { u: 0, net: 0, cogs: 0, gm: 0, pNet: null });
         out.appendChild(repTable({ title: t('pl_r_product'), sub: t('pl_r_productNote'), note: noteTxt, file: file, rows: rows, foot: foot,
+          pcat: { id: function(r){ return r.id; }, name: function(r){ return r.name; }, sum: function(list){ var a = list.reduce(function(x, r){ x.u += r.u; x.net += r.net; x.cogs += r.cogs; x.gm += r.gm; if (r.pNet != null) x.pNet = (x.pNet || 0) + r.pNet; return x; }, { u: 0, net: 0, cogs: 0, gm: 0, pNet: null }); a.name = ''; return a; } },
           onRow: function(r){ cardDrawer_({ title: t('pl_net') + ' · ' + r.name, sub: plNodeName_(F) + ' · ' + periodText(res), items: plLineItems_(res, F.key, { only: 'net|' + r.id }) }); },
           cols: [{ h: t('pl_r_productCol'), k: 'text', v: function(r){ return r.name; } }, { h: t('pl_qty'), k: 'int', v: function(r){ return r.u; } },
             { h: t('pl_net'), k: 'money', v: function(r){ return r.net; } }, { h: t('pl_cogs'), k: 'less', v: function(r){ return r.cogs; } },
