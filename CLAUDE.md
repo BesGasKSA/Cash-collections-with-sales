@@ -2604,3 +2604,20 @@ The owner asked for "automate send reports to every user and send reminders to e
 - **Admin:** report/reminder/pairing switches, template names, report roles, last run days and opt-out count in `waAdminView_`; `adminTestWhatsAppDaily {kind}` sends the admin's own report or reminder now.
 - **Tests:** `tests/run.js` "whatsapp" section: off by default, per-person isolation in the report (two collectors, two branch managers), shared/disabled numbers skipped, once a day, reminders only with something waiting, STOP stops report and alert but not the chatbot, START, the admin test, pairing (wrong code, someone else's code, Arabic digits, once only, reports only to paired, a changed phone unpairs).
 - **Not verified in a browser:** the settings card additions and the Link WhatsApp section (this session could not add a mock-server entry to the shared launch.json). The "client parses" test compiles them.
+
+## One person's screens and rights (2026-12-17, the owner)
+
+- **Every user page has "Screens and access"** (`userAccessCard_`, index.html): one row per screen
+  (`UA_SCREENS_`), columns Read / Write / Add / Delete. A cell is a right the admin can give or take for
+  that person alone (a key of the permissions table), a right fixed by the money-chain rules (grey, the
+  reason on hover), or a dot (the screen has no such action; nothing on a money screen is ever deleted).
+  Cells naming the same key are one right on the server (Profitability's write/add/delete = `costs_edit`).
+- **Server** (Admin.gs): `config.userPerms[userId] = {role, keys: {key: bool}}`, read by `can_` on top of
+  the role table and only in cells `permLockReason_` leaves open for that person's role, so fixed rows, the
+  admin column and the read scope hold for a person as for a role. Kept with the role: a change of role
+  starts the person from the new role's defaults. `adminGetUserPermissions {userId}` /
+  `adminSetUserPermissions {userId, version, changes:[{key, on: true|false|null}] | reset}` (admin; same
+  lock and `permVersion` as the role table; `perm_needs` for costs without profit); audit
+  `user_permission_changed` with the person's id first. `listMeta.perms.mine` is the signed-in person's own
+  list, which `permHas_` prefers. `isAreaApprover_` / `isBatchApprover_` take a user now, so a deputy right
+  given to one person reaches the to-do list, the deputy screen and WhatsApp. Tests: `node tests/user-perms.js`.
