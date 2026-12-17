@@ -6936,7 +6936,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-17 01:29 · 662a132';
+var BUILD_ID = '2026-12-17 13:24 · 0cd4fbf';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -35512,7 +35512,8 @@ var PERM_FALLBACK_ = {
 };
 function permLive_(){ var p = state.meta && state.meta.perms; return p && p.eff && p.defs ? p : null; }
 function permEff_(key){ var p = permLive_(); if (p && Object.prototype.hasOwnProperty.call(p.eff, key)) return p.eff[key] || []; return PERM_FALLBACK_[key] || []; }
-function permHas_(key){ return !!(state.user && permEff_(key).indexOf(state.user.role) >= 0); }
+// the server sends the signed-in person's own rights (their role's plus what the admin set for them, 2026-12-17)
+function permHas_(key){ if (!state.user) return false; var p = permLive_(); if (p && Array.isArray(p.mine)) return p.mine.indexOf(key) >= 0; return permEff_(key).indexOf(state.user.role) >= 0; }
 // g: 'scr' a screen, 'act' an action. why: the reason a fixed row cannot change.
 var PERM_ROWS = [
   { key:'perm_home', g:'scr', roles:PERM_ROLES, why:'always' },
@@ -35732,6 +35733,161 @@ function renderAdminPermissions(content){
       err_adminReserved:'صرف ایک ایڈمن ہے۔ یہ کردار کسی اور کو نہیں دیا جا سکتا۔', err_adminProtected:'ایڈمن اکاؤنٹ صرف ایڈمن خود بدلتا ہے۔', pm_why_costs:'یہ یونٹ لاگت دکھاتی ہے، جو یہ کردار نہیں دیکھتا۔', pm_why_stock:'یہ کردار اپنی برانچ کا اسٹاک یہیں درج کرتا ہے، اس لیے اسکرین اس کے پاس رہتی ہے۔', pm_why_admin:'ایڈمن کے پاس رہتی ہے تاکہ کوئی خود کو بند نہ کرے۔', pm_why_chain:'رقم کی زنجیر کا حصہ: صرف زنجیر میں موجود شخص عمل کرتا ہے۔', pm_why_scope:'پوری کمپنی کا ڈیٹا: صرف ہیڈ آفس کے کرداروں کے لیے۔', pm_why_acts:'ہمیشہ آن: یہ کردار اس پر عمل کرتا ہے، اس لیے اسے دیکھنا ضروری ہے۔',
       pm_why_receiver:'صرف وصول کنندہ وصولی کی تصدیق کرتا ہے۔', pm_why_money:'ایڈمن اور فنانس کے پاس رہتی ہے (کوئی اپنا کام منظور نہیں کرتا)۔', pm_why_users:'صارفین اور پاس ورڈ صرف ایڈمن کے پاس۔', pm_why_always:'سب کے لیے دستیاب۔', pm_why_settings:'سیٹنگز اور بنیادی ڈیٹا نظام میں طے ہیں۔', pm_why_old:'نیا سرور درکار ہے۔', pm_why_scopeRow:'ہر کردار جو ڈیٹا دیکھتا ہے وہ زنجیر میں اس کی جگہ کے مطابق ہے۔',
       pm_pivot:'کردار کے لحاظ سے رسائی', pm_screens:'اسکرینیں', pm_actions:'کارروائیاں', pm_count:'{s} اسکرینیں · {a} کارروائیاں', pm_menuNote:'اسکرین کی قطاریں ایپ میں اسکرین چھپاتی ہیں؛ ہر کردار کیا پڑھ سکتا ہے یہ سرور اس کے کردار کے مطابق جانچتا ہے۔' }
+  };
+  Object.keys(X).forEach(function(lg){ if (L[lg]) Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
+
+// ---------- One person's screens and rights, on their user page (2026-12-17, the owner) ----------
+// "with every user profile I need to see the screens he accesses and all available screens, and add one screen
+// to a specific user, with read / write / add / delete". Each cell is one of: a right the admin can give or
+// take for this person (k: a key of the permissions table, Admin.gs adminSetUserPermissions), a right fixed by
+// the money-chain rules (fix: the roles that have it, why: the reason), or nothing (the screen has no such
+// action). Cells naming the same key are one right on the server and change together.
+var UA_ALL_ = ['admin','finance','accountant','operations_manager','deputy_operations_manager','cluster_manager','store_manager','collector','driver','branch_worker'];
+var UA_SCREENS_ = [
+  { l:'nav_home', r:{ fix:UA_ALL_, why:'always' } },
+  { l:'nav_dashboard', r:{ k:'scr_dashboard' } },
+  { l:'nav_entries', r:{ k:'scr_entries' }, a:{ fix:['admin','cluster_manager','store_manager','driver','branch_worker'], why:'chain' }, d:{ fix:['admin','cluster_manager','store_manager','driver','branch_worker'], why:'chain', note:'ua_cancelOwn' } },
+  { l:'ua_depReq', r:{ k:'deputy_validate' }, w:{ k:'deputy_validate' } },
+  { l:'ua_depBatch', r:{ k:'deputy_approve' }, w:{ k:'deputy_approve' } },
+  { l:'nav_handoffs', r:{ fix:UA_ALL_, why:'always' }, a:{ fix:['admin','cluster_manager','store_manager','driver'], why:'chain' }, w:{ fix:['cluster_manager','store_manager','collector'], why:'receiver' } },
+  { l:'nav_collections', r:{ k:'scr_collections' } },
+  { l:'nav_colReports', r:{ k:'scr_colReports' } },
+  { l:'nav_report', r:{ k:'scr_report' } },
+  { l:'nav_comparison', r:{ k:'scr_comparison' } },
+  { l:'nav_reconciliation', r:{ k:'reconcile_view' }, w:{ fix:['admin','finance'], why:'money' }, a:{ fix:['admin','finance'], why:'money' } },
+  { l:'nav_odooVar', r:{ k:'odoo_var' } },
+  { l:'nav_odooPvs', r:{ k:'odoo_pvs' } },
+  { l:'nav_inventory', r:{ k:'scr_inventory' }, a:{ fix:['admin','finance','cluster_manager','store_manager'], why:'uaStock' } },
+  { l:'nav_profit', r:{ k:'profit_view' }, w:{ k:'costs_edit' }, a:{ k:'costs_edit' }, d:{ k:'costs_edit', note:'ua_voidCost' } },
+  { l:'nav_ifrs', r:{ k:'profit_view' } },
+  { l:'nav_customers', r:{ k:'scr_customers' }, w:{ fix:['admin','finance'], why:'money' }, a:{ fix:['admin','finance'], why:'money' } },
+  { l:'nav_risk', r:{ k:'risk_view' }, a:{ fix:UA_ALL_, why:'always' }, w:{ fix:['admin','finance'], why:'money' } },
+  { l:'perm_audit', r:{ k:'audit' } },
+  { l:'nav_admin', r:{ fix:['admin'], why:'settings' }, w:{ fix:['admin'], why:'settings' }, a:{ fix:['admin'], why:'settings' }, d:{ fix:['admin'], why:'settings' } },
+  { l:'nav_users', r:{ fix:['admin'], why:'users' }, w:{ fix:['admin'], why:'users' }, a:{ fix:['admin'], why:'users' } }
+];
+var UA_COLS_ = [['r','ua_read'],['w','ua_write'],['a','ua_add'],['d','ua_delete']];
+function uaCss_(){
+  if (document.getElementById('uaCss')) return;
+  var s = document.createElement('style'); s.id = 'uaCss';
+  s.textContent = '.ua-wrap{overflow-x:auto}.ua-t{width:100%;border-collapse:collapse;font-size:13.5px}.ua-t th,.ua-t td{padding:7px 8px;border-bottom:1px solid var(--line,#e6e6e6);text-align:center}' +
+    '.ua-t th:first-child,.ua-t td:first-child{text-align:start}.ua-t tr.ua-off td:first-child{color:var(--muted,#888)}' +
+    '.ua-c{min-width:44px;height:32px;border-radius:8px;border:1.5px solid var(--line,#ddd);background:#fff;cursor:pointer;font-weight:700;font-size:15px;position:relative}' +
+    '.ua-c.on{background:#e8f5ec;border-color:#2e8b57;color:#1f6b40}.ua-c.off{color:#b3261e}.ua-c.own::after{content:"";position:absolute;top:3px;inset-inline-end:3px;width:7px;height:7px;border-radius:50%;background:#d4880f}' +
+    '.ua-c.drft{outline:2px dashed #d4880f;outline-offset:1px}.ua-fx{color:var(--muted,#999);font-size:14px}.ua-fx.on{color:#2e8b57}.ua-na{color:#ccc}' +
+    '.ua-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin:6px 0 10px}.ua-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d4880f;margin-inline-end:5px}' +
+    '.ua-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.ua-bar .ua-n{flex:1;font-weight:600}.ua-h{font-size:12.5px;margin-top:10px}.ua-h li{margin:3px 0}';
+  document.head.appendChild(s);
+}
+function userAccessCard_(r){
+  uaCss_();
+  var card = el('<div class="card ua-card no-collapse"><h2>'+icon_('key')+esc(t('ua_title'))+'</h2><p class="muted ua-sum">'+esc(t('loading'))+'</p><div class="ua-wrap" data-noexport></div><div class="ua-foot"></div></div>');
+  var sum = qs('.ua-sum', card), wrap = qs('.ua-wrap', card), foot = qs('.ua-foot', card);
+  var V = null, DR = {}, hist = [];
+  function eff(k){ return Object.prototype.hasOwnProperty.call(DR, k) ? DR[k] : V.rows[k].on; }
+  function isOwn(k){ if (Object.prototype.hasOwnProperty.call(DR, k)) return DR[k] !== V.rows[k].role; return V.rows[k].own !== null; }
+  function cellHtml(c, col){
+    if (!c) return '<td><span class="ua-na" title="'+esc(t(col === 'd' ? 'ua_noDelete' : 'ua_na'))+'">·</span></td>';
+    if (c.fix){
+      var on = c.fix.indexOf(r.role) >= 0, why = t(c.why === 'uaStock' ? 'ua_why_stock' : 'pm_why_' + c.why) + (c.note ? ' ' + t(c.note) : '');
+      return '<td><span class="ua-fx'+(on?' on':'')+'" title="'+esc(t('pm_fixed') + ': ' + why)+'">'+(on ? '✓' : '—')+'</span></td>';
+    }
+    var row = V.rows[c.k];
+    if (!row) return '<td><span class="ua-na" title="'+esc(t('pm_why_old'))+'">?</span></td>';
+    var v = eff(c.k), tip = (c.note ? t(c.note) + ' ' : '') + (row.lock ? t('pm_fixed') + ': ' + t('pm_why_' + row.lock) : t(isOwn(c.k) ? 'ua_own' : 'ua_role'));
+    if (row.lock) return '<td><span class="ua-fx'+(v?' on':'')+'" title="'+esc(tip)+'">'+(v ? '✓' : '—')+'</span></td>';
+    return '<td><button type="button" class="ua-c '+(v?'on':'off')+(isOwn(c.k)?' own':'')+(Object.prototype.hasOwnProperty.call(DR, c.k)?' drft':'')+'" data-k="'+esc(c.k)+'" aria-pressed="'+v+'" title="'+esc(tip)+'">'+(v ? '✓' : '✕')+'</button></td>';
+  }
+  function rowOpen(s){ var c = s.r; if (!c) return false; return c.fix ? c.fix.indexOf(r.role) >= 0 : !!(V.rows[c.k] && eff(c.k)); }
+  function changes(){ return Object.keys(DR).filter(function(k){ return DR[k] !== V.rows[k].on || (DR[k] === V.rows[k].role) !== (V.rows[k].own === null); })
+    .map(function(k){ return { key: k, on: DR[k] === V.rows[k].role ? null : DR[k] }; }); }
+  function draw(){
+    var open = UA_SCREENS_.filter(rowOpen).length;
+    sum.textContent = t('ua_count').replace('{n}', open).replace('{m}', UA_SCREENS_.length) + ' · ' + roleLabel(r.role);
+    wrap.innerHTML = '<div class="ua-leg"><span>✓ '+esc(t('ua_has'))+'</span><span>✕ / — '+esc(t('ua_hasNot'))+'</span><span><i></i>'+esc(t('ua_own'))+'</span><span class="muted">'+esc(t('ua_fixedLeg'))+'</span></div>' +
+      '<table class="ua-t" data-nosort><thead><tr><th>'+esc(t('ua_screen'))+'</th>'+UA_COLS_.map(function(c){ return '<th>'+esc(t(c[1]))+'</th>'; }).join('')+'</tr></thead><tbody>' +
+      UA_SCREENS_.map(function(s){ return '<tr class="'+(rowOpen(s)?'':'ua-off')+'"><td>'+esc(t(s.l))+'</td>'+UA_COLS_.map(function(c){ return cellHtml(s[c[0]], c[0]); }).join('')+'</tr>'; }).join('') +
+      '</tbody></table>';
+    var ch = changes(), anyOwn = Object.keys(V.rows).some(function(k){ return V.rows[k].own !== null; });
+    foot.innerHTML = '<p class="muted" style="font-size:12.5px;margin:8px 0 0">'+esc(t(r.role === 'admin' ? 'ua_adminAll' : 'ua_hint'))+'</p>' +
+      '<div class="ua-bar">' + (ch.length ? '<span class="ua-n">'+esc(t('pm_nChanges').replace('{n}', ch.length))+'</span><button type="button" class="btn secondary ua-discard">'+esc(t('pm_discard'))+'</button><button type="button" class="btn ua-save">'+esc(t('pm_save'))+'</button>' :
+        (anyOwn ? '<span class="ua-n"></span><button type="button" class="btn secondary ua-reset">'+esc(t('ua_reset'))+'</button>' : '')) + '</div>' +
+      (hist.length ? '<details class="ua-h"><summary>'+esc(t('pm_history'))+' ('+hist.length+')</summary><ul>'+hist.slice(0, 30).map(function(h){
+        var m = /^\S+ \| (\w+): (on|off) → (on|off)( \((own|role)\))?/.exec(h.detail || ''), k = m ? m[1] : '';
+        var lab = m ? (t('perm_' + k) !== 'perm_' + k ? t('perm_' + k) : k) + ': ' + t(m[2] === 'on' ? 'pm_on' : 'pm_off') + ' → ' + t(m[3] === 'on' ? 'pm_on' : 'pm_off') + (m[5] ? ' (' + t(m[5] === 'own' ? 'ua_own' : 'ua_role') + ')' : '') : h.detail;
+        return '<li><bdi dir="ltr">'+esc(fmtStamp_(h.at))+'</bdi> · '+esc(userName(h.userId) || '')+' · '+esc(lab)+'</li>'; }).join('')+'</ul></details>' : '');
+  }
+  function load(msg){
+    api('adminGetUserPermissions', { userId: r.id }).then(function(res){
+      if (!res || !res.ok){ sum.textContent = res && res.error === 'unknown' ? t('pm_oldServer') : errMsg_(res); wrap.innerHTML = ''; foot.innerHTML = ''; return; }
+      V = res.view; hist = res.history || []; DR = {}; draw();
+      if (msg) toast(msg, 'ok');
+    });
+  }
+  card.addEventListener('click', function(e){
+    var b = e.target.closest('.ua-c');
+    if (b && V){ var k = b.dataset.k, nv = !eff(k); if (nv === V.rows[k].on && (nv === V.rows[k].role) === (V.rows[k].own === null)) delete DR[k]; else DR[k] = nv;
+      // seeing costs is needed to edit them: taking one view off takes the editing too, giving editing gives the view
+      if (k === 'profit_view' && !nv && eff('costs_edit') && V.rows.costs_edit && !V.rows.costs_edit.lock) DR.costs_edit = false;
+      if (k === 'costs_edit' && nv && !eff('profit_view') && V.rows.profit_view && !V.rows.profit_view.lock) DR.profit_view = true;
+      draw(); return; }
+    if (e.target.closest('.ua-discard')){ DR = {}; draw(); return; }
+    var sv = e.target.closest('.ua-save');
+    if (sv){ var ch = changes(); if (!ch.length) return;
+      var lines = ch.map(function(c){ var lab = UA_SCREENS_.filter(function(s){ return ['r','w','a','d'].some(function(x){ return s[x] && s[x].k === c.key; }); }).map(function(s){ return t(s.l); }).join(', ');
+        return '• ' + lab + ' (' + c.key + '): ' + t((c.on === null ? V.rows[c.key].role : c.on) ? 'pm_on' : 'pm_off') + (c.on === null ? ' (' + t('ua_role') + ')' : ''); });
+      if (!confirm(t('ua_confirm').replace('{name}', r.name || '') + '\n\n' + lines.join('\n'))) return;
+      sv.disabled = true;
+      api('adminSetUserPermissions', { userId: r.id, version: V.version, changes: ch }).then(function(res){
+        sv.disabled = false;
+        if (res && res.ok){ V = res.view; hist = res.history || hist; DR = {}; draw(); toast('pm_saved', 'ok'); return; }
+        if (res && res.error === 'perm_conflict'){ toast('pm_conflict'); load(); return; }
+        showToast_(res && res.error === 'perm_needs' ? t('ua_needs') : errMsg_(res), 'error');
+      });
+      return; }
+    var rs = e.target.closest('.ua-reset');
+    if (rs){ if (!confirm(t('ua_confirmReset').replace('{name}', r.name || ''))) return;
+      rs.disabled = true;
+      api('adminSetUserPermissions', { userId: r.id, version: V.version, reset: true }).then(function(res){
+        rs.disabled = false;
+        if (res && res.ok){ V = res.view; hist = res.history || hist; DR = {}; draw(); toast('pm_saved', 'ok'); return; }
+        if (res && res.error === 'perm_conflict'){ load(); return; }
+        showToast_(errMsg_(res), 'error');
+      }); }
+  });
+  load();
+  return card;
+}
+(function(){
+  var X = {
+    en: { ua_title:'Screens and access', ua_count:'{n} of {m} screens open', ua_screen:'Screen', ua_read:'Read', ua_write:'Write', ua_add:'Add', ua_delete:'Delete',
+      ua_has:'has it', ua_hasNot:'does not have it', ua_own:'set for this user', ua_role:'from the role', ua_fixedLeg:'Grey marks are fixed by the money-chain rules; hover one to see why.',
+      ua_hint:'Tap a button to give or take that right for this person only, then Save. Others on the same role are not affected. Tap it again to go back to the role\'s setting. A change of role starts the person again from the new role.',
+      ua_adminAll:'The admin has every screen and right, and they cannot be changed.', ua_na:'This screen has no such action.', ua_noDelete:'Nothing is deleted here: a correction is a new, visible entry.',
+      ua_cancelOwn:'Delete here means cancelling one\'s own entry before it is handed over.', ua_voidCost:'Delete here means voiding a cost line with a reason.',
+      ua_why_stock:'Stock movements are recorded by the admin, finance, and the area and branch managers.',
+      ua_depReq:'Deputy approvals: area requests', ua_depBatch:'Deputy approvals: area uploads',
+      ua_reset:'Back to the role\'s settings', ua_confirm:'Save these access changes for {name}? They take effect at once.', ua_confirmReset:'Put every right of {name} back to the role\'s settings?',
+      ua_needs:'Editing costs needs seeing profitability. Give both, or neither.' },
+    ar: { ua_title:'الشاشات والصلاحيات', ua_count:'{n} من {m} شاشة مفتوحة', ua_screen:'الشاشة', ua_read:'عرض', ua_write:'تعديل', ua_add:'إضافة', ua_delete:'حذف',
+      ua_has:'لديه', ua_hasNot:'ليست لديه', ua_own:'مخصّصة لهذا المستخدم', ua_role:'من الدور', ua_fixedLeg:'العلامات الرمادية ثابتة بقواعد سلسلة النقد؛ مرّر عليها لمعرفة السبب.',
+      ua_hint:'اضغط الزر لمنح الصلاحية أو سحبها من هذا الشخص وحده، ثم احفظ. لا يتأثر غيره ممن لهم الدور نفسه. اضغطه مرة أخرى للعودة لإعداد الدور. عند تغيير دور الشخص يبدأ من إعدادات الدور الجديد.',
+      ua_adminAll:'مدير النظام لديه كل الشاشات والصلاحيات، ولا يمكن تغييرها.', ua_na:'لا يوجد هذا الإجراء في هذه الشاشة.', ua_noDelete:'لا يُحذف شيء هنا: التصحيح حركة جديدة ظاهرة.',
+      ua_cancelOwn:'الحذف هنا يعني إلغاء الشخص لإدخاله قبل تسليمه.', ua_voidCost:'الحذف هنا يعني إلغاء بند تكلفة مع ذكر السبب.',
+      ua_why_stock:'حركات المخزون يسجّلها مدير النظام والمالية ومدير المنطقة ومدير الفرع.',
+      ua_depReq:'موافقات النائب: طلبات المناطق', ua_depBatch:'موافقات النائب: رفع المناطق',
+      ua_reset:'العودة لإعدادات الدور', ua_confirm:'حفظ تغييرات الصلاحيات لـ {name}؟ تسري فوراً.', ua_confirmReset:'إعادة كل صلاحيات {name} إلى إعدادات الدور؟',
+      ua_needs:'تعديل التكاليف يحتاج عرض الربحية. امنحهما معاً أو لا تمنح أياً منهما.' },
+    ur: { ua_title:'اسکرینیں اور رسائی', ua_count:'{m} میں سے {n} اسکرینیں کھلی', ua_screen:'اسکرین', ua_read:'دیکھنا', ua_write:'ترمیم', ua_add:'اضافہ', ua_delete:'حذف',
+      ua_has:'حاصل ہے', ua_hasNot:'حاصل نہیں', ua_own:'اس صارف کے لیے مقرر', ua_role:'کردار سے', ua_fixedLeg:'سرمئی نشان رقم کی زنجیر کے قواعد سے طے ہیں؛ وجہ دیکھنے کے لیے ان پر ماؤس لائیں۔',
+      ua_hint:'صرف اس شخص کو اجازت دینے یا واپس لینے کے لیے بٹن دبائیں، پھر محفوظ کریں۔ اسی کردار کے دوسرے متاثر نہیں ہوتے۔ کردار کی ترتیب پر واپسی کے لیے دوبارہ دبائیں۔ کردار بدلنے پر شخص نئے کردار کی ترتیبات سے شروع ہوتا ہے۔',
+      ua_adminAll:'ایڈمن کے پاس ہر اسکرین اور اجازت ہے، اور یہ بدلی نہیں جا سکتیں۔', ua_na:'اس اسکرین میں یہ عمل نہیں ہے۔', ua_noDelete:'یہاں کچھ حذف نہیں ہوتا: درستی ایک نیا، نظر آنے والا اندراج ہے۔',
+      ua_cancelOwn:'یہاں حذف کا مطلب حوالگی سے پہلے اپنا اندراج منسوخ کرنا ہے۔', ua_voidCost:'یہاں حذف کا مطلب وجہ کے ساتھ لاگت کی لائن منسوخ کرنا ہے۔',
+      ua_why_stock:'اسٹاک کی نقل و حرکت ایڈمن، فنانس، ایریا اور برانچ مینیجر درج کرتے ہیں۔',
+      ua_depReq:'نائب کی منظوری: ایریا کی درخواستیں', ua_depBatch:'نائب کی منظوری: ایریا اپ لوڈ',
+      ua_reset:'کردار کی ترتیبات پر واپس', ua_confirm:'{name} کے لیے رسائی کی تبدیلیاں محفوظ کریں؟ یہ فوراً نافذ ہوں گی۔', ua_confirmReset:'{name} کی ہر اجازت کردار کی ترتیبات پر واپس کریں؟',
+      ua_needs:'لاگت میں ترمیم کے لیے منافع دیکھنا ضروری ہے۔ دونوں دیں یا کوئی نہیں۔' }
   };
   Object.keys(X).forEach(function(lg){ if (L[lg]) Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
 })();
@@ -38131,6 +38287,8 @@ function renderAdminProfile(content, kind, id){
 
   if (kind === 'location'){ content.appendChild(branchCollectorsCard_(r)); content.appendChild(branchMapCard_(r)); }
   if (kind === 'user' && r.role === 'collector'){ try { content.appendChild(collectorLedgerCard_(r.id)); } catch (eCL) {} }
+  // the person's screens and rights, each one changeable for them alone (2026-12-17)
+  if (kind === 'user'){ try { content.appendChild(userAccessCard_(r)); } catch (eUA) { console.error(eUA); } }
   if (kind === 'customer' || kind === 'channel') content.appendChild(customerPricesCard_(r, kind));
   // a stock item's movement in every branch, in quantity and amount (2026-10-07)
   // the cost, editable where it is read, with VAT or before it (2026-10-07)
