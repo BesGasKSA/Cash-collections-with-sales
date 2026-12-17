@@ -205,7 +205,8 @@ function permOverrides_(cfg) {
   var p = (cfg || config_()).permissions;
   return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
 }
-function permRoleHasIn_(key, role, o) {
+// uo: one person's own choices ({key: true|false}, see permUserOv_), or nothing for the role alone
+function permRoleHasIn_(key, role, o, uo) {
   var d = permDef_(key);
   if (!d || PERM_ALL_ROLES_.indexOf(role) < 0) return false;
   var on = d.roles.indexOf(role) >= 0;
@@ -216,10 +217,29 @@ function permRoleHasIn_(key, role, o) {
       var old = o[d.was];
       if (old && typeof old === 'object' && hasOwn_(old, role) && typeof old[role] === 'boolean') on = old[role];
     }
+    // the person's own choice beats the role's, in the same editable cells only
+    if (uo && hasOwn_(uo, key) && typeof uo[key] === 'boolean') on = uo[key];
   }
   // a row that needs another (editing costs needs seeing them) is off without it
-  if (on && d.needs && !permRoleHasIn_(d.needs, role, o)) on = false;
+  if (on && d.needs && !permRoleHasIn_(d.needs, role, o, uo)) on = false;
   return on;
+}
+// ---------- One person's own access (2026-12-17, the owner) ----------
+// "with every user profile I need to see the screens he accesses and all available screens, and add one
+// screen to a specific user". Stored in the config row beside the role table: config.userPerms[userId] =
+// {role, keys: {key: true|false}}. A choice is read only in a cell the role table may change for that
+// person's role (permLockReason_), so the fixed money rows, the admin column and the server's read scope hold
+// for a person exactly as for a role. The role is kept with the choices: a person whose role changes starts
+// again from the new role's defaults. Same lock and version (permVersion) as the role table.
+function permUserMap_(cfg) {
+  var p = (cfg || config_()).userPerms;
+  return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+}
+function permUserOv_(user, cfg) {
+  if (!user || typeof user.id !== 'string') return null;
+  var m = permUserMap_(cfg), e = hasOwn_(m, user.id) ? m[user.id] : null;
+  if (!e || typeof e !== 'object' || e.role !== user.role || !e.keys || typeof e.keys !== 'object') return null;
+  return e.keys;
 }
 function permRoleHas_(key, role) {
   // a cached answer that passed this check must follow a change of the table (Code.gs deps)
@@ -227,7 +247,17 @@ function permRoleHas_(key, role) {
   if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, SHEETS.CONFIG)) version_(SHEETS.CONFIG);
   return permRoleHasIn_(key, role, permOverrides_());
 }
-function can_(user, key) { return !!user && permRoleHas_(key, user.role); }
+// the role's table plus the person's own choices: every check of a right goes through here
+function can_(user, key) {
+  if (!user) return false;
+  var ex = EXEC_;
+  if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, SHEETS.CONFIG)) version_(SHEETS.CONFIG);
+  return permRoleHasIn_(key, user.role, permOverrides_(), permUserOv_(user));
+}
+function permUserEff_(user, cfg) {
+  var c = cfg || config_(), o = permOverrides_(c), uo = permUserOv_(user, c);
+  return PERM_KEYS_.filter(function (k) { return permRoleHasIn_(k, user.role, o, uo); });
+}
 function requirePerm_(user, key) { if (!can_(user, key)) throw new Error('forbidden'); }
 function permEffectiveIn_(o) {
   var out = {};
@@ -235,14 +265,17 @@ function permEffectiveIn_(o) {
   return out;
 }
 // what every screen needs to follow the table (sent in listMeta to every role: nothing secret)
-function permMeta_() {
+// mine: what the signed-in person has, their own choices included (sent to them alone)
+function permMeta_(user) {
   var cfg = config_(), defs = {};
   PERM_KEYS_.forEach(function (k) {
     var d = PERM_DEFS_[k], locks = {};
     PERM_ALL_ROLES_.forEach(function (r) { var why = permLockReason_(k, r); if (why) locks[r] = why; });
     defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu };
   });
-  return { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
+  var out = { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
+  if (user && user.role) out.mine = permUserEff_(user, cfg);
+  return out;
 }
 // The actions behind the editable rows, checked before a cached answer is served too
 // a screen's own reads follow its row too (2026-12-12): unticked, the server refuses them as well.
@@ -260,7 +293,7 @@ function permHistory_() {
 }
 function actionAdminGetPermissions_(req, user) {
   requireAdmin_(user);
-  return { ok: true, perms: permMeta_(), history: permHistory_() };
+  return { ok: true, perms: permMeta_(user), history: permHistory_() };
 }
 // changes: [{key, role, on}], or reset: true for every editable cell back to its default.
 // All or nothing; version must be the one the screen was drawn from.
@@ -318,7 +351,7 @@ function actionAdminSetPermissions_(req, user) {
         if (a !== b) diff.push({ key: k, role: r, from: a, to: b });
       });
     });
-    if (!diff.length) return { ok: true, changed: 0, perms: permMeta_() };
+    if (!diff.length) return { ok: true, changed: 0, perms: permMeta_(user) };
     cfg.permissions = next;
     cfg.permVersion = ver + 1;
     writeRow(SHEETS.CONFIG, cfg);
@@ -327,7 +360,84 @@ function actionAdminSetPermissions_(req, user) {
       logAudit_('permission_changed', user.id, d.key + ' | ' + d.role + ': ' + (d.from ? 'on' : 'off') + ' → ' + (d.to ? 'on' : 'off') + (reset ? ' (reset)' : '') + ' | v' + (ver + 1));
     });
     freshenExec_();
-    return { ok: true, changed: diff.length, changes: diff, perms: permMeta_() };
+    return { ok: true, changed: diff.length, changes: diff, perms: permMeta_(user) };
+  } finally { lock.releaseLock(); }
+}
+
+// One person's page: every row, whether they have it, where that comes from, and whether it can change.
+function permUserView_(target, cfg) {
+  var c = cfg || config_(), o = permOverrides_(c), uo = permUserOv_(target, c) || {}, rows = {};
+  PERM_KEYS_.forEach(function (k) {
+    var lock = permLockReason_(k, target.role), own = !lock && hasOwn_(uo, k) && typeof uo[k] === 'boolean' ? uo[k] : null;
+    rows[k] = { on: permRoleHasIn_(k, target.role, o, uo), role: permRoleHasIn_(k, target.role, o, null), own: own, lock: lock || null };
+  });
+  return { userId: target.id, role: target.role, version: Number(c.permVersion || 0), rows: rows };
+}
+function permUserHistory_(id) {
+  return readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === 'user_permission_changed' && String(a.detail || '').indexOf(id + ' | ') === 0; })
+    .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, 100)
+    .map(function (a) { return { at: a.at, userId: a.userId, detail: a.detail }; });
+}
+function actionAdminGetUserPermissions_(req, user) {
+  requireAdmin_(user);
+  var target = typeof req.userId === 'string' ? getById_(SHEETS.USERS, req.userId) : null;
+  if (!target) return { ok: false, error: 'not_found' };
+  return { ok: true, view: permUserView_(target), history: permUserHistory_(target.id) };
+}
+// changes: [{key, on: true|false|null}] (null = follow the role again), or reset: true for all of them.
+function actionAdminSetUserPermissions_(req, user) {
+  requireAdmin_(user);
+  var lock = scriptLock_();
+  lock.waitLock(30000);
+  freshenExec_();
+  try {
+    var target = typeof req.userId === 'string' ? getById_(SHEETS.USERS, req.userId) : null;
+    if (!target) return { ok: false, error: 'not_found' };
+    var cfg = configRW_(), ver = Number(cfg.permVersion || 0);
+    if (Number(req.version) !== ver) return { ok: false, error: 'perm_conflict', version: ver };
+    var o = permOverrides_(cfg), cur = permUserOv_(target, cfg) || {}, next = {};
+    // keep what is stored and still means something: editable cells, true or false
+    safeOwnKeys_(cur).forEach(function (k) { if (permDef_(k) && !permLockReason_(k, target.role) && typeof cur[k] === 'boolean') next[k] = cur[k]; });
+    var reset = req.reset === true, changes = Array.isArray(req.changes) ? req.changes : [];
+    if (!reset && !changes.length) return { ok: false, error: 'invalid_input' };
+    if (changes.length > PERM_KEYS_.length) return { ok: false, error: 'invalid_input' };
+    if (reset) next = {};
+    else {
+      for (var i = 0; i < changes.length; i++) {
+        var ch = changes[i] || {};
+        if (!permDef_(ch.key) || !(typeof ch.on === 'boolean' || ch.on === null)) return { ok: false, error: 'invalid_input' };
+        if (permLockReason_(ch.key, target.role)) return { ok: false, error: 'perm_locked', key: ch.key, role: target.role };
+        if (ch.on === null) delete next[ch.key]; else next[ch.key] = ch.on;
+      }
+    }
+    // a row that needs another: asked on without it is refused, not silently off
+    for (var j = 0; j < PERM_KEYS_.length; j++) {
+      var kk = PERM_KEYS_[j], dd = PERM_DEFS_[kk];
+      if (!dd.needs) continue;
+      var asked = hasOwn_(next, kk) ? next[kk] : permRoleHasIn_(kk, target.role, o, null);
+      if (asked && !permRoleHasIn_(dd.needs, target.role, o, next)) return { ok: false, error: 'perm_needs', key: kk, needs: dd.needs };
+    }
+    var diff = [];
+    PERM_KEYS_.forEach(function (k) {
+      var a = permRoleHasIn_(k, target.role, o, cur), b = permRoleHasIn_(k, target.role, o, next);
+      var sa = hasOwn_(cur, k) ? cur[k] : null, sb = hasOwn_(next, k) ? next[k] : null;
+      if (a !== b || sa !== sb) diff.push({ key: k, from: a, to: b, own: sb });
+    });
+    if (!diff.length) return { ok: true, changed: 0, view: permUserView_(target, cfg) };
+    var all = {};
+    var m = permUserMap_(cfg);
+    safeOwnKeys_(m).forEach(function (id) { if (id !== target.id) all[id] = m[id]; });
+    if (safeOwnKeys_(next).length) all[target.id] = { role: target.role, keys: next };
+    cfg.userPerms = all;
+    cfg.permVersion = ver + 1;
+    writeRow(SHEETS.CONFIG, cfg);
+    // one row per cell: whose, which, from what to what, and whether it is now the person's own choice or the role's
+    diff.forEach(function (d) {
+      logAudit_('user_permission_changed', user.id, target.id + ' | ' + d.key + ': ' + (d.from ? 'on' : 'off') + ' → ' + (d.to ? 'on' : 'off') +
+        (d.own === null ? ' (role)' : ' (own)') + (reset ? ' (reset)' : '') + ' | v' + (ver + 1));
+    });
+    freshenExec_();
+    return { ok: true, changed: diff.length, changes: diff, view: permUserView_(target), history: permUserHistory_(target.id) };
   } finally { lock.releaseLock(); }
 }
 
@@ -2283,7 +2393,7 @@ function actionMeta_(req, user) {
     incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, cities: cities, channels: channels,
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
-    perms: permMeta_(),
+    perms: permMeta_(user),
     config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true }
   };
 }
