@@ -87,5 +87,42 @@ var g = call({ action: 'adminGetPermissions', token: adm });
 var rt = call({ action: 'adminSetPermissions', token: adm, version: g.perms.version, changes: [{ key: 'audit', role: 'accountant', on: false }] });
 check(rt.ok && mine(tok('uAcc1')).indexOf('audit') < 0, 'role table change reaches the accountant');
 check(c.config_().userPerms.uCol && c.config_().userPerms.uCol.keys.scr_report === true, 'role table save keeps people\'s choices');
+
+function denied(r) { return !!r && r.ok !== true && /forbidden/.test(String(r.error)); }
+// ---- master data (the Admin row), person by person (2026-12-17) ----
+user('uOps2', 'operations_manager'); user('uArea', 'cluster_manager'); c.resetExecMemo_();
+var ops2 = tok('uOps2'), area = tok('uArea');
+c.writeRow(S.ZONES, { id: 'zOld', name: 'Old zone', city: 'Riyadh' });
+c.writeRow(S.PRODUCTS, { id: 'prOld', name: 'Iron', type: 'goods', unitPrice: 10, unitCost: 7 });
+c.resetExecMemo_();
+function save(t, kind, id, data) { return call({ action: 'adminSaveEntity', token: t, kind: kind, id: id, data: data }); }
+check(denied(save(ops2, 'zone', null, { name: 'Z1', city: 'Riyadh' })), 'md: nothing given, nothing added');
+check(call({ action: 'adminGetPermissions', token: adm }).perms.keys.indexOf('md_view') >= 0, 'md: keys listed');
+var gp = call({ action: 'adminGetPermissions', token: adm });
+check(call({ action: 'adminSetPermissions', token: adm, version: gp.perms.version, changes: [{ key: 'md_view', role: 'accountant', on: true }] }).error === 'perm_locked', 'md: never by role');
+check(set('uArea', [{ key: 'md_view', on: true }]).error === 'perm_locked', 'md: an area manager cannot be given master data');
+check(set('uOps2', [{ key: 'md_add', on: true }]).error === 'perm_needs', 'md: add needs read');
+check(set('uOps2', [{ key: 'md_view', on: true }, { key: 'md_add', on: true }]).ok, 'md: read and add given');
+check(mine(ops2).indexOf('md_view') >= 0, 'md: his menu has it');
+var z1 = save(ops2, 'zone', null, { name: 'Z1', city: 'Riyadh' });
+check(z1.ok, 'md: add works');
+check(denied(save(ops2, 'zone', 'zOld', { name: 'Old zone 2', city: 'Riyadh' })), 'md: add alone cannot change a record');
+check(denied(call({ action: 'adminDeleteEntity', token: ops2, kind: 'zone', id: 'zOld' })), 'md: add alone cannot delete');
+var imp = call({ action: 'adminImportEntities', token: ops2, kind: 'zone', rows: [{ data: { name: 'Z2', city: 'Riyadh' } }, { id: 'zOld', data: { name: 'X', city: 'Riyadh' } }] });
+check(imp.ok && imp.results[0].ok && imp.results[1].error === 'forbidden', 'md: an import row with an id is a change, refused without write');
+check(set('uOps2', [{ key: 'md_edit', on: true }]).ok, 'md: write given');
+check(save(ops2, 'zone', 'zOld', { name: 'Old zone 2', city: 'Riyadh' }).ok, 'md: write changes a record');
+check(denied(save(ops2, 'product', 'prOld', { name: 'Iron', type: 'goods', unitPrice: 11, unitCost: 9 })), 'md: unit cost stays with the costs right');
+check(save(ops2, 'product', 'prOld', { name: 'Iron', type: 'goods', unitPrice: 11, unitCost: 7 }).ok, 'md: price changes, cost untouched');
+check(denied(save(ops2, 'cost_type', null, { name: 'Fuel', group: 'vehicle', nature: 'variable' })), 'md: cost types stay with the costs right');
+check(denied(call({ action: 'adminDeleteEntity', token: ops2, kind: 'zone', id: z1.entity.id })), 'md: no delete yet');
+check(set('uOps2', [{ key: 'md_delete', on: true }]).ok, 'md: delete given');
+check(call({ action: 'adminDeleteEntity', token: ops2, kind: 'zone', id: z1.entity.id }).ok, 'md: delete works');
+// settings, users and permissions stay the admin's
+check(call({ action: 'adminSetConfig', token: ops2, config: { staleThresholdHours: 30 } }).ok !== true, 'md: settings still refused');
+check(call({ action: 'adminCreateUser', token: ops2, name: 'x', email: 'x@example.test', role: 'driver' }).ok !== true, 'md: users still refused');
+check(call({ action: 'adminGetUserPermissions', token: ops2, userId: 'uOps2' }).ok !== true, 'md: permissions still refused');
+// another operations manager is untouched
+check(denied(save(ops, 'zone', null, { name: 'Z9', city: 'Riyadh' })), 'md: the other operations manager has none');
 console.log('user-perms: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

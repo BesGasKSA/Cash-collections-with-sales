@@ -74,7 +74,7 @@ function metaRates_(m) {
   return n ? o : null;
 }
 function metaTranslations_(user) {
-  var full = user.role === 'admin' || user.role === 'finance';
+  var full = user.role === 'admin' || user.role === 'finance' || can_(user, 'md_view');
   return readSheet(SHEETS.TRANSLATIONS).map(function (r) {
     var sl = r.srcLang || 'ar';
     if (full) return { src: r.src, ar: r.ar || '', en: r.en || '', ur: r.ur || '', srcLang: sl, auto: r.auto !== false };
@@ -90,6 +90,27 @@ function metaTranslations_(user) {
 // had it from 2026-09-29 to 2026-12-11.
 function requireManager_(user) {
   if (user.role !== 'admin') throw new Error('forbidden');
+}
+// Master data given to one person by the admin (2026-12-17, the owner: the Admin row on the user's page).
+// Four rights, each its own check: md_view opens the screen, md_edit changes a record that exists, md_add adds
+// one, md_delete removes one. Head-office roles only (prices, customer rates and who handles the cash live in
+// there), never by role, only person by person. Settings, archive, users and permissions stay the admin's.
+function requireMd_(user, key) {
+  if (user.role === 'admin') return;
+  if (!can_(user, key)) throw new Error('forbidden');
+}
+// unit costs and cost types are the costs' own right (costs_edit), master data or not
+var MD_COST_FIELDS_ = { product: ['unitCost', 'emptyCost'], stock_item: ['unitCost', 'gasCost', 'cylinderCost', 'emptyCost'] };
+function mdCostError_(user, kind, existing, data) {
+  if (user.role === 'admin' || can_(user, 'costs_edit')) return null;
+  if (kind === 'cost_type') return 'forbidden';
+  var f = hasOwn_(MD_COST_FIELDS_, kind) ? MD_COST_FIELDS_[kind] : [];
+  for (var i = 0; i < f.length; i++) {
+    if (!data || !hasOwn_(data, f[i])) continue;
+    var was = existing ? Number(existing[f[i]] || 0) : 0, now = Number(data[f[i]] || 0);
+    if (was !== now) return 'forbidden';
+  }
+  return null;
 }
 function requireAdminOrFinance_(user) {
   if (user.role !== 'admin' && user.role !== 'finance') throw new Error('forbidden');
@@ -125,7 +146,8 @@ function requireCompanyWide_(user) {
 // editable cell, so a tampered row cannot open a fixed one.
 var PERM_HQ_ = ['finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
 var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo_var', 'odoo_pvs', 'deputy_validate', 'deputy_approve',
-  'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers'];
+  'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers',
+  'md_view', 'md_edit', 'md_add', 'md_delete'];
 // The screens in the menu (scr_*, the owner the same day: "my decision which role opens which screen"):
 // the app hides a screen a role may not open and will not show it. What each role may READ is still the
 // server's role-based scope, so a screen can be taken from a role that has it today and given back,
@@ -161,7 +183,12 @@ var PERM_DEFS_ = {
   // the branch and area managers count stock and record purchases there: fixed for them
   // stock carries unit costs, kept from drivers, branch workers and collectors; area and branch managers record their stock there
   scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_, why: { on: 'stock', off: 'costs' } },
-  scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
+  scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ },
+  // master data, given person by person only (userOnly: the role table never carries them)
+  md_view: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' } },
+  md_edit: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' },
+  md_add: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' },
+  md_delete: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
 function permDef_(key) { return typeof key === 'string' && hasOwn_(PERM_DEFS_, key) ? PERM_DEFS_[key] : null; }
@@ -211,7 +238,7 @@ function permRoleHasIn_(key, role, o, uo) {
   if (!d || PERM_ALL_ROLES_.indexOf(role) < 0) return false;
   var on = d.roles.indexOf(role) >= 0;
   if (!permLockReason_(key, role)) {
-    var row = hasOwn_(o, key) ? o[key] : null;
+    var row = hasOwn_(o, key) && !d.userOnly ? o[key] : null;
     if (row && typeof row === 'object' && hasOwn_(row, role) && typeof row[role] === 'boolean') on = row[role];
     else if (d.was && hasOwn_(o, d.was)) {
       var old = o[d.was];
@@ -271,7 +298,7 @@ function permMeta_(user) {
   PERM_KEYS_.forEach(function (k) {
     var d = PERM_DEFS_[k], locks = {};
     PERM_ALL_ROLES_.forEach(function (r) { var why = permLockReason_(k, r); if (why) locks[r] = why; });
-    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu };
+    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu, userOnly: !!d.userOnly };
   });
   var out = { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
   if (user && user.role) out.mine = permUserEff_(user, cfg);
@@ -309,7 +336,7 @@ function actionAdminSetPermissions_(req, user) {
     // copy what is stored, editable cells only
     PERM_KEYS_.forEach(function (k) {
       PERM_ALL_ROLES_.forEach(function (r) {
-        if (permLockReason_(k, r)) return;
+        if (permLockReason_(k, r) || PERM_DEFS_[k].userOnly) return;
         var row = hasOwn_(cur, k) ? cur[k] : null;
         if (row && typeof row === 'object' && hasOwn_(row, r) && typeof row[r] === 'boolean') { next[k] = next[k] || {}; next[k][r] = row[r]; }
       });
@@ -323,7 +350,7 @@ function actionAdminSetPermissions_(req, user) {
       for (var i = 0; i < changes.length; i++) {
         var c = changes[i] || {};
         if (!permDef_(c.key) || typeof c.role !== 'string' || PERM_ALL_ROLES_.indexOf(c.role) < 0 || typeof c.on !== 'boolean') return { ok: false, error: 'invalid_input' };
-        if (permLockReason_(c.key, c.role)) return { ok: false, error: 'perm_locked', key: c.key, role: c.role };
+        if (permLockReason_(c.key, c.role) || PERM_DEFS_[c.key].userOnly) return { ok: false, error: 'perm_locked', key: c.key, role: c.role };
         next[c.key] = next[c.key] || {};
         next[c.key][c.role] = c.on;
       }
@@ -1327,7 +1354,11 @@ function inFlightError_(kind, before, after) {
 }
 
 function actionAdminSaveEntity_(req, user) {
-  requireManager_(user);
+  var mdSheet = typeof req.kind === 'string' && hasOwn_(ENTITY_SHEET, req.kind) ? ENTITY_SHEET[req.kind] : null;
+  var mdOld = mdSheet && typeof req.id === 'string' && req.id ? getById_(mdSheet, req.id) : null;
+  requireMd_(user, mdOld ? 'md_edit' : 'md_add');
+  var mdCost = mdCostError_(user, req.kind, mdOld, req.data);
+  if (mdCost) return { ok: false, error: mdCost };
   // the duplicate check and the new number must see the same file: hold the
   // lock from the check to the write (writeRow releases it)
   var lock = scriptLock_();
@@ -1344,7 +1375,7 @@ function actionAdminSaveEntity_(req, user) {
 // A row with an id updates that record. The client resolves names and
 // numbers to ids and shows every row's problem before sending.
 function actionAdminImportEntities_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_view');
   if (!hasOwn_(ENTITY_SHEET, req.kind)) return { ok: false, error: 'invalid_kind' };
   var rows = Array.isArray(req.rows) ? req.rows : [];
   if (!rows.length) return { ok: false, error: 'invalid_input' };
@@ -1355,7 +1386,16 @@ function actionAdminImportEntities_(req, user) {
     var lock = scriptLock_();
     lock.waitLock(30000);
     var res;
-    try { freshenExec_(); res = saveEntity_({ kind: req.kind, id: r.id || null, data: r.data || {}, noTranslate: true }, user); }
+    try {
+      freshenExec_();
+      // each row is checked as what it is: a row with an id changes that record, one without adds
+      var old = r.id ? getById_(ENTITY_SHEET[req.kind], r.id) : null;
+      if (user.role !== 'admin' && !can_(user, old ? 'md_edit' : 'md_add')) res = { ok: false, error: 'forbidden' };
+      else {
+        var ce = mdCostError_(user, req.kind, old, r.data || {});
+        res = ce ? { ok: false, error: ce } : saveEntity_({ kind: req.kind, id: r.id || null, data: r.data || {}, noTranslate: true }, user);
+      }
+    }
     catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
     finally { try { lock.releaseLock(); } catch (e2) {} }
     if (res.ok) { if (r.id) updated++; else created++; saved.push(res.entity); }
@@ -1668,7 +1708,7 @@ function translationsMissing_() {
 // outlives the web app's limit and holds everyone else up (live, 2026-10-06).
 var TR_SLICE_ = 25;
 function actionAdminFillTranslations_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_edit');
   var added = fillTranslations_(translationsMissing_(), { max: 60 });
   logAudit_('admin_fill_translations', user.id, String(added));
   return { ok: true, added: added, left: translationsMissing_().length };
@@ -1705,7 +1745,7 @@ function translationsCatchUpStep_(max) {
 }
 // {src, ar, en, ur} or {rows:[...]}: a blank column keeps what is there
 function actionAdminSaveTranslation_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_edit');
   var rows = Array.isArray(req.rows) ? req.rows : [{ src: req.src, ar: req.ar, en: req.en, ur: req.ur }];
   if (!rows.length || rows.length > 1000) return { ok: false, error: 'invalid_input' };
   for (var i = 0; i < rows.length; i++) {
@@ -1730,8 +1770,9 @@ function actionAdminSaveTranslation_(req, user) {
 }
 
 function actionAdminDeleteEntity_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_delete');
   var kind = req.kind;
+  if (kind === 'cost_type' && mdCostError_(user, kind, null, {})) return { ok: false, error: 'forbidden' };
   var sheetName = hasOwn_(ENTITY_SHEET, kind) ? ENTITY_SHEET[kind] : null;
   if (!sheetName) return { ok: false, error: 'invalid_kind' };
   var target = getById_(sheetName, req.id);
@@ -2246,7 +2287,8 @@ function importCustomers_(rows, opts) {
 }
 
 function actionAdminImportCustomers_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_add');
+  if (req.update === true) requireMd_(user, 'md_edit');
   var rows = Array.isArray(req.rows) ? req.rows : [];
   if (!rows.length) return { ok: false, error: 'invalid_input' };
   // each row takes the lock and re-reads the list: 500 finish well inside one run
