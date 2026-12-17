@@ -6936,7 +6936,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2026-12-17 13:24 · 0cd4fbf';
+var BUILD_ID = '2026-12-17 14:10 · 61bf031';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -10537,7 +10537,8 @@ function navItemsForRole_(){
   // every module is the admin's and the finance manager's; user accounts
   // are the admin's alone, on a screen of their own
   // settings and master data: the admin alone (the owner, 2026-12-11)
-  if (role==='admin') items.push(['admin','nav_admin']);
+  // master data may be given to one head-office person (2026-12-17): settings stay the admin's
+  if (role==='admin' || permHas_('md_view')) items.push(['admin','nav_admin']);
   if (role==='admin') items.push(['users','nav_users']);
   return items;
 }
@@ -35413,6 +35414,11 @@ function renderAdmin(body){
         ['incomeItems','admin_incomeItems'],['expenseItems','admin_expenseItems'],['costTypes','admin_costTypes'],['customers','admin_customers'],['channels','admin_channels'],['translations','admin_translations']] },
     { key:'other', label:'admin_groupOther', tabs:[['config','admin_config'],['audit','admin_audit']] }
   ];
+  // someone the admin gave master data sees master data only: settings and the audit stay the admin's (2026-12-17)
+  if (!usersScreen && state.user.role !== 'admin') {
+    groups = groups.filter(function(g){ return g.key === 'master'; });
+    groups.forEach(function(g){ g.tabs = g.tabs.filter(function(tb){ return tb[0] !== 'costTypes' || permHas_('profit_view'); }); });
+  }
   // the inventory items tab appears once they are set up (until then master data is as it was)
   groups.forEach(function(g){ g.tabs = g.tabs.filter(function(tb){ return tb[0] !== 'stockItems' || invLive_(); }); });
   // the tab shown belongs to this screen
@@ -35764,7 +35770,7 @@ var UA_SCREENS_ = [
   { l:'nav_customers', r:{ k:'scr_customers' }, w:{ fix:['admin','finance'], why:'money' }, a:{ fix:['admin','finance'], why:'money' } },
   { l:'nav_risk', r:{ k:'risk_view' }, a:{ fix:UA_ALL_, why:'always' }, w:{ fix:['admin','finance'], why:'money' } },
   { l:'perm_audit', r:{ k:'audit' } },
-  { l:'nav_admin', r:{ fix:['admin'], why:'settings' }, w:{ fix:['admin'], why:'settings' }, a:{ fix:['admin'], why:'settings' }, d:{ fix:['admin'], why:'settings' } },
+  { l:'nav_admin', r:{ k:'md_view' }, w:{ k:'md_edit' }, a:{ k:'md_add' }, d:{ k:'md_delete' } },
   { l:'nav_users', r:{ fix:['admin'], why:'users' }, w:{ fix:['admin'], why:'users' }, a:{ fix:['admin'], why:'users' } }
 ];
 var UA_COLS_ = [['r','ua_read'],['w','ua_write'],['a','ua_add'],['d','ua_delete']];
@@ -35780,6 +35786,8 @@ function uaCss_(){
     '.ua-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.ua-bar .ua-n{flex:1;font-weight:600}.ua-h{font-size:12.5px;margin-top:10px}.ua-h li{margin:3px 0}';
   document.head.appendChild(s);
 }
+// the admin, or a person the admin gave this master-data right (md_view / md_edit / md_add / md_delete)
+function mdCan_(k){ return !!state.user && (state.user.role === 'admin' || permHas_(k)); }
 function userAccessCard_(r){
   uaCss_();
   var card = el('<div class="card ua-card no-collapse"><h2>'+icon_('key')+esc(t('ua_title'))+'</h2><p class="muted ua-sum">'+esc(t('loading'))+'</p><div class="ua-wrap" data-noexport></div><div class="ua-foot"></div></div>');
@@ -35810,7 +35818,7 @@ function userAccessCard_(r){
       UA_SCREENS_.map(function(s){ return '<tr class="'+(rowOpen(s)?'':'ua-off')+'"><td>'+esc(t(s.l))+'</td>'+UA_COLS_.map(function(c){ return cellHtml(s[c[0]], c[0]); }).join('')+'</tr>'; }).join('') +
       '</tbody></table>';
     var ch = changes(), anyOwn = Object.keys(V.rows).some(function(k){ return V.rows[k].own !== null; });
-    foot.innerHTML = '<p class="muted" style="font-size:12.5px;margin:8px 0 0">'+esc(t(r.role === 'admin' ? 'ua_adminAll' : 'ua_hint'))+'</p>' +
+    foot.innerHTML = '<p class="muted" style="font-size:12.5px;margin:8px 0 0">'+esc(t(r.role === 'admin' ? 'ua_adminAll' : 'ua_hint'))+(r.role === 'admin' ? '' : ' '+esc(t('ua_mdNote')))+'</p>' +
       '<div class="ua-bar">' + (ch.length ? '<span class="ua-n">'+esc(t('pm_nChanges').replace('{n}', ch.length))+'</span><button type="button" class="btn secondary ua-discard">'+esc(t('pm_discard'))+'</button><button type="button" class="btn ua-save">'+esc(t('pm_save'))+'</button>' :
         (anyOwn ? '<span class="ua-n"></span><button type="button" class="btn secondary ua-reset">'+esc(t('ua_reset'))+'</button>' : '')) + '</div>' +
       (hist.length ? '<details class="ua-h"><summary>'+esc(t('pm_history'))+' ('+hist.length+')</summary><ul>'+hist.slice(0, 30).map(function(h){
@@ -35831,6 +35839,9 @@ function userAccessCard_(r){
       // seeing costs is needed to edit them: taking one view off takes the editing too, giving editing gives the view
       if (k === 'profit_view' && !nv && eff('costs_edit') && V.rows.costs_edit && !V.rows.costs_edit.lock) DR.costs_edit = false;
       if (k === 'costs_edit' && nv && !eff('profit_view') && V.rows.profit_view && !V.rows.profit_view.lock) DR.profit_view = true;
+      ['md_edit','md_add','md_delete'].forEach(function(x){
+        if (k === 'md_view' && !nv && V.rows[x] && eff(x)) { if (V.rows[x].on === false && V.rows[x].own === null) delete DR[x]; else DR[x] = false; }
+        if (k === x && nv && V.rows.md_view && !eff('md_view')) DR.md_view = true; });
       draw(); return; }
     if (e.target.closest('.ua-discard')){ DR = {}; draw(); return; }
     var sv = e.target.closest('.ua-save');
@@ -35861,7 +35872,7 @@ function userAccessCard_(r){
 }
 (function(){
   var X = {
-    en: { ua_title:'Screens and access', ua_count:'{n} of {m} screens open', ua_screen:'Screen', ua_read:'Read', ua_write:'Write', ua_add:'Add', ua_delete:'Delete',
+    en: { pm_why_md:'Master data holds prices and who handles the cash: head-office roles only, person by person.', ua_mdNote:'Settings, the audit log, users and permissions stay with the admin.', perm_md_view:'Master data: read', perm_md_edit:'Master data: write', perm_md_add:'Master data: add', perm_md_delete:'Master data: delete', ua_title:'Screens and access', ua_count:'{n} of {m} screens open', ua_screen:'Screen', ua_read:'Read', ua_write:'Write', ua_add:'Add', ua_delete:'Delete',
       ua_has:'has it', ua_hasNot:'does not have it', ua_own:'set for this user', ua_role:'from the role', ua_fixedLeg:'Grey marks are fixed by the money-chain rules; hover one to see why.',
       ua_hint:'Tap a button to give or take that right for this person only, then Save. Others on the same role are not affected. Tap it again to go back to the role\'s setting. A change of role starts the person again from the new role.',
       ua_adminAll:'The admin has every screen and right, and they cannot be changed.', ua_na:'This screen has no such action.', ua_noDelete:'Nothing is deleted here: a correction is a new, visible entry.',
@@ -35870,7 +35881,7 @@ function userAccessCard_(r){
       ua_depReq:'Deputy approvals: area requests', ua_depBatch:'Deputy approvals: area uploads',
       ua_reset:'Back to the role\'s settings', ua_confirm:'Save these access changes for {name}? They take effect at once.', ua_confirmReset:'Put every right of {name} back to the role\'s settings?',
       ua_needs:'Editing costs needs seeing profitability. Give both, or neither.' },
-    ar: { ua_title:'الشاشات والصلاحيات', ua_count:'{n} من {m} شاشة مفتوحة', ua_screen:'الشاشة', ua_read:'عرض', ua_write:'تعديل', ua_add:'إضافة', ua_delete:'حذف',
+    ar: { pm_why_md:'البيانات الأساسية فيها الأسعار ومن يتولى النقد: لأدوار الإدارة العامة فقط، شخصاً بشخص.', ua_mdNote:'الإعدادات وسجل التدقيق والمستخدمون والصلاحيات تبقى لمدير النظام.', perm_md_view:'البيانات الأساسية: عرض', perm_md_edit:'البيانات الأساسية: تعديل', perm_md_add:'البيانات الأساسية: إضافة', perm_md_delete:'البيانات الأساسية: حذف', ua_title:'الشاشات والصلاحيات', ua_count:'{n} من {m} شاشة مفتوحة', ua_screen:'الشاشة', ua_read:'عرض', ua_write:'تعديل', ua_add:'إضافة', ua_delete:'حذف',
       ua_has:'لديه', ua_hasNot:'ليست لديه', ua_own:'مخصّصة لهذا المستخدم', ua_role:'من الدور', ua_fixedLeg:'العلامات الرمادية ثابتة بقواعد سلسلة النقد؛ مرّر عليها لمعرفة السبب.',
       ua_hint:'اضغط الزر لمنح الصلاحية أو سحبها من هذا الشخص وحده، ثم احفظ. لا يتأثر غيره ممن لهم الدور نفسه. اضغطه مرة أخرى للعودة لإعداد الدور. عند تغيير دور الشخص يبدأ من إعدادات الدور الجديد.',
       ua_adminAll:'مدير النظام لديه كل الشاشات والصلاحيات، ولا يمكن تغييرها.', ua_na:'لا يوجد هذا الإجراء في هذه الشاشة.', ua_noDelete:'لا يُحذف شيء هنا: التصحيح حركة جديدة ظاهرة.',
@@ -35879,7 +35890,7 @@ function userAccessCard_(r){
       ua_depReq:'موافقات النائب: طلبات المناطق', ua_depBatch:'موافقات النائب: رفع المناطق',
       ua_reset:'العودة لإعدادات الدور', ua_confirm:'حفظ تغييرات الصلاحيات لـ {name}؟ تسري فوراً.', ua_confirmReset:'إعادة كل صلاحيات {name} إلى إعدادات الدور؟',
       ua_needs:'تعديل التكاليف يحتاج عرض الربحية. امنحهما معاً أو لا تمنح أياً منهما.' },
-    ur: { ua_title:'اسکرینیں اور رسائی', ua_count:'{m} میں سے {n} اسکرینیں کھلی', ua_screen:'اسکرین', ua_read:'دیکھنا', ua_write:'ترمیم', ua_add:'اضافہ', ua_delete:'حذف',
+    ur: { pm_why_md:'بنیادی ڈیٹا میں قیمتیں اور نقدی سنبھالنے والے ہیں: صرف ہیڈ آفس کے کردار، فرد بہ فرد۔', ua_mdNote:'سیٹنگز، آڈٹ لاگ، صارفین اور اجازتیں ایڈمن کے پاس رہتی ہیں۔', perm_md_view:'بنیادی ڈیٹا: دیکھنا', perm_md_edit:'بنیادی ڈیٹا: ترمیم', perm_md_add:'بنیادی ڈیٹا: اضافہ', perm_md_delete:'بنیادی ڈیٹا: حذف', ua_title:'اسکرینیں اور رسائی', ua_count:'{m} میں سے {n} اسکرینیں کھلی', ua_screen:'اسکرین', ua_read:'دیکھنا', ua_write:'ترمیم', ua_add:'اضافہ', ua_delete:'حذف',
       ua_has:'حاصل ہے', ua_hasNot:'حاصل نہیں', ua_own:'اس صارف کے لیے مقرر', ua_role:'کردار سے', ua_fixedLeg:'سرمئی نشان رقم کی زنجیر کے قواعد سے طے ہیں؛ وجہ دیکھنے کے لیے ان پر ماؤس لائیں۔',
       ua_hint:'صرف اس شخص کو اجازت دینے یا واپس لینے کے لیے بٹن دبائیں، پھر محفوظ کریں۔ اسی کردار کے دوسرے متاثر نہیں ہوتے۔ کردار کی ترتیب پر واپسی کے لیے دوبارہ دبائیں۔ کردار بدلنے پر شخص نئے کردار کی ترتیبات سے شروع ہوتا ہے۔',
       ua_adminAll:'ایڈمن کے پاس ہر اسکرین اور اجازت ہے، اور یہ بدلی نہیں جا سکتیں۔', ua_na:'اس اسکرین میں یہ عمل نہیں ہے۔', ua_noDelete:'یہاں کچھ حذف نہیں ہوتا: درستی ایک نیا، نظر آنے والا اندراج ہے۔',
@@ -37294,16 +37305,16 @@ function renderAdminEntity(content, kind){
           var lb = fieldLabel_(kind, c);
           return '<option value="'+i+':asc">'+esc(lb)+' ↑</option><option value="'+i+':desc">'+esc(lb)+' ↓</option>';
         }).join('') + '</select></label>' +
-      (kind === 'customer' ? '<button type="button" class="btn secondary ent-impBtn">'+icon_('doc')+esc(t('cu_import'))+'</button>'
+      (!mdCan_('md_add') && !mdCan_('md_edit') ? '' : kind === 'customer' ? (mdCan_('md_add') ? '<button type="button" class="btn secondary ent-impBtn">'+icon_('doc')+esc(t('cu_import'))+'</button>' : '')
         : '<button type="button" class="btn secondary ent-xlBtn">'+icon_('doc')+esc(t('imp_button'))+'</button>') +
-      '<button type="button" class="btn ent-addBtn">'+esc(t(spec.addKey))+'</button>' +
+      '<button type="button" class="btn ent-addBtn"'+(mdCan_('md_add') ? '' : ' hidden')+'>'+esc(t(spec.addKey))+'</button>' +
     '</div></div>');
   content.appendChild(head);
-  if (kind === 'customer'){
+  if (kind === 'customer' && qs('.ent-impBtn', head)){
     var imp = customerImportCard_();
     content.appendChild(imp);
     qs('.ent-impBtn', head).addEventListener('click', function(){ imp.hidden = !imp.hidden; if (!imp.hidden) qs('textarea', imp).focus(); });
-  } else {
+  } else if (kind !== 'customer' && qs('.ent-xlBtn', head)) {
     var xl = entityImportCard_(kind);
     content.appendChild(xl);
     qs('.ent-xlBtn', head).addEventListener('click', function(){ xl.hidden = !xl.hidden; });
@@ -37393,7 +37404,7 @@ function renderAdminEntity(content, kind){
     var acts = el('<div class="us-acts"></div>');
     var openBtn = el('<button type="button" class="ico-btn" title="'+esc(t('pf_open'))+'" aria-label="'+esc(t('pf_open'))+'">'+icon_('pencilEdit')+'</button>');
     var delBtn = el('<button type="button" class="ico-btn danger" title="'+esc(t('admin_delete'))+'" aria-label="'+esc(t('admin_delete'))+'">'+icon_('close')+'</button>');
-    acts.appendChild(openBtn); acts.appendChild(delBtn);
+    acts.appendChild(openBtn); if (mdCan_('md_delete')) acts.appendChild(delBtn);
     tr.lastChild.appendChild(acts);
     function open(){ openProfile_(kind, item.id); }
     openBtn.addEventListener('click', function(e){ e.stopPropagation(); open(); });
@@ -38254,6 +38265,7 @@ function renderAdminProfile(content, kind, id){
       });
     });
   }
+  if (kind !== 'user' && !mdCan_('md_edit')) qs('.pf-actions', details).hidden = true;
   qs('.pf-save', details).addEventListener('click', function(){
     var btn = qs('.pf-save', details);
     var pre = kind === 'user' ? null : missingCode_(kind, details);

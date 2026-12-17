@@ -2638,3 +2638,11 @@ The owner asked for "automate send reports to every user and send reminders to e
   `user_permission_changed` with the person's id first. `listMeta.perms.mine` is the signed-in person's own
   list, which `permHas_` prefers. `isAreaApprover_` / `isBatchApprover_` take a user now, so a deputy right
   given to one person reaches the to-do list, the deputy screen and WhatsApp. Tests: `node tests/user-perms.js`.
+- **Master data (the Admin row) person by person (same day).** Keys `md_view` / `md_edit` / `md_add` /
+  `md_delete` (`userOnly`: the role table refuses them; head-office roles only, `pm_why_md` otherwise).
+  `requireMd_` replaces `requireManager_` on adminSaveEntity (an existing id = edit, none = add),
+  adminImportEntities (checked per row), adminDeleteEntity, adminImportCustomers (`update` needs edit) and
+  the translation saves. Unit costs and cost types still need `costs_edit` (`mdCostError_`). Settings,
+  archive, audit, users and permissions stay `requireManager_` / `requireAdmin_`. Client: the Admin menu item
+  follows `md_view`; a non-admin sees the master-data tabs only, and add / import / delete / save follow
+  `mdCan_`.
