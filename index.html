@@ -15608,14 +15608,16 @@ function reportTabs_(entries, res, note, filters, payload){
           sum: function(list){ var ch = {}; list.forEach(function(p){ Object.keys(p.ch || {}).forEach(function(k){ ch[k] = (ch[k] || 0) + p.ch[k]; }); }); return { ch: ch, name: '', qty: list.reduce(function(a, p){ return a + p.qty; }, 0), sales: list.reduce(function(a, p){ return a + p.sales; }, 0), credit: list.reduce(function(a, p){ return a + p.credit; }, 0), count: list.reduce(function(a, p){ return a + p.count; }, 0) }; } } }); } },
     { key: 'customers', label: t('rp_tabCustomers'), card: function(){
         var ctot = { code: '', name: '', city: '', items: {}, noQty: customers.reduce(function(a, c){ return a + c.noQty; }, 0), credit: customers.reduce(function(a, c){ return a + c.credit; }, 0), qty: customers.reduce(function(a, c){ return a + c.qty; }, 0), fee: customers.reduce(function(a, c){ return a + c.fee; }, 0), com: customers.reduce(function(a, c){ return a + c.com; }, 0), count: customers.reduce(function(a, c){ return a + c.count; }, 0), last: '' };
+        var coNm = function(r){ var p = ccParent_(byId(meta.customers, r.id)); return p ? p.name : ''; };
         return rpTableCard_(t('rp_tabCustomers'), [
-          { h: t('cu_code'), v: function(r){ return r.code; } },
+          { h: t('cu_code'), v: function(r){ return r.code; } }
+        ].concat(customers.some(coNm) ? [{ h: t('cc_company'), v: coNm }] : [], [
           { h: t('rp_customer'), v: function(r){ return r.name; } },
           { h: t('report_city'), v: function(r){ return r.city; } },
           { h: t('cus_contractCol'), v: function(r){ var c = byId(meta.customers, r.id); return c && c.contract ? c.contract.no + (c.contract.version > 1 ? ' v' + c.contract.version : '') : ''; } },
           // a customer whose credit has no items has no known quantity: blank here, a dash on screen
           { h: t('rp_qty'), num: true, int: true, dash: true, v: function(r){ return r.qty > 0 || !r.noQty ? Math.round(r.qty * 100) / 100 : ''; } }
-        ].concat(custItemIds.map(function(pid){
+        ], custItemIds.map(function(pid){
           return { h: t('cq_qtyOf').replace('{item}', productName_(pid) || t('report_unspecified')), num: true, int: true, v: function(r){ return r.items === ctot.items ? custItems[pid] : (r.items[pid] ? Math.round(r.items[pid].qty * 100) / 100 : ''); } };
         }), [
           { h: t('eq_dCredit'), num: true, v: function(r){ return Math.round(r.credit * 100) / 100; } },
@@ -17727,8 +17729,9 @@ function sdCusModel_(list){
     { k: 'paid', label: t('cus_tPaid'), v: T.paid, kind: 'money', open: op(t('cus_tPaid'), function(r){ return r.paid || 0; }) }
   ];
   var top = owing.slice().sort(function(a, b){ return b.balance - a.balance; });
-  var rows = top.map(function(r){ return { label: r.c.name, v: r.balance, open: function(){ CUS_.id = r.c.id; CUS_.tab = 'statement'; render(); } }; });
-  return { kpis: kpis, insights: sdInsights_({ kpis: kpis, counts: top.length ? [{ key: 'owed', n: top.length, vars: { a: money(T.owed), top: top[0].c.name, b: money(top[0].balance) }, open: rows[0].open }] : [] }),
+  var grp = ccGroupRows_(top, ccParent_).map(function(g){ return g.v; }).sort(function(a, b){ return b.balance - a.balance; });
+  var rows = grp.map(function(r){ return { label: r.c.name, v: r.balance, open: function(){ CUS_.id = r.c.id; CUS_.tab = ccOf_(r.c.id) ? 'branches' : 'statement'; render(); } }; });
+  return { kpis: kpis, insights: sdInsights_({ kpis: kpis, counts: top.length ? [{ key: 'owed', n: top.length, vars: { a: money(T.owed), top: grp[0].c.name, b: money(grp[0].balance) }, open: rows[0].open }] : [] }),
     charts: [{ kind: 'rank', title: sdFill_(t('sd_byGroup'), { m: t('cus_tOwed'), g: t('sd_g_customer') }), rows: rows }] };
 }
 // Bank reconciliation: what is matched and what still waits, now
@@ -22292,8 +22295,8 @@ function renderEntries(body){
       return row;
     }
     function reset(){ list.innerHTML = ''; add(); }
-    function payerOpts_(){ return '<option value="">'+esc(t('entry_pickCustomer'))+'</option>' + (meta.customers||[]).filter(function(c){ return c.active !== false; })
-      .sort(function(a, b){ return String(a.code||'').localeCompare(String(b.code||'')); }).map(function(c){ return '<option value="'+esc(c.id)+'">'+esc((c.code ? c.code + ' · ' : '') + c.name)+'</option>'; }).join(''); }
+    function payerOpts_(){ return '<option value="">'+esc(t('entry_pickCustomer'))+'</option>' + ccPickOpts_((meta.customers||[]).filter(function(c){ return c.active !== false; })
+      .sort(function(a, b){ return String(a.code||'').localeCompare(String(b.code||'')); }), function(c){ return (c.code ? c.code + ' · ' : '') + c.name; }); }
     return { add: add, rows: rows, reset: reset, recompute: recompute };
   }
   var otherLines = moneyLines_('eOtherLines', 'eOther', meta.incomeItems, { amount: 'entry_otherAmount', item: 'entry_otherItem', payer: true });
@@ -22311,9 +22314,7 @@ function renderEntries(body){
     var list = qs('#eCreditLines', form), totalInput = qs('#eCredit', form);
     var custs = (meta.customers||[]).filter(function(c){ return c.active !== false; })
       .sort(function(a, b){ return String(a.code||'').localeCompare(String(b.code||'')); });
-    var custOpts = '<option value="">'+esc(t('entry_pickCustomer'))+'</option>' + custs.map(function(c){
-      return '<option value="'+esc(c.id)+'">'+esc((c.code ? c.code + ' · ' : '') + c.name)+'</option>';
-    }).join('');
+    var custOpts = '<option value="">'+esc(t('entry_pickCustomer'))+'</option>' + ccPickOpts_(custs, function(c){ return (c.code ? c.code + ' · ' : '') + c.name; });
     function mode_(row){ return 'items'; }
     function items_(row){
       return qsa('.crItem', row).map(function(it){
@@ -31554,7 +31555,7 @@ function invMoveCards_(out, o){
     box.hidden = false; box.dataset.kind = kind;
     var custs = (meta.customers || []).filter(function(c){ return c.active !== false || kind === 'deposit_return'; });
     box.innerHTML = '<h3>'+esc(t('inv_k_' + kind))+'</h3><div class="grid"><div class="field"><label>'+esc(t('admin_location'))+'</label><select class="dsLoc">'+locOpts(o.editLocs, INV_.loc)+'</select></div>' +
-      '<div class="field"><label>'+esc(t('ds_customer'))+'</label><select class="dsCust">'+custs.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join('')+'</select></div>' + invQtyFields_(o.goods) +
+      '<div class="field"><label>'+esc(t('ds_customer'))+'</label><select class="dsCust">'+ccPickOpts_(custs, function(c){ return c.name; })+'</select></div>' + invQtyFields_(o.goods) +
       '<div class="field"><label>'+esc(t('rp_date'))+'</label><input class="dsDate" type="date" value="'+o.today+'" max="'+o.today+'"></div><div class="field"><label>'+esc(t('entry_note'))+'</label><input class="dsNote" maxlength="300"></div></div>' +
       '<button type="button" class="btn dsGo">'+esc(t('inv_save'))+'</button><div class="rfMsg"></div>';
     var lines = invQtyWire_(box);
@@ -32483,7 +32484,8 @@ function cusAmt_(n){ return '<bdi dir="ltr" class="num">'+money(n)+'</bdi>'; }
 function cusBalTxt_(b){ return b > 0.004 ? t('cus_owes') : b < -0.004 ? t('cus_advance') : t('cus_settled'); }
 function renderCustomers(body){
   body.innerHTML = '';
-  if (CUS_.id) return renderCustomerPage_(body, CUS_.id);
+  if (CUS_.org && !CUS_.id && ccCanEdit_()) return ccOrganize_(body);
+  if (CUS_.id) return ccOf_(CUS_.id) ? renderCompanyPage_(body, CUS_.id) : renderCustomerPage_(body, CUS_.id);
   var wrap = el('<div class="cus"></div>');
   body.appendChild(wrap);
   if (QT_.list !== 'customers' && qtCanSee_()) {
@@ -32517,45 +32519,51 @@ function renderCustomers(body){
       ]));
     }
     if (!((state.meta.config || {}).company || {}).vatNumber) head.appendChild(el('<div class="el-voidinfo cus-nocomp">'+icon_('alert')+'<span>'+esc(t('cus_noCompany'))+'</span></div>'));
+    if (ccCanEdit_()) {
+      var tools = el('<div class="cc-tools"><button type="button" class="btn secondary ccOrg">'+icon_('company')+'<span>'+esc(t('cc_organize'))+'</span></button><button type="button" class="btn secondary ccNew">'+icon_('plus')+'<span>'+esc(t('cc_new'))+'</span></button></div>');
+      qs('.ccOrg', tools).addEventListener('click', function(){ CUS_.org = true; renderCustomers(body); window.scrollTo(0, 0); });
+      qs('.ccNew', tools).addEventListener('click', function(){ ccNew_(body); });
+      head.appendChild(tools);
+    }
     wrap.appendChild(head);
-    var card = el('<div class="card"><div class="cus-bar"><div class="cus-search">'+icon_('search')+'<input type="search" placeholder="'+esc(t('cus_search'))+'" value="'+esc(CUS_.q)+'"></div>' +
-      '<div class="cus-chips" role="tablist">' + [['all', 'cus_fAll'], ['owing', 'cus_fOwing'], ['uninvoiced', 'cus_fUninvoiced'], ['active', 'cus_fActive']].map(function(f){
+    var card = el('<div class="card no-collapse"><div class="cus-bar"><div class="cus-search">'+icon_('search')+'<input type="search" placeholder="'+esc(t('cus_search'))+'" value="'+esc(CUS_.q)+'"></div>' +
+      '<div class="cus-chips" role="tablist">' + [['all', 'cus_fAll'], ['owing', 'cus_fOwing'], ['uninvoiced', 'cus_fUninvoiced'], ['active', 'cus_fActive']].concat(ccList_().length ? [['companies', 'cc_fCompanies']] : []).map(function(f){
         return '<button type="button" class="cus-chip'+(CUS_.filter === f[0] ? ' on' : '')+'" data-f="'+f[0]+'">'+esc(t(f[1]))+'</button>'; }).join('') + '</div><span class="muted cus-count"></span></div>' +
-      '<div class="tbl-scroll"><table class="rp-table cus-table"><thead><tr><th>'+esc(t('cu_code'))+'</th><th>'+esc(t('cu_name'))+'</th><th>'+esc(t('admin_city'))+'</th>' +
+      '<div class="tbl-scroll"><table class="rp-table cus-table cus-list" data-nosort data-noexport="1"><thead><tr><th>'+esc(t('cu_code'))+'</th><th>'+esc(t('cu_name'))+'</th><th>'+esc(t('admin_city'))+'</th>' +
       '<th class="n">'+esc(t('cus_owedCol'))+'</th><th class="n">'+esc(t('cus_paidCol'))+'</th><th class="n">'+esc(t('cus_balance'))+'</th><th class="n">'+esc(t('cus_uninvoiced'))+'</th>' +
       '<th class="n">'+esc(t('cus_invoices'))+'</th><th>'+esc(t('cus_lastSale'))+'</th><th>'+esc(t('cus_lastPayment'))+'</th></tr></thead><tbody></tbody></table></div></div>');
     wrap.appendChild(card);
-    var tb = qs('tbody', card);
+    if (CUS_.filter === 'companies' && !ccList_().length) CUS_.filter = 'all';
+    var shown = [];
+    qs('.cus-bar', card).appendChild(exButtons_(function(){ return ccSheet_(shown); }, function(){ return t('cus_title'); }));
     function draw(){
       var q = normName_(CUS_.q || '');
       var list = rows.filter(function(r){
         if (CUS_.filter === 'owing' && !(r.balance > 0.004)) return false;
         if (CUS_.filter === 'uninvoiced' && !(r.uninvoiced > 0.004)) return false;
         if (CUS_.filter === 'active' && !(r.owed > 0 || r.paid > 0)) return false;
-        return !q || normName_(r.c.name + ' ' + (r.c.code || '') + ' ' + (r.c.city || '') + ' ' + (r.c.vatNumber || '')).indexOf(q) >= 0;
+        var p = ccParent_(r.c);
+        if (CUS_.filter === 'companies' && !p) return false;
+        return !q || normName_((p ? [p.name, p.code, p.nameEn, p.legalName, p.vatNumber].join(' ') + ' ' + (r.c.branchName || '') + ' ' : '') + r.c.name + ' ' + (r.c.code || '') + ' ' + (r.c.city || '') + ' ' + (r.c.vatNumber || '')).indexOf(q) >= 0;
       }).sort(function(a, b){ return b.balance - a.balance || String(a.c.code || '').localeCompare(String(b.c.code || '')); });
+      shown = list;
       paintTiles(list);
       try { sdMount_(wrap, sdCusModel_(list), card); } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
       qs('.cus-count', card).textContent = t('cus_countOf').replace('{n}', list.length).replace('{m}', rows.length);
-      tb.innerHTML = list.length ? list.map(function(r){
-        var bal = r.balance;
-        return '<tr data-id="'+esc(r.c.id)+'" class="cus-row"><td><bdi dir="ltr">'+esc(r.c.code || '')+'</bdi></td><td><b>'+esc(r.c.name)+'</b>'+(r.c.vatNumber ? '<small class="cus-vat">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(r.c.vatNumber)+'</bdi></small>' : '')+(r.c.active === false ? ' <span class="chip">'+esc(t('cus_inactive'))+'</span>' : '')+'</td>' +
-          '<td>'+esc(r.c.city || '')+'</td><td class="n">'+cusAmt_(r.owed)+'</td><td class="n">'+cusAmt_(r.paid)+'</td>' +
-          '<td class="n"><span class="cus-bal '+(bal > 0.004 ? 'owe' : bal < -0.004 ? 'adv' : 'zero')+'">'+cusAmt_(Math.abs(bal))+'</span></td>' +
-          '<td class="n">'+(r.uninvoiced > 0.004 ? cusAmt_(r.uninvoiced) : '<span class="muted">—</span>')+'</td><td class="n">'+(r.invoices || '—')+'</td>' +
-          '<td><bdi dir="ltr">'+esc(r.lastSale || '—')+'</bdi></td><td><bdi dir="ltr">'+esc(r.lastPayment || '—')+'</bdi></td></tr>';
-      }).join('') : '<tr><td colspan="10"><div class="lf-empty">'+esc(t('cus_none'))+'</div></td></tr>';
+      ccTable_(body, card, list);
     }
+    ccTableWire_(body, card, draw);
     draw();
     qs('.cus-search input', card).addEventListener('input', function(e){ CUS_.q = e.target.value; draw(); });
     qsa('.cus-chip', card).forEach(function(b){ b.addEventListener('click', function(){ CUS_.filter = b.dataset.f; qsa('.cus-chip', card).forEach(function(x){ x.classList.toggle('on', x === b); }); draw(); }); });
-    tb.addEventListener('click', function(e){ var tr = e.target.closest('tr[data-id]'); if (!tr) return; CUS_.id = tr.dataset.id; CUS_.tab = 'statement'; renderCustomers(body); window.scrollTo(0, 0); });
   });
 }
 
 function renderCustomerPage_(body, id){
   var c = byId(state.meta.customers, id);
   if (!c){ CUS_.id = null; return renderCustomers(body); }
+  // a branch of a company: the legal identity, the limit, the quotations and the contracts are the company's
+  var par = ccParent_(c), legal = par || c;
   var page = el('<div class="cus"></div>');
   body.appendChild(page);
   if (!MS_SUB_ || MS_SUB_.cus !== CUS_.id) { msSubOpen_(function(){ return !!CUS_.id && state.screen === 'customers'; }, function(){ CUS_.id = null; renderCustomers(qs('#screenBody')); }, true); MS_SUB_.cus = CUS_.id; }
@@ -32584,9 +32592,10 @@ function renderCustomerPage_(body, id){
       hero.innerHTML = '<div class="cus-ph">' +
         '<div class="cus-ph-id"><span class="cus-av">'+esc(String(c.name || '?').trim().charAt(0))+'</span><div><h2>'+esc(c.name)+'</h2>' +
           '<div class="cus-meta"><span class="chip"><bdi dir="ltr">'+esc(c.code || '')+'</bdi></span>'+(c.city ? '<span>'+icon_('pin')+esc(c.city)+'</span>' : '')+(c.phone ? '<span>'+icon_('user')+'<bdi dir="ltr">'+esc(c.phone)+'</bdi></span>' : '') +
-          (c.vatNumber ? '<span class="chip ok">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(c.vatNumber)+'</bdi></span>' : '<span class="chip">'+esc(t('cus_noVat'))+'</span>') +
-          (c.crNumber ? '<span class="chip">'+esc(t('cus_crShort'))+' <bdi dir="ltr">'+esc(c.crNumber)+'</bdi></span>' : '') + '</div>' +
-          (addr ? '<div class="muted cus-addr">'+esc(addr)+'</div>' : '') + qtHeroChips_(c, bal) + '</div></div>' +
+          (par ? '<button type="button" class="chip cc-of">'+icon_('company')+esc(colFill_(t('cc_branchOf'), { c: par.name }))+'</button>' : '') +
+          (legal.vatNumber ? '<span class="chip ok">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(legal.vatNumber)+'</bdi></span>' : '<span class="chip">'+esc(t('cus_noVat'))+'</span>') +
+          (legal.crNumber ? '<span class="chip">'+esc(t('cus_crShort'))+' <bdi dir="ltr">'+esc(legal.crNumber)+'</bdi></span>' : '') + '</div>' +
+          (addr ? '<div class="muted cus-addr">'+esc(addr)+'</div>' : '') + qtHeroChips_(par ? Object.assign({}, c, { creditLimit: null }) : c, bal) + '</div></div>' +
         '<div class="cus-ph-bal '+(bal > 0.004 ? 'owe' : bal < -0.004 ? 'adv' : 'zero')+'"><span>'+esc(cusBalTxt_(bal))+'</span><b>'+cusAmt_(Math.abs(bal))+'</b><i>'+esc(t('cus_sar'))+'</i></div></div>' +
         '<div class="cus-ph-nums"><div><span>'+esc(t('cus_owedCol'))+'</span><b>'+cusAmt_(res.debit)+'</b></div><div><span>'+esc(t('cus_paidCol'))+'</span><b>'+cusAmt_(res.credit)+'</b></div>' +
           '<div><span>'+esc(t('cus_lines'))+'</span><b>'+res.lines.length+'</b></div></div>' +
@@ -32594,6 +32603,7 @@ function renderCustomerPage_(body, id){
             var v = ag[k[0]] || 0; return v > 0.004 ? '<span class="a'+i+'" style="flex:'+v+'" title="'+esc(t(k[1]))+': '+money(v)+'"></span>' : ''; }).join('') + '</div>' +
           '<div class="cus-ag-leg">' + [['d0_30', 'cus_ag0'], ['d31_60', 'cus_ag1'], ['d61_90', 'cus_ag2'], ['d90', 'cus_ag3']].map(function(k, i){
             return '<span><i class="a'+i+'"></i>'+esc(t(k[1]))+' <b>'+cusAmt_(ag[k[0]] || 0)+'</b></span>'; }).join('') + '</div></div>' : '');
+      if (par) qs('.cc-of', hero).addEventListener('click', function(){ ccGo_(body, par.id, 'branches'); });
       if (cusCanWrite_()){
         var ed = el('<button type="button" class="btn secondary cus-edit">'+icon_('pencilEdit')+esc(t('cus_editDetails'))+'</button>');
         ed.addEventListener('click', function(){ openProfile_('customer', id); });
@@ -32609,8 +32619,14 @@ function renderCustomerPage_(body, id){
     tbody.appendChild(card);
     if (k !== 'quotes') { QT_.open = null; QT_.edit = null; }
     if (k !== 'contracts') QT_.cOpen = null;
-    if (k === 'quotes') return qtTabQuotes_(card, id, refreshAll);
-    if (k === 'contracts') return conTabContracts_(card, id, refreshAll);
+    if (par && (k === 'quotes' || k === 'contracts')) {
+      var nt = el('<div class="cc-note"><span>'+esc(t('cc_withCompany'))+'</span><button type="button" class="btn secondary">'+esc(t('cc_openCompany'))+'</button></div>');
+      qs('button', nt).addEventListener('click', function(){ ccGo_(body, par.id, k); });
+      card.appendChild(nt);
+      var inner = el('<div></div>'); card.appendChild(inner); card = inner;
+    }
+    if (k === 'quotes') return qtTabQuotes_(card, par ? par.id : id, refreshAll);
+    if (k === 'contracts') return conTabContracts_(card, par ? par.id : id, refreshAll);
     if (k === 'profile') return qtTabProfile_(card, id, loadHero);
     ({ statement: tabStatement, invoices: tabInvoices, toInvoice: tabToInvoice, payments: tabPayments })[k](card);
   }
@@ -32848,13 +32864,13 @@ var DOC_L2_ = {
     vatNo: 'VAT No.', vat: 'VAT', cr: 'CR', address: 'Address', customerNo: 'Customer No.', phone: 'Phone', desc: 'Description', qty: 'Qty', unitPrice: 'Unit price', taxable: 'Taxable amount',
     vatPct: 'VAT %', total: 'Total', qrNote: 'ZATCA QR: seller, VAT number, time, total and VAT.', reason: 'Reason', totalEx: 'Total excluding VAT', totalDue: 'Total amount due', totalCredited: 'Total credited',
     payment: 'Payment details', bank: 'Bank', iban: 'IBAN', terms: 'Terms', days: 'days', print: 'Print', credited: 'CREDITED', opening: 'Opening balance', openingShort: 'Opening', date: 'Date', no: 'No.',
-    debit: 'Debit', credit: 'Credit', balance: 'Balance', from: 'From', to: 'To', balanceDue: 'Balance due', aging: 'Aging', creditSale: 'Credit sale', cashBranch: 'Cash at branch', bankTransfer: 'Bank transfer', sar: 'SAR', branch: 'Branch' },
+    debit: 'Debit', credit: 'Credit', balance: 'Balance', from: 'From', to: 'To', balanceDue: 'Balance due', aging: 'Aging', creditSale: 'Credit sale', cashBranch: 'Cash at branch', bankTransfer: 'Bank transfer', sar: 'SAR', branch: 'Branch', site: 'Delivered to' },
   ur: { tax: 'ٹیکس انوائس', simplified: 'سادہ ٹیکس انوائس', cn: 'کریڈٹ نوٹ', statement: 'گاہک کا اسٹیٹمنٹ', invoiceNo: 'انوائس نمبر', noteNo: 'نوٹ نمبر',
     issueDate: 'تاریخ اجرا', supplyDate: 'تاریخ ترسیل', origInvoice: 'اصل انوائس', dueDate: 'آخری تاریخ ادائیگی', currency: 'کرنسی', seller: 'فروخت کنندہ', buyer: 'خریدار', customer: 'گاہک',
     vatNo: 'VAT نمبر', vat: 'VAT', cr: 'تجارتی رجسٹریشن', address: 'قومی پتہ', customerNo: 'گاہک نمبر', phone: 'فون', desc: 'تفصیل', qty: 'مقدار', unitPrice: 'فی یونٹ قیمت', taxable: 'قابل ٹیکس رقم',
     vatPct: 'VAT %', total: 'کل', qrNote: 'زکوٰۃ، ٹیکس اور کسٹمز اتھارٹی کے مطابق QR کوڈ۔', reason: 'وجہ', totalEx: 'VAT کے بغیر کل', totalDue: 'کل واجب الادا رقم', totalCredited: 'کل کریڈٹ',
     payment: 'ادائیگی کی تفصیل', bank: 'بینک', iban: 'IBAN', terms: 'ادائیگی کی مدت', days: 'دن', print: 'پرنٹ', credited: 'کریڈٹ نوٹ سے منسوخ', opening: 'ابتدائی بیلنس', openingShort: 'ابتدائی', date: 'تاریخ', no: 'نمبر',
-    debit: 'ڈیبٹ', credit: 'کریڈٹ', balance: 'بیلنس', from: 'سے', to: 'تک', balanceDue: 'واجب الادا بیلنس', aging: 'قرض کی عمر', creditSale: 'ادھار فروخت', cashBranch: 'برانچ میں نقد', bankTransfer: 'بینک ٹرانسفر', sar: 'ریال', branch: 'برانچ' }
+    debit: 'ڈیبٹ', credit: 'کریڈٹ', balance: 'بیلنس', from: 'سے', to: 'تک', balanceDue: 'واجب الادا بیلنس', aging: 'قرض کی عمر', creditSale: 'ادھار فروخت', cashBranch: 'برانچ میں نقد', bankTransfer: 'بینک ٹرانسفر', sar: 'ریال', branch: 'برانچ', site: 'ترسیل کی جگہ' }
 };
 // the lines the server names itself, in Urdu (English is on the line)
 var DOC_FIXED_UR_ = { 'بيع آجل': 'ادھار فروخت', 'رسوم توصيل': 'ڈلیوری فیس' };
@@ -32901,7 +32917,7 @@ function invoiceDocHtml_(inv, l2){
     var n2 = l2 === 'en' ? (p.nameEn || docTr_(nm, 'en')) : (docTr_(nm, 'ur') || '');
     return '<div class="party"><h3><span>'+hAr+'</span><span class="l2">'+docEsc_(D[k])+'</span></h3><div class="nm">'+docEsc_(nm)+'</div>' + (n2 ? '<div class="nme l2">'+docEsc_(n2)+'</div>' : '') +
     '<table>' + (p.vatNumber ? '<tr><td>'+bi('الرقم الضريبي', 'vatNo')+'</td><td dir="ltr">'+docEsc_(p.vatNumber)+'</td></tr>' : '') + (p.crNumber ? '<tr><td>'+bi('السجل التجاري', 'cr')+'</td><td dir="ltr">'+docEsc_(p.crNumber)+'</td></tr>' : '') +
-    (docAddr_(a) ? '<tr><td>'+bi('العنوان الوطني', 'address')+'</td><td>'+docEsc_(docAddr_(a))+'</td></tr>' : '') + (p.code ? '<tr><td>'+bi('رقم العميل', 'customerNo')+'</td><td dir="ltr">'+docEsc_(p.code)+'</td></tr>' : '') + (p.phone ? '<tr><td>'+bi('الهاتف', 'phone')+'</td><td dir="ltr">'+docEsc_(p.phone)+'</td></tr>' : '') + '</table></div>'; };
+    (docAddr_(a) ? '<tr><td>'+bi('العنوان الوطني', 'address')+'</td><td>'+docEsc_(docAddr_(a))+'</td></tr>' : '') + (p.site ? '<tr><td>'+bi('موقع التوريد', 'site')+'</td><td>'+docEsc_([p.site.branchName || p.site.name, docAddr_(p.site.address || {})].filter(Boolean).join('، '))+'</td></tr>' : '') + (p.code ? '<tr><td>'+bi('رقم العميل', 'customerNo')+'</td><td dir="ltr">'+docEsc_(p.code)+'</td></tr>' : '') + (p.phone ? '<tr><td>'+bi('الهاتف', 'phone')+'</td><td dir="ltr">'+docEsc_(p.phone)+'</td></tr>' : '') + '</table></div>'; };
   var due = !cn && co.paymentTermsDays ? (function(){ var d = new Date(inv.issueDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(co.paymentTermsDays)); return d.toISOString().slice(0, 10); })() : '';
   var inner = '<div class="pg"><div class="wm"><span><img src="'+ICON_SRC+'" alt=""></span></div>'+stamp+docBand_(co, titleAr, { title: dTitle, vat: D.vat, cr: D.cr }, l2) +
     '<div class="main"><div class="meta"><div><span>'+bi(cn ? 'رقم الإشعار' : 'رقم الفاتورة', cn ? 'noteNo' : 'invoiceNo')+'</span><b>'+docEsc_(inv.txNo || '')+'</b></div>' +
@@ -32930,7 +32946,7 @@ function statementDocHtml_(st, l2){
   function brName(id){ var l = byId((state.meta || {}).locations, id); return l ? l.name : ''; }
   var rows = '<tr><td colspan="6"><b>'+bi('الرصيد الافتتاحي', 'opening')+'</b></td><td class="n"><b>'+docMoney_(st.opening)+'</b></td></tr>' + st.lines.map(function(l){
     var d = l.kind === 'sale' ? bi('بيع آجل', 'creditSale') + (l.invoiceNo ? ' — <bdi dir="ltr">' + docEsc_(l.invoiceNo) + '</bdi>' : '') : l.kind === 'payment_cash' ? bi('سداد نقدي في الفرع', 'cashBranch') : bi('تحويل بنكي', 'bankTransfer') + (l.ref ? ' — <bdi dir="ltr">' + docEsc_(l.ref) + '</bdi>' : '');
-    return '<tr><td class="n">'+docEsc_(l.date)+'</td><td class="n">'+docEsc_(l.txNo || '')+'</td><td>'+d+'</td><td>'+docEsc_(l.locationId ? brName(l.locationId) : '—')+'</td><td class="n">'+(l.debit ? docMoney_(l.debit) : '')+'</td><td class="n">'+(l.credit ? docMoney_(l.credit) : '')+'</td><td class="n"><b>'+docMoney_(l.balance)+'</b></td></tr>';
+    return '<tr><td class="n">'+docEsc_(l.date)+'</td><td class="n">'+docEsc_(l.txNo || '')+'</td><td>'+(l.siteName ? '<b>'+docEsc_(l.siteName)+'</b><br>' : '')+d+'</td><td>'+docEsc_(l.locationId ? brName(l.locationId) : '—')+'</td><td class="n">'+(l.debit ? docMoney_(l.debit) : '')+'</td><td class="n">'+(l.credit ? docMoney_(l.credit) : '')+'</td><td class="n"><b>'+docMoney_(l.balance)+'</b></td></tr>';
   }).join('');
   var ag = st.aging || {};
   var inner = '<div class="pg"><div class="wm"><span><img src="'+ICON_SRC+'" alt=""></span></div>'+docBand_(co, 'كشف حساب عميل', { title: D.statement, vat: D.vat, cr: D.cr }, l2) +
@@ -33183,19 +33199,21 @@ var QT_PROFILE_F_ = [['legalName', 'cp_legalName'], ['crNumber', 'cp_cr'], ['uni
   ['district', 'cp_district'], ['city', 'cp_city'], ['postalCode', 'cp_postal'], ['additionalNo', 'cp_additional'], ['shortAddress', 'cp_short'], ['phone', 'cp_phone'], ['email', 'cp_email'],
   ['contactName', 'cp_contact'], ['contactTitle', 'cp_contactTitle'], ['contactPhone', 'cp_contactPhone'], ['contactEmail', 'cp_contactEmail'], ['creditLimit', 'cp_limit']];
 function qtTabProfile_(card, id, onSaved){
-  var c = byId(state.meta.customers, id) || {}, ro = !(qtCanSee_() && state.user.role === 'admin');
-  card.innerHTML = '<p class="muted">'+esc(t('cp_lead'))+'</p><div class="qt-grid"><div class="field"><label>'+esc(t('cp_entityType'))+'</label><select data-k="entityType"'+(ro ? ' disabled' : '')+'>' +
+  var isCo = !!ccOf_(id), c = ccParty_(id) || {}, par = isCo ? null : ccParent_(c), ro = !(qtCanSee_() && state.user.role === 'admin');
+  var LEGAL = { legalName: 1, crNumber: 1, unifiedNo: 1, vatNumber: 1, creditLimit: 1 };
+  card.innerHTML = '<p class="muted">'+esc(t(par ? 'cc_legalNote' : 'cp_lead'))+'</p><div class="qt-grid"><div class="field"'+(par ? ' hidden' : '')+'><label>'+esc(t('cp_entityType'))+'</label><select data-k="entityType"'+(ro ? ' disabled' : '')+'>' +
     [['company', 'et_company'], ['establishment', 'et_establishment']].map(function(o){ return '<option value="'+o[0]+'"'+((c.entityType || 'company') === o[0] ? ' selected' : '')+'>'+esc(t(o[1]))+'</option>'; }).join('') + '</select></div>' +
-    QT_PROFILE_F_.map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]] == null ? '' : c[f[0]])+'"'+(/Number|No|postal|phone|Phone|email|Email|creditLimit|crNumber/.test(f[0]) ? ' dir="ltr"' : '')+(ro ? ' disabled' : '')+'></div>'; }).join('') +
+    QT_PROFILE_F_.filter(function(f){ return !par || !LEGAL[f[0]]; }).map(function(f){ return '<div class="field"><label>'+esc(t(f[1]))+'</label><input data-k="'+f[0]+'" value="'+esc(c[f[0]] == null ? '' : c[f[0]])+'"'+(/Number|No|postal|phone|Phone|email|Email|creditLimit|crNumber/.test(f[0]) ? ' dir="ltr"' : '')+(ro ? ' disabled' : '')+'></div>'; }).join('') +
     '</div>' + (ro ? '' : '<div class="qt-act"><button type="button" class="btn qpSave">'+esc(t('cp_save'))+'</button></div>') + '<div class="qpMsg"></div>';
   var sv = qs('.qpSave', card);
   if (sv) sv.addEventListener('click', function(){
     var d = {}; qsa('[data-k]', card).forEach(function(x){ d[x.dataset.k] = x.value.trim(); });
+    if (par) delete d.entityType;
     sv.disabled = true;
-    api('saveCustomerProfile', { customerId: id, profile: d }).then(function(res){
+    api('saveCustomerProfile', isCo ? { companyId: id, profile: d } : { customerId: id, profile: d }).then(function(res){
       sv.disabled = false;
       if (!res.ok){ qtErr_(qs('.qpMsg', card), res); markErrField_(card, res); return; }
-      var m = byId(state.meta.customers, id); if (m) Object.assign(m, res.customer);
+      var m = ccParty_(id); if (m) Object.assign(m, res.company || res.customer);
       qs('.qpMsg', card).innerHTML = '<div class="msg ok">'+esc(t('qt_saved'))+'</div>'; if (onSaved) onSaved();
     });
   });
@@ -33216,7 +33234,7 @@ function qtTabQuotes_(card, id, refresh){
 function qtListInto_(host, list, withCustomer, onPick){
   if (!list.length){ host.innerHTML = '<div class="lf-empty">'+esc(t('qt_none'))+'</div>'; return; }
   list.sort(function(a, b){ return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).forEach(function(q){
-    var cu = byId(state.meta.customers, q.customerId) || {};
+    var cu = ccParty_(q.customerId) || {};
     var b = el('<button type="button" class="qt-item"><span>'+icon_('quote')+'</span><span><b><bdi dir="ltr">'+esc(qtNo_(q))+'</bdi></b>'+(withCustomer ? ' · '+esc(cu.name || '') : '') +
       '<small>'+esc(t('qt_valid'))+' <bdi dir="ltr">'+esc(q.validUntil || '')+'</bdi> · '+esc(userName(q.createdBy))+'</small></span><b><bdi dir="ltr">'+money(q.totals ? q.totals.total : 0)+'</bdi></b>'+qtSt_(q.state)+'</button>');
     b.addEventListener('click', function(){ onPick(q); });
@@ -33225,7 +33243,7 @@ function qtListInto_(host, list, withCustomer, onPick){
 }
 function qtListPrice_(cu, p){ return Math.round((Number(p.unitPrice || 0) + Number(((cu && cu.deliveryFees) || {})[p.id] || 0)) * 100) / 100; }
 function qtEditor_(card, custId, qid, refresh){
-  var cu = byId(state.meta.customers, custId) || {};
+  var cu = ccParty_(custId) || {};
   function draw(q){
     q = q || { lines: [], terms: null, validUntil: '', note: '' };
     var prods = (state.meta.products || []).filter(function(p){ return p.active !== false; });
@@ -33348,7 +33366,7 @@ function conTabContracts_(card, id, refresh){
 function conListInto_(host, list, withCustomer, onPick){
   if (!list.length){ host.innerHTML = '<div class="lf-empty">'+esc(t('qt_noneC'))+'</div>'; return; }
   list.sort(function(a, b){ return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).forEach(function(c){
-    var cu = byId(state.meta.customers, c.customerId) || {};
+    var cu = ccParty_(c.customerId) || {};
     var b = el('<button type="button" class="qt-item"><span>'+icon_('contract')+'</span><span><b><bdi dir="ltr">'+esc(qtNo_(c))+'</bdi></b>'+(withCustomer ? ' · '+esc(cu.name || '') : '') +
       '<small><bdi dir="ltr">'+esc(c.startDate || '')+' → '+esc(c.currentEnd || c.endDate || '')+'</bdi> · '+esc(t('con_fromQuote'))+' <bdi dir="ltr">'+esc(c.quotationNo || '')+'</bdi></small></span><b><bdi dir="ltr">'+money(c.totals ? c.totals.total : 0)+'</bdi></b>'+qtSt_(c.state)+'</button>');
     b.addEventListener('click', function(){ onPick(c); });
@@ -33422,7 +33440,7 @@ function conView_(card, cid, custId, refresh){
 
 // ---- documents ----
 function quotationDocHtml_(q){
-  var co = (state.meta.config || {}).company || {}, cu = byId(state.meta.customers, q.customerId) || {}, b = q.buyer || {};
+  var co = (state.meta.config || {}).company || {}, cu = ccParty_(q.customerId) || {}, b = q.buyer || {};
   var D = { title: 'Quotation · ' + (q.txNo || '') }, T = q.terms || {};
   var pm = { monthly: 'شهري', advance: 'مقدّم', on_delivery: 'عند التسليم' }[T.paymentMode] || '';
   var inner = '<div class="pg"><div class="wm"><span><img src="'+ICON_SRC+'" alt=""></span></div>' + (q.state !== 'approved' && q.state !== 'accepted' && q.state !== 'converted' ? '<div class="stamp">مسودة<small>DRAFT</small></div>' : '') +
@@ -33527,7 +33545,8 @@ function qtSealCard_(content){
 // ---- the credit-sale form: the customer's contract and limit ----
 function crConHint_(row){
   var host = qs('.crCon', row); if (!host) return;
-  var c = byId((state.meta || {}).customers, qs('.crCustomer', row).value);
+  var c = byId((state.meta || {}).customers, qs('.crCustomer', row).value), cPar = ccParent_(c);
+  if (cPar) c = Object.assign({}, c, { creditLimit: cPar.creditLimit });
   if (!c || (!c.contract && (c.creditLimit == null || c.creditLimit === ''))) { host.hidden = true; host.innerHTML = ''; return; }
   var bits = [];
   if (c.contract) bits.push(t('cu_contractChip').replace('{n}', qtNo_({ txNo: c.contract.no, version: c.contract.version })).replace('{d}', c.contract.end || ''));
@@ -33540,6 +33559,459 @@ function crConHint_(row){
     if (pr != null) lab.appendChild(el('<small class="ciConP muted"> · '+esc(t('cr_contract').replace('{n}', c.contract.no).replace('{p}', money(pr)))+'</small>'));
   });
 }
+
+// ---------- Customer companies above their branches (2026-12-17, the owner) ----------
+// One legal company with several sites: each site stays the customer it always was (its sales, payments
+// and invoices), and the company above it holds the legal identity, the credit limit, the quotation and
+// the contract (server: CustomerCompanies.gs). Everything here is shown only while the server says
+// config.customerCompanies; without it the Customers screen is as before.
+function ccOn_(){ return !!(((state.meta || {}).config || {}).customerCompanies); }
+function ccList_(){ return ccOn_() ? ((state.meta || {}).customerCompanies || []) : []; }
+function ccOf_(id){ return id ? byId(ccList_(), id) || null : null; }
+// the company a customer belongs to, or null
+function ccParent_(c){ return c && c.companyId ? ccOf_(c.companyId) : null; }
+function ccBranchesOf_(coId){ return ((state.meta || {}).customers || []).filter(function(c){ return c.companyId === coId; }); }
+function ccCanEdit_(){ return ccOn_() && state.user.role === 'admin'; }
+// the party of a quotation or contract: a company or a customer
+function ccParty_(id){ return ccOf_(id) || byId((state.meta || {}).customers, id) || null; }
+// customers for a picker, each company's branches under its name
+function ccPickOpts_(custs, text){
+  var opt = function(c){ return '<option value="'+esc(c.id)+'">'+esc(text(c))+'</option>'; };
+  var by = Object.create(null), alone = [];
+  custs.forEach(function(c){ var p = ccParent_(c); if (p) (by[p.id] = by[p.id] || { co: p, list: [] }).list.push(c); else alone.push(c); });
+  var gs = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return String(a.co.name).localeCompare(String(b.co.name), 'ar'); });
+  if (!gs.length) return custs.map(opt).join('');
+  return gs.map(function(g){ return '<optgroup label="'+esc(g.co.name)+'">'+g.list.map(opt).join('')+'</optgroup>'; }).join('') +
+    (alone.length ? '<optgroup label="'+esc(t('cc_others'))+'">'+alone.map(opt).join('')+'</optgroup>' : '');
+}
+// the customers list as entries: a company with the branches the list shows, or a customer on its own.
+// Every figure of a company is the sum of the branches listed under it (pure: tests/client-companies.js).
+var CC_SUM_ = ['sales', 'fees', 'owed', 'paid', 'paidCash', 'paidBank', 'balance', 'uninvoiced', 'invoices'];
+function ccGroupRows_(list, parentOf){
+  var by = Object.create(null), out = [];
+  list.forEach(function(r){
+    var p = parentOf(r.c);
+    if (!p) { out.push({ v: r }); return; }
+    var g = by[p.id];
+    if (!g) { g = by[p.id] = { co: p, rows: [], v: { c: p, lastSale: '', lastPayment: '' } }; CC_SUM_.forEach(function(f){ g.v[f] = 0; }); out.push(g); }
+    g.rows.push(r);
+    CC_SUM_.forEach(function(f){ g.v[f] = Math.round((g.v[f] + Number(r[f] || 0)) * 100) / 100; });
+    ['lastSale', 'lastPayment'].forEach(function(f){ if (String(r[f] || '') > g.v[f]) g.v[f] = r[f]; });
+  });
+  return out;
+}
+// one transfer over the branches, the oldest debt first: {by: {customerId: amount}, left} where left is
+// what is paid beyond every debt (worked in halalas, so no cent is lost)
+function ccAllocate_(lines, total){
+  var debts = Object.create(null), q = [], out = {};
+  lines.forEach(function(l){ var d = debts[l.customerId] || (debts[l.customerId] = []); if (l.debit) d.push({ id: l.customerId, date: l.date, left: Math.round(l.debit * 100) }); });
+  // what each branch already paid settles its own oldest debts first
+  lines.forEach(function(l){ var c = Math.round((l.credit || 0) * 100); debts[l.customerId].forEach(function(d){ var k = Math.min(d.left, c); d.left -= k; c -= k; }); });
+  Object.keys(debts).forEach(function(k){ debts[k].forEach(function(d){ if (d.left > 0) q.push(d); }); });
+  q.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  var left = Math.round(Number(total || 0) * 100);
+  q.forEach(function(d){ var k = Math.min(d.left, left); if (k > 0) { out[d.id] = (out[d.id] || 0) + k; left -= k; } });
+  Object.keys(out).forEach(function(k){ out[k] = out[k] / 100; });
+  return { by: out, left: left / 100 };
+}
+Object.assign(READ_ACTIONS, { suggestCustomerCompanies:1, companyStatement:1 });
+Object.assign(ERROR_KEYS_, { company_exists:'err_ccExists', branches_required:'err_ccBranches', customer_in_company:'err_ccInCompany', customer_has_contract:'err_ccHasContract',
+  use_company:'err_ccUseCompany', legal_on_company:'err_ccLegal', not_a_branch:'err_ccNotBranch' });
+ICONS.company = '<path class="d" d="M4 21V5l8-2v18z"/><path d="M4 21V5l8-2v18"/><path d="M12 9h8v12"/><path d="M2 21h20"/><path d="M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>';
+
+// a saved change answers with fresh meta, so the list, pickers and documents follow at once
+function ccTakeMeta_(res){ if (res && res.meta && res.meta.ok) { state.meta = res.meta; try { saveSession_(); } catch (e) {} } }
+function ccErr_(host, res, names){
+  var m = errMsg_(res);
+  if (res && res.customerId) m += ': ' + cusName_(res.customerId);
+  else if (names && res && res.group != null && names[res.group]) m += ': ' + names[res.group];
+  host.innerHTML = '<div class="msg err" role="alert">'+esc(m)+'</div>';
+}
+function ccGo_(body, id, tab){ CUS_.id = id; CUS_.org = false; CUS_.tab = tab || 'statement'; QT_.open = QT_.edit = QT_.cOpen = null; renderCustomers(body); window.scrollTo(0, 0); }
+
+// ---- the customers table, companies first class: a company row opens to its branches ----
+function ccTable_(body, card, list){
+  var tb = qs('tbody', card), S = CUS_.sort || { f: 'balance', d: -1 }, OP = CUS_.openCo || (CUS_.openCo = {});
+  var entries = ccGroupRows_(list, ccParent_), q = normName_(CUS_.q || '');
+  if (CUS_.filter === 'companies') entries = entries.filter(function(g){ return g.co; });
+  // a company with no branch yet is listed too, or it could not be opened again
+  if (!q && (CUS_.filter === 'all' || CUS_.filter === 'companies')) ccList_().forEach(function(co){
+    if (!ccBranchesOf_(co.id).length) { var v = { c: co, lastSale: '', lastPayment: '' }; CC_SUM_.forEach(function(f){ v[f] = 0; }); entries.push({ co: co, rows: [], v: v }); } });
+  function key(r){ return S.f === 'code' || S.f === 'name' || S.f === 'city' ? String(r.c[S.f] || '') : S.f === 'lastSale' || S.f === 'lastPayment' ? String(r[S.f] || '') : Number(r[S.f] || 0); }
+  function cmp(a, b){ var x = key(a), y = key(b), c = typeof x === 'number' ? x - y : !x !== !y ? (x ? -S.d : S.d) : x.localeCompare(y, 'ar', { numeric: true, sensitivity: 'base' }); return c * S.d || String(a.c.code || '').localeCompare(String(b.c.code || '')); }
+  entries.sort(function(a, b){ return cmp(a.v, b.v); });
+  function figures(r){
+    var bal = r.balance;
+    return '<td class="n">'+cusAmt_(r.owed)+'</td><td class="n">'+cusAmt_(r.paid)+'</td><td class="n"><span class="cus-bal '+(bal > 0.004 ? 'owe' : bal < -0.004 ? 'adv' : 'zero')+'">'+cusAmt_(Math.abs(bal))+'</span></td>' +
+      '<td class="n">'+(r.uninvoiced > 0.004 ? cusAmt_(r.uninvoiced) : '<span class="muted">—</span>')+'</td><td class="n">'+(r.invoices || '—')+'</td>' +
+      '<td><bdi dir="ltr">'+esc(r.lastSale || '—')+'</bdi></td><td><bdi dir="ltr">'+esc(r.lastPayment || '—')+'</bdi></td></tr>';
+  }
+  function row(r, inCo, open){
+    var c = r.c;
+    return '<tr data-id="'+esc(c.id)+'" class="cus-row'+(inCo ? ' cc-m" data-in="'+esc(inCo)+'"'+(open ? '' : ' hidden') : '"')+'><td><bdi dir="ltr">'+esc(c.code || '')+'</bdi></td><td><b>'+esc(inCo ? (c.branchName || c.name) : c.name)+'</b>' +
+      (!inCo && c.vatNumber ? '<small class="cus-vat">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(c.vatNumber)+'</bdi></small>' : '')+(c.active === false ? ' <span class="chip">'+esc(t('cus_inactive'))+'</span>' : '')+'</td><td>'+esc(c.city || '')+'</td>' + figures(r);
+  }
+  tb.innerHTML = entries.length ? entries.map(function(g){
+    if (!g.co) return row(g.v);
+    var open = !!OP[g.co.id] || !!q, all = ccBranchesOf_(g.co.id).length;
+    g.rows.sort(cmp);
+    return '<tr class="cc-h'+(open ? ' open' : '')+'" data-co="'+esc(g.co.id)+'"><td><bdi dir="ltr">'+esc(g.co.code || '')+'</bdi></td><td><span class="cc-nm"><button type="button" class="cc-t" aria-expanded="'+open+'" aria-label="'+esc(t('cc_tabBranches'))+'">'+icon_('chevron')+'</button>' +
+      '<button type="button" class="cc-o">'+esc(g.co.name)+'</button><span class="cc-n">'+esc(g.rows.length === all ? colFill_(t('cc_nBranches'), { n: all }) : colFill_(t('cc_ofBranches'), { n: g.rows.length, m: all }))+'</span></span></td><td>'+esc(g.co.city || '')+'</td>' + figures(g.v) +
+      g.rows.map(function(r){ return row(r, g.co.id, open); }).join('');
+  }).join('') : '<tr><td colspan="10"><div class="lf-empty">'+esc(t('cus_none'))+'</div></td></tr>';
+  qsa('thead th[data-key]', card).forEach(function(th){ th.setAttribute('aria-sort', th.dataset.key === S.f ? (S.d < 0 ? 'descending' : 'ascending') : 'none'); });
+  return entries;
+}
+function ccTableWire_(body, card, draw){
+  var tb = qs('tbody', card);
+  ['code', 'name', 'city', 'owed', 'paid', 'balance', 'uninvoiced', 'invoices', 'lastSale', 'lastPayment'].forEach(function(f, i){
+    var th = qsa('thead th', card)[i];
+    th.dataset.key = f; th.classList.add('th-sort'); th.tabIndex = 0; th.setAttribute('role', 'button');
+    function go(){ var S = CUS_.sort || { f: 'balance', d: -1 }; CUS_.sort = S.f === f ? { f: f, d: -S.d } : { f: f, d: i > 2 ? -1 : 1 }; draw(); }
+    th.addEventListener('click', go);
+    th.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  tb.addEventListener('click', function(e){
+    var h = e.target.closest('tr.cc-h');
+    if (h) {
+      if (e.target.closest('.cc-o')) { ccGo_(body, h.dataset.co, 'branches'); return; }
+      var open = !h.classList.contains('open'); h.classList.toggle('open', open); qs('.cc-t', h).setAttribute('aria-expanded', String(open));
+      CUS_.openCo[h.dataset.co] = open;
+      qsa('tr.cc-m', tb).forEach(function(r){ if (r.dataset.in === h.dataset.co) r.hidden = !open; });
+      return;
+    }
+    var tr = e.target.closest('tr[data-id]'); if (tr) ccGo_(body, tr.dataset.id, 'statement');
+  });
+}
+// the list as a file: one row per customer with its company beside it
+function ccSheet_(list){
+  var withCo = list.some(function(r){ return ccParent_(r.c); });
+  var head = [t('cu_code')].concat(withCo ? [t('cc_company')] : [], [t('cu_name'), t('admin_city'), t('cus_owedCol'), t('cus_paidCol'), t('cus_balance'), t('cus_uninvoiced'), t('cus_lastSale'), t('cus_lastPayment')]);
+  var T = { owed: 0, paid: 0, balance: 0, uninvoiced: 0 }, rows = [head];
+  ccGroupRows_(list, ccParent_).forEach(function(g){ (g.rows || [g.v]).forEach(function(r){
+    Object.keys(T).forEach(function(f){ T[f] += Math.round(Number(r[f] || 0) * 100); });
+    rows.push([r.c.code || ''].concat(withCo ? [g.co ? g.co.name : ''] : [], [r.c.name, r.c.city || '', r.owed, r.paid, r.balance, r.uninvoiced, r.lastSale || '', r.lastPayment || '']));
+  }); });
+  rows.push([t('rp_total')].concat(withCo ? [''] : [], ['', '', T.owed / 100, T.paid / 100, T.balance / 100, T.uninvoiced / 100, '', '']));
+  return [{ name: t('cus_title'), rows: rows }];
+}
+
+// ---- organising the customers into companies: the suggestions, checked and corrected by the admin ----
+function ccOrganize_(body){
+  var page = el('<div class="cus"></div>');
+  body.appendChild(page);
+  if (!MS_SUB_ || MS_SUB_.cus !== '_org') { msSubOpen_(function(){ return !!CUS_.org && state.screen === 'customers'; }, function(){ CUS_.org = false; renderCustomers(qs('#screenBody')); }, true); MS_SUB_.cus = '_org'; }
+  var back = el('<button type="button" class="btn secondary cus-back">'+icon_('back')+esc(t('cus_back'))+'</button>');
+  back.addEventListener('click', function(){ CUS_.org = false; renderCustomers(body); });
+  page.appendChild(back);
+  var card = el('<div class="card cc-org no-collapse"><h2>'+icon_('company')+esc(t('cc_organize'))+'</h2><p class="muted">'+esc(t('cc_orgLead'))+'</p><div class="cc-orgb"><div class="skeleton" style="height:160px"></div></div></div>');
+  page.appendChild(card);
+  var host = qs('.cc-orgb', card);
+  api('suggestCustomerCompanies', {}, { fresh: true }).then(function(res){
+    if (!res.ok){ ccErr_(host, res); return; }
+    var groups = res.groups || [];
+    if (!groups.length){ host.innerHTML = emptyOk_(t('cc_orgNone')); return; }
+    host.innerHTML = '<div class="cc-gs"></div><div class="cc-orgf"><span class="cc-orgn" aria-live="polite"></span><button type="button" class="btn ccGo">'+icon_('check')+'<span>'+esc(t('cc_apply'))+'</span></button></div><div class="ccMsg"></div>';
+    var gs = qs('.cc-gs', host);
+    groups.forEach(function(g){
+      var co = g.existingCompanyId ? ccOf_(g.existingCompanyId) : null;
+      var d = el('<section class="cc-g on"><div class="cc-gh"><label class="cc-ck"><input type="checkbox" class="ccG" checked aria-label="'+esc(t('cc_pickCompany'))+'"></label>' +
+        '<div class="field"><label>'+esc(t(co ? 'cc_addTo' : 'cc_name'))+'</label><input class="ccN" maxlength="200" data-notr value="'+esc(co ? co.name : g.name)+'"'+(co ? ' disabled' : '')+'></div>' +
+        '<button type="button" class="btn secondary ccT" aria-expanded="false"></button></div>' +
+        '<div class="cc-gb" hidden><table class="rp-table cc-brt" data-nosort data-noexport="1"><thead><tr><th></th><th>'+esc(t('cc_customer'))+'</th><th>'+esc(t('cc_branchName'))+'</th></tr></thead><tbody>' +
+        g.branches.map(function(b){ return '<tr data-id="'+esc(b.customerId)+'"><td><input type="checkbox" class="ccB" checked aria-label="'+esc(b.name)+'"></td><td><b>'+esc(b.name)+'</b><small class="muted"><bdi dir="ltr">'+esc(b.code)+'</bdi></small></td>' +
+          '<td><input class="ccBn" maxlength="200" data-notr value="'+esc(b.branchName || L.ar.cc_headOffice)+'" aria-label="'+esc(t('cc_branchName'))+'"></td></tr>'; }).join('') + '</tbody></table></div></section>');
+      d._g = g;
+      qs('.ccT', d).addEventListener('click', function(){ var b = qs('.cc-gb', d); b.hidden = !b.hidden; qs('.ccT', d).setAttribute('aria-expanded', String(!b.hidden)); });
+      d.addEventListener('change', count);
+      gs.appendChild(d);
+    });
+    function read(){
+      return qsa('.cc-g', gs).filter(function(d){ return qs('.ccG', d).checked; }).map(function(d){
+        return { existingCompanyId: d._g.existingCompanyId || null, name: qs('.ccN', d).value.trim(),
+          branches: qsa('tbody tr', d).filter(function(tr){ return qs('.ccB', tr).checked; }).map(function(tr){ return { customerId: tr.dataset.id, branchName: qs('.ccBn', tr).value.trim() }; }) };
+      }).filter(function(g){ return g.branches.length; });
+    }
+    function nOf(g){ return g.reduce(function(a, x){ return a + x.branches.length; }, 0); }
+    function count(){
+      qsa('.cc-g', gs).forEach(function(d){ d.classList.toggle('on', qs('.ccG', d).checked);
+        qs('.ccT', d).innerHTML = icon_('chevron') + '<span>' + esc(colFill_(t('cc_nBranches'), { n: qsa('.ccB', d).filter(function(x){ return x.checked; }).length })) + '</span>'; });
+      var g = read();
+      qs('.cc-orgn', host).textContent = colFill_(t('cc_orgCount'), { c: g.length, b: nOf(g) });
+      qs('.ccGo', host).disabled = !g.length;
+      return g;
+    }
+    count();
+    qs('.ccGo', host).addEventListener('click', function(){
+      var g = count(); if (!g.length) return;
+      if (!window.confirm(colFill_(t('cc_confirm'), { c: g.length, b: nOf(g) }))) return;
+      var go = qs('.ccGo', host); go.disabled = true;
+      api('applyCustomerCompanies', { groups: g }).then(function(r2){
+        go.disabled = false;
+        if (!r2.ok){ ccErr_(qs('.ccMsg', host), r2, g.map(function(x){ return x.name; })); return; }
+        ccTakeMeta_(r2);
+        showToast_(colFill_(t('cc_done'), { n: r2.companies.length }), 'ok');
+        CUS_.org = false; CUS_.filter = 'companies'; renderCustomers(body); window.scrollTo(0, 0);
+      });
+    });
+  });
+}
+function ccNew_(body){
+  var name = window.prompt(t('cc_newAsk')); if (!name || !name.trim()) return;
+  api('saveCustomerCompany', { company: { name: name.trim() } }).then(function(res){
+    if (!res.ok){ showToast_(errMsg_(res), 'err'); return; }
+    ccTakeMeta_(res); ccGo_(body, res.company.id, 'manage');
+  });
+}
+
+// ---- the company's page ----
+function renderCompanyPage_(body, id){
+  var co = ccOf_(id);
+  if (!co){ CUS_.id = null; return renderCustomers(body); }
+  var page = el('<div class="cus cc"></div>');
+  body.appendChild(page);
+  if (!MS_SUB_ || MS_SUB_.cus !== CUS_.id) { msSubOpen_(function(){ return !!CUS_.id && state.screen === 'customers'; }, function(){ CUS_.id = null; renderCustomers(qs('#screenBody')); }, true); MS_SUB_.cus = CUS_.id; }
+  var back = el('<button type="button" class="btn secondary cus-back">'+icon_('back')+esc(t('cus_back'))+'</button>');
+  back.addEventListener('click', function(){ CUS_.id = null; renderCustomers(body); });
+  page.appendChild(back);
+  var hero = el('<div class="card cus-phero"><div class="skeleton" style="height:140px"></div></div>');
+  page.appendChild(hero);
+  var tabsHost = el('<section class="rp-tabs-wrap"><div class="rp-tabs-head"><div class="rp-tabs" role="tablist"></div></div><div class="rp-tab-body"></div></section>');
+  page.appendChild(tabsHost);
+  var tabs = [['branches', 'cc_tabBranches'], ['statement', 'cus_tabStatement'], ['payments', 'cus_tabPayments']];
+  if (qtCanSee_()) tabs.push(['quotes', 'qt_tabQuotes'], ['contracts', 'qt_tabContracts'], ['profile', 'cc_tabProfile']);
+  if (ccCanEdit_()) tabs.push(['manage', 'cc_tabManage']);
+  var bar = qs('.rp-tabs', tabsHost), tbody = qs('.rp-tab-body', tabsHost), all = null;
+  tabs.forEach(function(tb){
+    var b = el('<button type="button" class="rp-tab" role="tab" data-k="'+tb[0]+'">'+esc(t(tb[1]))+'</button>');
+    b.addEventListener('click', function(){ show(tb[0]); });
+    bar.appendChild(b);
+  });
+  // the whole account once: the hero, the branches and the payments read the same figures
+  function load(){ all = api('companyStatement', { companyId: id }, { fresh: true }); return all; }
+  function heroPaint(){
+    all.then(function(res){
+      if (!res.ok){ ccErr_(hero, res); return; }
+      co = ccOf_(id) || co;
+      var bal = res.closing, ag = res.aging || {}, agT = (ag.d0_30 || 0) + (ag.d31_60 || 0) + (ag.d61_90 || 0) + (ag.d90 || 0), KS = [['d0_30', 'cus_ag0'], ['d31_60', 'cus_ag1'], ['d61_90', 'cus_ag2'], ['d90', 'cus_ag3']];
+      var addr = [co.buildingNo, co.street, co.district, co.city, co.postalCode].filter(Boolean).join('، ');
+      var lim = co.creditLimit != null && co.creditLimit !== '' ? Number(co.creditLimit) : null, used = lim > 0 ? Math.max(0, bal) / lim : null;
+      hero.innerHTML = '<div class="cus-ph"><div class="cus-ph-id"><span class="cus-av">'+icon_('company')+'</span><div><h2>'+esc(co.name)+'</h2>' +
+        (co.legalName && co.legalName !== co.name ? '<div class="muted">'+esc(co.legalName)+'</div>' : '') +
+        '<div class="cus-meta"><span class="chip"><bdi dir="ltr">'+esc(co.code || '')+'</bdi></span><span class="chip">'+esc(colFill_(t('cc_nBranches'), { n: res.branches.length }))+'</span>'+(co.active === false ? '<span class="chip">'+esc(t('cus_inactive'))+'</span>' : '') +
+        (co.vatNumber ? '<span class="chip ok">'+esc(t('cus_vatShort'))+' <bdi dir="ltr">'+esc(co.vatNumber)+'</bdi></span>' : '<span class="chip">'+esc(t('cus_noVat'))+'</span>') +
+        (co.crNumber ? '<span class="chip">'+esc(t('cus_crShort'))+' <bdi dir="ltr">'+esc(co.crNumber)+'</bdi></span>' : '') + '</div>' +
+        (addr ? '<div class="muted cus-addr">'+esc(addr)+'</div>' : '') + qtHeroChips_(co, bal) + '</div></div>' +
+        '<div class="cus-ph-bal '+(bal > 0.004 ? 'owe' : bal < -0.004 ? 'adv' : 'zero')+'"><span>'+esc(cusBalTxt_(bal))+'</span><b>'+cusAmt_(Math.abs(bal))+'</b><i>'+esc(t('cus_sar'))+'</i></div></div>' +
+        '<div class="cus-ph-nums"><div><span>'+esc(t('cus_owedCol'))+'</span><b>'+cusAmt_(res.debit)+'</b></div><div><span>'+esc(t('cus_paidCol'))+'</span><b>'+cusAmt_(res.credit)+'</b></div>' +
+        '<div><span>'+esc(t('cus_lines'))+'</span><b>'+res.lines.length+'</b></div></div>' +
+        (used != null ? '<div class="cc-lim'+(used > 1 ? ' over' : used > 0.8 ? ' near' : '')+'"><span>'+esc(colFill_(t('cc_limitUsed'), { p: Math.round(used * 100), l: money(lim) }))+'</span><i><b style="width:'+Math.min(100, used * 100).toFixed(1)+'%"></b></i></div>' : '') +
+        (agT > 0.004 ? '<div class="cus-aging"><div class="cus-ag-h">'+esc(t('cus_aging'))+'</div><div class="cus-ag-bar">'+KS.map(function(k, i){ var v = ag[k[0]] || 0; return v > 0.004 ? '<span class="a'+i+'" style="flex:'+v+'" title="'+esc(t(k[1]))+': '+money(v)+'"></span>' : ''; }).join('')+'</div>' +
+          '<div class="cus-ag-leg">'+KS.map(function(k, i){ return '<span><i class="a'+i+'"></i>'+esc(t(k[1]))+' <b>'+cusAmt_(ag[k[0]] || 0)+'</b></span>'; }).join('')+'</div></div>' : '');
+    });
+  }
+  function refreshAll(){ load(); heroPaint(); show(CUS_.tab); }
+  function show(k){
+    CUS_.tab = k;
+    qsa('.rp-tab', bar).forEach(function(b){ var on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    tbody.innerHTML = '';
+    var card = el('<div class="card no-collapse"></div>');
+    tbody.appendChild(card);
+    if (k !== 'quotes') { QT_.open = null; QT_.edit = null; }
+    if (k !== 'contracts') QT_.cOpen = null;
+    if (k === 'quotes') return qtTabQuotes_(card, id, refreshAll);
+    if (k === 'contracts') return conTabContracts_(card, id, refreshAll);
+    if (k === 'profile') return qtTabProfile_(card, id, heroPaint);
+    ({ branches: tabBranches, statement: tabStatement, payments: tabPayments, manage: tabManage })[k](card);
+  }
+
+  // ---- branches: each one's own balance, adding up to the company's ----
+  function tabBranches(card){
+    card.innerHTML = '<div class="skeleton" style="height:120px"></div>';
+    all.then(function(res){
+      if (!res.ok){ ccErr_(card, res); return; }
+      var list = res.branches.slice().sort(function(a, b){ return b.closing - a.closing; });
+      if (!list.length){ card.innerHTML = '<div class="lf-empty">'+esc(t('cc_noBranches'))+'</div>'; return; }
+      card.innerHTML = '<div class="tbl-scroll"><table class="rp-table cus-table"><thead><tr><th>'+esc(t('cu_code'))+'</th><th>'+esc(t('cc_branch'))+'</th><th>'+esc(t('admin_city'))+'</th><th class="n">'+esc(t('cus_owedCol'))+'</th><th class="n">'+esc(t('cus_paidCol'))+'</th><th class="n">'+esc(t('cus_balance'))+'</th></tr></thead><tbody>' +
+        list.map(function(b){ var c = byId(state.meta.customers, b.customerId) || {};
+          return '<tr class="cus-row" data-id="'+esc(b.customerId)+'" tabindex="0"><td><bdi dir="ltr">'+esc(b.code)+'</bdi></td><td><b>'+esc(b.branchName || b.name)+'</b></td><td>'+esc(c.city || '')+'</td><td class="n">'+cusAmt_(b.debit)+'</td><td class="n">'+cusAmt_(b.credit)+'</td>' +
+            '<td class="n"><span class="cus-bal '+(b.closing > 0.004 ? 'owe' : b.closing < -0.004 ? 'adv' : 'zero')+'">'+cusAmt_(Math.abs(b.closing))+'</span></td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td colspan="3"><b>'+esc(t('rp_total'))+'</b></td><td class="n"><b>'+cusAmt_(res.debit)+'</b></td><td class="n"><b>'+cusAmt_(res.credit)+'</b></td><td class="n"><b>'+cusAmt_(res.closing)+'</b></td></tr></tfoot></table></div>';
+      function open(e){ var tr = e.target.closest('tr[data-id]'); if (tr) ccGo_(body, tr.dataset.id, 'statement'); }
+      qs('tbody', card).addEventListener('click', open);
+      qs('tbody', card).addEventListener('keydown', function(e){ if (e.key === 'Enter') open(e); });
+    });
+  }
+
+  // ---- one statement for the company, each line naming its branch ----
+  function tabStatement(card){
+    card.innerHTML = '<div class="cus-period"><div class="field"><label>'+esc(t('report_from'))+'</label><input type="date" class="csFrom" value="'+esc(CUS_.from)+'"></div>' +
+      '<div class="field"><label>'+esc(t('report_to'))+'</label><input type="date" class="csTo" value="'+esc(CUS_.to)+'"></div>' +
+      '<button type="button" class="btn secondary csGo">'+esc(t('cus_show'))+'</button><div class="cus-period-x"></div></div><div class="csLang"></div><div class="csBody"><div class="skeleton" style="height:160px"></div></div>';
+    function draw(){
+      CUS_.from = qs('.csFrom', card).value; CUS_.to = qs('.csTo', card).value;
+      api('companyStatement', { companyId: id, dateFrom: CUS_.from || undefined, dateTo: CUS_.to || undefined }).then(function(res){
+        var host = qs('.csBody', card);
+        if (!res.ok){ ccErr_(host, res); return; }
+        host.innerHTML = '<div class="tbl-scroll"><table class="rp-table cus-st" data-noexport="1" data-nosort><thead><tr><th>'+esc(t('cus_date'))+'</th><th>'+esc(t('cc_branch'))+'</th><th>'+esc(t('cus_number'))+'</th><th>'+esc(t('cus_desc'))+'</th>' +
+          '<th class="n">'+esc(t('cus_debit'))+'</th><th class="n">'+esc(t('cus_credit'))+'</th><th class="n">'+esc(t('cus_balance'))+'</th></tr></thead><tbody>' +
+          '<tr class="cus-open"><td colspan="6"><b>'+esc(t('cus_opening'))+'</b></td><td class="n"><b>'+cusAmt_(res.opening)+'</b></td></tr>' +
+          res.lines.map(function(l){ return '<tr><td><bdi dir="ltr">'+esc(l.date)+'</bdi></td><td><b>'+esc(l.siteName)+'</b></td><td><bdi dir="ltr" class="txno">'+esc(l.txNo || '')+'</bdi></td><td>'+cusLineDesc_(l)+'</td>' +
+            '<td class="n">'+(l.debit ? cusAmt_(l.debit) : '')+'</td><td class="n">'+(l.credit ? cusAmt_(l.credit) : '')+'</td><td class="n">'+cusAmt_(l.balance)+'</td></tr>'; }).join('') +
+          (res.lines.length ? '' : '<tr><td colspan="7"><div class="lf-empty">'+esc(t('cus_noLines'))+'</div></td></tr>') +
+          '</tbody><tfoot><tr><td colspan="4"><b>'+esc(t('cus_closing'))+'</b></td><td class="n"><b>'+cusAmt_(res.debit)+'</b></td><td class="n"><b>'+cusAmt_(res.credit)+'</b></td><td class="n"><b>'+cusAmt_(res.closing)+'</b></td></tr></tfoot></table></div>';
+        var x = qs('.cus-period-x', card); x.innerHTML = '';
+        var pr = el('<button type="button" class="btn">'+icon_('printer')+esc(t('cus_printSt'))+'</button>');
+        pr.addEventListener('click', function(){ cusOpenDoc_(statementDocHtml_(Object.assign({}, res, { company: res.seller }))); });
+        x.appendChild(pr);
+        x.appendChild(exButtons_(function(){
+          var aoa = [[t('cus_date'), t('cc_branch'), t('cus_number'), t('cus_desc'), t('cus_debit'), t('cus_credit'), t('cus_balance')], [t('cus_opening'), '', '', '', '', '', res.opening]];
+          res.lines.forEach(function(l){ aoa.push([l.date, l.siteName, l.txNo || '', cusLineDescText_(l), l.debit || '', l.credit || '', l.balance]); });
+          aoa.push([t('rp_total'), '', '', '', res.debit, res.credit, res.closing]);
+          var br = [[t('cc_branch'), t('cus_opening'), t('cus_debit'), t('cus_credit'), t('cus_balance')]];
+          res.branches.forEach(function(b){ br.push([b.branchName || b.name, b.opening, b.debit, b.credit, b.closing]); });
+          br.push([t('rp_total'), res.opening, res.debit, res.credit, res.closing]);
+          return [{ name: t('cus_tabStatement'), rows: aoa, noBars: true }, { name: t('cc_tabBranches'), rows: br, noBars: true }];
+        }, function(){ return t('cus_tabStatement') + ' ' + co.name; }));
+      });
+    }
+    qs('.csLang', card).appendChild(docLangSeg_());
+    qs('.csGo', card).addEventListener('click', draw);
+    draw();
+  }
+
+  // ---- payments: one head-office transfer shared over the branches ----
+  function tabPayments(card){
+    card.innerHTML = '<div class="skeleton" style="height:120px"></div>';
+    all.then(function(res){
+      if (!res.ok){ ccErr_(card, res); return; }
+      var bs = res.branches.slice().sort(function(a, b){ return b.closing - a.closing; }), can = cusCanWrite_() && bs.length > 0;
+      var by = Object.create(null), order = [];
+      res.lines.forEach(function(l){ if (!l.credit) return; var k = l.groupRef ? 'g|' + l.groupRef : 'x|' + (l.paymentId || l.entryId); if (!by[k]) { by[k] = { l: l, sum: 0, sites: [] }; order.push(k); } by[k].sum += l.credit; by[k].sites.push(l.siteName); });
+      var pays = order.map(function(k){ return by[k]; }).reverse();
+      card.innerHTML = (can ? '<div class="cus-pay-new"><h3>'+icon_('bank')+esc(t('cc_payTitle'))+'</h3><p class="muted">'+esc(t('cc_payLead'))+'</p><div class="grid">' +
+          '<div class="field"><label>'+esc(t('cus_date'))+'</label><input type="date" class="cpDate" value="'+esc(localToday_())+'" max="'+esc(localToday_())+'"></div>' +
+          '<div class="field"><label>'+esc(t('cc_payTotal'))+'<span class="req">*</span></label><input class="cpAmt" inputmode="decimal" placeholder="0"></div>' +
+          '<div class="field"><label>'+esc(t('cus_bankRef'))+'<span class="req">*</span></label><input class="cpRef" maxlength="120"></div>' +
+          '<div class="field"><label>'+esc(t('cus_note'))+'</label><input class="cpNote" maxlength="500"></div></div>' +
+          '<table class="rp-table cc-al" data-nosort data-noexport="1"><thead><tr><th>'+esc(t('cc_branch'))+'</th><th class="n">'+esc(t('cus_balance'))+'</th><th class="n">'+esc(t('cc_share'))+'</th></tr></thead><tbody>' +
+          bs.map(function(b){ return '<tr data-id="'+esc(b.customerId)+'"><td><b>'+esc(b.branchName || b.name)+'</b></td><td class="n">'+cusAmt_(b.closing)+'</td><td class="n"><input class="ccS" inputmode="decimal" placeholder="0" aria-label="'+esc(t('cc_share')+' '+(b.branchName || b.name))+'"></td></tr>'; }).join('') +
+          '</tbody></table><div class="cc-left" aria-live="polite"></div><button type="button" class="btn cpGo" disabled>'+esc(t('cus_save'))+'</button><div class="cpMsg"></div></div>' : '') +
+        '<h3 class="cus-h3">'+esc(t('cc_paysList'))+'</h3><div class="tbl-scroll"><table class="rp-table"><thead><tr><th>'+esc(t('cus_date'))+'</th><th>'+esc(t('cus_desc'))+'</th><th>'+esc(t('cc_branch'))+'</th><th>'+esc(t('cus_by'))+'</th><th class="n">'+esc(t('cus_amount'))+'</th>'+(can ? '<th></th>' : '')+'</tr></thead><tbody>' +
+        (pays.length ? pays.map(function(p){ var l = p.l; return '<tr><td><bdi dir="ltr">'+esc(l.date)+'</bdi></td><td>'+cusLineDesc_(l)+'</td><td>'+esc(p.sites.join('، '))+'</td><td>'+esc(userName(l.by))+'</td><td class="n"><b>'+cusAmt_(p.sum)+'</b></td>' +
+          (can ? '<td>'+(l.groupRef ? '<button type="button" class="ico-btn danger ccV" data-ref="'+esc(l.groupRef)+'" title="'+esc(t('cc_voidAll'))+'" aria-label="'+esc(t('cc_voidAll'))+'">'+icon_('close')+'</button>' : '')+'</td>' : '')+'</tr>'; }).join('')
+          : '<tr><td colspan="'+(can ? 6 : 5)+'"><div class="lf-empty">'+esc(t('cc_noPays'))+'</div></td></tr>') + '</tbody></table></div>';
+      qsa('.ccV', card).forEach(function(b){ b.addEventListener('click', function(){
+        var reason = window.prompt(t('cus_voidReason')); if (!reason || !reason.trim()) return;
+        api('voidCompanyPayment', { companyId: id, ref: b.dataset.ref, reason: reason.trim() }).then(function(r2){ if (!r2.ok){ showToast_(errMsg_(r2), 'err'); return; } showToast_(t('cus_voided'), 'ok'); refreshAll(); });
+      }); });
+      if (!can) return;
+      var amt = qs('.cpAmt', card), shares = qsa('.ccS', card), go = qs('.cpGo', card);
+      wireCommaInput_(amt, true); shares.forEach(function(x){ wireCommaInput_(x, true); });
+      function cents(x){ return Math.round(numFromInput_(x) * 100); }
+      function sum(){
+        var left = cents(amt) - shares.reduce(function(a, x){ return a + cents(x); }, 0), h = qs('.cc-left', card);
+        h.className = 'cc-left' + (left ? ' bad' : cents(amt) ? ' ok' : '');
+        h.textContent = !cents(amt) ? '' : left ? colFill_(t(left > 0 ? 'cc_leftOver' : 'cc_leftShort'), { a: money(Math.abs(left) / 100) }) : t('cc_leftNone');
+        go.disabled = !cents(amt) || !!left;
+      }
+      // typing the transfer shares it over the oldest debts; every share can be corrected. What is paid
+      // beyond every debt is left for the person to place, never put on a branch by itself.
+      amt.addEventListener('input', function(){
+        var a = ccAllocate_(res.lines, numFromInput_(amt));
+        shares.forEach(function(x){ var v = a.by[x.closest('tr').dataset.id] || 0; x.value = v ? money(v) : ''; });
+        sum();
+      });
+      shares.forEach(function(x){ x.addEventListener('input', sum); });
+      go.addEventListener('click', function(){
+        go.disabled = true;
+        api('recordCompanyPayment', { companyId: id, date: qs('.cpDate', card).value, ref: qs('.cpRef', card).value.trim(), note: qs('.cpNote', card).value.trim(),
+          allocations: shares.map(function(x){ return { customerId: x.closest('tr').dataset.id, amount: cents(x) / 100 }; }).filter(function(a){ return a.amount !== 0; }) }).then(function(r2){
+          go.disabled = false;
+          if (!r2.ok){ ccErr_(qs('.cpMsg', card), r2); return; }
+          showToast_(colFill_(t('cc_payDone'), { a: money(r2.total), n: r2.payments.length }), 'ok'); refreshAll();
+        });
+      });
+    });
+  }
+
+  // ---- the admin: name, branches in and out ----
+  function tabManage(card){
+    var mine = ccBranchesOf_(id), free = (state.meta.customers || []).filter(function(c){ return !c.companyId; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); });
+    card.innerHTML = '<div class="qt-grid"><div class="field"><label>'+esc(t('cc_name'))+'</label><input class="cmN" maxlength="200" data-notr value="'+esc(co.name)+'"></div><div class="field"><label>'+esc(t('cc_nameEn'))+'</label><input class="cmE" maxlength="200" dir="ltr" value="'+esc(co.nameEn || '')+'"></div></div>' +
+      '<label class="cc-act"><input type="checkbox" class="cmA"'+(co.active !== false ? ' checked' : '')+'> '+esc(t('cc_active'))+'</label><div class="qt-act"><button type="button" class="btn cmS">'+esc(t('cus_save'))+'</button></div><div class="cmM1"></div>' +
+      '<h3 class="cus-h3">'+esc(t('cc_tabBranches'))+'</h3>' +
+      (mine.length ? '<table class="rp-table cc-brt" data-nosort data-noexport="1"><thead><tr><th>'+esc(t('cc_customer'))+'</th><th>'+esc(t('cc_branchName'))+'</th><th></th></tr></thead><tbody>'+mine.map(function(c){
+        return '<tr data-id="'+esc(c.id)+'"><td><b>'+esc(c.name)+'</b><small class="muted"><bdi dir="ltr">'+esc(c.code || '')+'</bdi></small></td><td><input class="cmB" maxlength="200" data-notr value="'+esc(c.branchName || '')+'" aria-label="'+esc(t('cc_branchName'))+'"></td><td><button type="button" class="ico-btn danger cmX" title="'+esc(t('cc_takeOut'))+'" aria-label="'+esc(t('cc_takeOut'))+'">'+icon_('close')+'</button></td></tr>'; }).join('')+'</tbody></table><div class="qt-act"><button type="button" class="btn secondary cmR">'+esc(t('cc_saveNames'))+'</button></div>'
+        : '<div class="lf-empty">'+esc(t('cc_noBranches'))+'</div>') +
+      '<div class="cus-pay-new cc-add"><h3>'+esc(t('cc_addBranch'))+'</h3><div class="grid"><div class="field"><label>'+esc(t('cc_customer'))+'</label><select class="cmC"><option value="">'+esc(t('entry_pickCustomer'))+'</option>'+free.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc((c.code ? c.code + ' · ' : '') + c.name)+'</option>'; }).join('')+'</select></div>' +
+      '<div class="field"><label>'+esc(t('cc_branchName'))+'</label><input class="cmCn" maxlength="200" data-notr></div></div><button type="button" class="btn cmAdd">'+esc(t('cc_addBranch'))+'</button></div><div class="cmM2"></div>' +
+      (mine.length ? '' : '<div class="qt-act"><button type="button" class="btn danger cmD">'+esc(t('cc_delete'))+'</button></div>');
+    var m1 = qs('.cmM1', card), m2 = qs('.cmM2', card);
+    function after(res, host, msg){ if (!res.ok){ ccErr_(host, res); return; } ccTakeMeta_(res); co = ccOf_(id) || co; showToast_(msg, 'ok'); refreshAll(); }
+    function set(companyId, list, msg){ api('setCustomerBranches', { companyId: companyId, branches: list }).then(function(res){ after(res, m2, msg); }); }
+    qs('.cmS', card).addEventListener('click', function(){ api('saveCustomerCompany', { company: { id: id, name: qs('.cmN', card).value.trim(), nameEn: qs('.cmE', card).value.trim(), active: qs('.cmA', card).checked } }).then(function(res){ after(res, m1, t('ok_saved')); }); });
+    var rn = qs('.cmR', card); if (rn) rn.addEventListener('click', function(){ set(id, qsa('.cc-brt tbody tr', card).map(function(tr){ return { customerId: tr.dataset.id, branchName: qs('.cmB', tr).value.trim() }; }), t('ok_saved')); });
+    qsa('.cmX', card).forEach(function(b){ b.addEventListener('click', function(){ var cid = b.closest('tr').dataset.id; if (window.confirm(colFill_(t('cc_takeOutAsk'), { b: cusName_(cid) }))) set(null, [{ customerId: cid }], t('ok_saved')); }); });
+    var pick = qs('.cmC', card);
+    pick.addEventListener('change', function(){ var c = byId(state.meta.customers, pick.value), m = c && /^.*?\S\s*[-–]\s*(\S.*)$/.exec(String(c.name)); qs('.cmCn', card).value = m ? m[1] : ''; });
+    qs('.cmAdd', card).addEventListener('click', function(){ if (!pick.value){ m2.innerHTML = '<div class="msg err">'+esc(t('entry_pickCustomer'))+'</div>'; return; } set(id, [{ customerId: pick.value, branchName: qs('.cmCn', card).value.trim() }], t('ok_saved')); });
+    var dl = qs('.cmD', card); if (dl) dl.addEventListener('click', function(){ if (!window.confirm(t('cc_deleteAsk'))) return;
+      api('deleteCustomerCompany', { id: id }).then(function(res){ if (!res.ok){ ccErr_(m2, res); return; } ccTakeMeta_(res); CUS_.id = null; renderCustomers(body); }); });
+  }
+  load(); heroPaint();
+  show(tabs.some(function(x){ return x[0] === CUS_.tab; }) ? CUS_.tab : 'branches');
+}
+
+(function(){
+  var add = {
+    en: { cc_fCompanies:'Companies', cc_organize:'Organise into companies', cc_new:'New company', cc_newAsk:'Name of the new company', cc_others:'Other customers', cc_nBranches:'Branches: {n}', cc_ofBranches:'{n} of {m} branches',
+      cc_orgLead:'These customers look like branches of one company. Check each group, correct the names, untick what does not belong, then confirm. Every branch keeps its own account, sales and payments.', cc_orgNone:'Nothing left to organise: every branch already has its company',
+      cc_pickCompany:'Include this company', cc_addTo:'Add to the existing company', cc_name:'Company name', cc_nameEn:'English name', cc_customer:'Customer', cc_branchName:'Branch name', cc_headOffice:'Head office', cc_apply:'Create the companies',
+      cc_orgCount:'Companies: {c} · Branches: {b}', cc_confirm:'Put {b} branches under {c} companies? Nothing is merged or deleted, and a branch can be taken out later.', cc_done:'Companies organised: {n}', cc_tabBranches:'Branches', cc_tabProfile:'Company profile', cc_tabManage:'Manage branches',
+      cc_branch:'Branch', cc_branchOf:'Branch of {c}', cc_noBranches:'No branches yet', cc_limitUsed:'{p}% of the {l} credit limit used', cc_payTitle:'Record a transfer from the head office', cc_payLead:'One transfer that pays for several branches. Type the amount: it is shared over the oldest debts, and you can correct any branch.',
+      cc_payTotal:'Transfer amount', cc_share:'Paid for this branch', cc_leftOver:'{a} SAR not given to a branch yet', cc_leftShort:'The branches take {a} SAR more than the transfer', cc_leftNone:'The shares add up to the transfer', cc_payDone:'{a} SAR recorded. Branches paid: {n}',
+      cc_paysList:'Payments', cc_noPays:'No payments yet', cc_voidAll:'Void this transfer for every branch', cc_takeOut:'Take out of the company', cc_takeOutAsk:'Take {b} out of the company? It stays a customer on its own, with all its sales and payments.', cc_saveNames:'Save the branch names', cc_addBranch:'Add a branch',
+      cc_delete:'Delete the company', cc_deleteAsk:'Delete this company? It has no branches.', cc_company:'Company', cc_active:'Active company', cc_withCompany:'Quotations and contracts are made with the company and cover this branch.', cc_legalNote:'The legal identity and the credit limit belong to the company. Only this branch\'s own address and contact are edited here.', cc_openCompany:'Open the company',
+      err_ccExists:'A company with this name already exists', err_ccBranches:'Choose at least one branch', err_ccInCompany:'This customer already belongs to another company', err_ccHasContract:'This customer has a quotation or contract of its own: close it first', err_ccUseCompany:'Make the quotation with the company, not one branch',
+      err_ccLegal:'The legal identity is edited on the company', err_ccNotBranch:'That customer is not a branch of this company' },
+    ar: { cc_fCompanies:'الشركات', cc_organize:'تنظيم العملاء في شركات', cc_new:'شركة جديدة', cc_newAsk:'اسم الشركة الجديدة', cc_others:'عملاء آخرون', cc_nBranches:'عدد الفروع: {n}', cc_ofBranches:'{n} من {m} فروع',
+      cc_orgLead:'يبدو أن هؤلاء العملاء فروع لشركة واحدة. راجع كل مجموعة وصحّح الأسماء وأزل ما لا ينتمي إليها ثم أكّد. يحتفظ كل فرع بحسابه ومبيعاته ومدفوعاته.', cc_orgNone:'لا شيء يحتاج إلى تنظيم: كل فرع تابع لشركته',
+      cc_pickCompany:'تضمين هذه الشركة', cc_addTo:'إضافة إلى شركة قائمة', cc_name:'اسم الشركة', cc_nameEn:'الاسم بالإنجليزية', cc_customer:'العميل', cc_branchName:'اسم الفرع', cc_headOffice:'الإدارة الرئيسية', cc_apply:'إنشاء الشركات',
+      cc_orgCount:'الشركات: {c} · الفروع: {b}', cc_confirm:'سيُنشأ عدد من الشركات ({c}) تضم الفروع المحددة ({b}). لن يُدمج أو يُحذف شيء، ويمكن إخراج أي فرع لاحقًا. هل تريد المتابعة؟', cc_done:'تم التنظيم، عدد الشركات: {n}', cc_tabBranches:'الفروع', cc_tabProfile:'ملف الشركة', cc_tabManage:'إدارة الفروع',
+      cc_branch:'الفرع', cc_branchOf:'فرع من {c}', cc_noBranches:'لا توجد فروع بعد', cc_limitUsed:'استُخدم {p}% من حد الائتمان {l}', cc_payTitle:'تسجيل تحويل من الإدارة الرئيسية', cc_payLead:'تحويل واحد يسدد عن عدة فروع. اكتب المبلغ فيوزَّع على أقدم الديون، ويمكنك تعديل نصيب أي فرع.',
+      cc_payTotal:'مبلغ التحويل', cc_share:'المسدد عن الفرع', cc_leftOver:'بقي {a} ريال لم يوزَّع على الفروع', cc_leftShort:'نصيب الفروع أكبر من التحويل بمقدار {a} ريال', cc_leftNone:'مجموع الأنصبة يساوي التحويل', cc_payDone:'سُجّل {a} ريال، عدد الفروع: {n}',
+      cc_paysList:'المدفوعات', cc_noPays:'لا توجد مدفوعات بعد', cc_voidAll:'إلغاء هذا التحويل عن كل الفروع', cc_takeOut:'إخراج من الشركة', cc_takeOutAsk:'إخراج {b} من الشركة؟ يبقى عميلًا مستقلًا بكل مبيعاته ومدفوعاته.', cc_saveNames:'حفظ أسماء الفروع', cc_addBranch:'إضافة فرع',
+      cc_delete:'حذف الشركة', cc_deleteAsk:'حذف هذه الشركة؟ ليس لها فروع.', cc_company:'الشركة', cc_active:'شركة نشطة', cc_withCompany:'عروض الأسعار والعقود تُبرم مع الشركة وتشمل هذا الفرع.', cc_legalNote:'البيانات النظامية وحد الائتمان تخص الشركة. هنا يُعدَّل عنوان هذا الفرع وبيانات التواصل فقط.', cc_openCompany:'فتح الشركة',
+      err_ccExists:'توجد شركة بهذا الاسم', err_ccBranches:'اختر فرعًا واحدًا على الأقل', err_ccInCompany:'هذا العميل تابع لشركة أخرى', err_ccHasContract:'لهذا العميل عرض سعر أو عقد خاص به: أغلقه أولًا', err_ccUseCompany:'أنشئ عرض السعر باسم الشركة لا باسم الفرع',
+      err_ccLegal:'تُعدَّل البيانات النظامية في ملف الشركة', err_ccNotBranch:'هذا العميل ليس فرعًا من هذه الشركة' },
+    ur: { cc_fCompanies:'کمپنیاں', cc_organize:'گاہکوں کو کمپنیوں میں ترتیب دیں', cc_new:'نئی کمپنی', cc_newAsk:'نئی کمپنی کا نام', cc_others:'دیگر گاہک', cc_nBranches:'برانچیں: {n}', cc_ofBranches:'{m} میں سے {n} برانچیں',
+      cc_orgLead:'یہ گاہک ایک ہی کمپنی کی برانچیں لگتے ہیں۔ ہر گروپ دیکھیں، نام درست کریں، جو شامل نہ ہو اس کا نشان ہٹائیں، پھر تصدیق کریں۔ ہر برانچ کا اپنا کھاتہ، فروخت اور ادائیگیاں برقرار رہتی ہیں۔', cc_orgNone:'ترتیب دینے کو کچھ باقی نہیں: ہر برانچ اپنی کمپنی میں ہے',
+      cc_pickCompany:'یہ کمپنی شامل کریں', cc_addTo:'موجودہ کمپنی میں شامل کریں', cc_name:'کمپنی کا نام', cc_nameEn:'انگریزی نام', cc_customer:'گاہک', cc_branchName:'برانچ کا نام', cc_headOffice:'ہیڈ آفس', cc_apply:'کمپنیاں بنائیں',
+      cc_orgCount:'کمپنیاں: {c} · برانچیں: {b}', cc_confirm:'{b} برانچوں کو {c} کمپنیوں کے تحت رکھیں؟ کچھ ضم یا حذف نہیں ہوگا، اور برانچ بعد میں نکالی جا سکتی ہے۔', cc_done:'ترتیب دی گئی کمپنیاں: {n}', cc_tabBranches:'برانچیں', cc_tabProfile:'کمپنی پروفائل', cc_tabManage:'برانچوں کا انتظام',
+      cc_branch:'برانچ', cc_branchOf:'{c} کی برانچ', cc_noBranches:'ابھی کوئی برانچ نہیں', cc_limitUsed:'کریڈٹ حد {l} کا {p}% استعمال ہوا', cc_payTitle:'ہیڈ آفس سے ٹرانسفر درج کریں', cc_payLead:'ایک ٹرانسفر جو کئی برانچوں کی ادائیگی کرے۔ رقم لکھیں: پرانے قرضوں پر تقسیم ہوگی، اور آپ کسی بھی برانچ کا حصہ بدل سکتے ہیں۔',
+      cc_payTotal:'ٹرانسفر کی رقم', cc_share:'اس برانچ کی ادائیگی', cc_leftOver:'{a} ریال ابھی کسی برانچ کو نہیں دیے گئے', cc_leftShort:'برانچوں کا حصہ ٹرانسفر سے {a} ریال زیادہ ہے', cc_leftNone:'حصے ٹرانسفر کے برابر ہیں', cc_payDone:'{a} ریال درج ہوئے، برانچیں: {n}',
+      cc_paysList:'ادائیگیاں', cc_noPays:'ابھی کوئی ادائیگی نہیں', cc_voidAll:'یہ ٹرانسفر ہر برانچ سے منسوخ کریں', cc_takeOut:'کمپنی سے نکالیں', cc_takeOutAsk:'{b} کو کمپنی سے نکالیں؟ یہ اپنی تمام فروخت اور ادائیگیوں کے ساتھ الگ گاہک رہے گا۔', cc_saveNames:'برانچوں کے نام محفوظ کریں', cc_addBranch:'برانچ شامل کریں',
+      cc_delete:'کمپنی حذف کریں', cc_deleteAsk:'یہ کمپنی حذف کریں؟ اس کی کوئی برانچ نہیں۔', cc_company:'کمپنی', cc_active:'فعال کمپنی', cc_withCompany:'کوٹیشن اور معاہدے کمپنی کے ساتھ ہوتے ہیں اور اس برانچ پر بھی لاگو ہیں۔', cc_legalNote:'قانونی معلومات اور کریڈٹ حد کمپنی کی ہیں۔ یہاں صرف اس برانچ کا پتہ اور رابطہ بدلتا ہے۔', cc_openCompany:'کمپنی کھولیں',
+      err_ccExists:'اس نام کی کمپنی پہلے سے موجود ہے', err_ccBranches:'کم از کم ایک برانچ منتخب کریں', err_ccInCompany:'یہ گاہک کسی اور کمپنی کا ہے', err_ccHasContract:'اس گاہک کی اپنی کوٹیشن یا معاہدہ ہے: پہلے اسے بند کریں', err_ccUseCompany:'کوٹیشن برانچ کے بجائے کمپنی کے نام بنائیں',
+      err_ccLegal:'قانونی معلومات کمپنی پر تبدیل ہوتی ہیں', err_ccNotBranch:'یہ گاہک اس کمپنی کی برانچ نہیں' }
+  };
+  ['en', 'ar', 'ur'].forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
+  var css = '.rp-table tbody tr.cc-h{cursor:pointer}.rp-table tbody tr.cc-h td,.rp-table tbody tr.cc-h:nth-child(even) td{background:#E6ECDF;border-top:2px solid #fff;font-weight:700}.rp-table tbody tr.cc-h:hover td{background:#DCE5D3}' +
+    '.cc-nm{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px;align-items:center;justify-items:start;min-width:210px}.cc-nm .cc-t{grid-row:span 2}.cus-table td bdi{white-space:nowrap}.cc-nm .cc-o{background:none;border:0;padding:4px 0;font:inherit;font-weight:800;color:var(--green-dark,#3E5A42);cursor:pointer;text-align:start;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}.cc-nm .cc-o:hover,.cc-nm .cc-o:focus-visible{text-decoration-color:currentColor}' +
+    '.cc-t{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid #C5D2BC;background:#fff;cursor:pointer;color:var(--green-dark,#3E5A42);flex:none;padding:0}.cc-t svg{width:16px;height:16px;transform:scaleX(var(--fx,1));transition:transform .18s}.cc-h.open .cc-t svg{transform:rotate(90deg)}' +
+    '.cc-n{font-size:.75rem;font-weight:700;background:#F3EEDF;color:#23372A;border-radius:999px;padding:2px 9px;white-space:nowrap}.cus-table tr.cc-m td:nth-child(2){padding-inline-start:54px}' +
+    '.cc-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cc-of{border:0;cursor:pointer;font:inherit;font-size:.8125rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:32px}.cc-of svg{width:16px;height:16px}' +
+    '.cc-gs{display:flex;flex-direction:column;gap:10px}.cc-g{border:1px solid var(--border,#E3DCCB);border-radius:12px;padding:12px 14px;opacity:.6}.cc-g.on{opacity:1;border-color:#B9C9AF}.cc-gh{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.cc-gh .field{flex:1 1 220px;margin:0}.cc-ck{display:grid;place-items:center;min-width:44px;min-height:44px}.cc-ck input,.cc-brt input[type=checkbox]{width:20px;height:20px;accent-color:var(--green,#4D6D51)}.ccT svg{width:16px;height:16px;transform:scaleX(var(--fx,1));transition:transform .18s}.ccT[aria-expanded=true] svg{transform:rotate(90deg)}' +
+    '.cc-gb{margin-top:10px}.cc-brt{width:100%}.cc-brt td small{display:block}.cc-brt input:not([type=checkbox]){width:100%;min-width:110px}.cc-orgf{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card,#fff);padding:12px 0;border-top:1px solid var(--border,#E3DCCB);margin-top:12px}.cc-orgn{font-weight:700}' +
+    '.cc-al{width:100%}.cc-al tbody td{background:var(--card,#fff)}.cc-al input{width:130px;max-width:100%;text-align:end}.cc-left{min-height:24px;margin:8px 0;font-weight:700}.cc-left.bad{color:#A3261B}.cc-left.ok{color:#1F6B33}.cc-act{display:flex;align-items:center;gap:8px;margin:10px 0}.cc-act input{width:20px;height:20px;accent-color:var(--green,#4D6D51)}' +
+    '.cc-lim{margin-top:14px;font-size:.8125rem;font-weight:700}.cc-lim i{display:block;height:8px;border-radius:6px;background:#E4E7DD;overflow:hidden;margin-top:6px}.cc-lim b{display:block;height:100%;background:var(--green,#4D6D51);border-radius:6px}.cc-lim.near b{background:#B7791F}.cc-lim.over b{background:#A3261B}.cc-lim.over{color:#A3261B}' +
+    '.cc .cus-av svg{width:26px;height:26px}.cc-note{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F3EEDF;border-radius:10px;padding:10px 12px;margin-bottom:12px}' +
+    '@media (prefers-reduced-motion:reduce){.cc-t svg{transition:none}}@media (max-width:640px){.cus-table tr.cc-m td:nth-child(2){padding-inline-start:30px}.cc-nm{min-width:0}.cus-list td:nth-child(2){min-width:140px}' +
+    // a phone shows the name and the balance side by side; the number, city, owed and paid are on the customer's page
+    '.cus-list th:nth-child(1),.cus-list td:nth-child(1):not([colspan]),.cus-list th:nth-child(3),.cus-list td:nth-child(3),.cus-list th:nth-child(4),.cus-list td:nth-child(4),.cus-list th:nth-child(5),.cus-list td:nth-child(5){display:none}.cc-al input{width:100px}.cc-orgf .btn{width:100%}}';
+  var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
 
 // ---- ?verify=: the QR on a printed contract (no sign-in) ----
 function verifyFromUrl_(){

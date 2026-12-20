@@ -2068,6 +2068,25 @@ Deputy screen filtered by `createdAt`. Live: of 216 lines of 13 Oct, 190 were ha
 - Tests: section "the monthly IFRS statement" in `tests/run.js` (its own harness: Jan and Sep 2026
   seeded to the owner's ledger totals; every line equals its drill-down; prev column = month before).
 
+## Customer companies above their branches (2026-12-17, the owner)
+
+- **Model.** A company (`customer_companies`, number CG-, server `CustomerCompanies.gs`) sits above branch
+  customers. Each branch stays the customer row it was (same id: entries, payments, invoices, delivery fees)
+  and gains `companyId` + `branchName`. The company holds the legal identity, the credit limit (against all
+  branches together), the quotation and the contract. Nothing is merged; a branch can be taken out.
+- **Server.** `suggestCustomerCompanies` / `applyCustomerCompanies` (admin; groups by "<company> - <branch>",
+  all checked before anything is written), `saveCustomerCompany`, `setCustomerBranches`,
+  `deleteCustomerCompany`, `companyStatement`, `recordCompanyPayment` (one transfer, one payment row per
+  branch, same `groupRef`) and `voidCompanyPayment` (all of them or none). A branch cannot be quoted
+  (`use_company`) nor carry legal fields (`legal_on_company`). `buyerOf_` puts the legal company on a
+  branch's invoice with the branch as `site`; issued invoices keep their buyer. Legal data in `listMeta`
+  goes to company-wide roles only.
+- **Client** (shown only while `config.customerCompanies`): `ccTable_` draws the grouped list (its own header
+  sort, so a company keeps its branches; a company's figures are the sum of the branches listed),
+  `ccOrganize_`, `renderCompanyPage_`, `ccParty_(id)` (company or customer) for quotes and contracts,
+  `ccPickOpts_` for every customer picker, a Company column in the sales report.
+- Tests: `node tests/customer-companies.js` (server), `node tests/client-companies.js` (client).
+
 ## Traps
 
 ### 1. A bare `<tr>` built through `el()` silently loses its content
