@@ -634,6 +634,13 @@ function pvsGroups_(c, uid, specs, ctx) {
 }
 function pvsQty_(row) { return Number(row.quantity != null ? row.quantity : row['quantity:sum'] || 0); }
 
+// A warehouse's own stock location whose parent was cleared in Odoo reports no warehouse (Hafr Al-Atsh, "Stock",
+// 2026-12-20: its receipts showed under no branch). The warehouse still names it as its stock location
+// (lot_stock_id), so that link is read: Odoo's own record, not a guess. No answer: the places stay as they are.
+function pvsLinkStock_(oloc, whs) {
+  if (!Array.isArray(whs)) return;
+  whs.forEach(function (w) { var l = w.lot_stock_id && oloc[w.lot_stock_id[0]]; if (l && !l.warehouse_id) l.warehouse_id = [w.id, w.name]; });
+}
 // the app branch an Odoo location belongs to, by its warehouse's saved match only
 function pvsPlaceOf_(loc, map, locBy) {
   if (!loc) return { key: 'odoo:l?', name: '?' };
@@ -722,12 +729,14 @@ function actionOdooLastCosts_(req, user) {
   var r1 = odooBatch_(c, [
     kw('stock.location', 'search_read', [[['usage', '=', 'internal']]], { fields: ['id', 'complete_name', 'warehouse_id'], limit: 20000 }),
     kw('account.move.line', 'search_read', [billDom], { fields: ['move_id', 'invoice_date', 'partner_id', 'product_id', 'quantity', 'price_subtotal', 'price_total', 'purchase_line_id'], order: 'invoice_date desc, id desc', limit: PVS_COST_MAX_ + 1 }),
-    kw('stock.move', 'read_group', [lastDom, ['date:max'], ['location_dest_id', 'product_id']], { lazy: false })
+    kw('stock.move', 'read_group', [lastDom, ['date:max'], ['location_dest_id', 'product_id']], { lazy: false }),
+    kw('stock.warehouse', 'search_read', [[]], { fields: ['id', 'name', 'lot_stock_id'] })
   ]);
   if (!odooOk_(r1[2]) && /read_group|has no attribute|not.*(found|exist)|deprecat/i.test(r1[2].__err))
     r1[2] = odooBatch_(c, [kw('stock.move', 'formatted_read_group', [lastDom, ['location_dest_id', 'product_id'], ['date:max']], {})])[0];
   for (var i = 0; i < 3; i++) if (!odooOk_(r1[i])) return { ok: false, error: 'odoo_refused', detail: r1[i].__err };
   var oloc = Object.create(null); r1[0].forEach(function (l) { oloc[l.id] = l; });
+  pvsLinkStock_(oloc, r1[3]);
   var pnames = Object.create(null);
   function prodOf(p) {   // the app product, or the Odoo one when not matched; null when it is not a cylinder
     if (!p) return null;
@@ -805,10 +814,12 @@ function actionOdooPurchVsSold_(req, user) {
     { model: 'stock.move', dom: S.ret, gb: ['location_id', 'product_id'] },
     { model: 'stock.move', dom: N.rec, gb: ['product_id'] },
     { model: 'stock.move', dom: N.ret, gb: ['product_id'] },
-    { model: 'stock.location', read: true, dom: [['usage', '=', 'internal']], fields: ['id', 'complete_name', 'warehouse_id'], limit: 20000 }
+    { model: 'stock.location', read: true, dom: [['usage', '=', 'internal']], fields: ['id', 'complete_name', 'warehouse_id'], limit: 20000 },
+    { model: 'stock.warehouse', read: true, dom: [], fields: ['id', 'name', 'lot_stock_id'] }
   ], ctx);
-  for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
+  for (var i = 0; i < 5; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
   var oloc = Object.create(null); (res[4] || []).forEach(function (l) { oloc[l.id] = l; });
+  pvsLinkStock_(oloc, res[5]);
   var names = Object.create(null), C = Object.create(null);
   function cell(b, p) { var k = b + '|' + p; return C[k] || (C[k] = { b: b, p: p, rec: 0, ret: 0, recMoves: 0, retMoves: 0, sold: 0, soldLines: 0, noQtyLines: 0, noQtyAmount: 0 }); }
   function prodKey(p) {
@@ -924,11 +935,11 @@ function actionOdooPurchVsSoldLines_(req, user) {
   if (!b || !p || b.length > 80 || p.length > 80) return { ok: false, error: 'invalid_input' };
   var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_({});
   // the Odoo places of the branch key, and the Odoo products of the product key
-  var locDom, m;
+  var locDom, m, whIds = [];
   if (A.locBy[b]) {
     var whs = safeOwnKeys_(map.warehouses || {}).filter(function (w) { return map.warehouses[w] === b; }).map(Number);
-    locDom = whs.length ? ['warehouse_id', 'in', whs] : null;
-  } else if ((m = /^odoo:w(\d{1,9})$/.exec(b))) locDom = ['warehouse_id', '=', Number(m[1])];
+    whIds = whs; locDom = whs.length ? ['warehouse_id', 'in', whs] : null;
+  } else if ((m = /^odoo:w(\d{1,9})$/.exec(b))) { whIds = [Number(m[1])]; locDom = ['warehouse_id', '=', Number(m[1])]; }
   else if ((m = /^odoo:l(\d{1,9})$/.exec(b))) locDom = ['id', '=', Number(m[1])];
   else return { ok: false, error: 'invalid_input' };
   var pids;
@@ -945,9 +956,17 @@ function actionOdooPurchVsSoldLines_(req, user) {
     var F = ['date', 'reference', 'origin', 'quantity', 'product_id', 'location_id', 'location_dest_id', 'picking_id', 'purchase_line_id'];
     var dl = locDom.slice(); dl[0] = 'location_dest_id.' + dl[0];
     var sl = locDom.slice(); sl[0] = 'location_id.' + sl[0];
+    // and the warehouses' own stock locations, linked or not (pvsLinkStock_)
+    var lots = [];
+    if (whIds.length) {
+      var lw = odooBatch_(c, [kw('stock.warehouse', 'search_read', [[['id', 'in', whIds]]], { fields: ['lot_stock_id'], context: ctx })])[0];
+      if (Array.isArray(lw)) lw.forEach(function (w) { if (w.lot_stock_id) lots.push(w.lot_stock_id[0]); });
+    }
+    dl = lots.length ? ['|', dl, ['location_dest_id', 'in', lots]] : [dl];
+    sl = lots.length ? ['|', sl, ['location_id', 'in', lots]] : [sl];
     var res = odooBatch_(c, [
-      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'supplier'], ['location_dest_id.usage', '=', 'internal'], dl])], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx }),
-      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'internal'], ['location_dest_id.usage', '=', 'supplier'], sl])], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx })
+      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'supplier'], ['location_dest_id.usage', '=', 'internal']], dl)], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx }),
+      kw('stock.move', 'search_read', [base.concat([['location_id.usage', '=', 'internal'], ['location_dest_id.usage', '=', 'supplier']], sl)], { fields: F, order: 'date asc, id asc', limit: 5001, context: ctx })
     ]);
     for (var i = 0; i < res.length; i++) if (!odooOk_(res[i])) return { ok: false, error: 'odoo_refused', detail: res[i].__err };
     if (res[0].length > 5000 || res[1].length > 5000) return { ok: false, error: 'too_many_lines' };

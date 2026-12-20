@@ -126,6 +126,23 @@ check(du.ok && du.app.length === 0 && has(seen[seen.length - 1], 'location_id.wa
 check(call({ action: 'odooPurchVsSoldLines', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: '__proto__', p: 'pIron' }).error === 'invalid_input', 'pvs lines: a crafted key is refused');
 check(call({ action: 'odooPurchVsSoldLines', token: col, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: 'pL1', p: 'pIron' }).error === 'forbidden', 'pvs lines: a collector cannot drill');
 
+console.log('--- a stock location that lost its warehouse ---');
+(function () {
+  var base = F.responder, sentDom = null;
+  F.responder = function (url, o) { var p = JSON.parse(o.payload).params;
+    if (p.args[3] === 'stock.warehouse') return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: [{ id: 7, name: 'Seven', lot_stock_id: [15, 'Stock'] }, { id: 5, name: 'Five', lot_stock_id: [11, 'WH5/Stock'] }] }) };
+    if (p.args[3] === 'stock.location') return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: LOCS.map(function (l) { return Object.assign({}, l); }) }) };
+    if (p.args[3] === 'stock.move' && p.args[4] === 'search_read') sentDom = sentDom || p.args[5][0];
+    return base(url, o); };
+  var z = call({ action: 'odooPurchVsSold', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30' });
+  var two = (z.branches || []).filter(function (b) { return b.key === 'pL2'; })[0];
+  check(z.ok && two && two.purchased === 207 && !z.branches.some(function (b) { return b.key === 'odoo:l15'; }), 'pvs: a stock location with no warehouse goes to the warehouse that names it (' + JSON.stringify(z.error || two) + ')');
+  check(z.ok && z.T.net === r.T.net, 'pvs: the total does not change');
+  var dz = call({ action: 'odooPurchVsSoldLines', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: 'pL2', p: 'pFib' });
+  check(dz.ok && sentDom && has(sentDom, 'location_dest_id', 'in', [15, 11]) && sentDom.indexOf('|') >= 0, 'pvs lines: the drill asks the same locations');
+  F.responder = base;
+})();
+
 console.log('--- last purchase invoice per city ---');
 (function () {
   var asked = [];
