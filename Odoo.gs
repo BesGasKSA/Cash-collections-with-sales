@@ -702,6 +702,7 @@ function pvsIsCylinder_(pr, name) {
   return /exchange|cylinder/i.test(String(name || '')) && !/regulator/i.test(String(name || ''));
 }
 
+// named get...: the server runs it in a read transaction, so a slow Odoo never holds the save lock
 function actionOdooLastCosts_(req, user) {
   if (!can_(user, 'odoo_pvs') || !costCanRead_(user)) return { ok: false, error: 'forbidden' };
   var c = odooConn_();
