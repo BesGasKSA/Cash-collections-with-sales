@@ -74,7 +74,7 @@ function metaRates_(m) {
   return n ? o : null;
 }
 function metaTranslations_(user) {
-  var full = user.role === 'admin' || user.role === 'finance';
+  var full = user.role === 'admin' || user.role === 'finance' || can_(user, 'md_view');
   return readSheet(SHEETS.TRANSLATIONS).map(function (r) {
     var sl = r.srcLang || 'ar';
     if (full) return { src: r.src, ar: r.ar || '', en: r.en || '', ur: r.ur || '', srcLang: sl, auto: r.auto !== false };
@@ -90,6 +90,27 @@ function metaTranslations_(user) {
 // had it from 2026-09-29 to 2026-12-11.
 function requireManager_(user) {
   if (user.role !== 'admin') throw new Error('forbidden');
+}
+// Master data given to one person by the admin (2026-12-17, the owner: the Admin row on the user's page).
+// Four rights, each its own check: md_view opens the screen, md_edit changes a record that exists, md_add adds
+// one, md_delete removes one. Head-office roles only (prices, customer rates and who handles the cash live in
+// there), never by role, only person by person. Settings, archive, users and permissions stay the admin's.
+function requireMd_(user, key) {
+  if (user.role === 'admin') return;
+  if (!can_(user, key)) throw new Error('forbidden');
+}
+// unit costs and cost types are the costs' own right (costs_edit), master data or not
+var MD_COST_FIELDS_ = { product: ['unitCost', 'emptyCost'], stock_item: ['unitCost', 'gasCost', 'cylinderCost', 'emptyCost'] };
+function mdCostError_(user, kind, existing, data) {
+  if (user.role === 'admin' || can_(user, 'costs_edit')) return null;
+  if (kind === 'cost_type') return 'forbidden';
+  var f = hasOwn_(MD_COST_FIELDS_, kind) ? MD_COST_FIELDS_[kind] : [];
+  for (var i = 0; i < f.length; i++) {
+    if (!data || !hasOwn_(data, f[i])) continue;
+    var was = existing ? Number(existing[f[i]] || 0) : 0, now = Number(data[f[i]] || 0);
+    if (was !== now) return 'forbidden';
+  }
+  return null;
 }
 function requireAdminOrFinance_(user) {
   if (user.role !== 'admin' && user.role !== 'finance') throw new Error('forbidden');
@@ -125,7 +146,8 @@ function requireCompanyWide_(user) {
 // editable cell, so a tampered row cannot open a fixed one.
 var PERM_HQ_ = ['finance', 'accountant', 'operations_manager', 'deputy_operations_manager'];
 var PERM_KEYS_ = ['reconcile_view', 'audit', 'risk_view', 'profit_view', 'costs_edit', 'odoo_var', 'odoo_pvs', 'deputy_validate', 'deputy_approve',
-  'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers'];
+  'scr_dashboard', 'scr_entries', 'scr_collections', 'scr_colReports', 'scr_report', 'scr_comparison', 'scr_inventory', 'scr_customers',
+  'md_view', 'md_edit', 'md_add', 'md_delete'];
 // The screens in the menu (scr_*, the owner the same day: "my decision which role opens which screen"):
 // the app hides a screen a role may not open and will not show it. What each role may READ is still the
 // server's role-based scope, so a screen can be taken from a role that has it today and given back,
@@ -161,7 +183,12 @@ var PERM_DEFS_ = {
   // the branch and area managers count stock and record purchases there: fixed for them
   // stock carries unit costs, kept from drivers, branch workers and collectors; area and branch managers record their stock there
   scr_inventory: { menu: true, roles: PERM_RPT_, edit: PERM_HQ_, why: { on: 'stock', off: 'costs' } },
-  scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ }
+  scr_customers: { menu: true, roles: PERM_CW_, edit: PERM_HQ_ },
+  // master data, given person by person only (userOnly: the role table never carries them)
+  md_view: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' } },
+  md_edit: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' },
+  md_add: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' },
+  md_delete: { userOnly: true, roles: ['admin'], edit: PERM_HQ_, why: { on: 'admin', off: 'md' }, needs: 'md_view' }
 };
 var PERM_ALL_ROLES_ = ['admin', 'finance', 'accountant', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager', 'collector', 'driver', 'branch_worker'];
 function permDef_(key) { return typeof key === 'string' && hasOwn_(PERM_DEFS_, key) ? PERM_DEFS_[key] : null; }
@@ -205,21 +232,41 @@ function permOverrides_(cfg) {
   var p = (cfg || config_()).permissions;
   return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
 }
-function permRoleHasIn_(key, role, o) {
+// uo: one person's own choices ({key: true|false}, see permUserOv_), or nothing for the role alone
+function permRoleHasIn_(key, role, o, uo) {
   var d = permDef_(key);
   if (!d || PERM_ALL_ROLES_.indexOf(role) < 0) return false;
   var on = d.roles.indexOf(role) >= 0;
   if (!permLockReason_(key, role)) {
-    var row = hasOwn_(o, key) ? o[key] : null;
+    var row = hasOwn_(o, key) && !d.userOnly ? o[key] : null;
     if (row && typeof row === 'object' && hasOwn_(row, role) && typeof row[role] === 'boolean') on = row[role];
     else if (d.was && hasOwn_(o, d.was)) {
       var old = o[d.was];
       if (old && typeof old === 'object' && hasOwn_(old, role) && typeof old[role] === 'boolean') on = old[role];
     }
+    // the person's own choice beats the role's, in the same editable cells only
+    if (uo && hasOwn_(uo, key) && typeof uo[key] === 'boolean') on = uo[key];
   }
   // a row that needs another (editing costs needs seeing them) is off without it
-  if (on && d.needs && !permRoleHasIn_(d.needs, role, o)) on = false;
+  if (on && d.needs && !permRoleHasIn_(d.needs, role, o, uo)) on = false;
   return on;
+}
+// ---------- One person's own access (2026-12-17, the owner) ----------
+// "with every user profile I need to see the screens he accesses and all available screens, and add one
+// screen to a specific user". Stored in the config row beside the role table: config.userPerms[userId] =
+// {role, keys: {key: true|false}}. A choice is read only in a cell the role table may change for that
+// person's role (permLockReason_), so the fixed money rows, the admin column and the server's read scope hold
+// for a person exactly as for a role. The role is kept with the choices: a person whose role changes starts
+// again from the new role's defaults. Same lock and version (permVersion) as the role table.
+function permUserMap_(cfg) {
+  var p = (cfg || config_()).userPerms;
+  return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+}
+function permUserOv_(user, cfg) {
+  if (!user || typeof user.id !== 'string') return null;
+  var m = permUserMap_(cfg), e = hasOwn_(m, user.id) ? m[user.id] : null;
+  if (!e || typeof e !== 'object' || e.role !== user.role || !e.keys || typeof e.keys !== 'object') return null;
+  return e.keys;
 }
 function permRoleHas_(key, role) {
   // a cached answer that passed this check must follow a change of the table (Code.gs deps)
@@ -227,7 +274,17 @@ function permRoleHas_(key, role) {
   if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, SHEETS.CONFIG)) version_(SHEETS.CONFIG);
   return permRoleHasIn_(key, role, permOverrides_());
 }
-function can_(user, key) { return !!user && permRoleHas_(key, user.role); }
+// the role's table plus the person's own choices: every check of a right goes through here
+function can_(user, key) {
+  if (!user) return false;
+  var ex = EXEC_;
+  if (ex && ex.deps && !Object.prototype.hasOwnProperty.call(ex.deps, SHEETS.CONFIG)) version_(SHEETS.CONFIG);
+  return permRoleHasIn_(key, user.role, permOverrides_(), permUserOv_(user));
+}
+function permUserEff_(user, cfg) {
+  var c = cfg || config_(), o = permOverrides_(c), uo = permUserOv_(user, c);
+  return PERM_KEYS_.filter(function (k) { return permRoleHasIn_(k, user.role, o, uo); });
+}
 function requirePerm_(user, key) { if (!can_(user, key)) throw new Error('forbidden'); }
 function permEffectiveIn_(o) {
   var out = {};
@@ -235,14 +292,17 @@ function permEffectiveIn_(o) {
   return out;
 }
 // what every screen needs to follow the table (sent in listMeta to every role: nothing secret)
-function permMeta_() {
+// mine: what the signed-in person has, their own choices included (sent to them alone)
+function permMeta_(user) {
   var cfg = config_(), defs = {};
   PERM_KEYS_.forEach(function (k) {
     var d = PERM_DEFS_[k], locks = {};
     PERM_ALL_ROLES_.forEach(function (r) { var why = permLockReason_(k, r); if (why) locks[r] = why; });
-    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu };
+    defs[k] = { roles: d.roles.slice(), locks: locks, needs: d.needs || null, menu: !!d.menu, userOnly: !!d.userOnly };
   });
-  return { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
+  var out = { version: Number(cfg.permVersion || 0), keys: PERM_KEYS_.slice(), defs: defs, eff: permEffectiveIn_(permOverrides_(cfg)) };
+  if (user && user.role) out.mine = permUserEff_(user, cfg);
+  return out;
 }
 // The actions behind the editable rows, checked before a cached answer is served too
 // a screen's own reads follow its row too (2026-12-12): unticked, the server refuses them as well.
@@ -260,7 +320,7 @@ function permHistory_() {
 }
 function actionAdminGetPermissions_(req, user) {
   requireAdmin_(user);
-  return { ok: true, perms: permMeta_(), history: permHistory_() };
+  return { ok: true, perms: permMeta_(user), history: permHistory_() };
 }
 // changes: [{key, role, on}], or reset: true for every editable cell back to its default.
 // All or nothing; version must be the one the screen was drawn from.
@@ -276,7 +336,7 @@ function actionAdminSetPermissions_(req, user) {
     // copy what is stored, editable cells only
     PERM_KEYS_.forEach(function (k) {
       PERM_ALL_ROLES_.forEach(function (r) {
-        if (permLockReason_(k, r)) return;
+        if (permLockReason_(k, r) || PERM_DEFS_[k].userOnly) return;
         var row = hasOwn_(cur, k) ? cur[k] : null;
         if (row && typeof row === 'object' && hasOwn_(row, r) && typeof row[r] === 'boolean') { next[k] = next[k] || {}; next[k][r] = row[r]; }
       });
@@ -290,7 +350,7 @@ function actionAdminSetPermissions_(req, user) {
       for (var i = 0; i < changes.length; i++) {
         var c = changes[i] || {};
         if (!permDef_(c.key) || typeof c.role !== 'string' || PERM_ALL_ROLES_.indexOf(c.role) < 0 || typeof c.on !== 'boolean') return { ok: false, error: 'invalid_input' };
-        if (permLockReason_(c.key, c.role)) return { ok: false, error: 'perm_locked', key: c.key, role: c.role };
+        if (permLockReason_(c.key, c.role) || PERM_DEFS_[c.key].userOnly) return { ok: false, error: 'perm_locked', key: c.key, role: c.role };
         next[c.key] = next[c.key] || {};
         next[c.key][c.role] = c.on;
       }
@@ -318,7 +378,7 @@ function actionAdminSetPermissions_(req, user) {
         if (a !== b) diff.push({ key: k, role: r, from: a, to: b });
       });
     });
-    if (!diff.length) return { ok: true, changed: 0, perms: permMeta_() };
+    if (!diff.length) return { ok: true, changed: 0, perms: permMeta_(user) };
     cfg.permissions = next;
     cfg.permVersion = ver + 1;
     writeRow(SHEETS.CONFIG, cfg);
@@ -327,7 +387,84 @@ function actionAdminSetPermissions_(req, user) {
       logAudit_('permission_changed', user.id, d.key + ' | ' + d.role + ': ' + (d.from ? 'on' : 'off') + ' → ' + (d.to ? 'on' : 'off') + (reset ? ' (reset)' : '') + ' | v' + (ver + 1));
     });
     freshenExec_();
-    return { ok: true, changed: diff.length, changes: diff, perms: permMeta_() };
+    return { ok: true, changed: diff.length, changes: diff, perms: permMeta_(user) };
+  } finally { lock.releaseLock(); }
+}
+
+// One person's page: every row, whether they have it, where that comes from, and whether it can change.
+function permUserView_(target, cfg) {
+  var c = cfg || config_(), o = permOverrides_(c), uo = permUserOv_(target, c) || {}, rows = {};
+  PERM_KEYS_.forEach(function (k) {
+    var lock = permLockReason_(k, target.role), own = !lock && hasOwn_(uo, k) && typeof uo[k] === 'boolean' ? uo[k] : null;
+    rows[k] = { on: permRoleHasIn_(k, target.role, o, uo), role: permRoleHasIn_(k, target.role, o, null), own: own, lock: lock || null };
+  });
+  return { userId: target.id, role: target.role, version: Number(c.permVersion || 0), rows: rows };
+}
+function permUserHistory_(id) {
+  return readSheet(SHEETS.AUDIT).filter(function (a) { return a.action === 'user_permission_changed' && String(a.detail || '').indexOf(id + ' | ') === 0; })
+    .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, 100)
+    .map(function (a) { return { at: a.at, userId: a.userId, detail: a.detail }; });
+}
+function actionAdminGetUserPermissions_(req, user) {
+  requireAdmin_(user);
+  var target = typeof req.userId === 'string' ? getById_(SHEETS.USERS, req.userId) : null;
+  if (!target) return { ok: false, error: 'not_found' };
+  return { ok: true, view: permUserView_(target), history: permUserHistory_(target.id) };
+}
+// changes: [{key, on: true|false|null}] (null = follow the role again), or reset: true for all of them.
+function actionAdminSetUserPermissions_(req, user) {
+  requireAdmin_(user);
+  var lock = scriptLock_();
+  lock.waitLock(30000);
+  freshenExec_();
+  try {
+    var target = typeof req.userId === 'string' ? getById_(SHEETS.USERS, req.userId) : null;
+    if (!target) return { ok: false, error: 'not_found' };
+    var cfg = configRW_(), ver = Number(cfg.permVersion || 0);
+    if (Number(req.version) !== ver) return { ok: false, error: 'perm_conflict', version: ver };
+    var o = permOverrides_(cfg), cur = permUserOv_(target, cfg) || {}, next = {};
+    // keep what is stored and still means something: editable cells, true or false
+    safeOwnKeys_(cur).forEach(function (k) { if (permDef_(k) && !permLockReason_(k, target.role) && typeof cur[k] === 'boolean') next[k] = cur[k]; });
+    var reset = req.reset === true, changes = Array.isArray(req.changes) ? req.changes : [];
+    if (!reset && !changes.length) return { ok: false, error: 'invalid_input' };
+    if (changes.length > PERM_KEYS_.length) return { ok: false, error: 'invalid_input' };
+    if (reset) next = {};
+    else {
+      for (var i = 0; i < changes.length; i++) {
+        var ch = changes[i] || {};
+        if (!permDef_(ch.key) || !(typeof ch.on === 'boolean' || ch.on === null)) return { ok: false, error: 'invalid_input' };
+        if (permLockReason_(ch.key, target.role)) return { ok: false, error: 'perm_locked', key: ch.key, role: target.role };
+        if (ch.on === null) delete next[ch.key]; else next[ch.key] = ch.on;
+      }
+    }
+    // a row that needs another: asked on without it is refused, not silently off
+    for (var j = 0; j < PERM_KEYS_.length; j++) {
+      var kk = PERM_KEYS_[j], dd = PERM_DEFS_[kk];
+      if (!dd.needs) continue;
+      var asked = hasOwn_(next, kk) ? next[kk] : permRoleHasIn_(kk, target.role, o, null);
+      if (asked && !permRoleHasIn_(dd.needs, target.role, o, next)) return { ok: false, error: 'perm_needs', key: kk, needs: dd.needs };
+    }
+    var diff = [];
+    PERM_KEYS_.forEach(function (k) {
+      var a = permRoleHasIn_(k, target.role, o, cur), b = permRoleHasIn_(k, target.role, o, next);
+      var sa = hasOwn_(cur, k) ? cur[k] : null, sb = hasOwn_(next, k) ? next[k] : null;
+      if (a !== b || sa !== sb) diff.push({ key: k, from: a, to: b, own: sb });
+    });
+    if (!diff.length) return { ok: true, changed: 0, view: permUserView_(target, cfg) };
+    var all = {};
+    var m = permUserMap_(cfg);
+    safeOwnKeys_(m).forEach(function (id) { if (id !== target.id) all[id] = m[id]; });
+    if (safeOwnKeys_(next).length) all[target.id] = { role: target.role, keys: next };
+    cfg.userPerms = all;
+    cfg.permVersion = ver + 1;
+    writeRow(SHEETS.CONFIG, cfg);
+    // one row per cell: whose, which, from what to what, and whether it is now the person's own choice or the role's
+    diff.forEach(function (d) {
+      logAudit_('user_permission_changed', user.id, target.id + ' | ' + d.key + ': ' + (d.from ? 'on' : 'off') + ' → ' + (d.to ? 'on' : 'off') +
+        (d.own === null ? ' (role)' : ' (own)') + (reset ? ' (reset)' : '') + ' | v' + (ver + 1));
+    });
+    freshenExec_();
+    return { ok: true, changed: diff.length, changes: diff, view: permUserView_(target), history: permUserHistory_(target.id) };
   } finally { lock.releaseLock(); }
 }
 
@@ -1217,7 +1354,11 @@ function inFlightError_(kind, before, after) {
 }
 
 function actionAdminSaveEntity_(req, user) {
-  requireManager_(user);
+  var mdSheet = typeof req.kind === 'string' && hasOwn_(ENTITY_SHEET, req.kind) ? ENTITY_SHEET[req.kind] : null;
+  var mdOld = mdSheet && typeof req.id === 'string' && req.id ? getById_(mdSheet, req.id) : null;
+  requireMd_(user, mdOld ? 'md_edit' : 'md_add');
+  var mdCost = mdCostError_(user, req.kind, mdOld, req.data);
+  if (mdCost) return { ok: false, error: mdCost };
   // the duplicate check and the new number must see the same file: hold the
   // lock from the check to the write (writeRow releases it)
   var lock = scriptLock_();
@@ -1234,7 +1375,7 @@ function actionAdminSaveEntity_(req, user) {
 // A row with an id updates that record. The client resolves names and
 // numbers to ids and shows every row's problem before sending.
 function actionAdminImportEntities_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_view');
   if (!hasOwn_(ENTITY_SHEET, req.kind)) return { ok: false, error: 'invalid_kind' };
   var rows = Array.isArray(req.rows) ? req.rows : [];
   if (!rows.length) return { ok: false, error: 'invalid_input' };
@@ -1245,7 +1386,16 @@ function actionAdminImportEntities_(req, user) {
     var lock = scriptLock_();
     lock.waitLock(30000);
     var res;
-    try { freshenExec_(); res = saveEntity_({ kind: req.kind, id: r.id || null, data: r.data || {}, noTranslate: true }, user); }
+    try {
+      freshenExec_();
+      // each row is checked as what it is: a row with an id changes that record, one without adds
+      var old = r.id ? getById_(ENTITY_SHEET[req.kind], r.id) : null;
+      if (user.role !== 'admin' && !can_(user, old ? 'md_edit' : 'md_add')) res = { ok: false, error: 'forbidden' };
+      else {
+        var ce = mdCostError_(user, req.kind, old, r.data || {});
+        res = ce ? { ok: false, error: ce } : saveEntity_({ kind: req.kind, id: r.id || null, data: r.data || {}, noTranslate: true }, user);
+      }
+    }
     catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
     finally { try { lock.releaseLock(); } catch (e2) {} }
     if (res.ok) { if (r.id) updated++; else created++; saved.push(res.entity); }
@@ -1560,7 +1710,7 @@ function translationsMissing_() {
 // outlives the web app's limit and holds everyone else up (live, 2026-10-06).
 var TR_SLICE_ = 25;
 function actionAdminFillTranslations_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_edit');
   var added = fillTranslations_(translationsMissing_(), { max: 60 });
   logAudit_('admin_fill_translations', user.id, String(added));
   return { ok: true, added: added, left: translationsMissing_().length };
@@ -1597,7 +1747,7 @@ function translationsCatchUpStep_(max) {
 }
 // {src, ar, en, ur} or {rows:[...]}: a blank column keeps what is there
 function actionAdminSaveTranslation_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_edit');
   var rows = Array.isArray(req.rows) ? req.rows : [{ src: req.src, ar: req.ar, en: req.en, ur: req.ur }];
   if (!rows.length || rows.length > 1000) return { ok: false, error: 'invalid_input' };
   for (var i = 0; i < rows.length; i++) {
@@ -1622,8 +1772,9 @@ function actionAdminSaveTranslation_(req, user) {
 }
 
 function actionAdminDeleteEntity_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_delete');
   var kind = req.kind;
+  if (kind === 'cost_type' && mdCostError_(user, kind, null, {})) return { ok: false, error: 'forbidden' };
   var sheetName = hasOwn_(ENTITY_SHEET, kind) ? ENTITY_SHEET[kind] : null;
   if (!sheetName) return { ok: false, error: 'invalid_kind' };
   var target = getById_(sheetName, req.id);
@@ -2138,7 +2289,8 @@ function importCustomers_(rows, opts) {
 }
 
 function actionAdminImportCustomers_(req, user) {
-  requireManager_(user);
+  requireMd_(user, 'md_add');
+  if (req.update === true) requireMd_(user, 'md_edit');
   var rows = Array.isArray(req.rows) ? req.rows : [];
   if (!rows.length) return { ok: false, error: 'invalid_input' };
   // each row takes the lock and re-reads the list: 500 finish well inside one run
@@ -2285,7 +2437,7 @@ function actionMeta_(req, user) {
     incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, customerCompanies: ccMetaSafe_(user), cities: cities, channels: channels,
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
-    perms: permMeta_(),
+    perms: permMeta_(user),
     config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
   };
 }

@@ -2161,7 +2161,7 @@ function actionDeputyRejectBatch_(req, user) {
 
 function notifyDeputyPendingBatch_(batch) {
   readSheet(SHEETS.USERS).filter(function (u) {
-    return (permRoleHas_('deputy_approve', u.role) || u.role === 'finance') && nmReach_(u) && u.id !== batch.uploadedBy;
+    return (can_(u, 'deputy_approve') || u.role === 'finance') && nmReach_(u) && u.id !== batch.uploadedBy;
   }).forEach(function (u) { nmBatchMail_(u, 'batch_pending', batch, { open: 'deputy_batch' }); });
 }
 
@@ -2336,11 +2336,11 @@ function escalateLargeAmount_(handoff, skip) {
 var AREA_APPROVER_ROLES_ = ['deputy_operations_manager', 'operations_manager'];
 // who beside the admin checks the requests is the admin's table since 2026-12-11 (deputy_validate, Admin.gs);
 // AREA_APPROVER_ROLES_ is its default
-function isAreaApprover_(role) { return role !== 'admin' && permRoleHas_('deputy_validate', role); }
+function isAreaApprover_(u) { return !!u && u.role !== 'admin' && can_(u, 'deputy_validate'); }
 // the area batches the same way (deputy_approve); the admin stands in while nobody else may
-function isBatchApprover_(role) { return role !== 'admin' && permRoleHas_('deputy_approve', role); }
+function isBatchApprover_(u) { return !!u && u.role !== 'admin' && can_(u, 'deputy_approve'); }
 function requireDeputy_(user) {
-  if (!permRoleHas_('deputy_validate', user.role)) throw new Error('forbidden');
+  if (!can_(user, 'deputy_validate')) throw new Error('forbidden');
 }
 function deputyHandoffGuard_(h, user) {
   if (!h) return 'not_found';
@@ -2523,7 +2523,7 @@ function actionDeputyReturnHandoff_(req, user) {
 }
 function notifyDeputyPendingHandoff_(h) {
   readSheet(SHEETS.USERS).filter(function (u) {
-    return nmReach_(u) && (isAreaApprover_(u.role) || u.role === 'admin') && u.id !== h.fromUserId && u.id !== h.toUserId;
+    return nmReach_(u) && (isAreaApprover_(u) || u.role === 'admin') && u.id !== h.fromUserId && u.id !== h.toUserId;
   }).forEach(function (u) { nmHandoffMail_(u, h.resubmitOf ? 'deputy_validate_rev' : 'deputy_validate', h, { open: 'deputy_validate' }); });
 }
 
@@ -4048,7 +4048,7 @@ function actionDashboard_(req, user) {
   var handoffs = readSheet(SHEETS.HANDOFFS).filter(function (h) { return inActiveArea_(user, h); });
   var pendingForMe = handoffs.filter(function (h) {
     if (h.status === 'pending' && h.toUserId === user.id) return true;
-    return isAreaApprover_(user.role) && h.status === 'pending_deputy';
+    return isAreaApprover_(user) && h.status === 'pending_deputy';
   });
   var heldByMe = handoffs.filter(function (h) { return h.status === 'confirmed' && h.toUserId === user.id && !h.consumedBy; });
   var disputedInvolvingMe = handoffs.filter(function (h) {
@@ -4091,11 +4091,11 @@ function actionMyPendingActions_(req, user) {
   var handoffs = readSheet(SHEETS.HANDOFFS).filter(function (h) { return inActiveArea_(user, h); });
   var isMoney = user.role === 'admin' || user.role === 'finance';
   var users = readSheet(SHEETS.USERS);
-  var activeDeputy = users.some(function (u) { return isAreaApprover_(u.role) && u.active !== false; });
-  var isDeputy = isAreaApprover_(user.role) || (user.role === 'admin' && !activeDeputy);
+  var activeDeputy = users.some(function (u) { return isAreaApprover_(u) && u.active !== false; });
+  var isDeputy = isAreaApprover_(user) || (user.role === 'admin' && !activeDeputy);
   // area batches follow their own row of the admin's table (deputy_approve)
-  var activeBatchDeputy = users.some(function (u) { return isBatchApprover_(u.role) && u.active !== false; });
-  var isBatchDeputy = isBatchApprover_(user.role) || (user.role === 'admin' && !activeBatchDeputy);
+  var activeBatchDeputy = users.some(function (u) { return isBatchApprover_(u) && u.active !== false; });
+  var isBatchDeputy = isBatchApprover_(user) || (user.role === 'admin' && !activeBatchDeputy);
   var clusters = readSheet(SHEETS.CLUSTERS);
 
   handoffs.forEach(function (h) {

@@ -3071,7 +3071,7 @@ function waAiTool_(user, name, inp, ctx) {
     if (name === 'handovers') {
       var lh = actionListHandoffs_({ recentDays: 15 }, user);
       if (!lh || !lh.ok) return { error: String(lh && lh.error || 'not_allowed') };
-      var openSt = ['pending', 'pending_deputy', 'disputed', 'returned'], nm = waAiNames_(), deputyOk = isAreaApprover_(user.role) || user.role === 'admin';
+      var openSt = ['pending', 'pending_deputy', 'disputed', 'returned'], nm = waAiNames_(), deputyOk = isAreaApprover_(user) || user.role === 'admin';
       var hl = (lh.handoffs || []).filter(function (h) { return inp.status === 'all' || openSt.indexOf(h.status) >= 0; })
         .filter(function (h) { return !place || !place.locationId || h.locationId === place.locationId; });
       hl.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
@@ -3136,7 +3136,7 @@ function waAiTool_(user, name, inp, ctx) {
         if (ph.diffRequest) return { error: 'diff_waiting: open the app' };
         if (amt == null && blindReceipt_()) return { error: 'count_required: ask the person how much cash they counted, then call again with amount' };
       } else if (act === 'approve_request') {
-        if (!(isAreaApprover_(user.role) || user.role === 'admin')) return { error: 'not_allowed' };
+        if (!(isAreaApprover_(user) || user.role === 'admin')) return { error: 'not_allowed' };
         var ge = deputyHandoffGuard_(ph, user);
         if (ge) return { error: ge };
         amt = null;
