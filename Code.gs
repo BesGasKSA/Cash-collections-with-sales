@@ -563,7 +563,7 @@ var UNSAFE_KEYS_ = { '__proto__': true, 'constructor': true, 'prototype': true }
 function safeOwnKeys_(obj) {
   var out = [];
   for (var k in obj) {
-    if (obj.hasOwnProperty(k) && !UNSAFE_KEYS_.hasOwnProperty(k)) out.push(k);
+    if (Object.prototype.hasOwnProperty.call(obj, k) && !UNSAFE_KEYS_.hasOwnProperty(k)) out.push(k);
   }
   return out;
 }

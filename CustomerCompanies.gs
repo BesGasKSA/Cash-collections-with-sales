@@ -30,7 +30,7 @@ function ccDeliveryFees_(co, customers) {
 function qtPartyRow_(id) {
   id = String(id || '');
   var co = ccGet_(id);
-  if (co) { co.isCompany = true; co.deliveryFees = co.deliveryFees || ccDeliveryFees_(co); return co; }
+  if (co) { co = JSON.parse(JSON.stringify(co)); co.isCompany = true; co.deliveryFees = co.deliveryFees || ccDeliveryFees_(co); return co; }
   return getById_(SHEETS.CUSTOMERS, id);
 }
 // every customer row a party stands for: a company's branches, or the customer itself
@@ -298,3 +298,13 @@ function ccMeta_(user, conBy) {
     return o;
   });
 }
+
+// a contract made with a company names its branches as the delivery points, unless the quotation named them
+function ccDefaultPoints_(party, terms) {
+  if (party && party.isCompany && !String(terms.deliveryPoints || '').trim()) {
+    terms.deliveryPoints = ccBranches_(party.id).filter(function (b) { return b.active !== false; })
+      .map(function (b) { return b.branchName || b.name; }).join('، ').slice(0, 1000);
+  }
+  return terms;
+}
+function ccMetaSafe_(user) { try { return ccMeta_(user, qtActiveContracts_()); } catch (e) { console.error('companies meta: ' + e); return []; } }

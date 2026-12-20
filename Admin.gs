@@ -2228,7 +2228,7 @@ function actionMeta_(req, user) {
   if (!isCompanyWide_(user.role)) {
     // holders' iqama numbers are private, and they are sign-in names
     pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
-    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null, contract: c.contract || null }; });
+    customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null, contract: c.contract || null, companyId: c.companyId || null, branchName: c.branchName || '' }; });
     // non-admins get every row (ids needed for pickers/labels) but only the
     // safe columns per the reference app's rule: restrict fields, not rows.
     users = users.map(function (u) {
@@ -2282,7 +2282,7 @@ function actionMeta_(req, user) {
     ok: true, costTypes: costTypes, myAreas: myAreas, activeAreaId: activeAreaId,
     locations: locations, stores: stores, cars: cars, pos: pos,
     clusters: clusters, zones: zones, products: products, stockItems: stockItems, users: users,
-    incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, cities: cities, channels: channels,
+    incomeItems: incomeItems, expenseItems: expenseItems, customers: customers, customerCompanies: ccMetaSafe_(user), cities: cities, channels: channels,
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
     perms: permMeta_(),

@@ -222,8 +222,18 @@ function invTotals_(lines) {
   return { ex: r2_(t.ex), vat: r2_(t.vat), total: r2_(t.total) };
 }
 function buyerOf_(cu) {
+  var addr = function (r) { return { buildingNo: r.buildingNo || '', street: r.street || '', district: r.district || '', city: r.city || '', postalCode: r.postalCode || '', additionalNo: r.additionalNo || '' }; };
+  // a branch of a company: the buyer on the invoice is the legal company, the branch is the site
+  // supplied (CustomerCompanies.gs, 2026-12-17). An invoice already issued keeps the buyer it was issued to.
+  var co = cu && cu.companyId && typeof ccGet_ === 'function' ? ccGet_(cu.companyId) : null;
+  if (co) {
+    var coAddr = addr(co), siteAddr = addr(cu), hasCoAddr = !!(coAddr.street || coAddr.city || coAddr.buildingNo);
+    return { id: cu.id, code: cu.code || '', name: co.legalName || co.name || '', nameEn: co.nameEn || '', vatNumber: co.vatNumber || '', crNumber: co.crNumber || '',
+      phone: co.phone || cu.phone || '', email: co.email || cu.email || '', address: hasCoAddr ? coAddr : siteAddr,
+      companyId: co.id, companyCode: co.code || '', site: { name: cu.name || '', branchName: cu.branchName || '', address: siteAddr } };
+  }
   return { id: cu.id, code: cu.code || '', name: cu.name || '', nameEn: cu.nameEn || '', vatNumber: cu.vatNumber || '', crNumber: cu.crNumber || '', phone: cu.phone || '', email: cu.email || '',
-    address: { buildingNo: cu.buildingNo || '', street: cu.street || '', district: cu.district || '', city: cu.city || '', postalCode: cu.postalCode || '', additionalNo: cu.additionalNo || '' } };
+    address: addr(cu) };
 }
 function actionCreateInvoice_(req, user) {
   if (!custCanWrite_(user)) return { ok: false, error: 'forbidden' };

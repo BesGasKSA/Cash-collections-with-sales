@@ -55,18 +55,25 @@ function actionSaveCustomerProfile_(req, user) {
   var c = cuProfileClean_(req.profile);
   if (c.error) return { ok: false, error: c.error, field: c.field };
   return withCashLock_(function () {
-    var cu = getById_(SHEETS.CUSTOMERS, req.customerId);
-    if (!cu) return { ok: false, error: 'unknown_customer' };
+    // a company's legal identity is saved on the company; a branch of a company keeps only its site details
+    var isCo = !!req.companyId;
+    var cu = isCo ? ccGet_(req.companyId) : getById_(SHEETS.CUSTOMERS, req.customerId);
+    if (!cu) return { ok: false, error: isCo ? 'not_found' : 'unknown_customer' };
+    if (!isCo && cu.companyId) {
+      var legal = CC_LEGAL_FIELDS_.filter(function (k) { return hasOwn_(c.profile, k) && String(c.profile[k] == null ? '' : c.profile[k]) !== String(cu[k] == null ? '' : cu[k]); });
+      if (legal.length) return { ok: false, error: 'legal_on_company', field: legal[0], companyId: cu.companyId };
+      CC_LEGAL_FIELDS_.forEach(function (k) { delete c.profile[k]; });
+    }
     var diff = [];
     safeOwnKeys_(c.profile).forEach(function (k) {
       var was = cu[k] == null ? '' : String(cu[k]), now = c.profile[k] == null ? '' : String(c.profile[k]);
       if (was !== now) { diff.push(k + ': ' + was + ' → ' + now); cu[k] = c.profile[k]; }
     });
-    if (!diff.length) return { ok: true, customer: cu, unchanged: true };
+    if (!diff.length) return isCo ? { ok: true, company: cu, unchanged: true } : { ok: true, customer: cu, unchanged: true };
     cu.updatedAt = new Date().toISOString();
-    writeRow(SHEETS.CUSTOMERS, cu);
-    logAudit_('customer_profile', user.id, cu.id + ' ' + diff.join('; '));
-    return { ok: true, customer: cu };
+    writeRow(isCo ? SHEETS.CUSTOMER_COMPANIES : SHEETS.CUSTOMERS, cu);
+    logAudit_(isCo ? 'customer_company' : 'customer_profile', user.id, cu.id + ' ' + diff.join('; '));
+    return isCo ? { ok: true, company: cu } : { ok: true, customer: cu };
   });
 }
 
@@ -196,8 +203,10 @@ function actionSaveQuotation_(req, user) {
     if (d.id && !q) return { ok: false, error: 'not_found' };
     if (q && q.status !== 'draft') return { ok: false, error: 'quote_locked' };
     if (!q) { var again = qtFind_(req.clientRef, user.id, SHEETS.QUOTATIONS); if (again) return { ok: true, quotation: qtOut_(again), already: true }; }
-    var cu = getById_(SHEETS.CUSTOMERS, String(q ? q.customerId : d.customerId || ''));
+    var cu = qtPartyRow_(q ? q.customerId : d.customerId);
     if (!cu) return { ok: false, error: 'unknown_customer' };
+    // a branch of a company is quoted through its company: one offer and one contract for all its sites
+    if (cu.companyId) return { ok: false, error: 'use_company', companyId: cu.companyId };
     if (cu.active === false) return { ok: false, error: 'invalid_customer' };
     var vat = vatRate_();
     var lc = qtLinesClean_(d.lines, cu, vat);
@@ -238,7 +247,7 @@ function actionSubmitQuotation_(req, user) {
     if (q.status !== 'draft') return { ok: false, error: 'quote_locked' };
     if (qtState_(q) === 'expired') return { ok: false, error: 'quote_expired' };
     if (!q.lines || !q.lines.length) return { ok: false, error: 'lines_required' };
-    var cu = getById_(SHEETS.CUSTOMERS, q.customerId);
+    var cu = qtPartyRow_(q.customerId);
     if (!cu) return { ok: false, error: 'unknown_customer' };
     q.status = 'pending'; q.submittedBy = user.id; q.submittedAt = new Date().toISOString();
     q.buyer = buyerOf_(cu); q.buyer.legalName = cu.legalName || cu.name || ''; q.buyer.entityType = cu.entityType || '';
@@ -298,7 +307,7 @@ function actionReviseQuotation_(req, user) {
     if (['converted', 'cancelled', 'superseded', 'draft'].indexOf(q.status) >= 0) return { ok: false, error: 'quote_locked' };
     var now = new Date().toISOString(), root = q.rootId || q.id;
     var maxRev = readSheet(SHEETS.QUOTATIONS).filter(function (r) { return (r.rootId || r.id) === root; }).reduce(function (m, r) { return Math.max(m, Number(r.rev || 1)); }, 1);
-    var cu = getById_(SHEETS.CUSTOMERS, q.customerId);
+    var cu = qtPartyRow_(q.customerId);
     var lc = qtLinesClean_(q.lines.map(function (l) { return { productId: l.productId, qty: l.qty, unitPrice: l.unitPrice }; }), cu, vatRate_());
     var n = { customerId: q.customerId, status: 'draft', rev: maxRev + 1, rootId: root, revisionOf: q.id, txNo: q.txNo, createdBy: user.id, createdAt: now,
       clientRef: req.clientRef ? String(req.clientRef).slice(0, 80) : null, lines: lc.error ? q.lines : lc.lines, vatRate: vatRate_(),
@@ -411,7 +420,7 @@ function conRender_(tpl, vals) {
 var CON_REQUIRED_ = ['contractDate', 'contractCity', 'coNameAr', 'coCr', 'coUnified', 'coVat', 'coAddress', 'coSignatory', 'coSignatoryTitle',
   'coBank', 'coIban', 'cuName', 'cuCr', 'cuAddress', 'cuSignatory', 'cuSignatoryTitle', 'startDate', 'deliveryPoints', 'capacitiesText'];
 function conDoc_(c) {
-  var p1 = c.partyOne || conPartyOne_(), p2 = c.partyTwo || conPartyTwo_(getById_(SHEETS.CUSTOMERS, c.customerId) || {});
+  var p1 = c.partyOne || conPartyOne_(), p2 = c.partyTwo || conPartyTwo_(qtPartyRow_(c.customerId) || {});
   var vals = conFieldValues_(c, p1, p2);
   var doc = conRender_(conTemplate_(c.templateVersion), vals);
   doc.required = CON_REQUIRED_.filter(function (f) { return vals[f] === '' || vals[f] == null; });
@@ -467,14 +476,14 @@ function actionCreateContract_(req, user) {
     if (!q) return { ok: false, error: 'not_found' };
     if (q.status === 'converted') return { ok: false, error: 'already_converted', contractId: q.convertedTo || null };
     if (q.status !== 'accepted') return { ok: false, error: 'quote_not_accepted' };
-    var cu = getById_(SHEETS.CUSTOMERS, q.customerId);
+    var cu = qtPartyRow_(q.customerId);
     if (!cu) return { ok: false, error: 'unknown_customer' };
     var open = readSheet(SHEETS.CONTRACTS).filter(function (c) { return c.customerId === cu.id && (c.status === 'draft' || c.status === 'pending'); })[0];
     if (open) return { ok: false, error: 'contract_open', contractId: open.id, contractNo: open.txNo || '' };
     var now = new Date().toISOString(), today = todayRiyadh_();
     var c = { customerId: cu.id, quotationId: q.id, quotationNo: q.txNo || '', quotationRev: q.rev || 1, status: 'draft', version: 1,
       templateVersion: conTemplate_().version, contractDate: today, contractCity: (companyProfile_().city || 'الرياض'), startDate: today,
-      terms: JSON.parse(JSON.stringify(q.terms || CON_TERM_DEFAULTS_)), lines: q.lines, totals: q.totals, vatRate: q.vatRate,
+      terms: ccDefaultPoints_(cu, JSON.parse(JSON.stringify(q.terms || CON_TERM_DEFAULTS_))), lines: q.lines, totals: q.totals, vatRate: q.vatRate,
       createdBy: user.id, createdAt: now, editors: [user.id], updatedAt: now, updatedBy: user.id, clientRef: req.clientRef ? String(req.clientRef).slice(0, 80) : null };
     qtHistory_(c, user, 'created', 'from ' + (q.txNo || q.id) + ' rev ' + (q.rev || 1));
     c = writeRow(SHEETS.CONTRACTS, qtNumber_(SHEETS.CONTRACTS, c));
@@ -549,7 +558,7 @@ function actionDecideContract_(req, user) {
       return null;
     }
     // freeze: the parties as they are now, the text as it reads now, the prices, and the stamp over all of it
-    var cu = getById_(SHEETS.CUSTOMERS, c.customerId);
+    var cu = qtPartyRow_(c.customerId);
     if (!cu) return { ok: false, error: 'unknown_customer' };
     c.partyOne = conPartyOne_(); c.partyTwo = conPartyTwo_(cu);
     var doc = conDoc_(c);
@@ -687,8 +696,14 @@ function qtPendingItems_(user, add) {
     try {
       var bal = actionCustomerBalances_({}, user);
       var custs = Object.create(null); readSheetRO_(SHEETS.CUSTOMERS).forEach(function (c) { custs[c.id] = c; });
+      var coBal = Object.create(null);
+      (bal.balances || []).forEach(function (b) { var c0 = custs[b.customerId]; if (c0 && c0.companyId) coBal[c0.companyId] = (coBal[c0.companyId] || 0) + Number(b.balance || 0); });
+      ccAll_().forEach(function (co) {
+        if (co.creditLimit == null || co.creditLimit === '' || !(coBal[co.id] > Number(co.creditLimit) + 0.004)) return;
+        add('credit_over_limit', { count: 1, amount: r2_(coBal[co.id] - Number(co.creditLimit)), refId: co.id, customerId: co.id, company: true });
+      });
       (bal.balances || []).forEach(function (b) {
-        var c = custs[b.customerId]; if (!c || c.creditLimit == null || c.creditLimit === '') return;
+        var c = custs[b.customerId]; if (!c || c.companyId || c.creditLimit == null || c.creditLimit === '') return;
         if (Number(b.balance || 0) > Number(c.creditLimit) + 0.004) add('credit_over_limit', { count: 1, amount: r2_(Number(b.balance) - Number(c.creditLimit)), refId: c.id, customerId: c.id });
       });
     } catch (e) { console.error('credit limit: ' + e); }
@@ -703,7 +718,7 @@ function qtNotify_(kind, row) {
       if (kind === 'quote_approve') to = users.filter(function (u) { return QT_APPROVE_ROLES_.indexOf(u.role) >= 0 && !qtParties_(row)[u.id]; });
       else if (kind === 'contract_approve') to = users.filter(function (u) { return CON_APPROVE_ROLES_.indexOf(u.role) >= 0 && !conParties_(row)[u.id]; });
       else to = users.filter(function (u) { return u.id === row.createdBy; });
-      var cu = getById_(SHEETS.CUSTOMERS, row.customerId) || {};
+      var cu = qtPartyRow_(row.customerId) || {};
       var no = (row.txNo || '') + (row.rev > 1 ? ' R' + row.rev : '') + (row.version > 1 ? ' v' + row.version : '');
       var txt = { quote_approve: ['عرض سعر بانتظار اعتمادك', 'A quotation waits for your approval'], contract_approve: ['عقد بانتظار اعتمادك', 'A contract waits for your approval'],
         quote_approved: ['تم اعتماد عرض السعر', 'Quotation approved'], quote_rejected: ['أُعيد عرض السعر', 'Quotation rejected'],
@@ -727,8 +742,12 @@ function qtActiveContracts_() {
     var prev = out[c.customerId];
     if (prev && prev.version > Number(c.version || 1)) return;
     var prices = {}; (c.lines || []).forEach(function (l) { prices[l.productId] = l.unitPrice; });
-    out[c.customerId] = { id: c.id, no: c.txNo || '', version: Number(c.version || 1), state: conState_(c), startDate: c.startDate, end: conCurrentEnd_(c), prices: prices,
-      paymentMode: (c.terms || {}).paymentMode || '', paymentDays: (c.terms || {}).paymentDays };
+    var rec = { id: c.id, no: c.txNo || '', version: Number(c.version || 1), state: conState_(c), startDate: c.startDate, end: conCurrentEnd_(c), prices: prices,
+      paymentMode: (c.terms || {}).paymentMode || '', paymentDays: (c.terms || {}).paymentDays, companyId: ccGet_(c.customerId) ? c.customerId : null };
+    out[c.customerId] = rec;
   });
+  // a company's contract also governs each of its branches (a branch's own one, from before it joined, gives way)
+  var custs = readSheetRO_(SHEETS.CUSTOMERS);
+  safeOwnKeys_(out).forEach(function (pid) { if (!out[pid].companyId) return; custs.forEach(function (b) { if (b.companyId === pid) out[b.id] = out[pid]; }); });
   return out;
 }
