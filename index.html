@@ -18446,18 +18446,21 @@ function eqForScreen_(entries, handoffs, report, open){
 // cash travels in. What was received short at a handover is its own line. The rows add up to Remaining to
 // the cent under any filter; the old list summed handover amounts and needed a "differs" note.
 // ---- Every product table grouped by category (2026-12-17, the owner: "all products screen reports categorized") ----
-// The dashboard's By-product card already folded its products into replacement (gas exchange), empty
-// cylinders and accessories. The same three groups now open every other product table: the sales report's
+// The dashboard's By-product card already folded its products into replacement (gas exchange), full
+// cylinders, empty cylinders and accessories. The same groups now open every other product table: the sales report's
 // Products tab, Odoo vs app, Odoo purchased vs sold and the profitability By-product report. A group row
 // carries its products' totals, worked out by each table's own row renderer from the summed figures, so
 // ratios (margin %, per unit, difference %) are the group's own, never a sum of percentages. Folded at
 // first; tap a group to open it. Exports stay flat, one row per product.
-var PCAT_ORDER_ = ['pdt_gEx', 'pdt_gEmpty', 'pdt_gOther'];
+// Full cylinders sold outright (stockEffect sell_full) are their own group (2026-12-20, the owner): a cylinder
+// with its gas is not an accessory. The item's own stock effect decides before its name does.
+var PCAT_ORDER_ = ['pdt_gEx', 'pdt_gFull', 'pdt_gEmpty', 'pdt_gOther'];
 function pcatOf_(productId, name){
   var P = (state.meta && state.meta.products) || [];
   var pr = productId ? byId(P, productId) : null;
   if (!pr && name) { var nn = normName_(name); pr = P.filter(function(p){ return normName_(p.name) === nn; })[0] || null; }
   var nm = String((pr && pr.name) || name || '');
+  if (pr && pr.stockEffect === 'sell_full') return 'pdt_gFull';
   if ((pr && pr.stockEffect === 'exchange') || /^\s*[اأإآ]ستبدال/.test(nm)) return 'pdt_gEx';
   if ((pr && pr.stockEffect === 'sell_empty') || /فارغ/.test(nm)) return 'pdt_gEmpty';
   return 'pdt_gOther';
@@ -18527,14 +18530,12 @@ function prodPanel_(list, open, withChannels, entries){
   var sum = rows.reduce(function(a, r){ return a + amt(r); }, 0), qty = rows.reduce(function(a, r){ return a + Number(r.qty || 0); }, 0);
   var pc = function(v){ return sum ? Math.round(v / sum * 1000) / 10 : 0; };
   // replacement (gas exchange) first, then everything else, each with its subtotal (2026-12-07, the owner)
-  var isEx = function(r){ var pr = r.productId ? byId(state.meta && state.meta.products, r.productId) : null; return !!(pr && pr.stockEffect === 'exchange') || /^\s*[اأإآ]ستبدال/.test(String(r.name || '')); };
-  var isEmpty = function(r){ var pr = r.productId ? byId(state.meta && state.meta.products, r.productId) : null; return !!(pr && pr.stockEffect === 'sell_empty') || /فارغ/.test(String(r.name || '')); };
   var byAmt = function(a, b){ return amt(b) - amt(a); };
-  var gEx = rows.filter(isEx).sort(byAmt), gEm = rows.filter(function(r){ return !isEx(r) && isEmpty(r); }).sort(byAmt), gOt = rows.filter(function(r){ return !isEx(r) && !isEmpty(r); }).sort(byAmt);
-  rows = gEx.concat(gEm, gOt);
+  var PG = pcatGroups_(rows, function(r){ return r.productId; }, function(r){ return r.name; }).map(function(g){ return [g.rows.sort(byAmt), g.key]; });
+  rows = PG.reduce(function(a, g){ return a.concat(g[0]); }, []);
   var grpOf = function(list, key){ var a = list.reduce(function(x, r){ return x + amt(r); }, 0), q = list.reduce(function(x, r){ return x + Number(r.qty || 0); }, 0);
     return '<tr class="pdt-grp" tabindex="0" role="button" aria-expanded="false" data-g="' + key + '"><td><span class="pdt-chev" aria-hidden="true">' + icon_('chevron') + '</span>' + esc(t(key)) + ' <small>' + list.length + '</small></td><td class="n num">' + esc(Number(q).toLocaleString('en-US')) + '</td><td class="n num">' + esc(money(a)) + '</td><td class="n num">' + pc(a) + '%</td></tr>'; };
-  var GRPS = [[gEx, 'pdt_gEx'], [gEm, 'pdt_gEmpty'], [gOt, 'pdt_gOther']].filter(function(g){ return g[0].length; }), GAT = {}, gi = 0;
+  var GRPS = PG, GAT = {}, gi = 0;
   GRPS.forEach(function(g){ GAT[gi] = g; gi += g[0].length; });
   var grpHead = function(i){ return GAT[i] ? grpOf(GAT[i][0], GAT[i][1]) : ''; };
   var grpKeyAt = function(i){ var k = ''; Object.keys(GAT).forEach(function(at){ if (+at <= i) k = GAT[at][1]; }); return k; };
