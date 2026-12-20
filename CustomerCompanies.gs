@@ -289,11 +289,31 @@ function actionRecordCompanyPayment_(req, user) {
   } finally { try { lock.releaseLock(); } catch (e2) {} }
 }
 
+// a wrong head-office transfer is voided whole: every branch's share of that reference, never one of them
+function actionVoidCompanyPayment_(req, user) {
+  if (!custCanWrite_(user)) return { ok: false, error: 'forbidden' };
+  var reason = String(req.reason || '').trim(), ref = String(req.ref || '').trim();
+  if (!reason) return { ok: false, error: 'reason_required' };
+  var co = ccGet_(req.companyId);
+  if (!co || !ref) return { ok: false, error: 'not_found' };
+  return withCashLock_(function () {
+    var rows = readSheet(SHEETS.CUSTOMER_PAYMENTS).filter(function (p) { return p.companyId === co.id && p.groupRef === ref; });
+    if (!rows.length) return { ok: false, error: 'not_found' };
+    rows = rows.filter(function (p) { return !p.voided; });
+    if (!rows.length) return { ok: false, error: 'already_voided' };
+    var now = new Date().toISOString();
+    rows.forEach(function (p) { p.voided = true; p.voidReason = reason.slice(0, 300); p.voidedBy = user.id; p.voidedAt = now; writeRow(SHEETS.CUSTOMER_PAYMENTS, p); });
+    logAudit_('company_payment_void', user.id, co.id + ' ' + ref + ' (' + rows.length + ' branches) ' + reason.slice(0, 200));
+    return { ok: true, count: rows.length };
+  });
+}
+
 // meta: every company with its contract in force; legal data and the limit only for company-wide roles
 function ccMeta_(user, conBy) {
-  var wide = isCompanyWide_(user.role);
+  var wide = isCompanyWide_(user.role), customers = readSheetRO_(SHEETS.CUSTOMERS);
   return ccAll_().map(function (co) {
     var o = wide ? JSON.parse(JSON.stringify(co)) : { id: co.id, code: co.code || '', name: co.name, nameEn: co.nameEn || '', active: co.active !== false, creditLimit: co.creditLimit == null ? null : co.creditLimit };
+    if (wide) o.deliveryFees = co.deliveryFees || ccDeliveryFees_(co, customers);
     if (conBy && conBy[co.id]) o.contract = conBy[co.id];
     return o;
   });

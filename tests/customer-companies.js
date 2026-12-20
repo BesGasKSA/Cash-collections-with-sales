@@ -99,6 +99,12 @@ var st2 = call({ action: 'companyStatement', token: fin, companyId: co.id });
 check(Math.round((st.closing - st2.closing) * 100) === 50055, 'the company balance falls by the transfer');
 check(call({ action: 'getCustomerStatement', token: fin, customerId: 'k1' }).closing === 0, 'and each branch by its own share');
 
+var pay2 = call({ action: 'recordCompanyPayment', token: fin, companyId: co.id, date: today, ref: 'WRONG-1', allocations: [{ customerId: 'k2', amount: 5 }, { customerId: 'k3', amount: 6 }] });
+check(call({ action: 'voidCompanyPayment', token: fin, companyId: co.id, ref: 'WRONG-1' }).error === 'reason_required', 'voiding needs a reason');
+check(call({ action: 'voidCompanyPayment', token: ops, companyId: co.id, ref: 'WRONG-1', reason: 'x' }).error === 'forbidden', 'only who records payments voids them');
+var vd = call({ action: 'voidCompanyPayment', token: fin, companyId: co.id, ref: 'WRONG-1', reason: 'typed twice' }); c.resetExecMemo_();
+check(pay2.ok && vd.ok && vd.count === 2 && call({ action: 'companyStatement', token: fin, companyId: co.id }).closing === st2.closing, 'a wrong transfer is voided whole, every branch\'s share');
+
 console.log('--- quotation and contract with the company ---');
 check(call({ action: 'saveQuotation', token: dep, quotation: { customerId: 'k1', lines: [{ productId: 'cp1', qty: 10 }] } }).error === 'use_company', 'a branch is quoted through its company');
 var q = call({ action: 'saveQuotation', token: dep, quotation: { customerId: co.id, lines: [{ productId: 'cp1', qty: 10 }] }, clientRef: 'cq1' });
