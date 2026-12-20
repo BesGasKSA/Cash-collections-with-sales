@@ -126,6 +126,43 @@ check(du.ok && du.app.length === 0 && has(seen[seen.length - 1], 'location_id.wa
 check(call({ action: 'odooPurchVsSoldLines', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: '__proto__', p: 'pIron' }).error === 'invalid_input', 'pvs lines: a crafted key is refused');
 check(call({ action: 'odooPurchVsSoldLines', token: col, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: 'pL1', p: 'pIron' }).error === 'forbidden', 'pvs lines: a collector cannot drill');
 
+console.log('--- last purchase invoice per city ---');
+(function () {
+  var asked = [];
+  // order lines: 1,2 Branch One (Riyadh, two warehouses), 3 Branch Two (Jeddah), 4 unmatched warehouse, 5 no receipt yet, 6 old Riyadh bill
+  var DEST = { 1: [11, 'WH5/Stock'], 2: [12, 'WH6/Stock'], 3: [13, 'WH7/Stock'], 4: [14, 'WH8/Stock'], 6: [11, 'WH5/Stock'] };
+  function bl(mid, date, pl, pid, q, sub) { return { move_id: [mid, 'b' + mid], invoice_date: date, partner_id: [3, 'Gas Plant Co'], product_id: [pid, pid === 119 ? 'Gas Exchange Iron' : pid === 119.5 ? '' : 'Gas Exchange Fiber'], quantity: q, price_subtotal: sub, price_total: Math.round(sub * 115) / 100, purchase_line_id: pl ? [pl, 'x'] : false }; }
+  F.responder = function (url, o) {
+    var p = JSON.parse(o.payload).params; function ok(r) { return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: r }) }; }
+    if (p.service === 'common') return ok(7);
+    var model = p.args[3], m = p.args[4], args = p.args[5]; asked.push([model, m, args]);
+    if (model === 'stock.location') return ok(LOCS);
+    if (model === 'account.move.line') return ok([bl(90, '2026-11-25', 1, 119, 100, 2857), bl(90, '2026-11-25', 2, 300, 100, 3057), bl(89, '2026-11-20', 3, 121, 70, 2450), bl(88, '2026-11-19', 4, 119, 10, 400), bl(87, '2026-11-18', 5, 119, 10, 1), bl(86, '2026-11-17', false, 119, 10, 1), bl(80, '2026-11-01', 6, 119, 10, 999)]
+      .concat([{ move_id: [91, 'b91'], invoice_date: '2026-11-28', partner_id: false, product_id: [999, 'Regulator for cylinder'], quantity: 1, price_subtotal: 5, price_total: 6, purchase_line_id: [1, 'x'] }]));
+    if (model === 'stock.move' && m === 'read_group') return ok([{ location_dest_id: [11, 'a'], product_id: [119, 'Gas Exchange Iron'], date: '2026-11-28 22:00:00' }, { location_dest_id: [12, 'a'], product_id: [119, 'Gas Exchange Iron'], date: '2026-11-27 08:00:00' }]);
+    if (model === 'stock.move') return has(args[0], 'purchase_line_id', 'in') ? ok(Object.keys(DEST).map(function (k) { return { purchase_line_id: [Number(k), 'x'], location_dest_id: DEST[k] }; }))
+      : ok([{ date: '2026-11-28 22:00:00', origin: 'P9', product_id: [119, 'Gas Exchange Iron'], location_dest_id: [11, 'WH5/Stock'], quantity: 35, price_unit: 30 }, { date: '2026-11-27 08:00:00', origin: 'P8', product_id: [119, 'Gas Exchange Iron'], location_dest_id: [12, 'WH6/Stock'], quantity: 70, price_unit: 29 }]);
+    if (model === 'account.move') return ok(args[0].map(function (id) { return { id: id, name: 'bill' + id, ref: 'S-' + id }; }));
+    return ok([]);
+  };
+  ['pIron', 'pFib'].forEach(function (id) { var x = c.readSheet(S.PRODUCTS).filter(function (y) { return y.id === id; })[0]; c.writeRow(S.PRODUCTS, Object.assign({}, x, { stockEffect: 'exchange' })); });
+  c.resetExecMemo_();
+  check(call({ action: 'getOdooLastCosts', token: col, dateTo: '2026-11-30' }).error === 'forbidden', 'last cost: a collector cannot read it');
+  check(call({ action: 'getOdooLastCosts', token: fin, dateTo: 'x' }).error === 'invalid_period', 'last cost: a bad date is refused');
+  var q = call({ action: 'getOdooLastCosts', token: fin, dateTo: '2026-11-30' });
+  function at(city, p) { return (q.rows || []).filter(function (x) { return x.city === city && x.p === p; })[0] || {}; }
+  var ri = at('Riyadh', 'pIron'), jd = at('Jeddah', 'pFib'), um = at('', 'pIron');
+  check(q.ok && ri.inv && ri.inv.no === 'bill90' && ri.inv.ref === 'S-90' && ri.inv.qty === 200 && ri.inv.unit === 29.57 && ri.inv.unitVat === 34.01, 'last cost: the latest invoice, its lines in the city added, before and with VAT (' + JSON.stringify(q.error || ri.inv) + ')');
+  check(ri.rec && ri.rec.order === 'P9' && ri.rec.day === '2026-11-29' && ri.rec.unit === 30 && ri.rec.unitVat === 34.5, 'last cost: the last receipt on its Riyadh day, with the order price (' + JSON.stringify(ri.rec) + ')');
+  check(jd.inv && jd.inv.unit === 35 && jd.inv.branches.join() === 'Branch Two', 'last cost: another city has its own invoice');
+  check(um.inv && um.inv.no === 'bill88', 'last cost: an unmatched warehouse keeps its own line');
+  check(q.noCity === 2, 'last cost: bills with no order line or no receipt are counted, not guessed (' + q.noCity + ')');
+  check((q.rows || []).every(function (x) { return x.pName.indexOf('Regulator') < 0; }), 'last cost: a regulator is not a cylinder');
+  var qf = call({ action: 'getOdooLastCosts', token: fin, dateTo: '2026-11-30', city: 'Jeddah' });
+  check(qf.ok && qf.rows.length === 1 && qf.rows[0].city === 'Jeddah', 'last cost: the city filter applies');
+  check(asked.every(function (x) { return ['search_read', 'read_group', 'read'].indexOf(x[1]) >= 0; }), 'last cost: Odoo is only read');
+})();
+
 console.log('--- Odoo refuses ---');
 F.responder = function () { return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: 7 }) }; };
 F.responder = function (url, o) { var p = JSON.parse(o.payload).params; if (p.service === 'common') return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: 7 }) };

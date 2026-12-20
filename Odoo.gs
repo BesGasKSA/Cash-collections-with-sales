@@ -672,6 +672,123 @@ function pvsSaleOf_(e, from, to, prods) {
   return a > 0 ? { ok: 'noqty', amt: a } : null;
 }
 
+// the app's unit cost of a product on a day (the profit report's own rule), null when it has none
+function pvsCostOf_(prods, day) {
+  var hist = null, byIdP = null, items = null, memo = Object.create(null);
+  return function (pk) {
+    if (pk in memo) return memo[pk];
+    var pr = prods[pk], v = null;
+    if (pr) {
+      if (!hist) { hist = costHistory_(); byIdP = Object.create(null); readSheet(SHEETS.PRODUCTS).forEach(function (x) { byIdP[x.id] = x; }); items = stockItemsById_(); }
+      try { v = Number(costOfProduct_(byIdP[pk] || pr, day, hist, byIdP, items)) || 0; } catch (eC) { v = 0; }
+      if (!(v > 0)) v = null;
+    }
+    return (memo[pk] = v);
+  };
+}
+
+// ---- Cost per cylinder per city, from the last vendor invoice (2026-12-20, the owner) ----
+// For each city and cylinder product: the latest posted vendor bill dated on or before the period's last day whose
+// goods were received in that city. A bill carries no branch: each bill line names its purchase order line, the order
+// line's done receipt names the Odoo location, and its warehouse is the app branch (ODOO_MAP, as in this report).
+// Unit cost = the invoice's amount for that product in that city / its quantity, before and with VAT (the line's own
+// price_subtotal and price_total). Beside it: the last receipt with its order price, because most receipts are billed
+// weeks later; and the unit cost saved in the app. Nothing is guessed: a bill with no order line has no city, so it
+// is left out and counted (noCity).
+var PVS_COST_DAYS_ = 180, PVS_COST_MAX_ = 12000;
+
+function pvsIsCylinder_(pr, name) {
+  if (pr) return !!pr.cylinder || ['exchange', 'sell_empty', 'sell_full'].indexOf(pr.stockEffect) >= 0 || /^\s*[اأإآ]ستبدال|فارغ/.test(String(pr.name || ''));
+  return /exchange|cylinder/i.test(String(name || '')) && !/regulator/i.test(String(name || ''));
+}
+
+// named get...: the server runs it in a read transaction, so a slow Odoo never holds the save lock
+function actionOdooLastCosts_(req, user) {
+  if (!can_(user, 'odoo_pvs') || !costCanRead_(user)) return { ok: false, error: 'forbidden' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  var to = String(req.dateTo || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || !isFinite(Date.parse(to))) return { ok: false, error: 'invalid_period' };
+  var from = new Date(Date.parse(to) - PVS_COST_DAYS_ * 86400000).toISOString().slice(0, 10), B = pvsUtcBounds_(from, to);
+  var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_(req);
+  var uid = odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]])[0];
+  if (!uid || !odooOk_(uid)) return { ok: false, error: 'odoo_login_failed' };
+  var ctx = { tz: ODOO_TZ_, lang: 'en_US', active_test: false };
+  function kw(model, method, args, kwargs) { kwargs.context = ctx; return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args, kwargs]]; }
+  var recDom = [['state', '=', 'done'], ['location_id.usage', '=', 'supplier'], ['location_dest_id.usage', '=', 'internal'], ['product_id.is_storable', '=', true]];
+  var lastDom = recDom.concat([['date', '>=', B.from], ['date', '<=', B.to]]);
+  var billDom = [['move_id.move_type', '=', 'in_invoice'], ['parent_state', '=', 'posted'], ['product_id.is_storable', '=', true], ['quantity', '>', 0],
+    ['invoice_date', '>=', from], ['invoice_date', '<=', to]];
+  var r1 = odooBatch_(c, [
+    kw('stock.location', 'search_read', [[['usage', '=', 'internal']]], { fields: ['id', 'complete_name', 'warehouse_id'], limit: 20000 }),
+    kw('account.move.line', 'search_read', [billDom], { fields: ['move_id', 'invoice_date', 'partner_id', 'product_id', 'quantity', 'price_subtotal', 'price_total', 'purchase_line_id'], order: 'invoice_date desc, id desc', limit: PVS_COST_MAX_ + 1 }),
+    kw('stock.move', 'read_group', [lastDom, ['date:max'], ['location_dest_id', 'product_id']], { lazy: false })
+  ]);
+  if (!odooOk_(r1[2]) && /read_group|has no attribute|not.*(found|exist)|deprecat/i.test(r1[2].__err))
+    r1[2] = odooBatch_(c, [kw('stock.move', 'formatted_read_group', [lastDom, ['location_dest_id', 'product_id'], ['date:max']], {})])[0];
+  for (var i = 0; i < 3; i++) if (!odooOk_(r1[i])) return { ok: false, error: 'odoo_refused', detail: r1[i].__err };
+  var oloc = Object.create(null); r1[0].forEach(function (l) { oloc[l.id] = l; });
+  var pnames = Object.create(null);
+  function prodOf(p) {   // the app product, or the Odoo one when not matched; null when it is not a cylinder
+    if (!p) return null;
+    var id = map.products && map.products[p[0]], pr = id && A.prods[id] ? A.prods[id] : null;
+    if (!pvsIsCylinder_(pr, p[1])) return null;
+    var k = pr ? pr.id : 'odoo:p' + p[0]; pnames[k] = pr ? pr.name : p[1]; return k;
+  }
+  function placeOf(lf) { var pl = pvsPlaceOf_(lf && oloc[lf[0]] ? oloc[lf[0]] : (lf ? { id: lf[0], complete_name: lf[1] } : null), map, A.locBy); return A.inScope(pl.key) ? pl : null; }
+  function cityOf(pl) { return A.locBy[pl.key] ? A.locBy[pl.key].city || '' : ''; }
+  var bills = r1[1].slice(0, PVS_COST_MAX_).filter(function (x) { return prodOf(x.product_id); });
+  var plIds = Object.create(null), noCity = 0; bills.forEach(function (x) { if (x.purchase_line_id) plIds[x.purchase_line_id[0]] = 1; else noCity++; });
+  var maxDates = Object.create(null); r1[2].forEach(function (g) { var d = g.date || g['date:max']; if (d && prodOf(g.product_id) && placeOf(g.location_dest_id)) maxDates[String(d).slice(0, 19)] = 1; });
+  var ids = Object.keys(plIds).map(Number), jobs = [];
+  for (var n = 0; n < ids.length; n += 1500) jobs.push(kw('stock.move', 'search_read', [recDom.concat([['purchase_line_id', 'in', ids.slice(n, n + 1500)]])], { fields: ['purchase_line_id', 'location_dest_id'], limit: 20000 }));
+  var nPl = jobs.length, dates = Object.keys(maxDates);
+  if (dates.length) jobs.push(kw('stock.move', 'search_read', [recDom.concat([['date', 'in', dates]])], { fields: ['date', 'origin', 'product_id', 'location_dest_id', 'quantity', 'price_unit'], order: 'date desc, id desc', limit: 20000 }));
+  var r2 = jobs.length ? odooBatch_(c, jobs) : [];
+  for (i = 0; i < r2.length; i++) if (!odooOk_(r2[i])) return { ok: false, error: 'odoo_refused', detail: r2[i].__err };
+  // purchase order line -> the places its goods arrived at
+  var dest = Object.create(null);
+  r2.slice(0, nPl).forEach(function (list) { list.forEach(function (m) { var k = m.purchase_line_id[0], d = dest[k] || (dest[k] = Object.create(null)); if (m.location_dest_id) d[m.location_dest_id[0]] = m.location_dest_id; }); });
+  var R = Object.create(null);
+  function slot(city, p) { var k = JSON.stringify([city, p]); return R[k] || (R[k] = { city: city, p: p, inv: null, rec: null }); }
+  bills.forEach(function (x) {
+    if (!x.purchase_line_id) return;
+    var d = dest[x.purchase_line_id[0]], pk = prodOf(x.product_id), cities = Object.create(null);
+    if (!d) { noCity++; return; }   // billed before its goods arrived
+    Object.keys(d).forEach(function (l) { var pl = placeOf(d[l]); if (pl) (cities[cityOf(pl)] || (cities[cityOf(pl)] = Object.create(null)))[A.locBy[pl.key] ? A.locBy[pl.key].name : pl.name || pl.key] = 1; });
+    Object.keys(cities).forEach(function (ct) {
+      var s = slot(ct, pk), v = s.inv, mid = x.move_id[0];
+      if (v && v.id !== mid && (v.date > x.invoice_date || (v.date === x.invoice_date && v.id > mid))) return;
+      if (!v || v.id !== mid) v = s.inv = { id: mid, no: '', ref: '', date: x.invoice_date, vendor: x.partner_id ? x.partner_id[1] : '', qty: 0, sub: 0, tot: 0, branches: Object.create(null) };
+      v.qty += Number(x.quantity); v.sub += Number(x.price_subtotal || 0); v.tot += Number(x.price_total || 0);
+      Object.keys(cities[ct]).forEach(function (b) { v.branches[b] = 1; });
+    });
+  });
+  var VAT = Number(vatRate_()) || 0;
+  (r2[nPl] || []).forEach(function (m) {
+    var pk = prodOf(m.product_id), pl = pk && placeOf(m.location_dest_id); if (!pl) return;
+    var s = slot(cityOf(pl), pk); if (s.rec && s.rec.at >= m.date) return;
+    s.rec = { at: m.date, day: pvsRiyadhDay_(m.date), order: m.origin || '', qty: Number(m.quantity || 0), unit: Math.round(Number(m.price_unit || 0) * 100) / 100,
+      unitVat: Math.round(Number(m.price_unit || 0) * (1 + VAT) * 100) / 100, branch: A.locBy[pl.key] ? A.locBy[pl.key].name : pl.name || pl.key };
+  });
+  var costOf = pvsCostOf_(A.prods, to), mids = Object.create(null);
+  var rows = Object.keys(R).map(function (k) { return R[k]; }).filter(function (x) { return !req.productId || x.p === req.productId; });
+  rows.forEach(function (x) { if (x.inv) mids[x.inv.id] = 1; });
+  var heads = Object.create(null), midl = Object.keys(mids).map(Number);
+  if (midl.length) {
+    var h = odooBatch_(c, [kw('account.move', 'read', [midl], { fields: ['name', 'ref'] })])[0];
+    if (!odooOk_(h)) return { ok: false, error: 'odoo_refused', detail: h.__err };
+    h.forEach(function (x) { heads[x.id] = x; });
+  }
+  function r2d(v) { return Math.round(v * 100) / 100; }
+  rows = rows.map(function (x) {
+    var v = x.inv, o = { city: x.city, p: x.p, pName: pnames[x.p] || x.p, appCost: costOf(x.p), inv: null, rec: x.rec };
+    if (v) { var hd = heads[v.id] || {}; o.inv = { no: hd.name || '', ref: hd.ref || '', date: v.date, vendor: v.vendor, qty: Math.round(v.qty * 1000) / 1000, unit: r2d(v.sub / v.qty), unitVat: r2d(v.tot / v.qty), amountVat: r2d(v.tot), branches: Object.keys(v.branches) }; }
+    return o;
+  }).sort(function (a, b) { return (a.city === '') - (b.city === '') || String(a.city).localeCompare(String(b.city)) || String(a.pName).localeCompare(String(b.pName)); });
+  return { ok: true, live: true, at: new Date().toISOString(), to: to, since: from, rows: rows, noCity: noCity, cut: r1[1].length > PVS_COST_MAX_ };
+}
+
 function actionOdooPurchVsSold_(req, user) {
   if (!can_(user, 'odoo_pvs')) return { ok: false, error: 'forbidden' };
   var c = odooConn_();
@@ -763,17 +880,7 @@ function actionOdooPurchVsSold_(req, user) {
   // variance cost (2026-12-16, the owner): the quantity difference at the app's unit cost on the period's
   // last day (costOfProduct_, the profit report's own rule). Unit costs carry salaries' neighbours, so only
   // a cost reader gets them; a product with no cost, or not matched to the app, has none (counted apart).
-  var showCost = costCanRead_(user), costHist = null, costById = null, costItems = null, unitCost = Object.create(null);
-  function costOf(pk) {
-    if (pk in unitCost) return unitCost[pk];
-    var pr = A.prods[pk], v = null;
-    if (pr) {
-      if (!costHist) { costHist = costHistory_(); costById = Object.create(null); readSheet(SHEETS.PRODUCTS).forEach(function (x) { costById[x.id] = x; }); costItems = stockItemsById_(); }
-      try { v = Number(costOfProduct_(costById[pk] || pr, to, costHist, costById, costItems)) || 0; } catch (eC) { v = 0; }
-      if (!(v > 0)) v = null;
-    }
-    return (unitCost[pk] = v);
-  }
+  var showCost = costCanRead_(user), costOf = pvsCostOf_(A.prods, to);
   function vcAdd(acc, o) {
     if (Math.abs(o.diff) < 0.0005) return;
     if (o.unitCost == null) { acc.varCostMissing = (acc.varCostMissing || 0) + 1; return; }
