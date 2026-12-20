@@ -5018,80 +5018,104 @@
   /* the six-digit code (2026-12-12): one box per digit, a fuel line that fills, a scan while it is checked,
      a seal when it is right, a shake when it is wrong. Final states are the resting styles, so with
      reduced motion everything simply appears. */
-  .otp{position:relative;margin:4px 0 2px;--g1:#4D6D51;--g2:#2f7a45;--au:#E0B54A;}
-  .otp-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s,filter .35s;}
-  .otp-cell{--i:0;position:relative;height:clamp(50px,14vw,62px);border-radius:14px;overflow:hidden;display:grid;place-items:center;
-    background:linear-gradient(180deg,#fff,#f5f2e9);border:1.5px solid #d8d1c1;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,36,26,.07);
-    transition:border-color .2s,box-shadow .25s,background .3s,transform .2s;}
-  .otp-cell:nth-child(4){margin-inline-start:clamp(4px,1.6vw,10px);}
-  .otp-d{font:800 clamp(22px,6.2vw,30px)/1 ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,sans-serif;font-style:normal;color:#14241a;font-variant-numeric:tabular-nums;}
-  .otp-caret{position:absolute;width:2px;height:40%;border-radius:2px;background:var(--g1);opacity:0;}
-  .otp-cell.full{border-color:#a9bba5;background:linear-gradient(180deg,#fff,#edf3e9);}
-  .otp.focus .otp-cell.on{border-color:var(--g1);animation:otpAct 1.8s ease-in-out infinite;}
+  /* ---------- the code step: a vault door under the six boxes (2026-12-20, the owner's reference) ----------
+     Each digit turns the dial to itself and lights one sixth of the ring. Right: the bolts draw in, the door
+     parts and the way in opens. Wrong: it turns red and the wheel jams. mfaVault_ draws and drives it. */
+  .otp{position:relative;margin:8px 0 2px;--on:#D9A136;}
+  .otp.ok{--on:#1fa758;} .otp.bad{--on:#cf2f3c;}
+  .otp-wrap{position:relative;}
+  .otp-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);}
+  .otp-cell{--i:0;position:relative;height:clamp(48px,13vw,60px);border-radius:14px;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(180deg,#fff,#f4f1e8);border:1.5px solid #d9d3c3;box-shadow:0 2px 5px rgba(40,50,42,.07),inset 0 -2px 0 rgba(40,50,42,.04);transition:border-color .25s,box-shadow .25s;transition-delay:calc(var(--i) * 34ms);}
+  .otp-d{font:800 clamp(22px,6.2vw,30px)/1 ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,sans-serif;font-style:normal;color:#14241a;font-variant-numeric:tabular-nums;transition:color .2s;}
+  .otp-caret{position:absolute;width:2px;height:40%;border-radius:2px;background:var(--on);opacity:0;}
+  .otp-cell.full{border-color:var(--on);box-shadow:0 0 0 3px color-mix(in srgb,var(--on) 13%,transparent),0 4px 12px color-mix(in srgb,var(--on) 20%,transparent);transition-delay:0s;}
+  .otp.focus .otp-cell.on{border-color:var(--on);box-shadow:0 0 0 4px color-mix(in srgb,var(--on) 22%,transparent);transition-delay:0s;}
   .otp.focus .otp-cell.on .otp-caret{animation:otpBlink 1.05s steps(1) infinite;}
-  @keyframes otpAct{0%,100%{box-shadow:0 0 0 3px rgba(77,109,81,.14),0 6px 16px rgba(77,109,81,.14);}50%{box-shadow:0 0 0 6px rgba(77,109,81,.07),0 8px 22px rgba(77,109,81,.2);}}
   @keyframes otpBlink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
-  .otp-cell.pop .otp-d{animation:otpIn .46s cubic-bezier(.2,1.5,.35,1);}
-  .otp-cell.pop::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 70%,rgba(224,181,74,.55),transparent 65%);opacity:0;animation:otpFlash .55s ease-out;}
-  @keyframes otpIn{0%{transform:translateY(80%) scale(.5) rotateX(70deg);opacity:0;filter:blur(4px);}60%{opacity:1;filter:none;}100%{transform:none;}}
-  @keyframes otpFlash{0%{opacity:1;}100%{opacity:0;}}
-  /* a burner under each box: dark until its digit is in, then a gas flame */
-  .otp-jets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);height:26px;margin-top:5px;pointer-events:none;}
-  .otp-jets i{position:relative;display:block;} .otp-jets i:nth-child(4){margin-inline-start:clamp(4px,1.6vw,10px);}
-  .otp-jets i::before{content:'';position:absolute;left:50%;bottom:0;width:18px;height:4px;margin-left:-9px;border-radius:4px;background:#d8d2c2;transition:background .3s,box-shadow .3s;}
-  .otp-jets i::after{content:'';position:absolute;left:50%;bottom:3px;width:13px;height:21px;margin-left:-6.5px;border-radius:50% 50% 48% 48%/72% 72% 28% 28%;transform-origin:50% 100%;transform:scale(0);opacity:0;background:radial-gradient(60% 46% at 50% 84%,#fff 0%,#bfe3ff 32%,rgba(86,160,255,.95) 62%,rgba(47,110,235,0) 100%),linear-gradient(0deg,#2f74f0 8%,#5aa6ff 36%,#F2B544 68%,rgba(240,150,50,.15) 100%);clip-path:polygon(50% 0,64% 22%,82% 46%,94% 70%,84% 92%,50% 100%,16% 92%,6% 70%,18% 46%,36% 22%);transition:transform .2s,opacity .2s;}
-  .otp-jets i.lit::before{background:#4D6D51;box-shadow:0 0 12px 2px rgba(240,170,60,.45);}
-  .otp-jets i.lit::after{opacity:1;transform:none;animation:otpLight .5s cubic-bezier(.2,1.5,.35,1),otpFlick .62s .5s ease-in-out infinite alternate;}
-  .otp-jets i:nth-child(2n).lit::after{animation-duration:.5s,.47s;} .otp-jets i:nth-child(3n).lit::after{animation-duration:.5s,.74s;}
-  @keyframes otpLight{0%{transform:scale(.2,0);}45%{transform:scale(1.35,1.5);}100%{transform:none;}}
-  @keyframes otpFlick{0%{transform:scale(1,.9) skewX(-3deg);}45%{transform:scale(.92,1.08) skewX(2deg);}100%{transform:scale(1.04,.97) skewX(3deg);}}
-  .otp.bad .otp-jets i::after,.otp.lift .otp-jets i::after{opacity:0;transform:scale(0);animation:none;} .otp.lift .otp-cells{visibility:hidden;}
-  .otx{position:fixed;inset:0;z-index:100001;cursor:progress;direction:ltr;} .otx canvas{position:absolute;inset:0;width:100%;height:100%;}
-  .otx-t{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;direction:inherit;} .otx-t b{display:block;unicode-bidi:plaintext;font-size:clamp(1.0625rem,.9rem + .7vw,1.375rem);font-weight:700;color:#F2EEE4;}
-  .otx.won .otx-t b{font-size:clamp(1.5rem,1.25rem + 1.1vw,2rem);font-weight:800;color:#fff;animation:otxW .5s cubic-bezier(.16,1,.3,1) both;}
-  @keyframes otxW{from{opacity:0;transform:translateY(14px) scale(.94);}}
-  html.otx-on .wl-ov *,html.otx-on .hero.splash,html.otx-on .hero.splash *{animation-play-state:paused !important;}
-  .otp-st{unicode-bidi:plaintext;min-height:20px;margin-top:6px;font-size:13px;font-weight:700;color:var(--g1);text-align:center;opacity:0;transition:opacity .25s;}
-  .otp.verifying .otp-st,.otp.bad .otp-st{opacity:1;}
-  .otp.verifying .otp-cell{border-color:var(--g1);}
-  .otp.verifying .otp-cell::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,rgba(224,181,74,.42) 50%,transparent 75%);transform:translateX(-130%);animation:otpSweep 1.15s cubic-bezier(.45,0,.2,1) infinite;animation-delay:calc(var(--i) * 75ms);}
-  .otp.verifying .otp-d{animation:otpBreath 1.15s ease-in-out infinite;animation-delay:calc(var(--i) * 75ms);}
-  @keyframes otpSweep{to{transform:translateX(130%);}}
-  @keyframes otpBreath{50%{transform:translateY(-3px);}}
-  .otp.ok .otp-cell{border-color:var(--g2);background:linear-gradient(180deg,#46a066,#2f7a45);box-shadow:0 6px 16px rgba(47,122,69,.3);animation:otpOk .5s cubic-bezier(.2,1.4,.3,1) both;animation-delay:calc(var(--i) * 55ms);}
-  .otp.ok .otp-d{color:#fff;transition:color .15s;transition-delay:calc(var(--i) * 55ms);}
-  @keyframes otpOk{0%{transform:none;background:#fff;border-color:#a9bba5;}45%{transform:translateY(-6px) scale(1.08);}100%{transform:none;}}
-  .otp.done .otp-cells{transform:scale(.55);opacity:0;filter:blur(3px);}
-  .otp-ok{position:absolute;inset:0 0 auto;height:clamp(50px,14vw,62px);display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;opacity:0;}
-  .otp.done .otp-ok{opacity:1;}
-  .otp-seal{position:relative;width:58px;height:58px;flex:none;}
-  .otp-seal svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
-  .otp-seal .s-bg{fill:#2f7a45;transform-origin:29px 29px;}
-  .otp-seal .s-ring{fill:none;stroke:#E0B54A;stroke-width:3;stroke-linecap:round;stroke-dasharray:170;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:29px 29px;}
-  .otp-seal .s-chk{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:0;}
-  .otp.done .otp-seal .s-bg{animation:otpSeal .45s cubic-bezier(.2,1.6,.35,1) both;}
-  .otp.done .otp-seal .s-ring{animation:otpDraw .6s .1s cubic-bezier(.6,0,.2,1) both;}
-  .otp.done .otp-seal .s-chk{animation:otpChk .38s .32s cubic-bezier(.6,0,.3,1) both;}
-  @keyframes otpSeal{from{transform:scale(0);}}
-  @keyframes otpDraw{from{stroke-dashoffset:170;}}
-  @keyframes otpChk{from{stroke-dashoffset:40;}}
-  .otp-ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(224,181,74,.7);opacity:0;}
-  .otp.done .otp-ring{animation:otpRipple 1s .15s ease-out both;} .otp.done .otp-ring.r2{animation-delay:.35s;border-color:rgba(47,122,69,.55);}
-  @keyframes otpRipple{0%{transform:scale(.7);opacity:1;}100%{transform:scale(2.6);opacity:0;}}
-  .otp-p{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--c,#E0B54A);opacity:0;}
-  .otp.done .otp-p{animation:otpBurst .8s calc(.12s + var(--w,0s)) cubic-bezier(.15,.7,.3,1) both;}
-  @keyframes otpBurst{0%{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1;}70%{opacity:1;}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1);opacity:0;}}
-  .otp-ok b{font-size:18px;font-weight:800;color:#2f7a45;animation:none;}
-  .otp.done .otp-ok b{animation:otpWord .45s .38s cubic-bezier(.2,1.2,.3,1) both;}
-  @keyframes otpWord{from{opacity:0;transform:translateX(var(--fx-sh,-10px));}}
-  .otp.bad .otp-cells{animation:otpShake .5s cubic-bezier(.36,.07,.19,.97) both;}
-  .otp.bad .otp-cell{border-color:#b3261e;background:linear-gradient(180deg,#fff,#fdecea);box-shadow:0 0 0 4px rgba(179,38,30,.1);}
-  .otp.bad .otp-d{color:#b3261e;} .otp.bad .otp-st{color:#b3261e;}
-  .otp.drop .otp-d{transform:translateY(130%) rotate(10deg);opacity:0;transition:transform .38s ease-in,opacity .38s;transition-delay:calc(var(--i) * 40ms);}
-  @keyframes otpShake{10%,90%{transform:translateX(-2px);}20%,80%{transform:translateX(4px);}30%,50%,70%{transform:translateX(-9px);}40%,60%{transform:translateX(9px);}}
-  input.otp-in{position:absolute;inset:0 0 auto;height:clamp(50px,14vw,62px);width:100%;opacity:.01;color:transparent;caret-color:transparent;background:transparent;border:0;font-size:16px;letter-spacing:0;z-index:2;cursor:text;}
+  .otp-cell.pop .otp-d{animation:otpIn .3s cubic-bezier(.2,1,.3,1);}
+  @keyframes otpIn{from{transform:translateY(70%) scale(.7);opacity:0;}}
+  .otp-st{min-height:21px;margin-top:9px;font-size:.875rem;font-weight:700;color:#4b574d;text-align:center;unicode-bidi:plaintext;}
+  .otp.ok .otp-st{color:#17753d;} .otp.bad .otp-st,.otp.warn .otp-st{color:#a3222d;}
+  /* the sights that close on the code while it is read, and the beam that reads it */
+  .otp-fr{position:absolute;inset:-8px -9px;pointer-events:none;opacity:0;transform:scale(1.07,1.3);transition:opacity .2s,transform .34s cubic-bezier(.2,.9,.2,1);}
+  .otp-fr i{position:absolute;width:15px;height:15px;border:2.5px solid var(--on);transition:border-color .2s;}
+  .otp-fr i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:7px;} .otp-fr i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:7px;}
+  .otp-fr i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:7px;} .otp-fr i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:7px;}
+  .otp.verifying .otp-fr,.otp.ok .otp-fr,.otp.bad .otp-fr{opacity:1;transform:none;}
+  .otp-beam{position:absolute;inset:-4px 0;pointer-events:none;opacity:0;overflow:hidden;border-radius:14px;}
+  .otp-beam::before{content:'';position:absolute;inset-block:0;left:0;width:26%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--on) 42%,transparent) 88%,#fff 97%,transparent);transform:translateX(-100%);}
+  .otp.verifying .otp-beam{opacity:1;} .otp.verifying .otp-beam::before{animation:otpScan .95s cubic-bezier(.45,0,.55,1) infinite;}
+  @keyframes otpScan{to{transform:translateX(390%);}}
+  .otp-cut{position:absolute;left:-12px;right:-12px;top:50%;height:4px;margin-top:-2px;border-radius:4px;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,var(--on) 12%,#fff 50%,var(--on) 88%,transparent);box-shadow:0 0 16px 2px var(--on);}
+  .otp.ok .otp-cut,.otp.bad .otp-cut{animation:otpCut .62s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes otpCut{0%{opacity:0;transform:scaleX(.05);}28%{opacity:1;transform:none;}100%{opacity:0;transform:scaleY(.2);}}
+  .otp.bad .otp-wrap{animation:otpShake .5s cubic-bezier(.36,.07,.19,.97) both;} .otp.bad .otp-d{color:#a3222d;}
+  .otp.drop .otp-d{transform:translateY(130%) rotate(10deg);opacity:0;transition:transform .34s ease-in,opacity .34s;transition-delay:calc(var(--i) * 35ms);}
+  @keyframes otpShake{10%,90%{transform:translateX(-2px);}20%,80%{transform:translateX(4px);}30%,50%,70%{transform:translateX(-8px);}40%,60%{transform:translateX(8px);}}
+  input.otp-in,.si .login-card .field input.otp-in{position:absolute;inset:0;height:100%;width:100%;padding:0;opacity:.01;color:transparent;caret-color:transparent;background:transparent;border:0;outline:0;font-size:16px;letter-spacing:0;z-index:2;cursor:text;}
   input.otp-in::selection{background:transparent;}
-  @media (prefers-reduced-motion: reduce){ .otp,.otp *,.otp *::before,.otp *::after{animation:none !important;transition:none !important;} .otp.done .otp-cells{opacity:0;} }
+  /* the door. Everything inside is sized in em: one em is a twentieth of the vault */
+  .vt{--S:min(292px,76vw);--led:#F2B843;--glow:242,184,67;position:relative;width:var(--S);height:var(--S);font-size:calc(var(--S) / 20);margin:2px auto 6px;direction:ltr;user-select:none;-webkit-user-select:none;transform-origin:50% 50%;}
+  .vt.ok{--led:#2fe07f;--glow:40,214,118;} .vt.bad{--led:#ff4557;--glow:255,60,80;}
+  .vt svg{display:block;width:100%;height:100%;overflow:visible;}
+  .vt-halo{position:absolute;inset:-1.6em;border-radius:50%;background:radial-gradient(circle,rgba(var(--glow),.5) 52%,rgba(var(--glow),.16) 62%,rgba(var(--glow),0) 71%);opacity:calc(.16 + var(--n,0) * .09);transition:opacity .4s;}
+  .vt.ok .vt-halo,.vt.bad .vt-halo{opacity:.95;}
+  .vt-fl{position:absolute;left:8%;right:8%;bottom:-.75em;height:1.7em;border-radius:50%;background:radial-gradient(closest-side,rgba(16,28,20,.42),rgba(16,28,20,0));}
+  .vt-frame,.vt-doors{position:absolute;inset:0;}
+  .vt-room{position:absolute;inset:8.6%;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#2bd47a 0,#0d8a48 26%,#07502b 56%,#03200f 100%);box-shadow:inset 0 0 1.6em .5em rgba(0,0,0,.6);}
+  .vt-room::before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle,transparent 0 1.35em,rgba(160,255,205,.2) 1.35em 1.42em);}
+  .vt-room::after{content:'';position:absolute;inset:-6% 36%;background:radial-gradient(closest-side,#fff,rgba(190,255,220,.85) 30%,rgba(60,235,140,.35) 64%,transparent);opacity:0;transform:scaleX(.2);}
+  .vt.open .vt-room::after{opacity:1;transform:scaleX(1.5);transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .2s;}
+  .vt-doors{perspective:calc(var(--S) * 2.7);}
+  .vt-h{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;}
+  .vt-h.l{left:0;transform-origin:15% 50%;} .vt-h.r{right:0;transform-origin:85% 50%;}
+  .vt-f{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;} .vt-h.l .vt-f{right:-.5px;}
+  .vt-f>svg{position:absolute;top:0;width:var(--S);height:var(--S);} .vt-h.l svg{left:0;} .vt-h.r svg{right:0;}
+  .vt-f::after{content:'';position:absolute;inset:8.4% 0;background:#06110a;opacity:0;} .vt-h.l .vt-f::after{left:16.8%;border-radius:100% 0 0 100%/50% 0 0 50%;} .vt-h.r .vt-f::after{right:16.8%;border-radius:0 100% 100% 0/0 50% 50% 0;}
+  .vt-e{position:absolute;top:8.8%;bottom:8.8%;width:2.1em;opacity:0;border-radius:.16em;background:linear-gradient(90deg,#5b665f,#39423c 22%,#222a25 70%,#131a16);box-shadow:inset 0 0 0 .07em rgba(255,255,255,.13),inset 0 .9em 1.2em rgba(var(--glow),.16);}
+  .vt-e::before{content:'';position:absolute;inset:7% 38%;border-radius:1em;background:repeating-linear-gradient(180deg,#c9d0ca 0 .55em,#59635c .55em .7em,transparent .7em 2.2em);}
+  .vt-h.l .vt-e{left:100%;transform-origin:0 50%;transform:rotateY(90deg);} .vt-h.r .vt-e{right:100%;transform-origin:100% 50%;transform:rotateY(-90deg);}
+  .vt.open .vt-h{transition:transform .95s cubic-bezier(.5,.02,.16,1);} .vt.open .vt-h.l{transform:rotateY(-68deg);} .vt.open .vt-h.r{transform:rotateY(68deg);}
+  .vt.open .vt-e{opacity:1;} .vt.open .vt-f::after{opacity:.5;transition:opacity .95s;}
+  .vt .dial,.vt .whl{transform-origin:200px 200px;} .vt .dial{transform:rotate(var(--dial,0deg));transition:transform .4s cubic-bezier(.3,.1,.2,1.12);}
+  .vt .whl{transform:rotate(var(--whl,0deg));transition:transform .46s cubic-bezier(.3,.1,.2,1.1);}
+  .vt.ok .whl{transition:transform .72s cubic-bezier(.5,0,.2,1);}
+  .vt .seg{stroke:var(--led);opacity:0;transition:opacity .16s,stroke .22s;} .vt .segg{stroke:var(--led);opacity:0;transition:opacity .22s,stroke .22s;}
+  .vt .seg.lit{opacity:1;} .vt .segg.lit{opacity:.3;} .vt .trim{stroke:var(--led);opacity:calc(.16 + var(--n,0) * .1);transition:opacity .3s,stroke .22s;}
+  .vt.busy .seg{animation:vtRun .95s linear infinite;animation-delay:calc(var(--k) * 158ms - 950ms);} @keyframes vtRun{0%{opacity:1;}100%{opacity:.28;}}
+  .vt.busy .whl{animation:vtHum .24s ease-in-out infinite alternate;} @keyframes vtHum{from{transform:rotate(calc(var(--whl) - 1.4deg));}to{transform:rotate(calc(var(--whl) + 1.4deg));}}
+  .vt .pin{transition:transform .22s cubic-bezier(.5,0,.3,1);transition-delay:calc(var(--k) * 26ms);} .vt.unb .pin{transform:translateX(-27px);}
+  .vt .lk,.vt .hubr{stroke:var(--led);transition:stroke .22s;} .vt .lkf{fill:var(--led);transition:fill .22s;} .vt .shk{transform-origin:209px 194px;transition:transform .3s cubic-bezier(.2,1.5,.4,1);} .vt.unb .shk{transform:translateY(-4px) rotate(24deg);}
+  .vt.bad{animation:vtJolt .46s cubic-bezier(.36,.07,.19,.97) both;} @keyframes vtJolt{15%{transform:translate(-5px,1px);}30%{transform:translate(6px,-1px);}45%{transform:translate(-5px,0);}60%{transform:translate(4px,1px);}80%{transform:translate(-2px,0);}}
+  .vt.bad .whl{animation:vtJam .62s ease-out both;} @keyframes vtJam{0%,100%{transform:rotate(var(--whl));}12%{transform:rotate(calc(var(--whl) + 15deg));}24%{transform:rotate(calc(var(--whl) + 3deg));}38%{transform:rotate(calc(var(--whl) + 13deg));}52%{transform:rotate(calc(var(--whl) + 2deg));}66%{transform:rotate(calc(var(--whl) + 9deg));}}
+  .vt-c{position:absolute;left:50%;top:50%;width:13.4em;margin-left:-6.7em;padding:1em .8em .95em;border-radius:1.15em;text-align:center;color:#fff;opacity:0;transform:translateY(-38%) scale(.45);pointer-events:none;
+    background:linear-gradient(180deg,rgba(13,78,43,.97),rgba(4,31,17,.98));border:.07em solid rgba(110,255,175,.45);box-shadow:0 1.1em 2.4em rgba(0,0,0,.5),0 0 2.6em rgba(40,214,118,.4),inset 0 .08em 0 rgba(255,255,255,.2);}
+  .vt.rise .vt-c{opacity:1;transform:translateY(-50%);transition:transform .58s cubic-bezier(.2,1.25,.3,1),opacity .22s;}
+  .vt .vt-c>svg{width:3.5em;height:3.5em;margin:0 auto .4em;} .vt-c .tk{stroke-dasharray:30;stroke-dashoffset:30;} .vt.rise .vt-c .tk{stroke-dashoffset:0;transition:stroke-dashoffset .34s .3s cubic-bezier(.5,0,.2,1);}
+  .vt-c b{display:block;font-size:max(1.14em,14px);font-weight:800;line-height:1.35;unicode-bidi:plaintext;} .vt-c small{display:block;font-size:max(.78em,11px);line-height:1.45;color:#b9ecce;unicode-bidi:plaintext;}
+  .vt-t{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em;margin-top:.75em;} .vt-t i{display:grid;place-items:center;height:2.2em;border-radius:.55em;background:rgba(90,255,160,.1);border:.06em solid rgba(110,255,175,.28);opacity:0;transform:translateY(.8em);} .vt .vt-t svg{width:1.25em;height:1.25em;color:#63f0a3;}
+  .vt.rise .vt-t i{opacity:1;transform:none;transition:opacity .3s,transform .4s cubic-bezier(.2,1.2,.3,1);transition-delay:calc(.26s + var(--i) * 70ms);}
+  .vt.dive{transform:scale(1.5);transition:transform .52s cubic-bezier(.6,0,.9,.4);} .vt.dive .vt-c{opacity:0;transform:translateY(-50%) scale(1.5);transition:transform .34s ease-in,opacity .26s .06s;}
+  .vt-snd{position:absolute;right:-.4em;bottom:-.4em;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:#4b574d;cursor:pointer;z-index:2;border-radius:50%;} .vt .vt-snd svg{width:20px;height:20px;} .vt-snd:hover{color:#14241a;} .vt-snd:focus-visible{outline:3px solid #3b5540;outline-offset:-4px;}
+  .vt-snd .x{display:none;} .vt-snd.off .x{display:block;} .vt-snd.off .w{display:none;} .vt.ok .vt-snd{visibility:hidden;}
+  /* the light behind the door fills the page, the app is drawn under it, and it clears */
+  .otx{position:fixed;inset:0;z-index:100001;background:radial-gradient(circle at var(--x) var(--y),#f2fff7 0,#7df0b0 16%,#1d9a56 46%,#0b4a28 100%);clip-path:circle(0 at var(--x) var(--y));animation:otxIn .46s .08s cubic-bezier(.6,0,.75,.5) both;}
+  @keyframes otxIn{from{clip-path:circle(0 at var(--x) var(--y));}to{clip-path:circle(150vmax at var(--x) var(--y));}}
+  .otx.out{clip-path:none;animation:none;opacity:0;pointer-events:none;transition:opacity .55s ease-out;}
+  html.otx-on .wl-ov *,html.otx-on .hero.splash,html.otx-on .hero.splash *{animation-play-state:paused !important;}
+  /* the sign-in page makes room for it: on a phone the door stays above the keyboard */
+  .si-code .login-card .si-h{text-align:center;} .si-code .login-card .si-sub{text-align:center;max-width:none;margin:0 0 8px;text-wrap:balance;} .si-code .mfa-who{text-align:center;margin:0 0 4px;}
+  .si-code .login-card .otp-field label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);} .si-code .login-card .field.otp-field{margin:0 0 4px;}
+  .si-code .login-card #mfaLoginGo{display:none;} .si-code .login-card .login-forgot{align-self:center;margin-top:0;}
+  @media (max-width:899px){ .si-code .si-copy,.si-code .si-stage .lg3d-word{display:none !important;} .si-code .si-stage{padding-block:12px 34px !important;min-height:0 !important;flex:none !important;} .si-code .si-emblem{--e:64px !important;margin:0 !important;} .si-code .si-sheet{flex:1 1 auto;} }
+  @media (max-width:899px) and (max-height:720px){ .si-code .login-card .si-sub{display:none;} .vt{--S:min(230px,66vw);} }
+  @media (min-width:900px) and (max-height:820px){ .si-code .vt{--S:min(264px,34vh);} }
+  /* in the setup dialog the door takes the place of the picture once the first digit is typed */
+  .mfa-scan{display:grid;justify-items:center;} .mfa-scan>*{grid-area:1/1;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.2,1);} .mfa-scan>.mfa-vt{opacity:0;visibility:hidden;transform:scale(.82);align-self:center;} .mfa-scan .vt{--S:204px;margin:0;} .mfa-scan .vt-snd{display:none;}
+  .mfa-scan.typed>.mfa-qr{opacity:0;transform:scale(.9);} .mfa-scan.typed>.mfa-vt{opacity:1;visibility:visible;transform:none;}
+  @media (prefers-color-scheme:dark){ .si-code .otp-st,.si-code .vt-snd{color:#c5cec1;} .si-code .otp.ok .otp-st{color:#63e39b;} .si-code .otp.bad .otp-st,.si-code .otp.warn .otp-st{color:#ff9a9f;} }
+  @media (prefers-reduced-motion: reduce){ .otp,.otp *,.otp *::before,.vt,.vt *,.vt *::before,.vt *::after{animation:none !important;transition:none !important;} }
   .mfa-guide{display:inline-flex;align-items:center;gap:6px;margin:6px 0 10px;font-weight:700;color:var(--green-dark, #34503a);text-decoration:underline;text-underline-offset:3px;}
   .mfa-guide svg{width:18px;height:18px;flex:none;} .acc-mfa .mfa-guide{display:flex;margin:6px 0 0;font-size:13px;} .mfa-req-guide{text-align:center;margin-top:12px;}
   .us-mfa{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:6px;font-size:.68rem;font-weight:700;background:#e3f3e8;color:#1d6b3a;vertical-align:middle;}
@@ -7066,7 +7090,7 @@ var L = {
     forgotPasswordSent:'إذا كان البريد مسجلاً لدينا، ستصلك كلمة مرور مؤقتة جديدة خلال لحظات.',
     forgotPasswordThrottled:'تم إرسال الطلب بالفعل قبل قليل — يرجى الانتظار نصف دقيقة قبل المحاولة مرة أخرى، والتحقق من مجلد الرسائل غير المرغوب فيها.',
     sendReset:'إرسال', backToLogin:'العودة لتسجيل الدخول', appTagline:'تحصيل النقدية والموافقات',
-    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية', cpw_title:'تغيير كلمة المرور', cpw_confirm:'تأكيد كلمة المرور الجديدة', cpw_hint:'8 أحرف على الأقل. ستُسجَّل خارج النظام على أجهزتك الأخرى.', cpw_mismatch:'كلمتا المرور الجديدتان غير متطابقتين', cpw_same:'كلمة المرور الجديدة هي نفسها الحالية', cpw_needCurrent:'أدخل كلمة المرور الحالية', cpw_done:'تم تغيير كلمة المرور', acc_title:'حسابي', acc_profile:'الملف الشخصي', acc_security:'الدخول والأمان', acc_prefs:'التفضيلات', acc_notif:'الإشعارات', acc_number:'الرقم الوظيفي', acc_role:'الدور', acc_email:'البريد الإلكتروني', acc_iqama:'رقم الإقامة', acc_phone:'الجوال', acc_branch:'الفرع', acc_area:'المنطقة', acc_password:'كلمة المرور', acc_pwHint:'غيّرها في أي وقت. سيتم تسجيل خروجك من أجهزتك الأخرى.', acc_change:'تغيير', acc_signin:'تسجّل الدخول بـ', acc_mailOn:'رسائل البريد: مفعّلة', acc_mailOff:'رسائل البريد: أوقفها مدير النظام', acc_editNote:'لتغيير الاسم أو البريد أو الجوال، اطلب ذلك من مدير النظام.', acc_open:'حسابي وكلمة المرور', mfa_title:'التحقق بخطوتين', mfa_verifying:'جارٍ التحقق…', mfa_verified:'تم التحقق', mfa_guide:'دليل التفعيل خطوة بخطوة', mfa_reqT:'فعّل التحقق بخطوتين', mfa_reqHint:'دورك يتعامل مع أموال الشركة وإعداداتها، لذلك التحقق بخطوتين إلزامي. فعّله مرة واحدة بتطبيق مصادقة على جوالك (Google Authenticator أو Microsoft Authenticator) لتتمكن من المتابعة.', mfa_reqBtn:'فعّله الآن', mfa_reqNote:'إلزامي لدورك ولا يمكن إيقافه.', err_mfaReqRole:'التحقق بخطوتين إلزامي لدورك ولا يمكن إيقافه.', err_mfaSetupReq:'فعّل التحقق بخطوتين أولاً.', mfa_on:'مفعّل', mfa_off:'غير مفعّل', mfa_hintOff:'بعد كلمة المرور، يُطلب رمز من تطبيق المصادقة على جوالك. يبقى حسابك آمنًا حتى لو عرف أحد كلمة مرورك.', mfa_hintOn:'مفعّل منذ {d}. متبقٍّ {n} من رموز الاسترداد.', mfa_turnOn:'تفعيل', mfa_turnOff:'إيقاف', mfa_newCodes:'رموز استرداد جديدة', mfa_setupT:'تفعيل التحقق بخطوتين', mfa_s1:'ثبّت Google Authenticator أو Microsoft Authenticator على جوالك.', mfa_s2:'في التطبيق، أضف حسابًا وامسح هذا الرمز.', mfa_s3:'اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.', mfa_cantScan:'لا يمكنك المسح؟ اكتب هذا المفتاح في التطبيق بدلًا من ذلك', mfa_keyCopied:'تم نسخ المفتاح', mfa_needPw:'أدخل كلمة المرور الحالية للبدء.', mfa_continue:'متابعة', mfa_code:'رمز من 6 أرقام', mfa_verify:'تحقّق وفعّل', mfa_codesT:'رموز الاسترداد الخاصة بك', mfa_codesHint:'إذا فقدت جوالك، يُدخلك كل رمز مرة واحدة. احفظها في مكان آمن. لن تظهر مرة أخرى.', mfa_copy:'نسخ', mfa_copied:'تم النسخ', mfa_download:'تنزيل', mfa_saved:'حفظتها', mfa_offT:'إيقاف التحقق بخطوتين', mfa_offHint:'أدخل كلمة المرور ورمزًا من التطبيق، أو رمز استرداد.', mfa_codeOrRc:'رمز من التطبيق أو رمز استرداد', mfa_newT:'رموز استرداد جديدة', mfa_newHint:'ستتوقف رموز الاسترداد القديمة عن العمل. أدخل كلمة المرور ورمزًا من التطبيق.', mfa_done:'تم تفعيل التحقق بخطوتين', mfa_offDone:'تم إيقاف التحقق بخطوتين', mfa_loginT:'أدخل الرمز', mfa_loginHint:'افتح تطبيق المصادقة واكتب الرمز المكوّن من 6 أرقام الخاص بـ Best Gas.', mfa_useRc:'استخدم رمز استرداد بدلًا من ذلك', mfa_useApp:'استخدم رمز التطبيق بدلًا من ذلك', mfa_rcLabel:'رمز الاسترداد', mfa_rcLeft:'دخلت برمز استرداد. متبقٍّ {n}.', mfa_back:'العودة إلى الدخول', mfa_lostPhone:'فقدت جوالك؟ استخدم رمز استرداد، أو اطلب من مدير النظام إيقافه.', mfa_adminLbl:'التحقق بخطوتين', mfa_adminReset:'إيقاف التحقق بخطوتين', mfa_adminConfirm:'إيقاف التحقق بخطوتين لـ {name}؟ سيُسجَّل خروجه. مدير النظام والمالية يعيدان تفعيله عند الدخول التالي، وبقية الأدوار يمكنها بعدها الدخول بكلمة المرور فقط.', mfa_adminDone:'تم إيقاف التحقق بخطوتين', mfa_needCode:'أدخل الرمز', err_mfaInvalid:'الرمز غير صحيح أو انتهت صلاحيته. جرّب أحدث رمز.', err_mfaExpired:'انتهت مهلة هذه الخطوة. سجّل الدخول مرة أخرى.', err_mfaSetupExp:'انتهت مهلة الإعداد. ابدأ من جديد.', err_mfaAlreadyOn:'التحقق بخطوتين مفعّل بالفعل.', err_mfaNotOn:'التحقق بخطوتين غير مفعّل.',
+    mustChangePw:'يجب تغيير كلمة المرور', newPassword:'كلمة المرور الجديدة', currentPassword:'كلمة المرور الحالية', cpw_title:'تغيير كلمة المرور', cpw_confirm:'تأكيد كلمة المرور الجديدة', cpw_hint:'8 أحرف على الأقل. ستُسجَّل خارج النظام على أجهزتك الأخرى.', cpw_mismatch:'كلمتا المرور الجديدتان غير متطابقتين', cpw_same:'كلمة المرور الجديدة هي نفسها الحالية', cpw_needCurrent:'أدخل كلمة المرور الحالية', cpw_done:'تم تغيير كلمة المرور', acc_title:'حسابي', acc_profile:'الملف الشخصي', acc_security:'الدخول والأمان', acc_prefs:'التفضيلات', acc_notif:'الإشعارات', acc_number:'الرقم الوظيفي', acc_role:'الدور', acc_email:'البريد الإلكتروني', acc_iqama:'رقم الإقامة', acc_phone:'الجوال', acc_branch:'الفرع', acc_area:'المنطقة', acc_password:'كلمة المرور', acc_pwHint:'غيّرها في أي وقت. سيتم تسجيل خروجك من أجهزتك الأخرى.', acc_change:'تغيير', acc_signin:'تسجّل الدخول بـ', acc_mailOn:'رسائل البريد: مفعّلة', acc_mailOff:'رسائل البريد: أوقفها مدير النظام', acc_editNote:'لتغيير الاسم أو البريد أو الجوال، اطلب ذلك من مدير النظام.', acc_open:'حسابي وكلمة المرور', mfa_title:'التحقق بخطوتين', mfa_verifying:'جارٍ التحقق…', mfa_opened:'الخزنة مفتوحة', mfa_denied:'رمز غير صحيح، الخزنة مقفلة', mfa_granted:'تم السماح بالدخول', mfa_sndOn:'تشغيل الصوت', mfa_sndOff:'كتم الصوت', mfa_guide:'دليل التفعيل خطوة بخطوة', mfa_reqT:'فعّل التحقق بخطوتين', mfa_reqHint:'دورك يتعامل مع أموال الشركة وإعداداتها، لذلك التحقق بخطوتين إلزامي. فعّله مرة واحدة بتطبيق مصادقة على جوالك (Google Authenticator أو Microsoft Authenticator) لتتمكن من المتابعة.', mfa_reqBtn:'فعّله الآن', mfa_reqNote:'إلزامي لدورك ولا يمكن إيقافه.', err_mfaReqRole:'التحقق بخطوتين إلزامي لدورك ولا يمكن إيقافه.', err_mfaSetupReq:'فعّل التحقق بخطوتين أولاً.', mfa_on:'مفعّل', mfa_off:'غير مفعّل', mfa_hintOff:'بعد كلمة المرور، يُطلب رمز من تطبيق المصادقة على جوالك. يبقى حسابك آمنًا حتى لو عرف أحد كلمة مرورك.', mfa_hintOn:'مفعّل منذ {d}. متبقٍّ {n} من رموز الاسترداد.', mfa_turnOn:'تفعيل', mfa_turnOff:'إيقاف', mfa_newCodes:'رموز استرداد جديدة', mfa_setupT:'تفعيل التحقق بخطوتين', mfa_s1:'ثبّت Google Authenticator أو Microsoft Authenticator على جوالك.', mfa_s2:'في التطبيق، أضف حسابًا وامسح هذا الرمز.', mfa_s3:'اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق.', mfa_cantScan:'لا يمكنك المسح؟ اكتب هذا المفتاح في التطبيق بدلًا من ذلك', mfa_keyCopied:'تم نسخ المفتاح', mfa_needPw:'أدخل كلمة المرور الحالية للبدء.', mfa_continue:'متابعة', mfa_code:'رمز من 6 أرقام', mfa_verify:'تحقّق وفعّل', mfa_codesT:'رموز الاسترداد الخاصة بك', mfa_codesHint:'إذا فقدت جوالك، يُدخلك كل رمز مرة واحدة. احفظها في مكان آمن. لن تظهر مرة أخرى.', mfa_copy:'نسخ', mfa_copied:'تم النسخ', mfa_download:'تنزيل', mfa_saved:'حفظتها', mfa_offT:'إيقاف التحقق بخطوتين', mfa_offHint:'أدخل كلمة المرور ورمزًا من التطبيق، أو رمز استرداد.', mfa_codeOrRc:'رمز من التطبيق أو رمز استرداد', mfa_newT:'رموز استرداد جديدة', mfa_newHint:'ستتوقف رموز الاسترداد القديمة عن العمل. أدخل كلمة المرور ورمزًا من التطبيق.', mfa_done:'تم تفعيل التحقق بخطوتين', mfa_offDone:'تم إيقاف التحقق بخطوتين', mfa_loginT:'أدخل الرمز', mfa_loginHint:'افتح تطبيق المصادقة واكتب الرمز المكوّن من 6 أرقام الخاص بـ Best Gas.', mfa_useRc:'استخدم رمز استرداد بدلًا من ذلك', mfa_useApp:'استخدم رمز التطبيق بدلًا من ذلك', mfa_rcLabel:'رمز الاسترداد', mfa_rcLeft:'دخلت برمز استرداد. متبقٍّ {n}.', mfa_back:'العودة إلى الدخول', mfa_lostPhone:'فقدت جوالك؟ استخدم رمز استرداد، أو اطلب من مدير النظام إيقافه.', mfa_adminLbl:'التحقق بخطوتين', mfa_adminReset:'إيقاف التحقق بخطوتين', mfa_adminConfirm:'إيقاف التحقق بخطوتين لـ {name}؟ سيُسجَّل خروجه. مدير النظام والمالية يعيدان تفعيله عند الدخول التالي، وبقية الأدوار يمكنها بعدها الدخول بكلمة المرور فقط.', mfa_adminDone:'تم إيقاف التحقق بخطوتين', mfa_needCode:'أدخل الرمز', err_mfaInvalid:'الرمز غير صحيح أو انتهت صلاحيته. جرّب أحدث رمز.', err_mfaExpired:'انتهت مهلة هذه الخطوة. سجّل الدخول مرة أخرى.', err_mfaSetupExp:'انتهت مهلة الإعداد. ابدأ من جديد.', err_mfaAlreadyOn:'التحقق بخطوتين مفعّل بالفعل.', err_mfaNotOn:'التحقق بخطوتين غير مفعّل.',
     save:'حفظ', cancel:'إلغاء', logout:'خروج', language:'اللغة',
     nav_home:'الرئيسية', nav_entries:'الإدخالات', nav_areaBulk:'رفع دفعة المنطقة', nav_deputyReview:'اعتمادات نائب مدير العمليات', nav_handoffs:'التسليمات', nav_report:'تقرير المبيعات', nav_admin:'الإدارة', nav_notifications:'الإشعارات — تسليمات بانتظارك',
     nav_reconciliation:'التسوية البنكية', recon_title:'التسوية البنكية', recon_hint:'حمّل كشف الحساب البنكي (Excel أو CSV، الأعمدة date, amount, reference) لمطابقة الإيداعات المُسجّلة تلقائياً بما وصل فعلياً للبنك.',
@@ -7257,7 +7281,7 @@ var L = {
     forgotPasswordSent:'If that email is registered, a new temporary password is on its way.',
     forgotPasswordThrottled:'You already asked a moment ago — wait about 30 seconds before trying again, and check your spam folder.',
     sendReset:'Send', backToLogin:'Back to sign in', appTagline:'Cash Collection & Approvals',
-    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password', cpw_title:'Change password', cpw_confirm:'Confirm new password', cpw_hint:'At least 8 characters. Your other devices will be signed out.', cpw_mismatch:'The two new passwords do not match', cpw_same:'The new password is the same as the current one', cpw_needCurrent:'Enter your current password', cpw_done:'Password changed', acc_title:'My account', acc_profile:'Profile', acc_security:'Sign-in and security', acc_prefs:'Preferences', acc_notif:'Notifications', acc_number:'Employee number', acc_role:'Role', acc_email:'Email', acc_iqama:'Iqama number', acc_phone:'Phone', acc_branch:'Branch', acc_area:'Area', acc_password:'Password', acc_pwHint:'Change it any time. Your other devices will be signed out.', acc_change:'Change', acc_signin:'Signs in with', acc_mailOn:'Emails: on', acc_mailOff:'Emails: stopped by the admin', acc_editNote:'To change your name, email or phone, ask the admin.', acc_open:'My account and password', mfa_title:'Two-step sign-in', mfa_verifying:'Verifying…', mfa_verified:'Verified', mfa_guide:'Step-by-step setup guide', mfa_reqT:'Set up two-step sign-in', mfa_reqHint:'Your role handles the company\'s money and settings, so two-step sign-in is required. Set it up once with an authenticator app on your phone (Google Authenticator or Microsoft Authenticator) to continue.', mfa_reqBtn:'Set it up now', mfa_reqNote:'Required for your role; it cannot be turned off.', err_mfaReqRole:'Two-step sign-in is required for your role and cannot be turned off.', err_mfaSetupReq:'Set up two-step sign-in first.', mfa_on:'On', mfa_off:'Off', mfa_hintOff:'After your password, ask for a code from an authenticator app on your phone. Your account stays safe even if someone learns the password.', mfa_hintOn:'On since {d}. {n} recovery codes left.', mfa_turnOn:'Turn on', mfa_turnOff:'Turn off', mfa_newCodes:'New recovery codes', mfa_setupT:'Turn on two-step sign-in', mfa_s1:'Install Google Authenticator or Microsoft Authenticator on your phone.', mfa_s2:'In the app, add an account and scan this code.', mfa_s3:'Type the 6-digit code the app shows.', mfa_cantScan:'Can\'t scan? Type this key in the app instead', mfa_keyCopied:'Key copied', mfa_needPw:'Enter your current password to begin.', mfa_continue:'Continue', mfa_code:'6-digit code', mfa_verify:'Verify and turn on', mfa_codesT:'Your recovery codes', mfa_codesHint:'If you lose your phone, each code signs you in once. Keep them somewhere safe. They will not be shown again.', mfa_copy:'Copy', mfa_copied:'Copied', mfa_download:'Download', mfa_saved:'I have saved them', mfa_offT:'Turn off two-step sign-in', mfa_offHint:'Enter your password and a code from the app, or a recovery code.', mfa_codeOrRc:'Code from the app or a recovery code', mfa_newT:'New recovery codes', mfa_newHint:'Your old recovery codes will stop working. Enter your password and a code from the app.', mfa_done:'Two-step sign-in is on', mfa_offDone:'Two-step sign-in is off', mfa_loginT:'Enter the code', mfa_loginHint:'Open your authenticator app and type the 6-digit code for Best Gas.', mfa_useRc:'Use a recovery code instead', mfa_useApp:'Use the code from the app instead', mfa_rcLabel:'Recovery code', mfa_rcLeft:'You signed in with a recovery code. {n} left.', mfa_back:'Back to sign-in', mfa_lostPhone:'Lost your phone? Use a recovery code, or ask the admin to switch it off.', mfa_adminLbl:'Two-step sign-in', mfa_adminReset:'Switch off two-step sign-in', mfa_adminConfirm:'Switch off two-step sign-in for {name}? They will be signed out. Admin and finance set it up again at their next sign-in; other roles can then sign in with their password only.', mfa_adminDone:'Two-step sign-in switched off', mfa_needCode:'Enter the code', err_mfaInvalid:'The code is wrong or has expired. Try the newest code.', err_mfaExpired:'This step timed out. Please sign in again.', err_mfaSetupExp:'Setup timed out. Please start again.', err_mfaAlreadyOn:'Two-step sign-in is already on.', err_mfaNotOn:'Two-step sign-in is not on.',
+    mustChangePw:'You must change your password', newPassword:'New password', currentPassword:'Current password', cpw_title:'Change password', cpw_confirm:'Confirm new password', cpw_hint:'At least 8 characters. Your other devices will be signed out.', cpw_mismatch:'The two new passwords do not match', cpw_same:'The new password is the same as the current one', cpw_needCurrent:'Enter your current password', cpw_done:'Password changed', acc_title:'My account', acc_profile:'Profile', acc_security:'Sign-in and security', acc_prefs:'Preferences', acc_notif:'Notifications', acc_number:'Employee number', acc_role:'Role', acc_email:'Email', acc_iqama:'Iqama number', acc_phone:'Phone', acc_branch:'Branch', acc_area:'Area', acc_password:'Password', acc_pwHint:'Change it any time. Your other devices will be signed out.', acc_change:'Change', acc_signin:'Signs in with', acc_mailOn:'Emails: on', acc_mailOff:'Emails: stopped by the admin', acc_editNote:'To change your name, email or phone, ask the admin.', acc_open:'My account and password', mfa_title:'Two-step sign-in', mfa_verifying:'Verifying…', mfa_opened:'Vault unlocked', mfa_denied:'Wrong code, the vault stays locked', mfa_granted:'Access granted', mfa_sndOn:'Turn sound on', mfa_sndOff:'Turn sound off', mfa_guide:'Step-by-step setup guide', mfa_reqT:'Set up two-step sign-in', mfa_reqHint:'Your role handles the company\'s money and settings, so two-step sign-in is required. Set it up once with an authenticator app on your phone (Google Authenticator or Microsoft Authenticator) to continue.', mfa_reqBtn:'Set it up now', mfa_reqNote:'Required for your role; it cannot be turned off.', err_mfaReqRole:'Two-step sign-in is required for your role and cannot be turned off.', err_mfaSetupReq:'Set up two-step sign-in first.', mfa_on:'On', mfa_off:'Off', mfa_hintOff:'After your password, ask for a code from an authenticator app on your phone. Your account stays safe even if someone learns the password.', mfa_hintOn:'On since {d}. {n} recovery codes left.', mfa_turnOn:'Turn on', mfa_turnOff:'Turn off', mfa_newCodes:'New recovery codes', mfa_setupT:'Turn on two-step sign-in', mfa_s1:'Install Google Authenticator or Microsoft Authenticator on your phone.', mfa_s2:'In the app, add an account and scan this code.', mfa_s3:'Type the 6-digit code the app shows.', mfa_cantScan:'Can\'t scan? Type this key in the app instead', mfa_keyCopied:'Key copied', mfa_needPw:'Enter your current password to begin.', mfa_continue:'Continue', mfa_code:'6-digit code', mfa_verify:'Verify and turn on', mfa_codesT:'Your recovery codes', mfa_codesHint:'If you lose your phone, each code signs you in once. Keep them somewhere safe. They will not be shown again.', mfa_copy:'Copy', mfa_copied:'Copied', mfa_download:'Download', mfa_saved:'I have saved them', mfa_offT:'Turn off two-step sign-in', mfa_offHint:'Enter your password and a code from the app, or a recovery code.', mfa_codeOrRc:'Code from the app or a recovery code', mfa_newT:'New recovery codes', mfa_newHint:'Your old recovery codes will stop working. Enter your password and a code from the app.', mfa_done:'Two-step sign-in is on', mfa_offDone:'Two-step sign-in is off', mfa_loginT:'Enter the code', mfa_loginHint:'Open your authenticator app and type the 6-digit code for Best Gas.', mfa_useRc:'Use a recovery code instead', mfa_useApp:'Use the code from the app instead', mfa_rcLabel:'Recovery code', mfa_rcLeft:'You signed in with a recovery code. {n} left.', mfa_back:'Back to sign-in', mfa_lostPhone:'Lost your phone? Use a recovery code, or ask the admin to switch it off.', mfa_adminLbl:'Two-step sign-in', mfa_adminReset:'Switch off two-step sign-in', mfa_adminConfirm:'Switch off two-step sign-in for {name}? They will be signed out. Admin and finance set it up again at their next sign-in; other roles can then sign in with their password only.', mfa_adminDone:'Two-step sign-in switched off', mfa_needCode:'Enter the code', err_mfaInvalid:'The code is wrong or has expired. Try the newest code.', err_mfaExpired:'This step timed out. Please sign in again.', err_mfaSetupExp:'Setup timed out. Please start again.', err_mfaAlreadyOn:'Two-step sign-in is already on.', err_mfaNotOn:'Two-step sign-in is not on.',
     save:'Save', cancel:'Cancel', logout:'Log out', language:'Language',
     nav_home:'Home', nav_entries:'Entries', nav_areaBulk:'Area Bulk Upload', nav_deputyReview:'Deputy approvals', nav_handoffs:'Handoffs', nav_report:'Sales Report', nav_admin:'Admin', nav_notifications:'Notifications — handoffs awaiting you',
     nav_reconciliation:'Bank Reconciliation', recon_title:'Bank Reconciliation', recon_hint:'Upload the bank statement (Excel or CSV, columns date, amount, reference) to automatically match recorded deposits against what actually arrived at the bank.',
@@ -7444,7 +7468,7 @@ var L = {
     forgotPasswordSent:'اگر یہ ای میل رجسٹرڈ ہے، تو تھوڑی دیر میں نیا عارضی پاس ورڈ آپ کو مل جائے گا۔',
     forgotPasswordThrottled:'یہ درخواست ابھی ابھی بھیجی جا چکی ہے — دوبارہ کوشش کرنے سے پہلے تقریباً 30 سیکنڈ انتظار کریں، اور اسپام فولڈر بھی چیک کریں۔',
     sendReset:'بھیجیں', backToLogin:'لاگ ان پر واپس جائیں', appTagline:'نقد وصولی اور منظوری کا نظام',
-    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ', cpw_title:'پاس ورڈ تبدیل کریں', cpw_confirm:'نئے پاس ورڈ کی تصدیق کریں', cpw_hint:'کم از کم 8 حروف۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', cpw_mismatch:'دونوں نئے پاس ورڈ ایک جیسے نہیں', cpw_same:'نیا پاس ورڈ موجودہ پاس ورڈ جیسا ہی ہے', cpw_needCurrent:'موجودہ پاس ورڈ درج کریں', cpw_done:'پاس ورڈ تبدیل ہو گیا', acc_title:'میرا اکاؤنٹ', acc_profile:'پروفائل', acc_security:'لاگ اِن اور سیکیورٹی', acc_prefs:'ترجیحات', acc_notif:'اطلاعات', acc_number:'ملازم نمبر', acc_role:'کردار', acc_email:'ای میل', acc_iqama:'اقامہ نمبر', acc_phone:'فون', acc_branch:'برانچ', acc_area:'ایریا', acc_password:'پاس ورڈ', acc_pwHint:'اسے کسی بھی وقت تبدیل کریں۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', acc_change:'تبدیل کریں', acc_signin:'لاگ اِن بذریعہ', acc_mailOn:'ای میلز: فعال', acc_mailOff:'ای میلز: ایڈمن نے بند کی ہیں', acc_editNote:'نام، ای میل یا فون تبدیل کرنے کے لیے ایڈمن سے کہیں۔', acc_open:'میرا اکاؤنٹ اور پاس ورڈ', mfa_title:'دو مرحلہ لاگ اِن', mfa_verifying:'تصدیق ہو رہی ہے…', mfa_verified:'تصدیق ہو گئی', mfa_guide:'مرحلہ وار رہنمائی (انگریزی میں)', mfa_reqT:'دو مرحلہ لاگ اِن سیٹ اپ کریں', mfa_reqHint:'آپ کا کردار کمپنی کی رقم اور سیٹنگز سے متعلق ہے، اس لیے دو مرحلہ لاگ اِن لازمی ہے۔ جاری رکھنے کے لیے اسے ایک بار اپنے فون پر کسی آتھنٹیکیٹر ایپ (Google Authenticator یا Microsoft Authenticator) سے سیٹ اپ کریں۔', mfa_reqBtn:'ابھی سیٹ اپ کریں', mfa_reqNote:'آپ کے کردار کے لیے لازمی ہے؛ اسے بند نہیں کیا جا سکتا۔', err_mfaReqRole:'آپ کے کردار کے لیے دو مرحلہ لاگ اِن لازمی ہے اور اسے بند نہیں کیا جا سکتا۔', err_mfaSetupReq:'پہلے دو مرحلہ لاگ اِن سیٹ اپ کریں۔', mfa_on:'فعال', mfa_off:'غیر فعال', mfa_hintOff:'پاس ورڈ کے بعد آپ کے فون کی تصدیقی ایپ سے کوڈ مانگا جائے گا۔ اگر کسی کو پاس ورڈ معلوم ہو جائے تب بھی اکاؤنٹ محفوظ رہتا ہے۔', mfa_hintOn:'{d} سے فعال۔ {n} بحالی کوڈ باقی ہیں۔', mfa_turnOn:'فعال کریں', mfa_turnOff:'بند کریں', mfa_newCodes:'نئے بحالی کوڈ', mfa_setupT:'دو مرحلہ لاگ اِن فعال کریں', mfa_s1:'اپنے فون پر Google Authenticator یا Microsoft Authenticator انسٹال کریں۔', mfa_s2:'ایپ میں اکاؤنٹ شامل کریں اور یہ کوڈ اسکین کریں۔', mfa_s3:'ایپ میں دکھایا گیا 6 ہندسوں کا کوڈ لکھیں۔', mfa_cantScan:'اسکین نہیں ہو رہا؟ اس کے بجائے یہ کلید ایپ میں لکھیں', mfa_keyCopied:'کلید کاپی ہو گئی', mfa_needPw:'شروع کرنے کے لیے موجودہ پاس ورڈ درج کریں۔', mfa_continue:'جاری رکھیں', mfa_code:'6 ہندسوں کا کوڈ', mfa_verify:'تصدیق کریں اور فعال کریں', mfa_codesT:'آپ کے بحالی کوڈ', mfa_codesHint:'فون گم ہونے پر ہر کوڈ ایک بار لاگ اِن کرتا ہے۔ انہیں محفوظ جگہ رکھیں۔ یہ دوبارہ نہیں دکھائے جائیں گے۔', mfa_copy:'کاپی', mfa_copied:'کاپی ہو گیا', mfa_download:'ڈاؤن لوڈ', mfa_saved:'میں نے محفوظ کر لیے', mfa_offT:'دو مرحلہ لاگ اِن بند کریں', mfa_offHint:'اپنا پاس ورڈ اور ایپ کا کوڈ یا بحالی کوڈ درج کریں۔', mfa_codeOrRc:'ایپ کا کوڈ یا بحالی کوڈ', mfa_newT:'نئے بحالی کوڈ', mfa_newHint:'پرانے بحالی کوڈ کام کرنا بند کر دیں گے۔ اپنا پاس ورڈ اور ایپ کا کوڈ درج کریں۔', mfa_done:'دو مرحلہ لاگ اِن فعال ہو گیا', mfa_offDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_loginT:'کوڈ درج کریں', mfa_loginHint:'اپنی تصدیقی ایپ کھولیں اور Best Gas کا 6 ہندسوں کا کوڈ لکھیں۔', mfa_useRc:'اس کے بجائے بحالی کوڈ استعمال کریں', mfa_useApp:'اس کے بجائے ایپ کا کوڈ استعمال کریں', mfa_rcLabel:'بحالی کوڈ', mfa_rcLeft:'آپ نے بحالی کوڈ سے لاگ اِن کیا۔ {n} باقی ہیں۔', mfa_back:'لاگ اِن پر واپس', mfa_lostPhone:'فون گم ہو گیا؟ بحالی کوڈ استعمال کریں، یا ایڈمن سے اسے بند کرنے کو کہیں۔', mfa_adminLbl:'دو مرحلہ لاگ اِن', mfa_adminReset:'دو مرحلہ لاگ اِن بند کریں', mfa_adminConfirm:'{name} کے لیے دو مرحلہ لاگ اِن بند کریں؟ وہ سائن آؤٹ ہو جائیں گے۔ ایڈمن اور فنانس اگلے لاگ اِن پر اسے دوبارہ سیٹ اپ کریں گے؛ باقی کردار اس کے بعد صرف پاس ورڈ سے لاگ اِن کر سکیں گے۔', mfa_adminDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_needCode:'کوڈ درج کریں', err_mfaInvalid:'کوڈ غلط ہے یا ختم ہو چکا ہے۔ تازہ ترین کوڈ آزمائیں۔', err_mfaExpired:'اس مرحلے کا وقت ختم ہو گیا۔ دوبارہ لاگ اِن کریں۔', err_mfaSetupExp:'سیٹ اپ کا وقت ختم ہو گیا۔ دوبارہ شروع کریں۔', err_mfaAlreadyOn:'دو مرحلہ لاگ اِن پہلے سے فعال ہے۔', err_mfaNotOn:'دو مرحلہ لاگ اِن فعال نہیں ہے۔',
+    mustChangePw:'پاس ورڈ تبدیل کرنا ضروری ہے', newPassword:'نیا پاس ورڈ', currentPassword:'موجودہ پاس ورڈ', cpw_title:'پاس ورڈ تبدیل کریں', cpw_confirm:'نئے پاس ورڈ کی تصدیق کریں', cpw_hint:'کم از کم 8 حروف۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', cpw_mismatch:'دونوں نئے پاس ورڈ ایک جیسے نہیں', cpw_same:'نیا پاس ورڈ موجودہ پاس ورڈ جیسا ہی ہے', cpw_needCurrent:'موجودہ پاس ورڈ درج کریں', cpw_done:'پاس ورڈ تبدیل ہو گیا', acc_title:'میرا اکاؤنٹ', acc_profile:'پروفائل', acc_security:'لاگ اِن اور سیکیورٹی', acc_prefs:'ترجیحات', acc_notif:'اطلاعات', acc_number:'ملازم نمبر', acc_role:'کردار', acc_email:'ای میل', acc_iqama:'اقامہ نمبر', acc_phone:'فون', acc_branch:'برانچ', acc_area:'ایریا', acc_password:'پاس ورڈ', acc_pwHint:'اسے کسی بھی وقت تبدیل کریں۔ آپ کے دوسرے آلات سے لاگ آؤٹ ہو جائے گا۔', acc_change:'تبدیل کریں', acc_signin:'لاگ اِن بذریعہ', acc_mailOn:'ای میلز: فعال', acc_mailOff:'ای میلز: ایڈمن نے بند کی ہیں', acc_editNote:'نام، ای میل یا فون تبدیل کرنے کے لیے ایڈمن سے کہیں۔', acc_open:'میرا اکاؤنٹ اور پاس ورڈ', mfa_title:'دو مرحلہ لاگ اِن', mfa_verifying:'تصدیق ہو رہی ہے…', mfa_opened:'والٹ کھل گیا', mfa_denied:'غلط کوڈ، والٹ بند ہے', mfa_granted:'رسائی مل گئی', mfa_sndOn:'آواز چلائیں', mfa_sndOff:'آواز بند کریں', mfa_guide:'مرحلہ وار رہنمائی (انگریزی میں)', mfa_reqT:'دو مرحلہ لاگ اِن سیٹ اپ کریں', mfa_reqHint:'آپ کا کردار کمپنی کی رقم اور سیٹنگز سے متعلق ہے، اس لیے دو مرحلہ لاگ اِن لازمی ہے۔ جاری رکھنے کے لیے اسے ایک بار اپنے فون پر کسی آتھنٹیکیٹر ایپ (Google Authenticator یا Microsoft Authenticator) سے سیٹ اپ کریں۔', mfa_reqBtn:'ابھی سیٹ اپ کریں', mfa_reqNote:'آپ کے کردار کے لیے لازمی ہے؛ اسے بند نہیں کیا جا سکتا۔', err_mfaReqRole:'آپ کے کردار کے لیے دو مرحلہ لاگ اِن لازمی ہے اور اسے بند نہیں کیا جا سکتا۔', err_mfaSetupReq:'پہلے دو مرحلہ لاگ اِن سیٹ اپ کریں۔', mfa_on:'فعال', mfa_off:'غیر فعال', mfa_hintOff:'پاس ورڈ کے بعد آپ کے فون کی تصدیقی ایپ سے کوڈ مانگا جائے گا۔ اگر کسی کو پاس ورڈ معلوم ہو جائے تب بھی اکاؤنٹ محفوظ رہتا ہے۔', mfa_hintOn:'{d} سے فعال۔ {n} بحالی کوڈ باقی ہیں۔', mfa_turnOn:'فعال کریں', mfa_turnOff:'بند کریں', mfa_newCodes:'نئے بحالی کوڈ', mfa_setupT:'دو مرحلہ لاگ اِن فعال کریں', mfa_s1:'اپنے فون پر Google Authenticator یا Microsoft Authenticator انسٹال کریں۔', mfa_s2:'ایپ میں اکاؤنٹ شامل کریں اور یہ کوڈ اسکین کریں۔', mfa_s3:'ایپ میں دکھایا گیا 6 ہندسوں کا کوڈ لکھیں۔', mfa_cantScan:'اسکین نہیں ہو رہا؟ اس کے بجائے یہ کلید ایپ میں لکھیں', mfa_keyCopied:'کلید کاپی ہو گئی', mfa_needPw:'شروع کرنے کے لیے موجودہ پاس ورڈ درج کریں۔', mfa_continue:'جاری رکھیں', mfa_code:'6 ہندسوں کا کوڈ', mfa_verify:'تصدیق کریں اور فعال کریں', mfa_codesT:'آپ کے بحالی کوڈ', mfa_codesHint:'فون گم ہونے پر ہر کوڈ ایک بار لاگ اِن کرتا ہے۔ انہیں محفوظ جگہ رکھیں۔ یہ دوبارہ نہیں دکھائے جائیں گے۔', mfa_copy:'کاپی', mfa_copied:'کاپی ہو گیا', mfa_download:'ڈاؤن لوڈ', mfa_saved:'میں نے محفوظ کر لیے', mfa_offT:'دو مرحلہ لاگ اِن بند کریں', mfa_offHint:'اپنا پاس ورڈ اور ایپ کا کوڈ یا بحالی کوڈ درج کریں۔', mfa_codeOrRc:'ایپ کا کوڈ یا بحالی کوڈ', mfa_newT:'نئے بحالی کوڈ', mfa_newHint:'پرانے بحالی کوڈ کام کرنا بند کر دیں گے۔ اپنا پاس ورڈ اور ایپ کا کوڈ درج کریں۔', mfa_done:'دو مرحلہ لاگ اِن فعال ہو گیا', mfa_offDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_loginT:'کوڈ درج کریں', mfa_loginHint:'اپنی تصدیقی ایپ کھولیں اور Best Gas کا 6 ہندسوں کا کوڈ لکھیں۔', mfa_useRc:'اس کے بجائے بحالی کوڈ استعمال کریں', mfa_useApp:'اس کے بجائے ایپ کا کوڈ استعمال کریں', mfa_rcLabel:'بحالی کوڈ', mfa_rcLeft:'آپ نے بحالی کوڈ سے لاگ اِن کیا۔ {n} باقی ہیں۔', mfa_back:'لاگ اِن پر واپس', mfa_lostPhone:'فون گم ہو گیا؟ بحالی کوڈ استعمال کریں، یا ایڈمن سے اسے بند کرنے کو کہیں۔', mfa_adminLbl:'دو مرحلہ لاگ اِن', mfa_adminReset:'دو مرحلہ لاگ اِن بند کریں', mfa_adminConfirm:'{name} کے لیے دو مرحلہ لاگ اِن بند کریں؟ وہ سائن آؤٹ ہو جائیں گے۔ ایڈمن اور فنانس اگلے لاگ اِن پر اسے دوبارہ سیٹ اپ کریں گے؛ باقی کردار اس کے بعد صرف پاس ورڈ سے لاگ اِن کر سکیں گے۔', mfa_adminDone:'دو مرحلہ لاگ اِن بند ہو گیا', mfa_needCode:'کوڈ درج کریں', err_mfaInvalid:'کوڈ غلط ہے یا ختم ہو چکا ہے۔ تازہ ترین کوڈ آزمائیں۔', err_mfaExpired:'اس مرحلے کا وقت ختم ہو گیا۔ دوبارہ لاگ اِن کریں۔', err_mfaSetupExp:'سیٹ اپ کا وقت ختم ہو گیا۔ دوبارہ شروع کریں۔', err_mfaAlreadyOn:'دو مرحلہ لاگ اِن پہلے سے فعال ہے۔', err_mfaNotOn:'دو مرحلہ لاگ اِن فعال نہیں ہے۔',
     save:'محفوظ کریں', cancel:'منسوخ کریں', logout:'لاگ آؤٹ', language:'زبان',
     nav_home:'ہوم', nav_entries:'اندراجات', nav_areaBulk:'ایریا بلک اپ لوڈ', nav_deputyReview:'ایریا بیچ منظوری', nav_handoffs:'ترسیل', nav_report:'سیلز رپورٹ', nav_admin:'ایڈمن', nav_notifications:'اطلاعات — آپ کی زیر التواء ترسیل',
     nav_reconciliation:'بینک مطابقت', recon_title:'بینک مطابقت', recon_hint:'بینک اسٹیٹمنٹ (Excel یا CSV) اپ لوڈ کریں تاکہ درج شدہ جمع رقوم خودکار طور پر اصل بینک ریکارڈ سے ملائی جائیں۔',
@@ -9916,221 +9940,162 @@ function mfaCodeField_(id, labelKey, rc){
 }
 // the six boxes; the real input lies over them, so typing, pasting and the phone's code suggestion all work
 function mfaOtpField_(id, labelKey){
-  var cells = '', parts = '', cols = ['#E0B54A', '#7fae6e', '#F2EEE4', '#4D6D51'];
-  for (var i = 0; i < 6; i++) cells += '<span class="otp-cell" style="--i:'+i+'"><i class="otp-d"></i><b class="otp-caret"></b></span>';
-  for (var k = 0; k < 16; k++) parts += '<span class="otp-p" style="--a:'+(k * 22.5 + (k % 2 ? 8 : 0))+'deg;--d:'+(46 + (k % 3) * 14)+'px;--c:'+cols[k % 4]+';--w:'+((k % 4) * 0.03)+'s"></span>';
+  var cells = ''; for (var i = 0; i < 6; i++) cells += '<span class="otp-cell" style="--i:'+i+'"><i class="otp-d"></i><b class="otp-caret"></b></span>';
   return '<div class="field otp-field"><label for="'+id+'">'+esc(t(labelKey))+'</label>' +
-    '<div class="otp" dir="ltr"><div class="otp-cells" aria-hidden="true">'+cells+'</div>' +
-    '<input id="'+id+'" class="mfa-code otp-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="'+id+'St">' +
-    '<div class="otp-ok" aria-hidden="true"><span class="otp-seal"><span class="otp-ring"></span><span class="otp-ring r2"></span>'+parts +
-      '<svg viewBox="0 0 58 58"><circle class="s-bg" cx="29" cy="29" r="25"/><circle class="s-ring" cx="29" cy="29" r="27"/><path class="s-chk" d="M17 30.5l8 8 16-17"/></svg></span><b>'+esc(t('mfa_verified'))+'</b></div>' +
-    '<div class="otp-jets" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="otp-st" id="'+id+'St" role="status" aria-live="polite"></div></div></div>';
+    '<div class="otp"><div class="otp-wrap" dir="ltr"><div class="otp-cells" aria-hidden="true">'+cells+'</div><span class="otp-beam" aria-hidden="true"></span><span class="otp-cut" aria-hidden="true"></span><span class="otp-fr" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+    '<input id="'+id+'" class="mfa-code otp-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-describedby="'+id+'St"></div>' +
+    '<div class="otp-st" id="'+id+'St" role="status" aria-live="polite"></div></div></div>';
 }
-// The verification scene (2026-12-13, the owner: "the best ever seen"). Each digit typed lights a burner under
-// its box; with the sixth the digits leave the boxes and circle as the jets of a gas ring while the server
-// checks. Right: they feed the centre, the ring ignites round a seal, and the ring of fire opens onto the app
-// already drawn under it. Wrong: they turn red and fly back. One canvas; never drawn under reduced motion.
-// from: the six boxes' rectangles (read again for the way back). Returns {win(then), lose(then), close()}.
-function mfaStage_(code, rectsOf, alive){
-  var ov = el('<div class="otx" aria-hidden="true"><canvas></canvas><div class="otx-t"><b></b></div></div>'), cv = qs('canvas', ov), g = cv.getContext && cv.getContext('2d');
-  if (!g) return null;
-  var lab = qs('.otx-t', ov), word = qs('b', lab), PI2 = Math.PI * 2, W = 0, H = 0, D = 1, bg = null;
-  var T = 0, cap = 2, slow = 16, lag = 0, last = 0, raf = 0, dead = false, spin = -Math.PI / 2, cx = null, cy = null, R = 96;
-  var mode = 'check', tm = 0, after = null, told = false, sparks = [], lit = false;
-  var from = rectsOf(), trail = from.map(function(){ return []; });
-  word.textContent = t('mfa_verifying');
-  document.body.appendChild(ov); document.documentElement.classList.add('otx-on');
-  function cl(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function io(x){ return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  function out(x){ return 1 - Math.pow(1 - x, 4); }
-  function back(x){ var c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
-  // sprites drawn once: a blur per frame would stall a phone
-  function spr(w, h, f){ var c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; }
-  function glow(rgb){ return spr(128, 128, function(x){ var q = x.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(' + rgb + ',1)'); q.addColorStop(.25, 'rgba(' + rgb + ',.45)'); q.addColorStop(.6, 'rgba(' + rgb + ',.1)'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); }); }
-  // a flame standing on the bottom edge of its sprite, layer by layer from the outer body to the core
-  function flame(cols){ return spr(64, 160, function(x){
-    cols.forEach(function(c, i){
-      var k = 1 - i * .2, h = 150 * (1 - i * .23), y = 156, q = x.createLinearGradient(0, y, 0, y - h), z, w, hh;
-      q.addColorStop(0, c[0]); q.addColorStop(.45, c[1]); q.addColorStop(1, c[2]); x.fillStyle = q; x.globalAlpha = .17;
-      for (z = 0; z < 12; z++) { // soft edges from layers: a phone's canvas may have no blur filter
-        w = (30 - z * 1.9) * k; hh = h * (1 - z * .022); x.beginPath(); x.moveTo(32, y - hh);
-        x.bezierCurveTo(32 + w * .35, y - hh * .68, 32 + w, y - hh * .42, 32 + w * .8, y - hh * .16); x.quadraticCurveTo(32 + w * .5, y, 32, y);
-        x.quadraticCurveTo(32 - w * .5, y, 32 - w * .8, y - hh * .16); x.bezierCurveTo(32 - w, y - hh * .42, 32 - w * .35, y - hh * .68, 32, y - hh); x.fill();
-      }
-    });
-  }); }
-  var gGold = glow('255,196,92'), gBlue = glow('84,160,255'), gRed = glow('255,92,70'), gWhite = glow('255,244,214');
-  var fBlue = flame([['rgba(38,96,255,.95)', 'rgba(52,130,255,.75)', 'rgba(90,170,255,0)'], ['rgba(90,170,255,.9)', 'rgba(130,205,255,.8)', 'rgba(180,225,255,0)'], ['rgba(220,242,255,.95)', 'rgba(190,230,255,.7)', 'rgba(255,255,255,0)']]);
-  var fGold = flame([['rgba(255,120,30,.1)', 'rgba(255,110,24,.75)', 'rgba(235,60,10,0)'], ['rgba(255,170,60,.08)', 'rgba(255,165,40,.7)', 'rgba(255,130,20,0)'], ['rgba(255,230,170,.1)', 'rgba(255,214,110,.55)', 'rgba(255,200,90,0)']]);
-  var fBase = flame([['rgba(30,90,255,.95)', 'rgba(50,120,255,.35)', 'rgba(60,140,255,0)'], ['rgba(70,160,255,.55)', 'rgba(90,170,255,.15)', 'rgba(120,190,255,0)']]);
-  function size(){
-    W = window.innerWidth; H = window.innerHeight; D = Math.min(window.devicePixelRatio || 1, cap);
-    cv.width = Math.round(W * D); cv.height = Math.round(H * D); bg = null;
-  }
-  function centre(){ // what can be seen: above the phone's keyboard while it is up
-    var v = window.visualViewport; return v ? { x: v.offsetLeft + v.width / 2, y: v.offsetTop + v.height * .46, m: Math.min(v.width, v.height) } : { x: W / 2, y: H * .46, m: Math.min(W, H) };
-  }
-  function dot(s, x, y, r, a){ if (a <= 0 || r <= 0) return; g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); }
-  // one ring of jets, pointing out; len and width in px, each jet with its own flicker
-  function jets(r, n, len, wd, blue, gold, amp){
-    for (var i = 0; i < n; i++) {
-      var a = i / n * PI2 + spin * .25, f = 1 + amp * (Math.sin(T * .017 + i * 2.4) * .34 + Math.sin(T * .029 + i * 5.1) * .22 + Math.sin(T * .0083 + i * 1.3) * .36), l = len * f;
-      g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a + Math.PI / 2 + Math.sin(T * .009 + i * 1.7) * .3 * amp);
-      if (blue > 0) { g.globalAlpha = cl(blue); g.drawImage(gold > 0 ? fBase : fBlue, -wd / 2, -l * (gold > 0 ? .8 : 1), wd, l * (gold > 0 ? .8 : 1)); }
-      if (gold > 0) { g.globalAlpha = cl(gold); g.drawImage(fGold, -wd / 2, -l * 1.12, wd, l * 1.12); }
-      g.restore();
+// ---- the vault door (2026-12-20) ----
+// Its sounds, made here (no file to load): the ratchet under the dial, the tumbler that drops with each digit,
+// the bolts, the door, the jam. One switch beside the door turns them off on this device.
+var VT_AC_ = null, VT_NOISE_ = null, VT_OUT_ = null;
+function vtMuted_(){ try { return localStorage.getItem('bgc_vtMute') === '1'; } catch (e) { return false; } }
+function vtWake_(){ // a browser lets a page sound only after a touch or a key: called from both
+  try {
+    if (!VT_AC_) {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; VT_AC_ = new C();
+      var cp = VT_AC_.createDynamicsCompressor(); VT_OUT_ = VT_AC_.createGain(); VT_OUT_.gain.value = .75; VT_OUT_.connect(cp); cp.connect(VT_AC_.destination);
+      VT_NOISE_ = VT_AC_.createBuffer(1, VT_AC_.sampleRate * 2, VT_AC_.sampleRate); var d = VT_NOISE_.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    if (VT_AC_.state === 'suspended') VT_AC_.resume();
+  } catch (e) { VT_AC_ = null; }
+  return VT_AC_;
+}
+function vtSound_(name){ try { vtPlay_(name); } catch (e) {} } // a sound never stops a sign-in
+function vtPlay_(name){
+  if (vtMuted_() || document.hidden) return; var ac = vtWake_(); if (!ac || ac.state === 'closed') return;
+  var t0 = ac.currentTime + .004, i;
+  function env(g, t, v, a, d){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  function hiss(t, type, f, q, v, a, d, f2){ var s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = VT_NOISE_; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, v, a, d); s.connect(b); b.connect(g); g.connect(VT_OUT_); s.start(t, Math.random()); s.stop(t + a + d + .02); }
+  function tone(t, f, v, a, d, f2, type){ var o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, v, a, d); o.connect(g); g.connect(VT_OUT_); o.start(t); o.stop(t + a + d + .02); }
+  function tick(t, v){ hiss(t, 'bandpass', 3300 + Math.random() * 900, 3, .5 * v, .001, .018); tone(t, 1900 + Math.random() * 300, .1 * v, .001, .03); }
+  function clunk(t, v, f){ f = f || 150; hiss(t, 'lowpass', 900, .7, .7 * v, .002, .07); tone(t, f, .75 * v, .003, .17, f * .45); [612, 1287, 2143].forEach(function(p, k){ tone(t, p * f / 150, .06 * v / (k + 1), .002, .2 - k * .04); }); }
+  if (name === 'digit') { for (i = 0; i < 6; i++) tick(t0 + i * .042 + i * i * .0022, .75 - i * .05); clunk(t0 + .33, .5, 190 + Math.random() * 14); }
+  else if (name === 'back') { for (i = 0; i < 9; i++) tick(t0 + i * .034, .4); }
+  else if (name === 'full') { clunk(t0, .55, 130); }
+  else if (name === 'scan') { tone(t0, 420, .05, .1, .75, 900); for (i = 0; i < 8; i++) tick(t0 + i * .115, .22); }
+  else if (name === 'jam') { [0, .13, .25].forEach(function(x, k){ clunk(t0 + x, 1 - k * .2, 92 - k * 6); hiss(t0 + x, 'bandpass', 1500, 5, .4, .004, .07); }); tone(t0, 116, .16, .01, .4, 98, 'sawtooth'); }
+  else if (name === 'bolts') { for (i = 0; i < 12; i++) tick(t0 + i * .042, .5); for (i = 0; i < 4; i++) { hiss(t0 + .1 + i * .085, 'bandpass', 1900, 2, .28, .02, .07, 900); clunk(t0 + .17 + i * .085, .55 + i * .12, 168 - i * 14); } }
+  else if (name === 'door') { clunk(t0, 1, 78); hiss(t0, 'lowpass', 240, .8, 1, .12, .95, 90); tone(t0, 47, .5, .12, .9, 36); hiss(t0 + .03, 'highpass', 4200, .5, .13, .05, .6); tone(t0 + .1, 208, .035, .25, .5, 262, 'triangle'); clunk(t0 + .9, .6, 70); }
+  else if (name === 'granted') { [523.25, 783.99, 1046.5, 1567.98].forEach(function(f, k){ tone(t0 + k * .075, f, .17 / (1 + k * .35), .008, 1.1); tone(t0 + k * .075, f * 2.01, .03, .004, .5); }); }
+  else if (name === 'dive') { hiss(t0, 'bandpass', 300, .8, .42, .36, .5, 3200); }
+}
+// The door drawn. Both halves carry the same picture, each showing its own side, so the cut is only seen when they part.
+function mfaVaultDoor_(u){
+  var s = '', i, a, p, q, g = 'vt' + u, rad = Math.PI / 180;
+  function at(r, d){ return [(200 + Math.cos(d * rad) * r).toFixed(1), (200 + Math.sin(d * rad) * r).toFixed(1)]; }
+  s += '<defs><linearGradient id="'+g+'a" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#77837b"/><stop offset=".3" stop-color="#3f4a43"/><stop offset=".7" stop-color="#202823"/><stop offset="1" stop-color="#3a443d"/></linearGradient>' +
+    '<radialGradient id="'+g+'b" cx=".38" cy=".26" r=".85"><stop offset="0" stop-color="#56625a"/><stop offset=".45" stop-color="#2d3731"/><stop offset="1" stop-color="#151c18"/></radialGradient>' +
+    '<linearGradient id="'+g+'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f2"/><stop offset=".35" stop-color="#aab3ac"/><stop offset=".62" stop-color="#5e6962"/><stop offset="1" stop-color="#8d978f"/></linearGradient>' +
+    '<radialGradient id="'+g+'d" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#b3bcb5"/><stop offset="1" stop-color="#48524b"/></radialGradient></defs>';
+  for (i = 0; i < 12; i++) s += '<g transform="rotate('+(i * 30 + 15)+' 200 200)"><rect class="pin" style="--k:'+(i % 6)+'" x="352" y="193" width="31" height="14" rx="4" fill="url(#'+g+'c)" stroke="#1a211d"/></g>';
+  s += '<circle cx="200" cy="200" r="166" fill="url(#'+g+'a)" stroke="#0e1411" stroke-width="2"/><circle class="trim" cx="200" cy="200" r="160.5" fill="none" stroke-width="2"/><circle cx="200" cy="200" r="154" fill="#0d1310"/><circle cx="200" cy="200" r="146" fill="none" stroke="#232d27" stroke-width="10"/>';
+  ['segg', 'seg'].forEach(function(c){ for (var k = 0; k < 6; k++) s += '<circle class="'+c+'" data-k="'+k+'" style="--k:'+k+'" cx="200" cy="200" r="146" fill="none" stroke-width="'+(c === 'seg' ? 6 : 15)+'" stroke-linecap="round" pathLength="360" stroke-dasharray="50 310" transform="rotate('+(k * 60 - 85)+' 200 200)"/>'; });
+  s += '<circle cx="200" cy="200" r="136" fill="url(#'+g+'b)" stroke="#59655d" stroke-width="1.5"/><g class="dial">';
+  for (i = 0; i < 60; i++) { a = i * 6 - 90; p = at(133, a); q = at(i % 6 ? 128.5 : 125, a); s += '<path d="M'+p+'L'+q+'" stroke="#cfd6cf" stroke-width="'+(i % 6 ? 1 : 2.2)+'" opacity="'+(i % 6 ? .42 : .9)+'"/>'; }
+  for (i = 0; i < 10; i++) s += '<text x="200" y="95" transform="rotate('+(i * 36)+' 200 200)" text-anchor="middle" fill="#F2EEE4" font-size="19" font-weight="800" font-family="ui-rounded,Segoe UI,system-ui,sans-serif">'+i+'</text>';
+  s += '</g><path d="M191 59h18l-9 14z" class="lkf" stroke="#0d1310" stroke-width="1.5"/><circle cx="200" cy="200" r="98" fill="url(#'+g+'a)" stroke="#0e1411" stroke-width="2.5"/><circle cx="200" cy="200" r="91" fill="url(#'+g+'b)"/><g class="whl">';
+  for (i = 0; i < 6; i++) s += '<path d="M'+at(34, i * 60 + 30)+'L'+at(90, i * 60 + 30)+'" stroke="#111814" stroke-width="1.6"/>';
+  for (i = 0; i < 6; i++) s += '<g transform="rotate('+(i * 60)+' 200 200)"><rect x="228" y="197" width="50" height="11" rx="5" fill="#000" opacity=".35"/><rect x="226" y="194" width="52" height="11" rx="5" fill="url(#'+g+'c)"/><circle cx="281" cy="202" r="11.5" fill="#000" opacity=".35"/><circle cx="281" cy="199.5" r="11" fill="url(#'+g+'d)"/></g>';
+  s += '</g><circle cx="200" cy="200" r="36" fill="url(#'+g+'a)" stroke="#0e1411" stroke-width="2"/><circle class="hubr" cx="200" cy="200" r="29" fill="#0f1713" stroke-width="2.2"/><path class="lk shk" d="M191 196v-6a9 9 0 0 1 18 0v6" fill="none" stroke-width="3.6" stroke-linecap="round"/><rect class="lkf" x="186" y="195" width="28" height="21" rx="5"/><path d="M200 199c3 3.4 4.6 5.6 4.6 8.4a4.6 4.6 0 0 1-9.2 0c0-2.8 2.6-4.6 4.6-8.4z" fill="#0f1713"/>';
+  return '<svg viewBox="0 0 400 400" aria-hidden="true">' + s + '</svg>';
+}
+// the frame the door sits in: collar, eight lugs, rivets; it never moves
+function mfaVaultFrame_(u){
+  var g = 'vf' + u, s = '<defs><linearGradient id="'+g+'" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#8d988f"/><stop offset=".25" stop-color="#4c5850"/><stop offset=".65" stop-color="#242d28"/><stop offset="1" stop-color="#47524b"/></linearGradient></defs>', i;
+  for (i = 0; i < 8; i++) s += '<g transform="rotate('+(i * 45)+' 200 200)"><rect x="184" y="2" width="32" height="24" rx="5" fill="url(#'+g+')" stroke="#131a16" stroke-width="1.5"/><circle cx="192" cy="12" r="2.4" fill="#131a16"/><circle cx="208" cy="12" r="2.4" fill="#131a16"/></g>';
+  s += '<circle cx="200" cy="200" r="177" fill="none" stroke="url(#'+g+')" stroke-width="20"/><circle cx="200" cy="200" r="187" fill="none" stroke="rgba(255,255,255,.22)"/><circle cx="200" cy="200" r="167.5" fill="none" stroke="#0b100d" stroke-width="3"/>';
+  for (i = 0; i < 24; i++) s += '<circle cx="200" cy="23" r="2.6" fill="#1a221d" stroke="rgba(255,255,255,.25)" stroke-width=".8" transform="rotate('+(i * 15 + 7.5)+' 200 200)"/>';
+  return '<svg viewBox="0 0 400 400" aria-hidden="true">' + s + '</svg>';
+}
+var VT_N_ = 0;
+// draws the door in host and returns what it can do; still = reduced motion
+function mfaVault_(host, still){
+  var u = ++VT_N_, v = el('<div class="vt"><span class="vt-halo"></span><span class="vt-fl"></span><div class="vt-room"></div><div class="vt-frame">'+mfaVaultFrame_(u)+'</div>' +
+    '<div class="vt-doors"><div class="vt-h l"><div class="vt-f">'+mfaVaultDoor_(u + 'l')+'</div><span class="vt-e"></span></div><div class="vt-h r"><div class="vt-f">'+mfaVaultDoor_(u + 'r')+'</div><span class="vt-e"></span></div></div>' +
+    '<div class="vt-c" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 4l16 6v12c0 10.5-6.7 18-16 22C14.7 40 8 32.5 8 22V10z" fill="rgba(60,235,140,.18)" stroke="#4df09a" stroke-width="2.6" stroke-linejoin="round"/><path class="tk" d="M16.5 24l5.5 5.5L32 18.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<b>'+esc(t('mfa_granted'))+'</b><small>'+esc(t('appName'))+'</small><div class="vt-t"><i style="--i:0">'+icon_('cash')+'</i><i style="--i:1">'+icon_('handoffs')+'</i><i style="--i:2">'+icon_('bank')+'</i></div></div>' +
+    '<button type="button" class="vt-snd'+(vtMuted_() ? ' off' : '')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l4.500 4v-13l-4.500 4z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>');
+  host.innerHTML = ''; host.appendChild(v);
+  var sb = qs('.vt-snd', v), dial = 0, whl = 0, q = 0, timers = [];
+  function name(){ var s = t(vtMuted_() ? 'mfa_sndOn' : 'mfa_sndOff'); sb.setAttribute('aria-label', s); sb.title = s; } name();
+  sb.addEventListener('mousedown', function(e){ e.preventDefault(); }); // the code field keeps its focus
+  sb.addEventListener('click', function(){ var m = !vtMuted_(); try { localStorage.setItem('bgc_vtMute', m ? '1' : '0'); } catch (e) {} sb.classList.toggle('off', m); name(); if (!m) vtSound_('full'); });
+  function put(){ v.style.setProperty('--dial', dial + 'deg'); v.style.setProperty('--whl', whl + 'deg'); }
+  function light(k){ v.style.setProperty('--n', k); qsa('[data-k]', v).forEach(function(c){ c.classList.toggle('lit', Number(c.getAttribute('data-k')) < k); }); }
+  function later(ms, f){ timers.push(setTimeout(f, ms)); }
+  function stop(){ timers.forEach(clearTimeout); timers = []; q = 0; v.classList.remove('busy'); }
+  function turn(ch, i){ // like a real combination: one way, then the other
+    var dir = i % 2 ? 1 : -1, to = -36 * Number(ch), d = (((to - dial) * dir) % 360 + 360) % 360; if (d < 72) d += 360;
+    dial += d * dir; whl += 60 * dir; light(i + 1); put(); vtSound_('digit');
   }
-  function tile(x, y, w, h, rad, ch, fs, red, a){
-    g.globalAlpha = a; g.beginPath(); x -= w / 2; y -= h / 2; rad = Math.min(rad, w / 2, h / 2);
-    g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath();
-    var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#fffdf6'); q.addColorStop(1, red ? '#ffd2ca' : '#eadfbf'); g.fillStyle = q; g.fill();
-    g.lineWidth = 1.5; g.strokeStyle = red ? '#d4483a' : 'rgba(224,181,74,.95)'; g.stroke();
-    g.fillStyle = red ? '#a3211a' : '#14241a'; g.font = '800 ' + fs + 'px ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x + w / 2, y + h / 2 + fs * .04);
-  }
-  function seal(s, chk, sh){ // a verification badge: scalloped, lit from above, the tick drawn
-    var r = 44 * s, i, n = 14; if (r <= 0) return; g.save(); g.translate(cx, cy); g.rotate((1 - Math.min(1, s / (R / 105))) * -1.1); g.globalAlpha = 1;
-    g.beginPath(); for (i = 0; i <= 140; i++) { var a = i / 140 * PI2, q = r * (1 + .055 * Math.cos(a * n)); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath();
-    var f = g.createLinearGradient(0, -r, 0, r); f.addColorStop(0, '#5fbd7d'); f.addColorStop(.55, '#2f8a4d'); f.addColorStop(1, '#1f6b39'); g.fillStyle = f; g.fill(); g.lineWidth = 3 * s; g.strokeStyle = '#F0CB6B'; g.stroke();
-    g.save(); g.clip(); g.globalAlpha = .5; g.rotate(.5); var sx = -r * 2 + sh * r * 4, b = g.createLinearGradient(sx - r * .5, 0, sx + r * .5, 0); b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(.5, 'rgba(255,255,255,.85)'); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(-r * 2, -r * 2, r * 4, r * 4); g.restore();
-    if (chk > 0) { var L1 = 13.5, L2 = 29, d = chk * (L1 + L2), p = cl(d / L1), z = cl((d - L1) / L2); g.scale(s, s); g.beginPath(); g.moveTo(-18, 1); g.lineTo(-18 + 11 * p, 1 + 12 * p); if (z) g.lineTo(-7 + 24 * z, 13 - 26 * z); g.lineWidth = 7.5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); }
-    g.restore();
-  }
-  function tell(){ if (told) return; told = true; var f = after; after = null; if (f) f(); }
-  function close(){ if (dead) return; dead = true; cancelAnimationFrame(raf); clearTimeout(guard); window.removeEventListener('resize', size); document.documentElement.classList.remove('otx-on'); ov.remove(); }
-  function frame(now){
-    if (dead) return; raf = requestAnimationFrame(frame);
-    var gap = last ? now - last : 16, dt = Math.min(64, gap); last = now;
-    slow = slow * .9 + Math.min(120, gap) * .1; if (slow > 25 && ++lag > 6 && cap > .75) { cap = cap > 1 ? 1 : .75; lag = 0; slow = 16; size(); } // a slow device gets fewer pixels, not fewer frames
-    T += dt; tm += dt; // a slow frame holds the scene, it never jumps it
-    if (mode === 'check' && !alive()) { mode = 'fade'; tm = 0; }
-    var c = centre(), i, k;
-    if (cx == null) { cx = c.x; cy = c.y; } else { k = Math.min(1, dt * .008); cx += (c.x - cx) * k; cy += (c.y - cy) * k; }
-    R = Math.max(74, Math.min(168, c.m * .27)); var Z = R / 105; // the whole scene grows with the screen
-    var win = mode === 'win', lose = mode === 'lose', iris = win ? cl((tm - 1330) / 720) : 0, ig = win ? cl((tm - 330) / 900) : 0;
-    spin += dt * (.0011 + .0026 * cl((T - 500) / 900) + (win ? .012 * cl(tm / 320) * (1 - cl((tm - 330) / 500)) : 0));
-    // the stage: opens out of the boxes, closes back into them
-    var fx = 0, fy = 0; from.forEach(function(q){ fx += q.x / 6; fy += q.y / 6; });
-    var open = lose ? 1 - io(cl((tm - 130) / 470)) : io(cl(T / 520)), far = Math.sqrt(W * W + H * H);
-    g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
-    if (!bg) { bg = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, Math.max(W, H) * .75); bg.addColorStop(0, '#2c4a36'); bg.addColorStop(.45, '#1a2f22'); bg.addColorStop(1, '#0c1710'); }
-    if (mode === 'fade') g.globalAlpha = 1 - cl(tm / 220);
-    g.fillStyle = bg; g.beginPath(); g.arc(fx + (cx - fx) * open, fy + (cy - fy) * open, Math.max(0, far * open), 0, PI2); g.fill();
-    if (mode === 'fade') { if (tm > 220) close(); return; }
-    // the dial behind the ring: fine ticks, and a light running round it while the code is checked
-    var dial = open * (win ? 1 - cl(tm / 300) : lose ? 1 - cl(tm / 200) : cl((T - 300) / 400));
-    if (dial > 0) for (i = 0; i < 72; i++) {
-      var ta = i / 72 * PI2, lead = ((ta - T * .0042) % PI2 + PI2) % PI2, hot = Math.pow(lead / PI2, 5), r0 = R * 1.5, tl = i % 6 ? 6 : 11;
-      g.globalAlpha = dial * (.16 + hot * .84); g.strokeStyle = hot > .25 ? '#F0CB6B' : '#F2EEE4'; g.lineWidth = i % 6 ? 1.2 : 2; g.beginPath(); g.moveTo(cx + Math.cos(ta) * r0, cy + Math.sin(ta) * r0); g.lineTo(cx + Math.cos(ta) * (r0 + tl), cy + Math.sin(ta) * (r0 + tl)); g.stroke();
-    }
-    g.globalCompositeOperation = 'lighter';
-    var burn = cl((T - 620) / 500) * (lose ? 1 - cl(tm / 160) : 1);
-    if (!win || tm < 330) { // the pilot: low blue jets round the ring, a small flame at the centre
-      dot(gBlue, cx, cy, R * 1.9, .2 * burn);
-      jets(R * .52, 30, 15 + 5 * (win ? cl(tm / 330) * 3 : 0), 13, .8 * burn, 0, .35);
-      g.save(); g.translate(cx, cy + R * .2); var pf = (1 + .08 * Math.sin(T * .019) + .05 * Math.sin(T * .043)) * (1 + (win ? cl(tm / 330) * .8 : 0)); g.globalAlpha = burn; g.drawImage(fGold, -R * .15, -R * .46 * pf, R * .3, R * .46 * pf); g.restore();
-      dot(gGold, cx, cy, R * .5, .35 * burn);
-    }
-    // the digits
-    var pos = [];
-    for (i = 0; i < 6; i++) {
-      var f0 = from[i], a = spin + i * PI2 / 6, e = io(cl((T - i * 45) / 640)), rr = R, al = 1, s = 1;
-      if (lose) { e = 1 - io(cl((tm - 110 - i * 22) / 430)); }
-      if (win) { k = cl((tm - i * 16) / 300); rr = R * (1 - k * k); s = 1 - .7 * k * k; al = 1 - cl((k - .8) / .2); }
-      var tx = cx + Math.cos(a) * rr, ty = cy + Math.sin(a) * rr, dx = tx - f0.x, dy = ty - f0.y, n = Math.sqrt(dx * dx + dy * dy) || 1, bow = Math.sin(Math.PI * e) * 46 * (i % 2 ? 1 : -1);
-      var x = f0.x + dx * e - dy / n * bow, y = f0.y + dy * e + dx / n * bow, jx = lose ? Math.sin(tm * .09 + i) * 4 * (1 - cl(tm / 220)) : 0;
-      var dd = R * .44; pos.push({ x: x + jx, y: y, w: (f0.w + (dd - f0.w) * e) * s, h: (f0.h + (dd - f0.h) * e) * s, r: 14 + (dd / 2 - 14) * e, a: al, fs: (26 + (R * .25 - 26) * e) * s });
-      var tr = trail[i]; tr.push([x, y]); if (tr.length > 13) tr.shift();
-      if (al > 0) tr.forEach(function(q, z){ dot(lose ? gRed : z > 9 ? gWhite : gGold, q[0], q[1], (6 + z * 1.5) * s, .03 * z * e); });
-      if (al > 0) dot(lose ? gRed : gGold, x, y, dd * 1.05, .5 * al * e);
-    }
-    g.globalCompositeOperation = 'source-over';
-    pos.forEach(function(q, z){ if (q.a > 0 && q.w > 1) tile(q.x, q.y, q.w, q.h, q.r, code.charAt(z), q.fs, lose, q.a); });
-    if (win && tm >= 330) {
-      var u = tm - 330, Rs = 62 * Z, far2 = far * .62, rad = Rs + (far2 - Rs) * iris * iris * (3 - 2 * iris) * (iris < 1 ? 1 : 1.1);
-      if (!lit) { lit = true; word.textContent = t('mfa_verified'); ov.classList.add('won'); try { if (navigator.vibrate) navigator.vibrate([14, 50, 22]); } catch (er) {}
-        for (i = 0; i < 90; i++) { var an = Math.random() * PI2, sp = (.12 + Math.random() * .5) * Z; sparks.push({ x: Math.cos(an) * 50, y: Math.sin(an) * 50, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 500 + Math.random() * 800, t: 0, b: Math.random() < .2 }); } }
-      if (iris > 0) { // the ring of fire opens onto the app
-        g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; var hole = g.createRadialGradient(cx, cy, Math.max(0, rad - 18), cx, cy, rad + 4); hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hole; g.beginPath(); g.arc(cx, cy, rad + 4, 0, PI2); g.fill();
-      }
-      g.globalCompositeOperation = 'lighter';
-      var fl = 1 - cl(u / 420), whoosh = Math.exp(-u / 190), end = 1 - cl((iris - .7) / .3);
-      dot(gWhite, cx, cy, (110 + u * .8) * Z, fl * fl * .8); dot(gGold, cx, cy, (210 + 30 * Math.sin(T * .012)) * Z, .42 * (1 - iris));
-      [0, 130, 270].forEach(function(dl, z){ var w = cl((u - dl) / 720); if (w <= 0 || w >= 1) return; g.globalAlpha = (1 - w) * .7; g.strokeStyle = z === 1 ? '#7fc4ff' : '#F0CB6B'; g.lineWidth = 7 * (1 - w) + .5; g.beginPath(); g.arc(cx, cy, 60 * Z + out(w) * R * 2.3, 0, PI2); g.stroke(); });
-      var L = Z * (50 + 130 * whoosh * cl(u / 70)) * (1 + iris * 1.5), n2 = 30, wd2 = Math.max(20 * Z, rad * PI2 / n2 * 1.75);
-      spin += .4; jets(rad - 6, n2, L * .72, wd2 * 1.15, .4 * end * cl(u / 60), .3 * end * cl(u / 120), .6); spin -= .4; // a low, wide body of fire, then the tongues over it
-      jets(rad - 4, n2, L, wd2, .75 * end * cl(u / 50), .6 * end * cl(u / 150), .5);
-      sparks.forEach(function(q){ q.t += dt; if (q.t >= q.l) return; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .985; q.vy = q.vy * .985 - .00022 * dt; var m = 1 - q.t / q.l; g.globalAlpha = m; g.strokeStyle = q.b ? '#9fd3ff' : m > .6 ? '#fff0c2' : '#ffb54a'; g.lineWidth = 2.4 * m + .4; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + q.x, cy + q.y); g.lineTo(cx + q.x - q.vx * 34, cy + q.y - q.vy * 34); g.stroke(); });
-      g.globalCompositeOperation = 'source-over';
-      var sc = u < 420 ? back(cl(u / 420)) : 1 - io(cl((tm - 1300) / 200)); if (sc > 0) seal(sc * Z, io(cl((u - 190) / 330)), cl((u - 480) / 480));
-      if (tm > 1090) tell(); // the app is drawn while the seal holds still
-      if (iris > 0) { ov.style.pointerEvents = 'none'; document.documentElement.classList.remove('otx-on'); }
-      lab.style.opacity = String(1 - cl((tm - 1250) / 160)); if (iris >= 1) { close(); return; }
-    } else if (win) lab.style.opacity = String(1 - cl(tm / 200));
-    else lab.style.opacity = String(lose ? 1 - cl(tm / 150) : cl((T - 420) / 300));
-    if (lose && tm > 690) { tell(); close(); return; }
-    lab.style.transform = 'translate(-50%,0) translate(' + cx.toFixed(1) + 'px,' + (cy + R * 1.5 + 34).toFixed(1) + 'px)';
-  }
-  // a hidden tab draws no frames: the sign-in must finish all the same
-  var guard = 0;
-  function by(ms){ clearTimeout(guard); guard = setTimeout(function(){ tell(); close(); }, ms); }
-  size(); window.addEventListener('resize', size); raf = requestAnimationFrame(frame);
+  put();
   return {
-    win: function(then){ after = then; mode = 'win'; tm = 0; by(document.hidden ? 0 : 4500); },
-    lose: function(then){ after = then; from = rectsOf(); mode = 'lose'; tm = 0; by(document.hidden ? 0 : 2500); },
-    close: close
+    // a pasted code turns the dial digit by digit all the same
+    digits: function(from, text){ for (var i = from; i < text.length; i++) (function(i){ var w = Math.max(0, q - Date.now()); q = Date.now() + w + 120; later(still ? 0 : w, function(){ turn(text.charAt(i), i); }); })(i); },
+    back: function(k){ stop(); v.classList.remove('bad'); light(k); if (!k) { dial = Math.round(dial / 360) * 360; whl = Math.round(whl / 60) * 60; } put(); vtSound_('back'); },
+    busy: function(){ later(Math.max(0, q - Date.now()) + 260, function(){ v.classList.add('busy'); vtSound_('scan'); }); },
+    bad: function(){ stop(); light(6); v.classList.add('bad'); vtSound_('jam'); },
+    ok: function(then){
+      stop(); light(6); v.classList.add('ok');
+      if (still) { v.classList.add('unb', 'rise'); setTimeout(then, 900); return; }
+      whl = Math.round(whl / 60) * 60 + 240; put(); vtSound_('bolts'); try { if (navigator.vibrate) navigator.vibrate([12, 60, 12, 60, 30]); } catch (e) {}
+      setTimeout(function(){ v.classList.add('unb'); }, 130);
+      setTimeout(function(){ v.classList.add('open'); vtSound_('door'); }, 760);
+      setTimeout(function(){ v.classList.add('rise'); vtSound_('granted'); }, 1180);
+      setTimeout(function(){ // through the door
+        var r = v.getBoundingClientRect(), o = el('<div class="otx" aria-hidden="true"></div>'), root = document.documentElement;
+        o.style.setProperty('--x', (r.left + r.width / 2) + 'px'); o.style.setProperty('--y', (r.top + r.height / 2) + 'px');
+        v.classList.add('dive'); document.body.appendChild(o); root.classList.add('otx-on'); vtSound_('dive');
+        setTimeout(function(){ try { then(); } finally { setTimeout(function(){ o.classList.add('out'); root.classList.remove('otx-on'); setTimeout(function(){ o.remove(); }, 600); }, 60); } }, 560);
+      }, 2350);
+    }
   };
 }
-// what the six boxes do: fill as typed, scan while checked, seal when right, shake when wrong
-function mfaOtpWire_(inp){
+// what the six boxes do, with the vault door in host: fill as typed, read, open when right, jam when wrong
+function mfaOtpWire_(inp, host){
   var box = inp && inp.closest('.otp'); if (!box) return null;
-  var cells = qsa('.otp-cell', box), jet = qsa('.otp-jets i', box), stage = null, st = qs('.otp-st', box), prev = '', vAt = 0;
-  // the scan shows for at least 0.9 s, so a fast answer still reads as checked
-  function after(fn){ var w = reduce ? 0 : Math.max(0, (stage ? 1450 : 900) - (Date.now() - vAt)); return function(){ var a = arguments; setTimeout(function(){ fn.apply(null, a); }, w); }; }
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var cells = qsa('.otp-cell', box), st = qs('.otp-st', box), prev = '', vAt = 0, vt = host ? mfaVault_(host, reduce) : null;
+  // the reading shows for at least this long, so a fast answer still reads as checked
+  function after(fn){ setTimeout(fn, reduce ? 0 : Math.max(0, 1250 - (Date.now() - vAt))); }
   function paint(){
-    var v = inp.value;
+    var v = inp.value, same = 0; while (same < prev.length && prev.charAt(same) === v.charAt(same)) same++;
     cells.forEach(function(c, i){
       var d = qs('.otp-d', c), ch = v.charAt(i);
-      if (d.textContent !== ch) { d.textContent = ch; if (ch && i >= prev.length) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
-      c.classList.toggle('full', !!ch);
-      c.classList.toggle('on', v.length < 6 && i === v.length);
+      if (d.textContent !== ch) { d.textContent = ch; if (ch) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+      c.classList.toggle('full', !!ch); c.classList.toggle('on', v.length < 6 && i === v.length);
     });
-    jet.forEach(function(j, i){ j.classList.toggle('lit', i < v.length); });
+    if (vt) { if (same < prev.length) vt.back(same); if (v.length > same) vt.digits(same, v); }
+    if (host) host.parentNode.classList.toggle('typed', !!v);
     prev = v;
   }
   function end(){ try { var n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) {} }
   inp.addEventListener('input', function(){
     if (box.classList.contains('ok')) return;
     var v = mfaDigits_(inp.value).replace(/\D/g, '').slice(0, 6); if (v !== inp.value) inp.value = v;
-    box.classList.remove('bad', 'drop'); st.textContent = ''; paint(); end();
+    box.classList.remove('bad', 'drop', 'warn'); st.textContent = ''; paint(); end();
   });
+  ['pointerdown', 'keydown'].forEach(function(ev){ inp.addEventListener(ev, vtWake_); });
   inp.addEventListener('focus', function(){ box.classList.add('focus'); end(); });
   inp.addEventListener('blur', function(){ box.classList.remove('focus'); });
   inp.addEventListener('click', end); inp.addEventListener('keyup', end);
   paint();
-  function rects(){ return Array.prototype.map.call(cells, function(c){ var r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }); }
   var ctl = {
-    verifying: function(){ vAt = Date.now(); box.classList.remove('bad', 'drop'); box.classList.add('verifying'); inp.readOnly = true; st.textContent = t('mfa_verifying');
-      if (!reduce && !document.hidden) { try { stage = mfaStage_(inp.value, rects, function(){ return box.isConnected; }); } catch (e) { stage = null; } if (stage) box.classList.add('lift'); } },
+    verifying: function(){ vAt = Date.now(); box.classList.remove('bad', 'drop', 'warn'); box.classList.add('verifying'); inp.readOnly = true; st.textContent = t('mfa_verifying'); if (vt) vt.busy(); },
     ok: function(then){ after(function(){
-      if (stage) { st.textContent = t('mfa_verified'); inp.blur(); stage.win(then); return; }
-      box.classList.remove('verifying'); box.classList.add('ok'); inp.blur(); st.textContent = t('mfa_verified');
-      setTimeout(function(){ box.classList.add('done'); }, reduce ? 0 : 560);
-      setTimeout(then, reduce ? 500 : 1650);
-    })(); },
+      box.classList.remove('verifying'); box.classList.add('ok'); inp.blur(); st.textContent = t('mfa_opened');
+      if (vt) vt.ok(then); else setTimeout(then, 700);
+    }); },
     bad: function(msg, shown){ after(function(){
-      if (stage) { var g = stage; stage = null; st.textContent = ''; g.lose(function(){ box.classList.remove('lift'); wrong(msg, shown); }); return; }
-      wrong(msg, shown);
-    })(); },
-    idle: function(){ if (stage) { stage.close(); stage = null; } box.classList.remove('verifying', 'lift'); inp.readOnly = false; st.textContent = ''; }
-  };
-  function wrong(msg, shown){
       if (shown) shown();
-      box.classList.remove('verifying'); inp.readOnly = false; box.classList.add('bad'); st.textContent = msg || '';
-      setTimeout(function(){ box.classList.add('drop'); }, reduce ? 0 : 560);
-      setTimeout(function(){ box.classList.remove('drop'); inp.value = ''; prev = ''; cells.forEach(function(c){ qs('.otp-d', c).textContent = ''; c.classList.remove('full', 'pop'); }); paint(); try { inp.focus(); } catch (e) {} }, reduce ? 700 : 1050);
-  }
+      box.classList.remove('verifying'); box.classList.add('bad'); st.textContent = msg || t('mfa_denied'); if (vt) vt.bad();
+      setTimeout(function(){ box.classList.add('drop'); }, reduce ? 0 : 900);
+      setTimeout(function(){ inp.readOnly = false; inp.value = ''; box.classList.remove('drop', 'bad'); if (msg) box.classList.add('warn'); else st.textContent = ''; paint(); try { inp.focus(); } catch (e) {} }, reduce ? 1200 : 1400);
+    }); },
+    idle: function(){ box.classList.remove('verifying'); inp.readOnly = false; st.textContent = ''; }
+  };
   inp._otp = ctl;
   return ctl;
 }
@@ -10199,11 +10164,11 @@ function mfaSetupDialog_(after){
   function stepScan(r){
     var key4 = String(r.key || '').replace(/(.{4})/g, '$1 ').trim();
     d.body.innerHTML = '<ol class="mfa-steps"><li>'+esc(t('mfa_s1'))+'</li><li>'+esc(t('mfa_s2'))+'</li></ol>' +
-      '<div class="mfa-qr" aria-hidden="true"><span class="spinner"></span></div>' +
+      '<div class="mfa-scan"><div class="mfa-qr" aria-hidden="true"><span class="spinner"></span></div><div class="mfa-vt"></div></div>' +
       '<details class="mfa-key"><summary>'+esc(t('mfa_cantScan'))+'</summary><div class="mfa-keyrow"><code dir="ltr">'+esc(key4)+'</code><button type="button" class="btn secondary mfaCopyKey">'+esc(t('mfa_copy'))+'</button></div>' +
         '<div class="muted mfa-acct" dir="ltr">'+esc(r.issuer || 'Best Gas')+' · '+esc(r.account || '')+'</div></details>' +
       '<ol class="mfa-steps" start="3"><li>'+esc(t('mfa_s3'))+'</li></ol>' + mfaCodeField_('mfaCode', 'mfa_code') + '<div class="mfaMsg" role="alert"></div>';
-    var otp = mfaOtpWire_(qs('#mfaCode', d.ov));
+    var otp = mfaOtpWire_(qs('#mfaCode', d.ov), qs('.mfa-vt', d.ov));
     var qr = qs('.mfa-qr', d.ov);
     loadLib_(MFA_QR_URL_, MFA_QR_SRI_).then(function(){
       var q = window.qrcode(0, 'M'); q.addData(r.uri); q.make();
@@ -10284,12 +10249,13 @@ function mfaLoginStep_(challenge, login){
     card.innerHTML = '<p class="si-h" role="heading" aria-level="2">'+esc(t(rc ? 'mfa_rcLabel' : 'mfa_loginT'))+'</p>' +
       '<p class="si-sub">'+esc(rc ? t('mfa_lostPhone') : t('mfa_loginHint'))+'</p>' +
       '<p class="mfa-who"><bdi dir="ltr">'+esc(login)+'</bdi></p><div id="loginMsg" role="alert"></div>' +
-      '<form onsubmit="return false">' + mfaCodeField_('mfaLoginCode', rc ? 'mfa_rcLabel' : 'mfa_code', rc) + '</form>' +
+      '<form onsubmit="return false">' + mfaCodeField_('mfaLoginCode', rc ? 'mfa_rcLabel' : 'mfa_code', rc) + '</form>' + (rc ? '' : '<div><div id="mfaVault"></div></div>') +
       '<button class="btn" id="mfaLoginGo"><span>'+esc(t('signIn'))+'</span></button>' +
       '<button type="button" class="login-forgot" id="mfaAlt">'+esc(t(rc ? 'mfa_useApp' : 'mfa_useRc'))+'</button>' +
       '<button type="button" class="login-forgot" id="mfaBack">'+esc(t('mfa_back'))+'</button>';
     var inp = qs('#mfaLoginCode');
-    if (!rc) mfaOtpWire_(inp);
+    var pg = qs('.brand-page.si'); if (pg) pg.classList.toggle('si-code', !rc);
+    if (!rc) mfaOtpWire_(inp, qs('#mfaVault'));
     inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); go(); } });
     inp.addEventListener('input', function(){
       qs('#loginMsg').innerHTML = ''; inp.classList.remove('f-bad');
@@ -10316,7 +10282,7 @@ function mfaLoginStep_(challenge, login){
       busy = false; b.disabled = false;
       if (res && res.error === 'twofa_expired') { renderLogin(); var m = qs('#loginMsg'); if (m) m.innerHTML = '<div class="msg err">'+esc(t('err_mfaExpired'))+'</div>'; var le = qs('#loginEmail'); if (le) le.value = login; return; }
       var errHtml = '<div class="msg err">'+esc(mfaErr_(res))+'</div>';
-      if (otp) { otp.bad('', function(){ var m = qs('#loginMsg'); if (m) m.innerHTML = errHtml; }); return; }
+      if (otp) { var plain = res && res.error === 'twofa_invalid_code'; otp.bad(plain ? mfaErr_(res) : '', plain ? null : function(){ var m = qs('#loginMsg'); if (m) m.innerHTML = errHtml; }); return; }
       qs('#loginMsg').innerHTML = errHtml;
       inp.classList.add('f-bad'); try { inp.select(); } catch (e) {}
     });
