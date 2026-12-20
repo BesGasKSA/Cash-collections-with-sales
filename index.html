@@ -4738,6 +4738,9 @@
   .ov-k.ov-bad{background:#FDE8E4;} .ov-k.ov-bad b{color:#9A2A1C;}
   .ov-k.ov-warn{background:#FFF4DE;} .ov-k.ov-warn b{color:#8A5A0B;}
   .ov-k.ov-eq{background:#E6F2E8;} .ov-k.ov-eq b{color:#2E6B3A;}
+  .ov-k.ov-pos{background:#E6F2E8;} .ov-k.ov-pos b{color:#1F6B3A;} .ov-k.ov-neg{background:#FDE8E4;} .ov-k.ov-neg b{color:#B3261E;}
+  .ov-t td.ov-pos{color:#1F6B3A;} .ov-t td.ov-neg{color:#B3261E;}
+  .rp-table.ov-t tbody tr.pcat-h td.ov-pos{color:#A9F0B8;} .rp-table.ov-t tbody tr.pcat-h td.ov-neg{color:#FFC2B8;}
   .ov-t td.ov-bad{color:#9A2A1C;} .ov-t td.ov-warn{color:#8A5A0B;} .ov-t td.ov-eq{color:#2E6B3A;}
   .ov-pct{display:block;font-size:.7rem;opacity:.85;}
   .ov-noq{display:block;font-size:.7rem;color:#8A5A0B;}
@@ -26794,7 +26797,8 @@ var PS_ = (function(){ try { return JSON.parse(sessionStorage.getItem('bgc_ps') 
 function psSave_(){ try { sessionStorage.setItem('bgc_ps', JSON.stringify({ from: PS_.from, to: PS_.to, city: PS_.city, clusterId: PS_.clusterId, locationId: PS_.locationId, productId: PS_.productId })); } catch (e) {} }
 function psQ_(v){ return v == null ? '—' : (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
 function psSgn_(v){ return (v > 0.0005 ? '+' : v < -0.0005 ? '−' : '') + psQ_(Math.abs(v)); }
-function psTone_(diff, base){ return Math.abs(diff) < 0.0005 ? 'ov-eq' : Math.abs(diff) >= Math.max(10, Math.abs(base || 0) * 0.05) ? 'ov-bad' : 'ov-warn'; }
+// the sign decides the colour (the owner, 2026-12-17): plus is green, minus is red, zero is plain
+function psTone_(v){ return v > 0.0005 ? 'ov-pos' : v < -0.0005 ? 'ov-neg' : ''; }
 function renderOdooPvs(body){
   if (!PS_.from) { var td0 = localToday_(); PS_.from = td0.slice(0, 8) + '01'; PS_.to = localYesterday_() < PS_.from ? td0 : localYesterday_(); }
   var meta = state.meta || {}, locs = (meta.locations || []).filter(function(l){ return l.active !== false; });
@@ -26847,7 +26851,7 @@ function renderOdooPvs(body){
     if (!COST) return '';
     var miss = x.varCostMissing ? '<small class="ov-noq" title="'+esc(t('ps_noCostHint'))+'">'+esc(t('ps_noCostN').replace('{n}', x.varCostMissing))+'</small>' : '';
     var vc = x.varCost == null ? (Math.abs(x.diff) < 0.0005 ? '0' : '<span class="muted" title="'+esc(t('ps_noCostHint'))+'">—</span>') : '<b>'+(x.varCost < 0 ? '−' : '')+money(Math.abs(x.varCost))+'</b>';
-    return '<td class="num">'+(x.unitCost != null ? money(x.unitCost) : '')+'</td><td class="num '+(x.varCost == null ? '' : psTone_(x.diff, x.net))+'">'+vc+miss+'</td>';
+    return '<td class="num">'+(x.unitCost != null ? money(x.unitCost) : '')+'</td><td class="num '+(x.varCost == null ? '' : psTone_(x.varCost))+'">'+vc+miss+'</td>';
   }
   function table(cols, rows, cls){
     return '<div class="table-wrap"><table class="rp-table ov-t '+(cls || '')+'" data-nosort><thead><tr>'+cols.map(function(c){ return '<th>'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
@@ -26855,7 +26859,7 @@ function renderOdooPvs(body){
   function row(x, nameHtml, attrs){
     return '<tr '+(attrs || '')+'><td>'+nameHtml+'</td><td class="num">'+psQ_(x.purchased)+'</td><td class="num">'+(x.returned ? '−'+psQ_(x.returned) : '0')+'</td><td class="num"><b>'+psQ_(x.net)+'</b></td>' +
       '<td class="num">'+psQ_(x.sold)+(x.noQtyLines ? '<small class="ov-noq" title="'+esc(t('ps_noQtyHint'))+'">'+esc(t('ps_noQtyN').replace('{n}', x.noQtyLines))+'</small>' : '')+'</td>' +
-      '<td class="num '+psTone_(x.diff, x.net)+'"><b>'+psSgn_(x.diff)+'</b>'+(x.pct == null ? '' : '<small class="ov-pct">'+(x.pct > 0 ? '+' : '')+x.pct+'%</small>')+'</td>'+vcCell(x)+'</tr>';
+      '<td class="num '+psTone_(x.diff)+'"><b>'+psSgn_(x.diff)+'</b>'+(x.pct == null ? '' : '<small class="ov-pct">'+(x.pct > 0 ? '+' : '')+x.pct+'%</small>')+'</td>'+vcCell(x)+'</tr>';
   }
   function totRow(T){ return row(T, '<b>'+esc(t('rp_total'))+'</b>', 'class="ps-tot"'); }
   function draw(r){
@@ -26866,8 +26870,8 @@ function renderOdooPvs(body){
     out.appendChild(el('<div class="ov-kpis">' +
       '<div class="ov-k"><span>'+esc(t('ps_net'))+'</span><b class="num">'+psQ_(T.net)+'</b><small>'+esc(t('ps_recN').replace('{q}', psQ_(T.purchased)).replace('{n}', T.receipts))+(T.returned ? ' · '+esc(t('ps_retN').replace('{q}', psQ_(T.returned))) : '')+'</small></div>' +
       '<div class="ov-k"><span>'+esc(t('ps_sold'))+'</span><b class="num">'+psQ_(T.sold)+'</b><small>'+esc(t('ps_linesN').replace('{n}', T.soldLines))+'</small></div>' +
-      '<div class="ov-k '+psTone_(T.diff, T.net)+'"><span>'+esc(t('ps_diff'))+'</span><b class="num">'+psSgn_(T.diff)+'</b><small>'+esc(t(T.diff > 0.0005 ? 'ps_moreBought' : T.diff < -0.0005 ? 'ps_moreSold' : 'ps_same'))+'</small></div>' +
-      (COST ? '<div class="ov-k '+psTone_(T.diff, T.net)+'"><span>'+esc(t('ps_varCost'))+'</span><b class="num">'+(T.varCost < 0 ? '−' : '')+money(Math.abs(T.varCost || 0))+'</b><small>'+esc(T.varCostMissing ? t('ps_noCostN').replace('{n}', T.varCostMissing) : t('ps_varCostHint'))+'</small></div>' : '') +
+      '<div class="ov-k '+psTone_(T.diff)+'"><span>'+esc(t('ps_diff'))+'</span><b class="num">'+psSgn_(T.diff)+'</b><small>'+esc(t(T.diff > 0.0005 ? 'ps_moreBought' : T.diff < -0.0005 ? 'ps_moreSold' : 'ps_same'))+'</small></div>' +
+      (COST ? '<div class="ov-k '+psTone_(T.varCost || 0)+'"><span>'+esc(t('ps_varCost'))+'</span><b class="num">'+(T.varCost < 0 ? '−' : '')+money(Math.abs(T.varCost || 0))+'</b><small>'+esc(T.varCostMissing ? t('ps_noCostN').replace('{n}', T.varCostMissing) : t('ps_varCostHint'))+'</small></div>' : '') +
       '<div class="ov-k"><span>'+esc(t('ps_check'))+'</span><b class="num">'+psQ_(r.odooAll.net)+'</b><small>'+esc(r.hiddenByFilter ? t('ps_checkFiltered') : (Math.abs(r.odooAll.net - T.net) < 0.0005 ? t('ps_checkOk') : t('ps_checkBad')))+'</small></div>' +
     '</div>'));
     var warns = [];
@@ -26942,7 +26946,7 @@ function psLines_(r, b, p){
       ];
       bd.innerHTML = '';
       bd.appendChild(el('<div class="ov-kpis ps-dk"><div class="ov-k"><span>'+esc(t('ps_net'))+'</span><b class="num">'+psQ_(x.odooNet)+'</b></div><div class="ov-k"><span>'+esc(t('ps_sold'))+'</span><b class="num">'+psQ_(x.appSold)+'</b></div>' +
-        '<div class="ov-k '+psTone_(x.odooNet - x.appSold, x.odooNet)+'"><span>'+esc(t('ps_diff'))+'</span><b class="num">'+psSgn_(Math.round((x.odooNet - x.appSold) * 1000) / 1000)+'</b></div></div>'));
+        '<div class="ov-k '+psTone_(x.odooNet - x.appSold)+'"><span>'+esc(t('ps_diff'))+'</span><b class="num">'+psSgn_(Math.round((x.odooNet - x.appSold) * 1000) / 1000)+'</b></div></div>'));
       bd.appendChild(el('<div class="msg '+(ok ? 'ok' : 'warn')+'">'+esc(t(ok ? 'ps_linesMatch' : 'ps_linesDiffer'))+'</div>'));
       var exb = exButtons_(function(){ return sheets; }, function(){ return t('nav_odooPvs') + ' · ' + (cell.bName || '') + ' · ' + (cell.pName || ''); }, function(){ return { note: r.from + ' → ' + r.to }; });
       bd.appendChild(exb);
