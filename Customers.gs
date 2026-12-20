@@ -113,7 +113,7 @@ function custEvents_(customerId) {
   });
   readSheet(SHEETS.CUSTOMER_PAYMENTS).forEach(function (p) {
     if (p.voided || p.customerId !== customerId) return;
-    ev.push({ date: p.date, at: p.createdAt || '', kind: 'payment_bank', debit: 0, credit: r2_(p.amount), txNo: p.txNo || '', ref: p.ref, paymentId: p.id, by: p.enteredBy, note: p.note || '' });
+    ev.push({ date: p.date, at: p.createdAt || '', kind: 'payment_bank', debit: 0, credit: r2_(p.amount), txNo: p.txNo || '', ref: p.ref, paymentId: p.id, groupRef: p.groupRef || null, by: p.enteredBy, note: p.note || '' });
   });
   ev.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)); });
   return ev;

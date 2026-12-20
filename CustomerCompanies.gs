@@ -116,6 +116,12 @@ function ccWriteGroup_(chk, user, now) {
   return co;
 }
 // the admin's confirmed groups, all checked before anything is written
+// company and branch names get their other languages like every name; a failure never fails the save
+function ccTranslate_(names) {
+  var list = [];
+  names.forEach(function (n) { if (n) list = list.concat(translatableOf_({ name: n })); });
+  try { if (list.length) fillTranslations_(list); } catch (eTr) { console.error('company names: ' + eTr); }
+}
 function actionApplyCustomerCompanies_(req, user) {
   if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
   var groups = Array.isArray(req.groups) ? req.groups : [];
@@ -133,6 +139,8 @@ function actionApplyCustomerCompanies_(req, user) {
     }
     var now = new Date().toISOString(), made = [];
     checked.forEach(function (chk) { var co = ccWriteGroup_(chk, user, now); made.push({ id: co.id, code: co.code || '', name: co.name, branches: chk.branches.length }); });
+    var names = []; checked.forEach(function (chk) { names.push(chk.company ? '' : chk.name); chk.branches.forEach(function (b) { names.push(b.branchName); }); });
+    ccTranslate_(names);
     return { ok: true, companies: made };
   });
 }
@@ -194,6 +202,7 @@ function actionSetCustomerBranches_(req, user) {
       writeRow(SHEETS.CUSTOMERS, c);
       logAudit_(co ? 'customer_branch_set' : 'customer_branch_removed', user.id, c.id + (co ? ' → ' + co.id + (r.branchName ? ' · ' + r.branchName : '') : ' (was ' + was + ')'));
     });
+    if (co) ccTranslate_(rows.map(function (r) { return r.branchName; }));
     return { ok: true, count: rows.length };
   });
 }
