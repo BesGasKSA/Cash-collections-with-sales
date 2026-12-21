@@ -1178,6 +1178,9 @@
   .dr{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(600px,100vw);background:var(--bg);z-index:81;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;transform:translateX(104%);transition:transform .28s cubic-bezier(.2,.8,.2,1);}
   html[dir="rtl"] .dr{transform:translateX(-104%);}
   .dr.open,html[dir="rtl"] .dr.open{transform:none;}
+  .dr.dr-full{width:100vw;inset-inline-start:0;box-shadow:none;}
+  .dr.dr-full .dr-b{padding:22px clamp(16px,4vw,48px) 40px;} .dr.dr-full .dr-b>*{max-width:1180px;margin-inline:auto;} .dr.dr-full .dr-crumbs{padding-inline:clamp(16px,4vw,48px);}
+  .dr-size .s{display:none;} .dr.dr-full .dr-size .g{display:none;} .dr.dr-full .dr-size .s{display:inline;}
   .dr-h{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--border);}
   .dr-h .ttl{min-width:0;flex:1;}
   .dr-h .ttl b{display:block;font-size:1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -1194,6 +1197,7 @@
   @media (max-width:768px){
     .dr{top:auto;height:92vh;height:92dvh;width:100vw;inset-inline:0;border-radius:22px 22px 0 0;transform:translateY(104%) !important;}
     .dr.open{transform:none !important;}
+    .dr.dr-full{top:0;height:100vh;height:100dvh;border-radius:0;} .dr.dr-full::before{display:none;} .dr.dr-full .dr-h{border-radius:0;padding-top:calc(14px + env(safe-area-inset-top));}
     .dr::before{content:'';position:absolute;top:7px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:999px;background:rgba(0,0,0,.18);}
     .dr-h{border-radius:22px 22px 0 0;padding-top:20px;}
   }
@@ -8100,7 +8104,7 @@ function dirFor(lang){ return lang==='en' ? 'ltr' : 'rtl'; }
 (function(){
   var add = {
     ar: {
-      ui_menu:'القائمة', ui_more:'المزيد', ui_back:'رجوع', ui_close:'إغلاق', ui_language:'اللغة',
+      ui_fullPage:'عرض في صفحة كاملة', ui_sidePanel:'عرض في لوحة جانبية', ui_menu:'القائمة', ui_more:'المزيد', ui_back:'رجوع', ui_close:'إغلاق', ui_language:'اللغة',
       ui_search:'ابحث بالفرع أو الشخص أو المبلغ…', ui_txCount:'{n} معاملة', ui_totalListed:'إجمالي المعاملات المعروضة',
       ui_noTx:'لا توجد معاملات', ui_showMore:'عرض المزيد', ui_tapForDetails:'اضغط على أي رقم لعرض تفاصيله', ui_sar:'ر.س',
       ui_expand:'عرض الكل', ui_collapse:'طي',
@@ -8122,7 +8126,7 @@ function dirFor(lang){ return lang==='en' ? 'ltr' : 'rtl'; }
       home_actionsWaiting:'إجراءات بانتظارك', home_mySummary:'ملخصي', ui_openDoc:'عرض المستند', report_allAreas:'كل المناطق', report_payment:'طريقة الدفع', report_allPayments:'كل طرق الدفع', report_driver:'السائق', report_allDrivers:'كل السائقين', entry_otherTitle:'تحصيلات غير بيعية', entry_otherHint:'نقدية استُلمت لسبب غير البيع اليومي (سداد مبيعات آجلة، تأمين أسطوانات، بيع فوارغ…). تُضاف إلى النقدية الواجب تسليمها.', entry_otherAmount:'المبلغ المُحصَّل', entry_otherItem:'البند', entry_reason:'السبب / البيان', entry_reasonPlaceholder:'اكتب سبب المبلغ بوضوح', entry_expenseTitle:'مصروفات نقدية', entry_expenseHint:'مبالغ صُرفت من النقدية في الموقع (وقود، صيانة بسيطة…). تُخصم من النقدية الواجب تسليمها.', entry_expenseAmount:'المبلغ المصروف', entry_expenseItem:'بند المصروف', entry_depositTitle:'الموازنات — مبيعات شبكة أجهزة POS المودعة في البنك مباشرة', entry_depositHint:'مبلغ أودعه في البنك مباشرةً من يحمل النقدية (السائق أو مدير الفرع أو مدير المنطقة) قبل تسليمها. يُخصم من المبلغ، والباقي يكمل دورة التسليم المعتادة.', entry_depositAmount:'المبلغ المُودع', entry_depositRef:'مرجع الإيداع البنكي', entry_depositNote:'بيان الموازنة', entry_depositNotePlaceholder:'مثال: موازنة مبيعات يوم … أو رقم القسيمة', entry_netOwed:'صافي النقدية الواجب تسليمها', entry_netHint:'هذا ما سيظهر للمستلم عند التسليم', entry_confirmLines:'تأكيد بنود المنتجات', entry_addCollection:'+ إضافة بند تحصيل', lf_title:'تصفية القائمة', lf_search:'بحث', lf_searchHint:'اكتب أي كلمة أو رقم…', lf_clear:'مسح', lf_allStatuses:'كل الحالات', lf_allPeople:'الكل', lf_noMatch:'لا توجد نتائج مطابقة للتصفية', lf_showing:'{n} من {total}', entry_lineCount:'{n} بنود', entry_confirmSection:'تأكيد هذا القسم', entry_confirmBasics:'تأكيد المصدر والتاريخ', admin_freshTitle:'بدء جولة اختبار ببيانات نظيفة', admin_freshHint:'يُخفي كل الحركات ليبدأ الاختبار من الصفر. لا يُحذف أي سطر: تُنقل التبويبات إلى نسخة مؤرخة داخل نفس ملف Google Sheet، وتعود بإعادة تسميتها.', admin_freshArchived:'يُؤرشَف:', admin_freshArchivedList:'الإدخالات اليومية، التسليمات والإيداعات، دفعات المناطق، كشوف البنك، المخاطر والشكاوى، سجل التدقيق', admin_freshKept:'يبقى كما هو:', admin_freshKeptList:'المستخدمون، المناطق، الفروع، المتاجر، السيارات، أجهزة نقاط البيع، المنتجات، بنود التحصيل والمصروفات، الإعدادات', admin_freshConfirmLabel:'اكتب ARCHIVE للتأكيد', admin_freshGo:'أرشفة الحركات والبدء من جديد', admin_freshDone:'تمت الأرشفة — النظام الآن ببيانات نظيفة', admin_freshNothing:'لا توجد حركات لأرشفتها', err_confirmRequired:'اكتب كلمة ARCHIVE للتأكيد',  entry_salesTitle:'المبيعات النقدية ونقاط البيع', entry_salesHint:'المبالغ المستلمة نقداً وعبر الشبكة. النقدي يدخل في النقدية الواجب تسليمها، ومبيعات الشبكة تصل البنك مباشرة.', entry_deliveryTitle:'رسوم التوصيل (تُدفع للبنك)', entry_deliveryHint:'رسوم توصيل محصّلة للبنك وليست نقدية باليد. تُخصم من النقدية الواجب تسليمها قبل الضريبة، وضريبتها تُسترد.', entry_creditTitle:'المبيعات الآجلة (كريدت)', entry_fromLines:'يُحسب تلقائياً من بنود المنتجات أعلاه', entry_addExpense:'+ إضافة بند مصروف', entry_editLines:'تعديل البنود', entry_linesConfirmed:'تم تأكيد {n} بنود', entry_linesTotal:'إجمالي البنود:', entry_linesNeeded:'أضف بنداً واحداً على الأقل بكمية وسعر قبل التأكيد', entry_priceFixed:'السعر ثابت لهذا المنتج ولا يمكن تعديله', admin_unitPrice:'سعر الوحدة', admin_priceLocked:'سعر ثابت (غير قابل للتعديل عند الإدخال)', admin_itemName:'اسم البند', admin_incomeItems:'بنود التحصيلات', admin_expenseItems:'بنود المصروفات', admin_addIncomeItem:'إضافة بند تحصيل', admin_addExpenseItem:'إضافة بند مصروف', report_otherCash:'تحصيلات غير بيعية', report_expenses:'مصروفات نقدية', report_directDeposit:'الموازنات (إيداع مباشر)', dash_includesBankedAtSource:'يشمل {n} موازنات أُودعت مباشرة من الموقع', err_managerRequired:'عيّن المدير المسؤول — لا يمكن ربط الحلقة بدونه', err_collectorRequired:'عيّن المُحصّل الذي يستلم نقدية هذا الفرع', err_driverRequired:'عيّن السائق المسؤول عن السيارة', err_holderRequired:'عيّن حامل جهاز نقاط البيع', err_wrongRole:'الشخص المختار لا يحمل الصلاحية المطلوبة لهذا الدور', err_invalidIncomeItem:'اختر بند التحصيل من القائمة', err_invalidExpenseItem:'اختر بند المصروف من القائمة', err_reasonRequired:'السبب مطلوب', err_depositNeedsReference:'مرجع الإيداع البنكي مطلوب', err_depositExceedsCash:'المبلغ المُودع أكبر من النقدية المتاحة في هذا الإدخال', inv_chip:'دعوة للانضمام', inv_hi:'مرحباً {name}', inv_lead:'تمت دعوتك للانضمام إلى نظام تحصيل النقدية والموافقات بصلاحية <b>{role}</b>. اختر كلمة مرور لتفعيل حسابك.', inv_pw:'كلمة المرور الجديدة', inv_pw2:'تأكيد كلمة المرور', inv_rules:'8 أحرف على الأقل — يُفضَّل مزج الأحرف والأرقام والرموز', inv_mismatch:'كلمتا المرور غير متطابقتين', inv_accept:'قبول الدعوة وتفعيل الحساب', inv_validUntil:'الدعوة صالحة حتى {date}', inv_checking:'جارٍ التحقق من الدعوة…', inv_doneTitle:'تم قبول الدعوة 🎉', inv_doneBody:'تم تعيين كلمة المرور بنجاح. سجّل الدخول الآن لبدء استخدام النظام.', inv_signIn:'تسجيل الدخول الآن', inv_expiredTitle:'انتهت صلاحية الدعوة', inv_expiredBody:'مرّ أكثر من 7 أيام على إرسال هذه الدعوة. اطلب من مدير النظام إعادة إرسالها.', inv_usedTitle:'تم قبول هذه الدعوة مسبقاً', inv_usedBody:'حسابك مفعّل بالفعل — سجّل الدخول بكلمة المرور التي اخترتها.', inv_invalidTitle:'رابط الدعوة غير صالح', inv_invalidBody:'ربما أُعيد إرسال الدعوة برابط أحدث. افتح آخر رسالة دعوة وصلتك أو تواصل مع مدير النظام.', inv_goLogin:'الذهاب لتسجيل الدخول', inv_retry:'إعادة المحاولة', err_invitePending:'لم تقبل دعوتك بعد — افتح رسالة الدعوة في بريدك واضغط «قبول الدعوة».', err_inviteInvalid:'رابط الدعوة غير صالح', err_inviteUsed:'تم استخدام هذه الدعوة مسبقاً', err_inviteExpired:'انتهت صلاحية الدعوة', err_alreadyAccepted:'هذا المستخدم قبل الدعوة بالفعل', err_userInactive:'المستخدم معطّل', us_status:'الحالة', us_lastLogin:'آخر دخول', us_never:'لم يسجّل الدخول بعد', us_invited:'تم إرسال الدعوة', us_invite_expired:'انتهت الدعوة', us_accepted:'تم قبول الدعوة', us_active:'نشط', us_disabled:'معطّل', us_all:'الكل', us_inviteTitle:'دعوة مستخدم جديد', us_inviteHint:'الاسم والدور مطلوبان، ومعهما البريد أو رقم الإقامة. بالبريد تصله دعوة ويختار كلمة المرور بنفسه (تم إرسال الدعوة ← قبل الدعوة ← نشط). بدون بريد يدخل برقم الإقامة، وتظهر لك كلمة مرور مؤقتة تسلّمها له.', us_send:'إرسال الدعوة', us_resend:'إعادة إرسال الدعوة', us_sentTo:'تم إرسال الدعوة إلى {email}', us_inviteLink:'رابط الدعوة — إذا لم يعمل الزر في البريد', us_copyLink:'نسخ الرابط', us_openLink:'فتح الرابط', us_copied:'تم نسخ الرابط', us_notSent:'تم إنشاء المستخدم لكن تعذّر إرسال البريد — اضغط «إعادة إرسال الدعوة».', us_resent:'تمت إعادة إرسال الدعوة', us_subInvited:'أُرسلت {when}', us_subExpired:'انتهت {when}', us_subAccepted:'قُبلت {when}', us_subActive:'منذ {when}', us_user:'المستخدم', rel_now:'الآن', rel_min:'قبل {n} دقيقة', rel_hour:'قبل {n} ساعة', rel_day:'قبل {n} يوم', rel_in:'بعد {n} يوم', ui_showPassword:'إظهار كلمة المرور', ui_hidePassword:'إخفاء كلمة المرور', report_transactions2:'المعاملات بالتفصيل'
     },
     en: {
-      ui_menu:'Menu', ui_more:'More', ui_back:'Back', ui_close:'Close', ui_language:'Language',
+      ui_fullPage:'Open as a full page', ui_sidePanel:'Open as a side panel', ui_menu:'Menu', ui_more:'More', ui_back:'Back', ui_close:'Close', ui_language:'Language',
       ui_search:'Search by location, person or amount…', ui_txCount:'{n} transactions', ui_totalListed:'Total of listed transactions',
       ui_noTx:'No transactions', ui_showMore:'Show more', ui_tapForDetails:'Tap any figure for its breakdown', ui_sar:'SAR',
       ui_expand:'Show all', ui_collapse:'Collapse',
@@ -8144,7 +8148,7 @@ function dirFor(lang){ return lang==='en' ? 'ltr' : 'rtl'; }
       home_actionsWaiting:'actions waiting for you', home_mySummary:'My summary', ui_openDoc:'Open document', report_allAreas:'All areas', report_payment:'Payment method', report_allPayments:'All payment methods', report_driver:'Driver', report_allDrivers:'All drivers', entry_otherTitle:'Collections that are not sales', entry_otherHint:'Cash received for something other than the day\'s sales (an old credit sale paid off, a cylinder deposit, empties sold…). Added to the cash to hand over.', entry_otherAmount:'Amount collected', entry_otherItem:'Item', entry_reason:'Reason / description', entry_reasonPlaceholder:'Say clearly what this amount was for', entry_expenseTitle:'Cash expenses', entry_expenseHint:'Cash paid out at the source (fuel, a small repair…). Deducted from the cash to hand over.', entry_expenseAmount:'Amount paid', entry_expenseItem:'Expense item', entry_depositTitle:'POS settlements (الموازنات): card takings the device banked directly', entry_depositHint:'Cash the holder (driver, branch manager or area manager) banked themselves before handing the rest over. It is deducted here, and only the remainder travels the normal handover chain.', entry_depositAmount:'Amount deposited', entry_depositRef:'Bank reference', entry_depositNote:'Deposit description', entry_depositNotePlaceholder:'e.g. settlement for the day\'s sales, or the slip number', entry_netOwed:'Net cash to hand over', entry_netHint:'This is the figure the receiver will see', entry_confirmLines:'Confirm product lines', entry_addCollection:'+ Add a collection line', lf_title:'Filter this list', lf_search:'Search', lf_searchHint:'Any word or number…', lf_clear:'Clear', lf_allStatuses:'All statuses', lf_allPeople:'Everyone', lf_noMatch:'Nothing matches these filters', lf_showing:'{n} of {total}', entry_lineCount:'{n} lines', entry_confirmSection:'Confirm this section', entry_confirmBasics:'Confirm source and date', admin_freshTitle:'Start a fresh test round', admin_freshHint:'Clears the system of movement so testing starts from zero. Nothing is deleted: each tab is moved to a dated copy inside the same Google Sheet and comes back by renaming it.', admin_freshArchived:'Archived:', admin_freshArchivedList:'daily entries, handoffs and deposits, area batches, bank statements, risk register, audit trail', admin_freshKept:'Kept:', admin_freshKeptList:'users, areas, branches, stores, cars, POS machines, products, collection and expense items, settings', admin_freshConfirmLabel:'Type ARCHIVE to confirm', admin_freshGo:'Archive movement and start fresh', admin_freshDone:'Archived — the system is clean', admin_freshNothing:'There was no movement to archive', err_confirmRequired:'Type ARCHIVE to confirm',  entry_salesTitle:'Cash and card sales', entry_salesHint:'What was taken in cash and on the card machine. Cash counts toward the amount to hand over; card sales settle to the bank on their own.', entry_deliveryTitle:'Delivery fees (paid to the bank)', entry_deliveryHint:'Delivery fees collected for the bank, never held as cash. Deducted before VAT, and their VAT is credited back.', entry_creditTitle:'Credit sales', entry_fromLines:'Calculated from the product lines above', entry_addExpense:'+ Add an expense line', entry_editLines:'Edit lines', entry_linesConfirmed:'{n} lines confirmed', entry_linesTotal:'Lines total:', entry_linesNeeded:'Add at least one line with a quantity and a price before confirming', entry_priceFixed:'This product has a fixed price and cannot be edited', admin_unitPrice:'Unit price', admin_priceLocked:'Fixed price (not editable at entry)', admin_itemName:'Item name', admin_incomeItems:'Collection items', admin_expenseItems:'Expense items', admin_addIncomeItem:'Add collection item', admin_addExpenseItem:'Add expense item', report_otherCash:'Non-sales collections', report_expenses:'Cash expenses', report_directDeposit:'Banked at the source (الموازنات)', dash_includesBankedAtSource:'includes {n} banked at the source (الموازنات)', err_managerRequired:'Assign the manager — the chain cannot link without one', err_collectorRequired:'Assign the collector who receives this branch\'s cash', err_driverRequired:'Assign the driver for this car', err_holderRequired:'Assign who carries this POS machine', err_wrongRole:'That person does not hold the role this assignment needs', err_invalidIncomeItem:'Pick the collection item from the list', err_invalidExpenseItem:'Pick the expense item from the list', err_reasonRequired:'A reason is required', err_depositNeedsReference:'The bank reference is required', err_depositExceedsCash:'The deposit is larger than the cash this entry produced', inv_chip:'Invitation', inv_hi:'Welcome, {name}', inv_lead:'You have been invited to join the Cash Collection & Approval System as <b>{role}</b>. Choose a password to activate your account.', inv_pw:'New password', inv_pw2:'Confirm password', inv_rules:'At least 8 characters — mixing letters, numbers and symbols is best', inv_mismatch:'The passwords do not match', inv_accept:'Accept invitation & activate', inv_validUntil:'Invitation valid until {date}', inv_checking:'Checking your invitation…', inv_doneTitle:'Invitation accepted 🎉', inv_doneBody:'Your password is set. Sign in now to start using the system.', inv_signIn:'Sign in now', inv_expiredTitle:'This invitation has expired', inv_expiredBody:'It was sent more than 7 days ago. Ask your system administrator to resend it.', inv_usedTitle:'Invitation already accepted', inv_usedBody:'Your account is already active — sign in with the password you chose.', inv_invalidTitle:'Invitation link not valid', inv_invalidBody:'A newer invitation may have been sent. Open the latest invitation email, or contact your administrator.', inv_goLogin:'Go to sign in', inv_retry:'Try again', err_invitePending:'Your invitation has not been accepted yet — open the invitation email and press "Accept invitation".', err_inviteInvalid:'Invitation link not valid', err_inviteUsed:'This invitation was already used', err_inviteExpired:'This invitation has expired', err_alreadyAccepted:'This user already accepted the invitation', err_userInactive:'This user is disabled', us_status:'Status', us_lastLogin:'Last login', us_never:'Never signed in', us_invited:'Invitation sent', us_invite_expired:'Invitation expired', us_accepted:'Accepted invitation', us_active:'Active', us_disabled:'Disabled', us_all:'All', us_inviteTitle:'Invite a new user', us_inviteHint:'Name and role are required, plus an email or an iqama number. With an email they get an invitation and choose their own password (Invitation sent → Accepted → Active). Without email they sign in with the iqama number, and you get a temporary password to hand them.', us_send:'Send invitation', us_resend:'Resend invitation', us_sentTo:'Invitation sent to {email}', us_inviteLink:'Invitation link — if the button in the email does not work', us_copyLink:'Copy link', us_openLink:'Open link', us_copied:'Link copied', us_notSent:'User created, but the email could not be sent — press "Resend invitation".', us_resent:'Invitation sent again', us_subInvited:'Sent {when}', us_subExpired:'Expired {when}', us_subAccepted:'Accepted {when}', us_subActive:'Since {when}', us_user:'User', rel_now:'just now', rel_min:'{n} min ago', rel_hour:'{n} h ago', rel_day:'{n} days ago', rel_in:'in {n} days', ui_showPassword:'Show password', ui_hidePassword:'Hide password', report_transactions2:'Transactions in detail'
     },
     ur: {
-      ui_menu:'مینو', ui_more:'مزید', ui_back:'واپس', ui_close:'بند کریں', ui_language:'زبان',
+      ui_fullPage:'پورے صفحے پر دکھائیں', ui_sidePanel:'سائیڈ پینل میں دکھائیں', ui_menu:'مینو', ui_more:'مزید', ui_back:'واپس', ui_close:'بند کریں', ui_language:'زبان',
       ui_search:'مقام، شخص یا رقم سے تلاش کریں…', ui_txCount:'{n} ٹرانزیکشنز', ui_totalListed:'دکھائی گئی ٹرانزیکشنز کا مجموعہ',
       ui_noTx:'کوئی ٹرانزیکشن نہیں', ui_showMore:'مزید دکھائیں', ui_tapForDetails:'تفصیل کے لیے کسی بھی عدد کو دبائیں', ui_sar:'ریال',
       ui_expand:'سب دکھائیں', ui_collapse:'سمیٹیں',
@@ -15816,6 +15820,7 @@ function drawerEls_(){
     '<div class="dr-h">' +
       '<button type="button" class="icon-btn back" hidden aria-label="'+esc(t('ui_back'))+'">'+icon_('back')+'</button>' +
       '<div class="ttl"><b></b><span></span></div>' +
+      '<button type="button" class="icon-btn dr-size"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="g" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="s" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>' +
       '<button type="button" class="icon-btn close" aria-label="'+esc(t('ui_close'))+'">'+icon_('close')+'</button>' +
     '</div>' +
     '<div class="dr-crumbs"></div>' +
@@ -15853,14 +15858,23 @@ function drawerEls_(){
     head.addEventListener('pointercancel', end);
   })();
   qs('.back', dr).addEventListener('click', drawerBack_);
+  // full page or side panel, the person's choice kept per kind (documents, lists)
+  qs('.dr-size', dr).addEventListener('click', function(){ var v = DRAWER.stack[DRAWER.stack.length - 1]; if (!v) return; var k = 'bgc_drFull_' + (v.full ? 'doc' : 'list'), on = !dr.classList.contains('dr-full'); try { localStorage.setItem(k, on ? '1' : '0'); } catch (e) {} drawerSize_(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && DRAWER.stack.length) drawerClose_(); });
   DRAWER.root = { scrim: scrim, dr: dr };
   return DRAWER.root;
+}
+function drawerSize_(){
+  var dr = DRAWER.root && DRAWER.root.dr, v = DRAWER.stack[DRAWER.stack.length - 1]; if (!dr || !v) return;
+  var saved = null; try { saved = localStorage.getItem('bgc_drFull_' + (v.full ? 'doc' : 'list')); } catch (e) {}
+  var on = saved == null ? !!v.full : saved === '1', b = qs('.dr-size', dr);
+  dr.classList.toggle('dr-full', on); b.setAttribute('aria-label', t(on ? 'ui_sidePanel' : 'ui_fullPage')); b.title = t(on ? 'ui_sidePanel' : 'ui_fullPage');
 }
 function drawerPaint_(){
   var r = drawerEls_(), dr = r.dr;
   var view = DRAWER.stack[DRAWER.stack.length - 1];
   if (!view) return;
+  drawerSize_();
   qs('.ttl b', dr).textContent = view.title || '';
   qs('.ttl span', dr).textContent = view.sub || '';
   qs('.back', dr).hidden = DRAWER.stack.length < 2;
@@ -16275,7 +16289,7 @@ function entryDocView_(e){
   // a row that belongs to a numbered transaction opens the whole transaction (2026-10-09)
   if (e && (e.txNo || e.submissionId)) return txDocView_(e);
   return {
-    title: t('doc_entry'), sub: e.date + ' · ' + locationName(e.locationId), crumb: t('doc_entry'),
+    full: true, title: t('doc_entry'), sub: e.date + ' · ' + locationName(e.locationId), crumb: t('doc_entry'),
     render: function(body){
       drillEnsure_(false, true, function(){
         if (!body.isConnected) return;
@@ -16443,7 +16457,7 @@ function txStock_(rows){
 }
 function txDocView_(e){
   return {
-    title: t('tx_title'), sub: (e.txNo || '') + ' · ' + e.date, crumb: e.txNo || t('tx_title'),
+    full: true, title: t('tx_title'), sub: (e.txNo || '') + ' · ' + e.date, crumb: e.txNo || t('tx_title'),
     render: function(body){
       drillEnsure_(true, true, function(){ drillChainFill_(txRowsOf_(e), function(){
         if (!body.isConnected) return;
@@ -16646,7 +16660,7 @@ function entBreakView_(o){
 function handoffDocView_(h){
   var isDeposit = h.kind === 'deposit';
   return {
-    title: isDeposit ? t('doc_deposit') : t('doc_handoff'), sub: t('kind_' + h.kind) + ' · ' + fmtDateTime_(h.createdAt), crumb: t('kind_' + h.kind),
+    full: true, title: isDeposit ? t('doc_deposit') : t('doc_handoff'), sub: t('kind_' + h.kind) + ' · ' + fmtDateTime_(h.createdAt), crumb: t('kind_' + h.kind),
     render: function(body){
       var needEntries = (h.sourceEntryIds || []).length > 0;
       drillEnsure_(needEntries, true, function(){
@@ -16775,7 +16789,7 @@ function handoffDocView_(h){
 
 function batchDocView_(batchId){
   return {
-    title: t('doc_sourceBatch'), sub: batchId.slice(0,8), crumb: t('doc_sourceBatch'),
+    full: true, title: t('doc_sourceBatch'), sub: batchId.slice(0,8), crumb: t('doc_sourceBatch'),
     render: function(body){
       body.innerHTML = '<div class="doc-sec muted">'+esc(t('loading'))+'</div>';
       api('areaBulkBatchDetail', { id: batchId }, { silent: true }).then(function(r){
