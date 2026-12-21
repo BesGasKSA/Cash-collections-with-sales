@@ -5563,6 +5563,15 @@
   /* tables */
   .crp-tw{overflow-x:auto;margin-top:12px;border:1px solid #EEF0EC;border-radius:12px;}
   .crp-tbl{width:100%;border-collapse:collapse;font-size:.8125rem;}
+  .crp-soa tr.crp-sl{cursor:pointer;} .crp-soa tr.crp-sl:hover td{background:#F7F5EF;} .crp-soa tr.crp-sl[aria-expanded="true"] td{background:#EEF4EF;font-weight:700;}
+  .crp-soa tr.crp-sl[aria-expanded="true"] .pdt-chev{transform:rotate(90deg);} .crp-soa .pdt-chev{display:inline-flex;margin-inline-end:6px;vertical-align:middle;}
+  .crp-soa tr.crp-sd > td{background:#FBFAF6;padding:12px 14px 16px;white-space:normal;}
+  .crp-sd-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:0 0 10px;} .crp-sd-f div{background:#fff;border:1px solid #E7E4DA;border-radius:10px;padding:7px 10px;}
+  .crp-sd-f dt{font-size:.72rem;color:var(--muted);font-weight:700;} .crp-sd-f dd{margin:2px 0 0;font-weight:700;}
+  .crp-sd-h{font-weight:800;font-size:.8rem;margin:4px 0 6px;} .crp-sd-t tr.crp-tr{cursor:pointer;} .crp-sd-none{margin:4px 0;}
+  .crp-sd-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;}
+  .crp-soa tr.soa-ob td,.crp-soa tr.soa-cb td{background:#EEF4EF;font-weight:800;}
+  @media print{.crp-soa tr.crp-sd[hidden]{display:table-row !important;}}
   .crp-tbl th,.crp-tbl td{padding:9px 10px;border-bottom:1px solid #EEF0EC;text-align:start;white-space:nowrap;}
   .crp-tbl thead th{position:sticky;top:0;background:#F7F8F5;font-size:.75rem;color:var(--muted);font-weight:700;}
   .crp-tbl .num{text-align:end;font-variant-numeric:tabular-nums;}
@@ -7856,7 +7865,7 @@ var L = {
       crp_holdNow: 'Still out, per collector',
       crp_k_outNow: 'Cash out now', crp_k_holders: 'People holding cash', crp_k_longest: 'Longest held', crp_whoHolds: 'Who holds what', crp_whoHoldsHint: 'Each holder’s cash by stage, and since when',
       crp_nothingOut: 'Nothing is out. Every riyal of these filters is banked.', crp_holder: 'Holder', crp_since: 'Since', crp_daysHeld: 'Days', crp_amHolds: '{who} (waiting for the deputy)',
-      crp_stmtWho: 'Collector', crp_stmtHint: 'The period filters the dates of the moves. The opening is everything before it.', crp_open: 'Opening balance', crp_received: 'Received', crp_handed: 'Handed on', crp_banked: 'Banked', crp_close: 'Closing balance',
+      crp_fullSoa: 'Full statement of account', crp_fullSoaHint: 'Every receipt, deposit and hand-on of {who}, with the balance after each. Tap a line to see the requests, branches and bank details behind it.', crp_paidOut: 'Banked and handed on', crp_sx_sent: 'Sent', crp_sx_recv: 'Received', crp_sx_short: 'Short', crp_sx_due: 'due', crp_sx_deputy: 'Approved by the deputy', crp_sx_recvAt: 'Received on', crp_sx_bankRef: 'Bank reference', crp_sx_bankDay: 'Bank day', crp_sx_recorded: 'Recorded on', crp_sx_late: 'Reason recorded late', crp_sx_extra: 'Paid in extra', crp_sx_used: 'Earlier extra used', crp_sx_partial: 'Still owed after this deposit', crp_sx_recon: 'Matched to the bank statement', crp_sx_reconYes: 'Yes', crp_sx_reconNo: 'Not yet', crp_sx_flag: 'Note', crp_sx_to: 'Handed to', crp_sx_status: 'Status', crp_sx_reqs: 'Requests in this line: {n}', crp_sx_from: 'Area manager', crp_sx_day: 'Sales day', crp_sx_now: 'Now', crp_sx_none: 'The requests behind this line are outside this screen\'s filters. Clear the filters to see them.', crp_sx_openAll: 'Open every line', crp_sx_closeAll: 'Close every line', crp_sx_earlier: '{n} earlier lines are inside it', crp_stmtWho: 'Collector', crp_stmtHint: 'The period filters the dates of the moves. The opening is everything before it.', crp_open: 'Opening balance', crp_received: 'Received', crp_handed: 'Handed on', crp_banked: 'Banked', crp_close: 'Closing balance',
       crp_balanceRun: 'Balance day by day', crp_stmtFor: 'Cash with {who} at the end of each day', crp_ledger: 'Ledger', crp_ledgerHint: 'Opening {a}, closing {b}',
       crp_move: 'Move', crp_withWhom: 'From / to', crp_in: 'In', crp_out: 'Out', crp_balance: 'Balance',
       crp_ev_in: 'Received from the area manager', crp_ev_hopIn: 'Received from a collector', crp_ev_out: 'Handed to a collector', crp_ev_bank: 'Banked',
@@ -7941,7 +7950,7 @@ var L = {
       crp_holdNow: 'المتبقي لكل محصل',
       crp_k_outNow: 'النقدية خارج البنك الآن', crp_k_holders: 'من يحملون نقدية', crp_k_longest: 'أطول احتفاظ', crp_whoHolds: 'من يحمل ماذا', crp_whoHoldsHint: 'نقدية كل حامل حسب المرحلة ومنذ متى',
       crp_nothingOut: 'لا شيء خارج البنك. كل ريال بهذه التصفية مودع.', crp_holder: 'الحامل', crp_since: 'منذ', crp_daysHeld: 'الأيام', crp_amHolds: '{who} (بانتظار النائب)',
-      crp_stmtWho: 'المحصل', crp_stmtHint: 'الفترة تصفّي تواريخ الحركات. الرصيد الافتتاحي هو كل ما قبلها.', crp_open: 'الرصيد الافتتاحي', crp_received: 'المستلم', crp_handed: 'المسلَّم لمحصل', crp_banked: 'المودع', crp_close: 'الرصيد الختامي',
+      crp_fullSoa: 'كشف الحساب التفصيلي', crp_fullSoaHint: 'كل استلام وإيداع وتسليم لـ {who} مع الرصيد بعد كل حركة. اضغط على السطر لترى الطلبات والفروع وبيانات البنك خلفه.', crp_paidOut: 'المودع والمسلّم', crp_sx_sent: 'المرسل', crp_sx_recv: 'المستلم', crp_sx_short: 'العجز', crp_sx_due: 'المستحق', crp_sx_deputy: 'اعتماد نائب مدير العمليات', crp_sx_recvAt: 'تاريخ الاستلام', crp_sx_bankRef: 'مرجع البنك', crp_sx_bankDay: 'يوم الإيداع', crp_sx_recorded: 'تاريخ التسجيل', crp_sx_late: 'سبب التسجيل المتأخر', crp_sx_extra: 'زيادة مودعة', crp_sx_used: 'استخدام زيادة سابقة', crp_sx_partial: 'المتبقي بعد هذا الإيداع', crp_sx_recon: 'مطابق مع كشف البنك', crp_sx_reconYes: 'نعم', crp_sx_reconNo: 'ليس بعد', crp_sx_flag: 'ملاحظة', crp_sx_to: 'سُلّم إلى', crp_sx_status: 'الحالة', crp_sx_reqs: 'الطلبات في هذا السطر: {n}', crp_sx_from: 'مدير المنطقة', crp_sx_day: 'يوم المبيعات', crp_sx_now: 'الآن', crp_sx_none: 'الطلبات خلف هذا السطر خارج تصفية الشاشة. امسح التصفية لرؤيتها.', crp_sx_openAll: 'فتح كل الأسطر', crp_sx_closeAll: 'إغلاق كل الأسطر', crp_sx_earlier: 'يشمل {n} سطرا سابقا', crp_stmtWho: 'المحصل', crp_stmtHint: 'الفترة تصفّي تواريخ الحركات. الرصيد الافتتاحي هو كل ما قبلها.', crp_open: 'الرصيد الافتتاحي', crp_received: 'المستلم', crp_handed: 'المسلَّم لمحصل', crp_banked: 'المودع', crp_close: 'الرصيد الختامي',
       crp_balanceRun: 'الرصيد يوما بيوم', crp_stmtFor: 'النقدية لدى {who} في نهاية كل يوم', crp_ledger: 'الدفتر', crp_ledgerHint: 'افتتاحي {a}، ختامي {b}',
       crp_move: 'الحركة', crp_withWhom: 'من / إلى', crp_in: 'وارد', crp_out: 'صادر', crp_balance: 'الرصيد',
       crp_ev_in: 'استلام من مدير المنطقة', crp_ev_hopIn: 'استلام من محصل', crp_ev_out: 'تسليم لمحصل', crp_ev_bank: 'إيداع في البنك',
@@ -8026,7 +8035,7 @@ var L = {
       crp_holdNow: 'ہر کلکٹر کے پاس باقی',
       crp_k_outNow: 'ابھی باہر نقدی', crp_k_holders: 'نقدی رکھنے والے', crp_k_longest: 'سب سے طویل', crp_whoHolds: 'کس کے پاس کیا ہے', crp_whoHoldsHint: 'ہر رکھنے والے کی نقدی مرحلے کے لحاظ سے، اور کب سے',
       crp_nothingOut: 'کچھ باہر نہیں۔ ان فلٹرز کا ہر ریال جمع ہے۔', crp_holder: 'رکھنے والا', crp_since: 'کب سے', crp_daysHeld: 'دن', crp_amHolds: '{who} (ڈپٹی کا انتظار)',
-      crp_stmtWho: 'کلکٹر', crp_stmtHint: 'مدت حرکات کی تاریخوں کو فلٹر کرتی ہے۔ ابتدائی بیلنس اس سے پہلے کا سب ہے۔', crp_open: 'ابتدائی بیلنس', crp_received: 'وصول', crp_handed: 'آگے دی گئی', crp_banked: 'جمع', crp_close: 'اختتامی بیلنس',
+      crp_fullSoa: 'مکمل اسٹیٹمنٹ آف اکاؤنٹ', crp_fullSoaHint: '{who} کی ہر وصولی، جمع اور حوالگی، ہر ایک کے بعد کا بیلنس۔ کسی لائن پر ٹیپ کریں تاکہ اس کے پیچھے درخواستیں، برانچیں اور بینک تفصیل دیکھیں۔', crp_paidOut: 'جمع اور حوالے', crp_sx_sent: 'بھیجا گیا', crp_sx_recv: 'وصول شدہ', crp_sx_short: 'کمی', crp_sx_due: 'واجب', crp_sx_deputy: 'ڈپٹی کی منظوری', crp_sx_recvAt: 'وصولی کی تاریخ', crp_sx_bankRef: 'بینک ریفرنس', crp_sx_bankDay: 'بینک کا دن', crp_sx_recorded: 'درج کرنے کی تاریخ', crp_sx_late: 'دیر سے درج کرنے کی وجہ', crp_sx_extra: 'زائد جمع', crp_sx_used: 'پچھلی زائد رقم استعمال', crp_sx_partial: 'اس جمع کے بعد باقی', crp_sx_recon: 'بینک اسٹیٹمنٹ سے میل', crp_sx_reconYes: 'ہاں', crp_sx_reconNo: 'ابھی نہیں', crp_sx_flag: 'نوٹ', crp_sx_to: 'حوالے کیا', crp_sx_status: 'حالت', crp_sx_reqs: 'اس لائن میں درخواستیں: {n}', crp_sx_from: 'ایریا منیجر', crp_sx_day: 'سیلز کا دن', crp_sx_now: 'اب', crp_sx_none: 'اس لائن کی درخواستیں اسکرین کے فلٹر سے باہر ہیں۔ دیکھنے کے لیے فلٹر صاف کریں۔', crp_sx_openAll: 'ہر لائن کھولیں', crp_sx_closeAll: 'ہر لائن بند کریں', crp_sx_earlier: 'اس میں {n} پچھلی لائنیں شامل ہیں', crp_stmtWho: 'کلکٹر', crp_stmtHint: 'مدت حرکات کی تاریخوں کو فلٹر کرتی ہے۔ ابتدائی بیلنس اس سے پہلے کا سب ہے۔', crp_open: 'ابتدائی بیلنس', crp_received: 'وصول', crp_handed: 'آگے دی گئی', crp_banked: 'جمع', crp_close: 'اختتامی بیلنس',
       crp_balanceRun: 'روزانہ بیلنس', crp_stmtFor: 'ہر دن کے آخر میں {who} کے پاس نقدی', crp_ledger: 'کھاتہ', crp_ledgerHint: 'ابتدائی {a}، اختتامی {b}',
       crp_move: 'حرکت', crp_withWhom: 'سے / کو', crp_in: 'آمد', crp_out: 'اخراج', crp_balance: 'بیلنس',
       crp_ev_in: 'ایریا منیجر سے وصول', crp_ev_hopIn: 'کلکٹر سے وصول', crp_ev_out: 'کلکٹر کو دی', crp_ev_bank: 'بینک میں جمع',
@@ -27839,6 +27848,123 @@ function crpTransfers_(rows){
   return { list: list.sort(function(a, b){ return String(b.hop.at) < String(a.hop.at) ? -1 : 1; }),
     pairs: Object.keys(pairs).map(function(k){ pairs[k].amount /= 100; return pairs[k]; }).sort(function(a, b){ return b.amount - a.amount; }) };
 }
+// the client's own ledger, from the requests on screen: only when the server statement cannot be read
+function crpClientStmt_(c, host, A, who){ CRP_REPS_._clientStatement(c, host, A, who); }
+// The collector's full statement of account in Collection reports (2026-12-21, the owner: "check the collector SOA
+// fully details"). The figures are the server's own statement (collectorLedger, the same one the collector and his
+// profile show), so they always agree. Every line opens to what is behind it, from the requests this screen holds:
+// a receipt names its request, branch, area manager, business day, amount sent and received, the deputy's approval,
+// and where that cash is now; a deposit lists every request it banked, the bank reference, the bank day and the day
+// it was recorded, short or extra amounts and whether the bank statement matched it; a hand-on lists the requests it
+// passed to the other collector. Excel and PDF carry the detail lines under each line.
+function crpFullSoa_(c, host, d, A, who){
+  var asc = (d.rows || []).slice().reverse(), cl = d.closing != null ? d.closing : d.ledgerBalance;
+  // a request of several sales days is one row per day here (crpSplitDays_): its parts carry partOf
+  var byReq = Object.create(null); A.forEach(function(x){ var k = x.r.partOf || x.r.id; (byReq[k] = byReq[k] || []).push(x); });
+  function viaHop(id){ return A.filter(function(x){ return (x.r.hops || []).some(function(hp){ return hp.id === id; }); }); }
+  function reqsOf(e){
+    if (e.t === 'in') return e.kind === 'collector_to_collector' ? viaHop(e.id) : (byReq[e.id] || []);
+    if (e.t === 'deposit') return A.filter(function(x){ return x.r.depositId === e.id; });
+    return viaHop(e.id);
+  }
+  function bal(v){ return money(Math.abs(v)) + (Math.abs(v) > 0.005 ? ' ' + t(v > 0 ? 'soa_owes' : 'soa_ahead') : ''); }
+  function what(e){
+    if (e.t === 'in') return (e.kind === 'collector_to_collector' ? t('crp_ev_hopIn') : t('crp_ev_in')) + (e.from ? ' · ' + userName(e.from) : '');
+    if (e.t === 'deposit') return t('crp_ev_bank');
+    return t('crp_ev_out') + (e.to ? ' · ' + userName(e.to) : '');
+  }
+  function branchesOf(list){ var s = {}; list.forEach(function(x){ s[c.nm.br(x.r.locationId || '_')] = 1; }); return Object.keys(s).join('، '); }
+  function facts(e, list){
+    var f = [];
+    if (e.t === 'in') {
+      var x = list[0] && list[0].r;
+      if (e.originalAmount != null && Math.abs(e.originalAmount - e.amount) > 0.005) f.push([t('crp_sx_sent'), money(e.originalAmount)], [t('crp_sx_recv'), money(e.amount)], [t('crp_sx_short'), money(Math.round((e.originalAmount - e.amount) * 100) / 100)]);
+      if (x) {
+        if (x.deputyAt) f.push([t('crp_sx_deputy'), fmtStamp_(x.deputyAt) + (x.deputyBy ? ' · ' + userName(x.deputyBy) : '')]);
+        if (x.confirmedAt) f.push([t('crp_sx_recvAt'), fmtStamp_(x.confirmedAt)]);
+      }
+    } else if (e.t === 'deposit') {
+      if (e.ref) f.push([t('crp_sx_bankRef'), '<bdi dir="ltr">' + esc(e.ref) + '</bdi>', 1]);
+      f.push([t('crp_sx_bankDay'), e.day || '']);
+      if (e.backdated) f.push([t('crp_sx_recorded'), e.recordedDay || ''], [t('crp_sx_late'), e.lateReason || '—']);
+      if (e.short > 0.005) f.push([t('crp_sx_short'), money(e.short) + (e.due != null ? ' · ' + t('crp_sx_due') + ' ' + money(e.due) : '')]);
+      if (Math.abs(e.extra || 0) > 0.005) f.push([t(e.extra > 0 ? 'crp_sx_extra' : 'crp_sx_used'), money(Math.abs(e.extra))]);
+      if (e.partial) f.push([t('crp_sx_partial'), money(e.partial.owed)]);
+      var rec = list.length ? list.every(function(x){ return x.r.reconciled; }) : null;
+      if (rec != null) f.push([t('crp_sx_recon'), t(rec ? 'crp_sx_reconYes' : 'crp_sx_reconNo')]);
+      if (e.receiptFlag) f.push([t('crp_sx_flag'), t('soa_flag')]);
+    } else {
+      f.push([t('crp_sx_to'), userName(e.to)]);
+      if (e.status && e.status !== 'confirmed') f.push([t('crp_sx_status'), t('col_st_onway')]);
+    }
+    return f;
+  }
+  function detailHtml(e){
+    var list = reqsOf(e), f = facts(e, list), tot = 0;
+    var h = f.length ? '<dl class="crp-sd-f">' + f.map(function(p){ return '<div><dt>' + esc(p[0]) + '</dt><dd>' + (p[2] ? p[1] : esc(p[1])) + '</dd></div>'; }).join('') + '</dl>' : '';
+    if (list.length) {
+      h += '<div class="crp-sd-h">' + esc(colFill_(t('crp_sx_reqs'), { n: list.length })) + '</div><div class="table-wrap" data-noexport><table class="crp-tbl crp-sd-t" data-nosort><thead><tr>' +
+        [t('col_x_no'), t('col_f_branch'), t('crp_sx_from'), t('crp_sx_day'), t('crp_sx_sent'), t('crp_sx_recv'), t('crp_sx_now')].map(function(x, i){ return '<th' + (i > 3 && i < 6 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        list.map(function(x, i){ var r = x.r, sent = r.sentAmount != null ? r.sentAmount : r.amount; tot += Number(r.amount || 0);
+          return '<tr class="crp-tr" tabindex="0" data-j="' + i + '"><td><bdi dir="ltr">' + esc(r.txNo || '') + '</bdi></td><td>' + esc(c.nm.br(r.locationId || '_')) + '</td><td>' + esc(userName(r.fromUserId)) + '</td><td>' + esc(x.day || hoDay_(r) || '') + '</td>' +
+            '<td class="num">' + money(sent) + '</td><td class="num">' + money(r.amount) + '</td><td>' + esc(t('col_st_' + x.st)) + (r.depositNo && x.st === 'deposited' ? ' · <bdi dir="ltr">' + esc(r.depositNo) + '</bdi>' : '') + '</td></tr>'; }).join('') +
+        '</tbody>' + (list.length > 1 ? '<tfoot><tr class="crp-tot"><th colspan="5">' + esc(t('rp_total')) + '</th><td class="num">' + money(Math.round(tot * 100) / 100) + '</td><td></td></tr></tfoot>' : '') + '</table></div>';
+    } else h += '<p class="muted crp-sd-none">' + esc(t('crp_sx_none')) + '</p>';
+    return { html: h, list: list };
+  }
+  host.appendChild(crpKpis_(c, [
+    { l: t('crp_open'), v: d.opening, t: 'money' }, { l: t('crp_received'), v: d.received, t: 'money', color: '#2E7D4F' },
+    { l: t('crp_paidOut'), v: d.paidOut, t: 'money', color: '#2a78d6' },
+    { l: t('crp_close'), v: cl, t: 'money', tone: cl > 0.004 ? 'warn' : '', rows: A.filter(function(x){ return x.st === 'held' && x.r.holder === who; }) }
+  ].concat(d.shortTotal > 0.005 ? [{ l: t('soa_shortT'), v: d.shortTotal, t: 'money', tone: 'warn' }] : [])));
+  var bc = c.card(t('crp_balanceRun'), colFill_(t('crp_stmtFor'), { who: userName(who) })), byDay = {};
+  asc.forEach(function(e){ byDay[e.day] = e.balance; });
+  bc.appendChild(crpCols_(Object.keys(byDay).sort().map(function(k){ return { label: k, short: k.slice(5), value: Math.max(0, byDay[k]) }; }), { color: '#2E6FA8' }));
+  host.appendChild(bc);
+  var lc = c.card(t('crp_fullSoa'), colFill_(t('crp_fullSoaHint'), { who: userName(who) }));
+  var drT = 0, crT = 0; asc.forEach(function(e){ if (e.amount > 0) drT += e.amount; else crT -= e.amount; });
+  var tools = el('<div class="crp-sd-tools"><button type="button" class="btn secondary crp-sd-all">' + esc(t('crp_sx_openAll')) + '</button></div>');
+  lc.appendChild(tools);
+  var w = el('<div class="table-wrap"><table class="crp-tbl crp-soa" data-nosort><thead><tr>' +
+    [t('soa_date'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('soa_dr'), t('soa_cr'), t('cl_bal')].map(function(x, i){ return '<th' + (i > 3 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    '<tr class="soa-ob"><td colspan="6">' + esc(t('soa_open')) + (d.earlier ? ' · ' + esc(colFill_(t('crp_sx_earlier'), { n: d.earlier })) : '') + '</td><td class="num">' + esc(bal(d.opening)) + '</td></tr>' +
+    asc.map(function(e, i){ var list = reqsOf(e);
+      return '<tr class="crp-sl" tabindex="0" role="button" aria-expanded="false" data-i="' + i + '"><td><span class="pdt-chev" aria-hidden="true">' + icon_('chevron') + '</span>' + esc(e.backdated ? String(e.day || '') : fmtStamp_(e.at)) + '</td><td><bdi dir="ltr">' + esc(e.txNo || '') + '</bdi></td><td>' + esc(what(e)) + (e.short > 0.005 ? '<span class="soa-sh">−' + money(e.short) + '</span>' : '') + '</td><td>' + esc(branchesOf(list)) + '</td>' +
+        '<td class="num cl-in">' + (e.amount > 0 ? money(e.amount) : '') + '</td><td class="num cl-out">' + (e.amount < 0 ? money(-e.amount) : '') + '</td><td class="num"><b>' + esc(bal(e.balance)) + '</b></td></tr>' +
+        '<tr class="crp-sd" hidden data-i="' + i + '"><td colspan="7"></td></tr>'; }).join('') +
+    '<tr class="soa-cb"><td colspan="4">' + esc(t('soa_close')) + '</td><td class="num">' + money(Math.round(drT * 100) / 100) + '</td><td class="num">' + money(Math.round(crT * 100) / 100) + '</td><td class="num">' + esc(bal(cl)) + '</td></tr>' +
+    '</tbody></table></div>');
+  lc.appendChild(w);
+  if (!asc.length) lc.appendChild(el('<div class="muted crp-none">' + esc(t('crp_nothing')) + '</div>'));
+  var tb = qs('tbody', w);
+  function toggle(tr, force){
+    var i = +tr.dataset.i, dr = tb.querySelector('tr.crp-sd[data-i="' + i + '"]'), open = force != null ? force : tr.getAttribute('aria-expanded') !== 'true';
+    tr.setAttribute('aria-expanded', String(open)); dr.hidden = !open;
+    if (open && !dr._f) {
+      dr._f = 1; var D = detailHtml(asc[i]); dr.firstChild.innerHTML = D.html;
+      [].forEach.call(dr.querySelectorAll('tr.crp-tr'), function(rr){ function go(){ var x = D.list[+rr.dataset.j]; c.open(x.r.txNo || '', [x]); }
+        rr.addEventListener('click', go); rr.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
+    }
+  }
+  tb.addEventListener('click', function(ev){ var tr = ev.target.closest('tr.crp-sl'); if (tr) toggle(tr); });
+  tb.addEventListener('keydown', function(ev){ var tr = ev.target.closest('tr.crp-sl'); if (tr && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggle(tr); } });
+  var allOpen = false;
+  qs('.crp-sd-all', tools).addEventListener('click', function(ev){ allOpen = !allOpen; ev.target.textContent = t(allOpen ? 'crp_sx_closeAll' : 'crp_sx_openAll'); [].forEach.call(tb.querySelectorAll('tr.crp-sl'), function(tr){ toggle(tr, allOpen); }); });
+  // Excel and PDF: every statement line, the requests behind it grouped under it
+  function sheets(){
+    var H = [t('soa_date'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('crp_sx_day'), t('soa_dr'), t('soa_cr'), t('cl_bal')], rows = [H, ['', '', t('soa_open'), '', '', '', '', d.opening]], outline = [0];
+    asc.forEach(function(e){ var D = reqsOf(e);
+      rows.push([String(e.day || ''), e.txNo || '', what(e) + (e.ref ? ' · ' + e.ref : '') + (e.short > 0.005 ? ' · ' + t('crp_sx_short') + ' ' + money(e.short) : ''), branchesOf(D), '', e.amount > 0 ? e.amount : '', e.amount < 0 ? -e.amount : '', e.balance]); outline.push(0);
+      D.forEach(function(x){ var r = x.r; rows.push(['', r.txNo || '', userName(r.fromUserId) + ' · ' + t('col_st_' + x.st) + (r.depositNo ? ' ' + r.depositNo : ''), c.nm.br(r.locationId || '_'), x.day || hoDay_(r) || '', Number(r.amount || 0), '', '']); outline.push(1); });
+    });
+    rows.push([t('rp_total'), '', t('soa_close'), '', '', Math.round(drT * 100) / 100, Math.round(crT * 100) / 100, cl]); outline.push(null);
+    return [{ name: t('crp_fullSoa'), rows: rows, outline: outline, noBars: true, keepCols: true }];
+  }
+  var ex = el('<div class="crp-sd-ex"></div>'); ex.appendChild(exButtons_(sheets, function(){ return t('crp_fullSoa') + ' ' + userName(who); },
+    function(){ return { note: t('soa_for') + ': ' + userName(who) + ' · ' + t('soa_period') + ': ' + (c.R.from || t('soa_all')) + (c.R.to ? ' → ' + c.R.to : '') + ' · ' + t('soa_printed') + ': ' + fmtStamp_(new Date().toISOString()) }; }));
+  tools.appendChild(ex);
+  host.appendChild(lc);
+}
 // one collector's ledger: received (+), handed on (-), banked (-), each when it happened
 function crpEvents_(rows, who){
   var ev = [];
@@ -28428,6 +28554,18 @@ var CRP_REPS_ = {
     qs('select', pick).addEventListener('change', function(ev){ c.S.who = ev.target.value; c.redraw(); });
     m.appendChild(pick);
     if (!who) { m.appendChild(crpEmpty_(t('crp_nothing'))); return; }
+    var host = el('<div class="crp-soa-host"><div class="card crp-card no-collapse"><div class="skeleton" style="height:120px"></div></div></div>');
+    m.appendChild(host);
+    var my = c.S._soaSeq = (c.S._soaSeq || 0) + 1, p = { limit: 2000 };
+    if (who !== state.user.id) p.userId = who; if (c.R.from) p.dateFrom = c.R.from; if (c.R.to) p.dateTo = c.R.to;
+    api('collectorLedger', p, { silent: true }).then(function(r){
+      if (my !== c.S._soaSeq || !host.isConnected) return;
+      host.innerHTML = '';
+      if (r && r.ok) { crpFullSoa_(c, host, r, A, who); return; }
+      crpClientStmt_(c, host, A, who);
+    });
+  },
+  _clientStatement: function(c, m, A, who){
     var st = crpStatement_(A, who, c.R.from, c.R.to);
     m.appendChild(crpKpis_(c, [
       { l: t('crp_open'), v: st.opening, t: 'money' }, { l: t('crp_received'), v: st.received, t: 'money', color: '#2E7D4F' },
