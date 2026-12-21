@@ -9955,7 +9955,10 @@ function vtWake_(){ // a browser lets a page sound only after a touch or a key: 
   try {
     if (!VT_AC_) {
       var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; VT_AC_ = new C();
-      var cp = VT_AC_.createDynamicsCompressor(); VT_OUT_ = VT_AC_.createGain(); VT_OUT_.gain.value = .75; VT_OUT_.connect(cp); cp.connect(VT_AC_.destination);
+      var cp = VT_AC_.createDynamicsCompressor(), up = VT_AC_.createGain(), lim = VT_AC_.createDynamicsCompressor(); VT_OUT_ = VT_AC_.createGain(); VT_OUT_.gain.value = 1.6;
+      cp.threshold.value = -30; cp.knee.value = 10; cp.ratio.value = 6; cp.attack.value = .002; cp.release.value = .15; up.gain.value = 2.6;
+      lim.threshold.value = -1.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .06;
+      VT_OUT_.connect(cp); cp.connect(up); up.connect(lim); lim.connect(VT_AC_.destination);
       VT_NOISE_ = VT_AC_.createBuffer(1, VT_AC_.sampleRate * 2, VT_AC_.sampleRate); var d = VT_NOISE_.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (VT_AC_.state === 'suspended') VT_AC_.resume();
@@ -9970,14 +9973,14 @@ function vtPlay_(name){
   function hiss(t, type, f, q, v, a, d, f2){ var s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = VT_NOISE_; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, v, a, d); s.connect(b); b.connect(g); g.connect(VT_OUT_); s.start(t, Math.random()); s.stop(t + a + d + .02); }
   function tone(t, f, v, a, d, f2, type){ var o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, v, a, d); o.connect(g); g.connect(VT_OUT_); o.start(t); o.stop(t + a + d + .02); }
   function tick(t, v){ hiss(t, 'bandpass', 3300 + Math.random() * 900, 3, .5 * v, .001, .018); tone(t, 1900 + Math.random() * 300, .1 * v, .001, .03); }
-  function clunk(t, v, f){ f = f || 150; hiss(t, 'lowpass', 900, .7, .7 * v, .002, .07); tone(t, f, .75 * v, .003, .17, f * .45); [612, 1287, 2143].forEach(function(p, k){ tone(t, p * f / 150, .06 * v / (k + 1), .002, .2 - k * .04); }); }
+  function clunk(t, v, f){ f = f || 150; hiss(t, 'lowpass', 900, .7, .7 * v, .002, .07); tone(t, f, .75 * v, .003, .17, f * .45); tone(t, f * 2.6, .32 * v, .002, .12, f * 1.4, 'triangle'); [612, 1287, 2143].forEach(function(p, k){ tone(t, p * f / 150, .06 * v / (k + 1), .002, .2 - k * .04); }); }
   if (name === 'digit') { for (i = 0; i < 6; i++) tick(t0 + i * .042 + i * i * .0022, .75 - i * .05); clunk(t0 + .33, .5, 190 + Math.random() * 14); }
   else if (name === 'back') { for (i = 0; i < 9; i++) tick(t0 + i * .034, .4); }
   else if (name === 'full') { clunk(t0, .55, 130); }
   else if (name === 'scan') { tone(t0, 420, .05, .1, .75, 900); for (i = 0; i < 8; i++) tick(t0 + i * .115, .22); }
   else if (name === 'jam') { [0, .13, .25].forEach(function(x, k){ clunk(t0 + x, 1 - k * .2, 92 - k * 6); hiss(t0 + x, 'bandpass', 1500, 5, .4, .004, .07); }); tone(t0, 116, .16, .01, .4, 98, 'sawtooth'); }
   else if (name === 'bolts') { for (i = 0; i < 12; i++) tick(t0 + i * .042, .5); for (i = 0; i < 4; i++) { hiss(t0 + .1 + i * .085, 'bandpass', 1900, 2, .28, .02, .07, 900); clunk(t0 + .17 + i * .085, .55 + i * .12, 168 - i * 14); } }
-  else if (name === 'door') { clunk(t0, 1, 78); hiss(t0, 'lowpass', 240, .8, 1, .12, .95, 90); tone(t0, 47, .5, .12, .9, 36); hiss(t0 + .03, 'highpass', 4200, .5, .13, .05, .6); tone(t0 + .1, 208, .035, .25, .5, 262, 'triangle'); clunk(t0 + .9, .6, 70); }
+  else if (name === 'door') { clunk(t0, 1, 78); hiss(t0, 'lowpass', 240, .8, 1, .12, .95, 90); tone(t0, 47, .5, .12, .9, 36); tone(t0, 140, .28, .08, .8, 95, 'triangle'); hiss(t0 + .03, 'highpass', 4200, .5, .13, .05, .6); tone(t0 + .1, 208, .035, .25, .5, 262, 'triangle'); clunk(t0 + .9, .6, 70); }
   else if (name === 'granted') { [523.25, 783.99, 1046.5, 1567.98].forEach(function(f, k){ tone(t0 + k * .075, f, .17 / (1 + k * .35), .008, 1.1); tone(t0 + k * .075, f * 2.01, .03, .004, .5); }); }
   else if (name === 'dive') { hiss(t0, 'bandpass', 300, .8, .42, .36, .5, 3200); }
 }
