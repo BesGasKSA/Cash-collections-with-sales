@@ -5566,7 +5566,12 @@
   .crp-exv b{font-size:clamp(1.125rem,.4163rem + 2.7vw,1.125rem);} .crp-exv small{font-size:.75rem;color:var(--muted);}
   /* tables */
   .crp-tw{overflow-x:auto;margin-top:12px;border:1px solid #EEF0EC;border-radius:12px;}
+  .ov-k small.ov-exvat{display:block;color:#7A817B;font-weight:600;font-size:.8125rem;margin:-2px 0 2px;}
   .crp-tbl{width:100%;border-collapse:collapse;font-size:.8125rem;}
+  .crp-soa tr.crp-pd,.crp-soa tr.crp-pb{cursor:pointer;} .crp-soa tr.crp-pd td{background:#3F5B43;color:#fff;font-weight:800;border-top:2px solid #fff;} .crp-soa tr.crp-pd td.cl-in,.crp-soa tr.crp-pd td.cl-out{color:#fff;} .crp-soa tr.crp-pd:hover td{background:#35503A;}
+  .crp-soa tr.crp-pd[aria-expanded="true"] .pdt-chev,.crp-soa tr.crp-pb[aria-expanded="true"] .pdt-chev{transform:rotate(90deg);} .crp-soa tr.crp-pb td{background:#EEF4EF;font-weight:700;} .crp-soa tr.crp-pb:hover td{background:#E2ECE4;}
+  .crp-soa .crp-l2{padding-inline-start:26px;} .crp-soa .crp-l3{padding-inline-start:44px;} .crp-soa small.crp-n{display:inline-block;background:#F3EEDF;color:#23372A;border-radius:999px;padding:0 7px;font-weight:800;margin-inline-start:4px;}
+  .crp-sd-btns{display:flex;gap:8px;flex-wrap:wrap;}
   .crp-soa tr.crp-sl{cursor:pointer;} .crp-soa tr.crp-sl:hover td{background:#F7F5EF;} .crp-soa tr.crp-sl[aria-expanded="true"] td{background:#EEF4EF;font-weight:700;}
   .crp-soa tr.crp-sl[aria-expanded="true"] .pdt-chev{transform:rotate(90deg);} .crp-soa .pdt-chev{display:inline-flex;margin-inline-end:6px;vertical-align:middle;}
   .crp-soa tr.crp-sd > td{background:#FBFAF6;padding:12px 14px 16px;white-space:normal;}
@@ -5575,7 +5580,7 @@
   .crp-sd-h{font-weight:800;font-size:.8rem;margin:4px 0 6px;} .crp-sd-t tr.crp-tr{cursor:pointer;} .crp-sd-none{margin:4px 0;}
   .crp-sd-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;}
   .crp-soa tr.soa-ob td,.crp-soa tr.soa-cb td{background:#EEF4EF;font-weight:800;}
-  @media print{.crp-soa tr.crp-sd[hidden]{display:table-row !important;}}
+  @media print{.crp-soa tr.crp-sd[hidden],.crp-soa tr.crp-pb[hidden],.crp-soa tr.crp-sl[hidden]{display:table-row !important;}}
   .crp-tbl th,.crp-tbl td{padding:9px 10px;border-bottom:1px solid #EEF0EC;text-align:start;white-space:nowrap;}
   .crp-tbl thead th{position:sticky;top:0;background:#F7F8F5;font-size:.75rem;color:var(--muted);font-weight:700;}
   .crp-tbl .num{text-align:end;font-variant-numeric:tabular-nums;}
@@ -7869,7 +7874,7 @@ var L = {
       crp_holdNow: 'Still out, per collector',
       crp_k_outNow: 'Cash out now', crp_k_holders: 'People holding cash', crp_k_longest: 'Longest held', crp_whoHolds: 'Who holds what', crp_whoHoldsHint: 'Each holder’s cash by stage, and since when',
       crp_nothingOut: 'Nothing is out. Every riyal of these filters is banked.', crp_holder: 'Holder', crp_since: 'Since', crp_daysHeld: 'Days', crp_amHolds: '{who} (waiting for the deputy)',
-      crp_fullSoa: 'Full statement of account', crp_fullSoaHint: 'Every receipt, deposit and hand-on of {who}, with the balance after each. Tap a line to see the requests, branches and bank details behind it.', crp_paidOut: 'Banked and handed on', crp_sx_sent: 'Sent', crp_sx_recv: 'Received', crp_sx_short: 'Short', crp_sx_due: 'due', crp_sx_deputy: 'Approved by the deputy', crp_sx_recvAt: 'Received on', crp_sx_bankRef: 'Bank reference', crp_sx_bankDay: 'Bank day', crp_sx_recorded: 'Recorded on', crp_sx_late: 'Reason recorded late', crp_sx_extra: 'Paid in extra', crp_sx_used: 'Earlier extra used', crp_sx_partial: 'Still owed after this deposit', crp_sx_recon: 'Matched to the bank statement', crp_sx_reconYes: 'Yes', crp_sx_reconNo: 'Not yet', crp_sx_flag: 'Note', crp_sx_to: 'Handed to', crp_sx_status: 'Status', crp_sx_reqs: 'Requests in this line: {n}', crp_sx_from: 'Area manager', crp_sx_day: 'Sales day', crp_sx_now: 'Now', crp_sx_none: 'The requests behind this line are outside this screen\'s filters. Clear the filters to see them.', crp_sx_openAll: 'Open every line', crp_sx_closeAll: 'Close every line', crp_sx_earlier: '{n} earlier lines are inside it', crp_stmtWho: 'Collector', crp_stmtHint: 'The period filters the dates of the moves. The opening is everything before it.', crp_open: 'Opening balance', crp_received: 'Received', crp_handed: 'Handed on', crp_banked: 'Banked', crp_close: 'Closing balance',
+      crp_sx_openDays: 'Open days and branches', crp_sx_dayBranch: 'Day › branch', crp_sx_branchesN: '{n} branches', ov_exVat: 'Before VAT {a}', crp_fullSoa: 'Full statement of account', crp_fullSoaHint: 'Every receipt, deposit and hand-on of {who}, with the balance after each. Tap a line to see the requests, branches and bank details behind it.', crp_paidOut: 'Banked and handed on', crp_sx_sent: 'Sent', crp_sx_recv: 'Received', crp_sx_short: 'Short', crp_sx_due: 'due', crp_sx_deputy: 'Approved by the deputy', crp_sx_recvAt: 'Received on', crp_sx_bankRef: 'Bank reference', crp_sx_bankDay: 'Bank day', crp_sx_recorded: 'Recorded on', crp_sx_late: 'Reason recorded late', crp_sx_extra: 'Paid in extra', crp_sx_used: 'Earlier extra used', crp_sx_partial: 'Still owed after this deposit', crp_sx_recon: 'Matched to the bank statement', crp_sx_reconYes: 'Yes', crp_sx_reconNo: 'Not yet', crp_sx_flag: 'Note', crp_sx_to: 'Handed to', crp_sx_status: 'Status', crp_sx_reqs: 'Requests in this line: {n}', crp_sx_from: 'Area manager', crp_sx_day: 'Sales day', crp_sx_now: 'Now', crp_sx_none: 'The requests behind this line are outside this screen\'s filters. Clear the filters to see them.', crp_sx_openAll: 'Open every line', crp_sx_closeAll: 'Close every line', crp_sx_earlier: '{n} earlier lines are inside it', crp_stmtWho: 'Collector', crp_stmtHint: 'The period filters the dates of the moves. The opening is everything before it.', crp_open: 'Opening balance', crp_received: 'Received', crp_handed: 'Handed on', crp_banked: 'Banked', crp_close: 'Closing balance',
       crp_balanceRun: 'Balance day by day', crp_stmtFor: 'Cash with {who} at the end of each day', crp_ledger: 'Ledger', crp_ledgerHint: 'Opening {a}, closing {b}',
       crp_move: 'Move', crp_withWhom: 'From / to', crp_in: 'In', crp_out: 'Out', crp_balance: 'Balance',
       crp_ev_in: 'Received from the area manager', crp_ev_hopIn: 'Received from a collector', crp_ev_out: 'Handed to a collector', crp_ev_bank: 'Banked',
@@ -7954,7 +7959,7 @@ var L = {
       crp_holdNow: 'المتبقي لكل محصل',
       crp_k_outNow: 'النقدية خارج البنك الآن', crp_k_holders: 'من يحملون نقدية', crp_k_longest: 'أطول احتفاظ', crp_whoHolds: 'من يحمل ماذا', crp_whoHoldsHint: 'نقدية كل حامل حسب المرحلة ومنذ متى',
       crp_nothingOut: 'لا شيء خارج البنك. كل ريال بهذه التصفية مودع.', crp_holder: 'الحامل', crp_since: 'منذ', crp_daysHeld: 'الأيام', crp_amHolds: '{who} (بانتظار النائب)',
-      crp_fullSoa: 'كشف الحساب التفصيلي', crp_fullSoaHint: 'كل استلام وإيداع وتسليم لـ {who} مع الرصيد بعد كل حركة. اضغط على السطر لترى الطلبات والفروع وبيانات البنك خلفه.', crp_paidOut: 'المودع والمسلّم', crp_sx_sent: 'المرسل', crp_sx_recv: 'المستلم', crp_sx_short: 'العجز', crp_sx_due: 'المستحق', crp_sx_deputy: 'اعتماد نائب مدير العمليات', crp_sx_recvAt: 'تاريخ الاستلام', crp_sx_bankRef: 'مرجع البنك', crp_sx_bankDay: 'يوم الإيداع', crp_sx_recorded: 'تاريخ التسجيل', crp_sx_late: 'سبب التسجيل المتأخر', crp_sx_extra: 'زيادة مودعة', crp_sx_used: 'استخدام زيادة سابقة', crp_sx_partial: 'المتبقي بعد هذا الإيداع', crp_sx_recon: 'مطابق مع كشف البنك', crp_sx_reconYes: 'نعم', crp_sx_reconNo: 'ليس بعد', crp_sx_flag: 'ملاحظة', crp_sx_to: 'سُلّم إلى', crp_sx_status: 'الحالة', crp_sx_reqs: 'الطلبات في هذا السطر: {n}', crp_sx_from: 'مدير المنطقة', crp_sx_day: 'يوم المبيعات', crp_sx_now: 'الآن', crp_sx_none: 'الطلبات خلف هذا السطر خارج تصفية الشاشة. امسح التصفية لرؤيتها.', crp_sx_openAll: 'فتح كل الأسطر', crp_sx_closeAll: 'إغلاق كل الأسطر', crp_sx_earlier: 'يشمل {n} سطرا سابقا', crp_stmtWho: 'المحصل', crp_stmtHint: 'الفترة تصفّي تواريخ الحركات. الرصيد الافتتاحي هو كل ما قبلها.', crp_open: 'الرصيد الافتتاحي', crp_received: 'المستلم', crp_handed: 'المسلَّم لمحصل', crp_banked: 'المودع', crp_close: 'الرصيد الختامي',
+      crp_sx_openDays: 'فتح الأيام والفروع', crp_sx_dayBranch: 'اليوم › الفرع', crp_sx_branchesN: '{n} فروع', ov_exVat: 'قبل الضريبة {a}', crp_fullSoa: 'كشف الحساب التفصيلي', crp_fullSoaHint: 'كل استلام وإيداع وتسليم لـ {who} مع الرصيد بعد كل حركة. اضغط على السطر لترى الطلبات والفروع وبيانات البنك خلفه.', crp_paidOut: 'المودع والمسلّم', crp_sx_sent: 'المرسل', crp_sx_recv: 'المستلم', crp_sx_short: 'العجز', crp_sx_due: 'المستحق', crp_sx_deputy: 'اعتماد نائب مدير العمليات', crp_sx_recvAt: 'تاريخ الاستلام', crp_sx_bankRef: 'مرجع البنك', crp_sx_bankDay: 'يوم الإيداع', crp_sx_recorded: 'تاريخ التسجيل', crp_sx_late: 'سبب التسجيل المتأخر', crp_sx_extra: 'زيادة مودعة', crp_sx_used: 'استخدام زيادة سابقة', crp_sx_partial: 'المتبقي بعد هذا الإيداع', crp_sx_recon: 'مطابق مع كشف البنك', crp_sx_reconYes: 'نعم', crp_sx_reconNo: 'ليس بعد', crp_sx_flag: 'ملاحظة', crp_sx_to: 'سُلّم إلى', crp_sx_status: 'الحالة', crp_sx_reqs: 'الطلبات في هذا السطر: {n}', crp_sx_from: 'مدير المنطقة', crp_sx_day: 'يوم المبيعات', crp_sx_now: 'الآن', crp_sx_none: 'الطلبات خلف هذا السطر خارج تصفية الشاشة. امسح التصفية لرؤيتها.', crp_sx_openAll: 'فتح كل الأسطر', crp_sx_closeAll: 'إغلاق كل الأسطر', crp_sx_earlier: 'يشمل {n} سطرا سابقا', crp_stmtWho: 'المحصل', crp_stmtHint: 'الفترة تصفّي تواريخ الحركات. الرصيد الافتتاحي هو كل ما قبلها.', crp_open: 'الرصيد الافتتاحي', crp_received: 'المستلم', crp_handed: 'المسلَّم لمحصل', crp_banked: 'المودع', crp_close: 'الرصيد الختامي',
       crp_balanceRun: 'الرصيد يوما بيوم', crp_stmtFor: 'النقدية لدى {who} في نهاية كل يوم', crp_ledger: 'الدفتر', crp_ledgerHint: 'افتتاحي {a}، ختامي {b}',
       crp_move: 'الحركة', crp_withWhom: 'من / إلى', crp_in: 'وارد', crp_out: 'صادر', crp_balance: 'الرصيد',
       crp_ev_in: 'استلام من مدير المنطقة', crp_ev_hopIn: 'استلام من محصل', crp_ev_out: 'تسليم لمحصل', crp_ev_bank: 'إيداع في البنك',
@@ -8039,7 +8044,7 @@ var L = {
       crp_holdNow: 'ہر کلکٹر کے پاس باقی',
       crp_k_outNow: 'ابھی باہر نقدی', crp_k_holders: 'نقدی رکھنے والے', crp_k_longest: 'سب سے طویل', crp_whoHolds: 'کس کے پاس کیا ہے', crp_whoHoldsHint: 'ہر رکھنے والے کی نقدی مرحلے کے لحاظ سے، اور کب سے',
       crp_nothingOut: 'کچھ باہر نہیں۔ ان فلٹرز کا ہر ریال جمع ہے۔', crp_holder: 'رکھنے والا', crp_since: 'کب سے', crp_daysHeld: 'دن', crp_amHolds: '{who} (ڈپٹی کا انتظار)',
-      crp_fullSoa: 'مکمل اسٹیٹمنٹ آف اکاؤنٹ', crp_fullSoaHint: '{who} کی ہر وصولی، جمع اور حوالگی، ہر ایک کے بعد کا بیلنس۔ کسی لائن پر ٹیپ کریں تاکہ اس کے پیچھے درخواستیں، برانچیں اور بینک تفصیل دیکھیں۔', crp_paidOut: 'جمع اور حوالے', crp_sx_sent: 'بھیجا گیا', crp_sx_recv: 'وصول شدہ', crp_sx_short: 'کمی', crp_sx_due: 'واجب', crp_sx_deputy: 'ڈپٹی کی منظوری', crp_sx_recvAt: 'وصولی کی تاریخ', crp_sx_bankRef: 'بینک ریفرنس', crp_sx_bankDay: 'بینک کا دن', crp_sx_recorded: 'درج کرنے کی تاریخ', crp_sx_late: 'دیر سے درج کرنے کی وجہ', crp_sx_extra: 'زائد جمع', crp_sx_used: 'پچھلی زائد رقم استعمال', crp_sx_partial: 'اس جمع کے بعد باقی', crp_sx_recon: 'بینک اسٹیٹمنٹ سے میل', crp_sx_reconYes: 'ہاں', crp_sx_reconNo: 'ابھی نہیں', crp_sx_flag: 'نوٹ', crp_sx_to: 'حوالے کیا', crp_sx_status: 'حالت', crp_sx_reqs: 'اس لائن میں درخواستیں: {n}', crp_sx_from: 'ایریا منیجر', crp_sx_day: 'سیلز کا دن', crp_sx_now: 'اب', crp_sx_none: 'اس لائن کی درخواستیں اسکرین کے فلٹر سے باہر ہیں۔ دیکھنے کے لیے فلٹر صاف کریں۔', crp_sx_openAll: 'ہر لائن کھولیں', crp_sx_closeAll: 'ہر لائن بند کریں', crp_sx_earlier: 'اس میں {n} پچھلی لائنیں شامل ہیں', crp_stmtWho: 'کلکٹر', crp_stmtHint: 'مدت حرکات کی تاریخوں کو فلٹر کرتی ہے۔ ابتدائی بیلنس اس سے پہلے کا سب ہے۔', crp_open: 'ابتدائی بیلنس', crp_received: 'وصول', crp_handed: 'آگے دی گئی', crp_banked: 'جمع', crp_close: 'اختتامی بیلنس',
+      crp_sx_openDays: 'دن اور برانچیں کھولیں', crp_sx_dayBranch: 'دن › برانچ', crp_sx_branchesN: '{n} برانچیں', ov_exVat: 'ویٹ سے پہلے {a}', crp_fullSoa: 'مکمل اسٹیٹمنٹ آف اکاؤنٹ', crp_fullSoaHint: '{who} کی ہر وصولی، جمع اور حوالگی، ہر ایک کے بعد کا بیلنس۔ کسی لائن پر ٹیپ کریں تاکہ اس کے پیچھے درخواستیں، برانچیں اور بینک تفصیل دیکھیں۔', crp_paidOut: 'جمع اور حوالے', crp_sx_sent: 'بھیجا گیا', crp_sx_recv: 'وصول شدہ', crp_sx_short: 'کمی', crp_sx_due: 'واجب', crp_sx_deputy: 'ڈپٹی کی منظوری', crp_sx_recvAt: 'وصولی کی تاریخ', crp_sx_bankRef: 'بینک ریفرنس', crp_sx_bankDay: 'بینک کا دن', crp_sx_recorded: 'درج کرنے کی تاریخ', crp_sx_late: 'دیر سے درج کرنے کی وجہ', crp_sx_extra: 'زائد جمع', crp_sx_used: 'پچھلی زائد رقم استعمال', crp_sx_partial: 'اس جمع کے بعد باقی', crp_sx_recon: 'بینک اسٹیٹمنٹ سے میل', crp_sx_reconYes: 'ہاں', crp_sx_reconNo: 'ابھی نہیں', crp_sx_flag: 'نوٹ', crp_sx_to: 'حوالے کیا', crp_sx_status: 'حالت', crp_sx_reqs: 'اس لائن میں درخواستیں: {n}', crp_sx_from: 'ایریا منیجر', crp_sx_day: 'سیلز کا دن', crp_sx_now: 'اب', crp_sx_none: 'اس لائن کی درخواستیں اسکرین کے فلٹر سے باہر ہیں۔ دیکھنے کے لیے فلٹر صاف کریں۔', crp_sx_openAll: 'ہر لائن کھولیں', crp_sx_closeAll: 'ہر لائن بند کریں', crp_sx_earlier: 'اس میں {n} پچھلی لائنیں شامل ہیں', crp_stmtWho: 'کلکٹر', crp_stmtHint: 'مدت حرکات کی تاریخوں کو فلٹر کرتی ہے۔ ابتدائی بیلنس اس سے پہلے کا سب ہے۔', crp_open: 'ابتدائی بیلنس', crp_received: 'وصول', crp_handed: 'آگے دی گئی', crp_banked: 'جمع', crp_close: 'اختتامی بیلنس',
       crp_balanceRun: 'روزانہ بیلنس', crp_stmtFor: 'ہر دن کے آخر میں {who} کے پاس نقدی', crp_ledger: 'کھاتہ', crp_ledgerHint: 'ابتدائی {a}، اختتامی {b}',
       crp_move: 'حرکت', crp_withWhom: 'سے / کو', crp_in: 'آمد', crp_out: 'اخراج', crp_balance: 'بیلنس',
       crp_ev_in: 'ایریا منیجر سے وصول', crp_ev_hopIn: 'کلکٹر سے وصول', crp_ev_out: 'کلکٹر کو دی', crp_ev_bank: 'بینک میں جمع',
@@ -27124,9 +27129,11 @@ function renderOdooVar(body){
     }
     out.innerHTML = '';
     out.appendChild(el('<div class="ov-scope"><b>'+esc(t('ov_counted'))+'</b> '+esc(scopeLine(r))+' <small>'+esc(t('ov_asked').replace('{t}', fmtStamp_(r.at)))+'</small></div>'));
+    // the amount before VAT, in grey (2026-12-21, the owner): Odoo's price_total and the app's prices both include VAT
+    var vr = vatRateFor_({ date: r.to || '' }), exVat = function(v){ return '<small class="ov-exvat">'+esc(colFill_(t('ov_exVat'), { a: money(Math.round(Number(v || 0) / (1 + vr) * 100) / 100) }))+'</small>'; };
     out.appendChild(el('<div class="ov-kpis">' +
-      '<div class="ov-k"><span>'+esc(t('ov_odoo'))+'</span><b class="num">'+money(T.odoo)+'</b><small>'+esc(t('ov_qtyN').replace('{q}', qn(T.odooQty)))+'</small></div>' +
-      '<div class="ov-k"><span>'+esc(t('ov_app'))+'</span><b class="num">'+money(T.app)+'</b><small>'+esc(t('ov_qtyN').replace('{q}', qn(T.appQty)))+(T.appNoQty ? ' · '+esc(t('ov_noQtyN').replace('{a}', money(T.appNoQty))) : '')+'</small></div>' +
+      '<div class="ov-k"><span>'+esc(t('ov_odoo'))+'</span><b class="num">'+money(T.odoo)+'</b>'+exVat(T.odoo)+'<small>'+esc(t('ov_qtyN').replace('{q}', qn(T.odooQty)))+'</small></div>' +
+      '<div class="ov-k"><span>'+esc(t('ov_app'))+'</span><b class="num">'+money(T.app)+'</b>'+exVat(T.app)+'<small>'+esc(t('ov_qtyN').replace('{q}', qn(T.appQty)))+(T.appNoQty ? ' · '+esc(t('ov_noQtyN').replace('{a}', money(T.appNoQty))) : '')+'</small></div>' +
       '<div class="ov-k ov-k-diff '+tone(T.diff, T.odoo)+'"><span>'+esc(t('ov_diff'))+'</span><b class="num">'+sgn(T.diff)+'</b><small>'+(T.pct == null ? '' : (T.pct > 0 ? '+' : '')+T.pct+'% · ')+esc(t(T.diff > 0.5 ? 'ov_appMore' : T.diff < -0.5 ? 'ov_odooMore' : 'ov_same'))+'</small></div>' +
       '<div class="ov-k ov-k-q '+tone(T.qtyDiff * 10, T.odooQty * 10)+'"><span>'+esc(t('ov_qtyDiff'))+'</span><b class="num">'+qsgn(T.qtyDiff)+'</b><small>'+esc(t('ov_qtyNote'))+'</small></div>' +
       (VCX ? '<div class="ov-k '+tone(T._vc, Math.abs(T.app || 0))+'"><span>'+esc(t('ps_varCost'))+'</span><b class="num">'+(T._vc < 0 ? '−' : T._vc > 0.004 ? '+' : '')+money(Math.abs(T._vc))+'</b><small>'+esc(vcMiss ? t('ps_noCostN').replace('{n}', vcMiss) : t('ps_varCostHint'))+'</small></div>' : '') +
@@ -27937,22 +27944,49 @@ function crpFullSoa_(c, host, d, A, who){
   host.appendChild(bc);
   var lc = c.card(t('crp_fullSoa'), colFill_(t('crp_fullSoaHint'), { who: userName(who) }));
   var drT = 0, crT = 0; asc.forEach(function(e){ if (e.amount > 0) drT += e.amount; else crT -= e.amount; });
-  var tools = el('<div class="crp-sd-tools"><button type="button" class="btn secondary crp-sd-all">' + esc(t('crp_sx_openAll')) + '</button></div>');
+  // Pivot (2026-12-21, the owner: "pivot by the receiving date and branch, more summarized, expand with details"):
+  // day > branch (a deposit or a hand-on is its own group) > each statement line > the requests behind it.
+  // A day row carries the day's totals and the balance at the end of that day; a branch row its own totals.
+  var grpKey = function(e){ return e.t === 'deposit' ? '_bank' : e.t === 'handon' ? '_out' : (branchesOf(reqsOf(e)) || '—'); };
+  var grpName = function(k){ return k === '_bank' ? t('crp_ev_bank') : k === '_out' ? t('crp_ev_out') : k; };
+  var days = [], dayAt = {};
+  asc.forEach(function(e, i){
+    var dk = e.day || '', d0 = dayAt[dk];
+    if (!d0) { d0 = dayAt[dk] = { day: dk, inn: 0, out: 0, n: 0, bal: 0, g: [], gAt: {} }; days.push(d0); }
+    var gk = grpKey(e), g = d0.gAt[gk];
+    if (!g) { g = d0.gAt[gk] = { key: gk, inn: 0, out: 0, n: 0, lines: [] }; d0.g.push(g); }
+    g.lines.push(i); g.n++; d0.n++; d0.bal = e.balance;
+    if (e.amount > 0) { g.inn += e.amount; d0.inn += e.amount; } else { g.out -= e.amount; d0.out -= e.amount; }
+  });
+  days.forEach(function(d0){ d0.g.sort(function(x, y){ return (x.key[0] === '_') - (y.key[0] === '_') || y.inn - x.inn; }); });
+  var r2 = function(v){ return Math.round(v * 100) / 100; }, chev = '<span class="pdt-chev" aria-hidden="true">' + icon_('chevron') + '</span>';
+  var tools = el('<div class="crp-sd-tools"><div class="crp-sd-btns"><button type="button" class="btn secondary crp-sd-days">' + esc(t('crp_sx_openDays')) + '</button> <button type="button" class="btn secondary crp-sd-all">' + esc(t('crp_sx_openAll')) + '</button></div></div>');
   lc.appendChild(tools);
+  var lineHtml = function(e, i, dk, gi){
+    return '<tr class="crp-sl" hidden tabindex="0" role="button" aria-expanded="false" data-i="' + i + '" data-d="' + esc(dk) + '" data-g="' + gi + '"><td class="crp-l3">' + chev + esc(e.backdated ? String(e.day || '') : String(fmtStamp_(e.at)).slice(-5)) + '</td><td><bdi dir="ltr">' + esc(e.txNo || '') + '</bdi></td><td>' + esc(what(e)) + (e.short > 0.005 ? '<span class="soa-sh">−' + money(e.short) + '</span>' : '') + '</td><td>' + esc(branchesOf(reqsOf(e))) + '</td>' +
+      '<td class="num cl-in">' + (e.amount > 0 ? money(e.amount) : '') + '</td><td class="num cl-out">' + (e.amount < 0 ? money(-e.amount) : '') + '</td><td class="num">' + esc(bal(e.balance)) + '</td></tr>' +
+      '<tr class="crp-sd" hidden data-i="' + i + '"><td colspan="7"></td></tr>';
+  };
   var w = el('<div class="table-wrap"><table class="crp-tbl crp-soa" data-nosort><thead><tr>' +
-    [t('soa_date'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('soa_dr'), t('soa_cr'), t('cl_bal')].map(function(x, i){ return '<th' + (i > 3 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    [t('crp_sx_dayBranch'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('soa_dr'), t('soa_cr'), t('cl_bal')].map(function(x, i){ return '<th' + (i > 3 ? ' class="num"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
     '<tr class="soa-ob"><td colspan="6">' + esc(t('soa_open')) + (d.earlier ? ' · ' + esc(colFill_(t('crp_sx_earlier'), { n: d.earlier })) : '') + '</td><td class="num">' + esc(bal(d.opening)) + '</td></tr>' +
-    asc.map(function(e, i){ var list = reqsOf(e);
-      return '<tr class="crp-sl" tabindex="0" role="button" aria-expanded="false" data-i="' + i + '"><td><span class="pdt-chev" aria-hidden="true">' + icon_('chevron') + '</span>' + esc(e.backdated ? String(e.day || '') : fmtStamp_(e.at)) + '</td><td><bdi dir="ltr">' + esc(e.txNo || '') + '</bdi></td><td>' + esc(what(e)) + (e.short > 0.005 ? '<span class="soa-sh">−' + money(e.short) + '</span>' : '') + '</td><td>' + esc(branchesOf(list)) + '</td>' +
-        '<td class="num cl-in">' + (e.amount > 0 ? money(e.amount) : '') + '</td><td class="num cl-out">' + (e.amount < 0 ? money(-e.amount) : '') + '</td><td class="num"><b>' + esc(bal(e.balance)) + '</b></td></tr>' +
-        '<tr class="crp-sd" hidden data-i="' + i + '"><td colspan="7"></td></tr>'; }).join('') +
-    '<tr class="soa-cb"><td colspan="4">' + esc(t('soa_close')) + '</td><td class="num">' + money(Math.round(drT * 100) / 100) + '</td><td class="num">' + money(Math.round(crT * 100) / 100) + '</td><td class="num">' + esc(bal(cl)) + '</td></tr>' +
+    days.map(function(d0){
+      return '<tr class="crp-pd" tabindex="0" role="button" aria-expanded="false" data-d="' + esc(d0.day) + '"><td>' + chev + '<b>' + esc(d0.day) + '</b> <small class="crp-n">' + d0.n + '</small></td><td></td><td>' + esc(colFill_(t('crp_sx_branchesN'), { n: d0.g.filter(function(g){ return g.key[0] !== '_'; }).length })) + '</td><td></td>' +
+        '<td class="num cl-in">' + (d0.inn ? money(r2(d0.inn)) : '') + '</td><td class="num cl-out">' + (d0.out ? money(r2(d0.out)) : '') + '</td><td class="num"><b>' + esc(bal(d0.bal)) + '</b></td></tr>' +
+        d0.g.map(function(g, gi){
+          return '<tr class="crp-pb" hidden tabindex="0" role="button" aria-expanded="false" data-d="' + esc(d0.day) + '" data-g="' + gi + '"><td class="crp-l2">' + chev + esc(grpName(g.key)) + ' <small class="crp-n">' + g.n + '</small></td><td></td><td></td><td></td>' +
+            '<td class="num cl-in">' + (g.inn ? money(r2(g.inn)) : '') + '</td><td class="num cl-out">' + (g.out ? money(r2(g.out)) : '') + '</td><td></td></tr>' +
+            g.lines.map(function(i){ return lineHtml(asc[i], i, d0.day, gi); }).join('');
+        }).join('');
+    }).join('') +
+    '<tr class="soa-cb"><td colspan="4">' + esc(t('soa_close')) + '</td><td class="num">' + money(r2(drT)) + '</td><td class="num">' + money(r2(crT)) + '</td><td class="num">' + esc(bal(cl)) + '</td></tr>' +
     '</tbody></table></div>');
   lc.appendChild(w);
   if (!asc.length) lc.appendChild(el('<div class="muted crp-none">' + esc(t('crp_nothing')) + '</div>'));
   var tb = qs('tbody', w);
-  function toggle(tr, force){
-    var i = +tr.dataset.i, dr = tb.querySelector('tr.crp-sd[data-i="' + i + '"]'), open = force != null ? force : tr.getAttribute('aria-expanded') !== 'true';
+  var sel = function(q){ return [].slice.call(tb.querySelectorAll(q)); };
+  function detail(tr, open){
+    var i = +tr.dataset.i, dr = tb.querySelector('tr.crp-sd[data-i="' + i + '"]');
     tr.setAttribute('aria-expanded', String(open)); dr.hidden = !open;
     if (open && !dr._f) {
       dr._f = 1; var D = detailHtml(asc[i]); dr.firstChild.innerHTML = D.html;
@@ -27960,18 +27994,44 @@ function crpFullSoa_(c, host, d, A, who){
         rr.addEventListener('click', go); rr.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
     }
   }
-  tb.addEventListener('click', function(ev){ var tr = ev.target.closest('tr.crp-sl'); if (tr) toggle(tr); });
-  tb.addEventListener('keydown', function(ev){ var tr = ev.target.closest('tr.crp-sl'); if (tr && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggle(tr); } });
-  var allOpen = false;
-  qs('.crp-sd-all', tools).addEventListener('click', function(ev){ allOpen = !allOpen; ev.target.textContent = t(allOpen ? 'crp_sx_closeAll' : 'crp_sx_openAll'); [].forEach.call(tb.querySelectorAll('tr.crp-sl'), function(tr){ toggle(tr, allOpen); }); });
-  // Excel and PDF: every statement line, the requests behind it grouped under it
+  function lines(dk, gi){ return sel('tr.crp-sl').filter(function(x){ return x.dataset.d === dk && (gi == null || x.dataset.g === String(gi)); }); }
+  function group(tr, open){
+    tr.setAttribute('aria-expanded', String(open));
+    lines(tr.dataset.d, tr.dataset.g).forEach(function(l){ l.hidden = !open; if (!open) detail(l, false); });
+  }
+  function day(tr, open){
+    tr.setAttribute('aria-expanded', String(open));
+    sel('tr.crp-pb').filter(function(x){ return x.dataset.d === tr.dataset.d; }).forEach(function(g){ g.hidden = !open; if (!open) group(g, false); });
+  }
+  function act(tr){
+    var open = tr.getAttribute('aria-expanded') !== 'true';
+    if (tr.classList.contains('crp-pd')) day(tr, open); else if (tr.classList.contains('crp-pb')) group(tr, open); else detail(tr, open);
+  }
+  tb.addEventListener('click', function(ev){ var tr = ev.target.closest('tr.crp-pd,tr.crp-pb,tr.crp-sl'); if (tr) act(tr); });
+  tb.addEventListener('keydown', function(ev){ var tr = ev.target.closest('tr.crp-pd,tr.crp-pb,tr.crp-sl'); if (tr && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); act(tr); } });
+  var bD = qs('.crp-sd-days', tools), bA = qs('.crp-sd-all', tools), lvl = 0;
+  function setLvl(n){ lvl = n;
+    sel('tr.crp-pd').forEach(function(x){ day(x, n > 0); });
+    if (n > 1) sel('tr.crp-pb').forEach(function(x){ group(x, true); });
+    if (n > 2) sel('tr.crp-sl').forEach(function(x){ detail(x, true); });
+    bD.textContent = t(n > 0 ? 'crp_sx_closeAll' : 'crp_sx_openDays'); bA.textContent = t(n > 2 ? 'crp_sx_closeAll' : 'crp_sx_openAll');
+  }
+  bD.addEventListener('click', function(){ setLvl(lvl > 0 ? 0 : 2); });
+  bA.addEventListener('click', function(){ setLvl(lvl > 2 ? 0 : 3); });
+  // Excel and PDF follow the pivot: day, branch, statement line, the requests behind it
   function sheets(){
-    var H = [t('soa_date'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('crp_sx_day'), t('soa_dr'), t('soa_cr'), t('cl_bal')], rows = [H, ['', '', t('soa_open'), '', '', '', '', d.opening]], outline = [0];
-    asc.forEach(function(e){ var D = reqsOf(e);
-      rows.push([String(e.day || ''), e.txNo || '', what(e) + (e.ref ? ' · ' + e.ref : '') + (e.short > 0.005 ? ' · ' + t('crp_sx_short') + ' ' + money(e.short) : ''), branchesOf(D), '', e.amount > 0 ? e.amount : '', e.amount < 0 ? -e.amount : '', e.balance]); outline.push(0);
-      D.forEach(function(x){ var r = x.r; rows.push(['', r.txNo || '', userName(r.fromUserId) + ' · ' + t('col_st_' + x.st) + (r.depositNo ? ' ' + r.depositNo : ''), c.nm.br(r.locationId || '_'), x.day || hoDay_(r) || '', Number(r.amount || 0), '', '']); outline.push(1); });
+    var H = [t('crp_sx_dayBranch'), t('soa_ref'), t('soa_desc'), t('col_f_branch'), t('crp_sx_day'), t('soa_dr'), t('soa_cr'), t('cl_bal')], rows = [H, [t('soa_open'), '', '', '', '', '', '', d.opening]], outline = [0];
+    days.forEach(function(d0){
+      rows.push([d0.day, '', colFill_(t('crp_sx_branchesN'), { n: d0.g.filter(function(g){ return g.key[0] !== '_'; }).length }), '', '', r2(d0.inn) || '', r2(d0.out) || '', d0.bal]); outline.push(0);
+      d0.g.forEach(function(g){
+        rows.push([grpName(g.key), '', '', '', '', r2(g.inn) || '', r2(g.out) || '', '']); outline.push(1);
+        g.lines.forEach(function(i){ var e = asc[i], D = reqsOf(e);
+          rows.push([String(fmtStamp_(e.at)), e.txNo || '', what(e) + (e.ref ? ' · ' + e.ref : '') + (e.short > 0.005 ? ' · ' + t('crp_sx_short') + ' ' + money(e.short) : ''), branchesOf(D), '', e.amount > 0 ? e.amount : '', e.amount < 0 ? -e.amount : '', e.balance]); outline.push(2);
+          D.forEach(function(x){ var r = x.r; rows.push(['', r.txNo || '', userName(r.fromUserId) + ' · ' + t('col_st_' + x.st) + (r.depositNo ? ' ' + r.depositNo : ''), c.nm.br(r.locationId || '_'), x.day || hoDay_(r) || '', Number(r.amount || 0), '', '']); outline.push(3); });
+        });
+      });
     });
-    rows.push([t('rp_total'), '', t('soa_close'), '', '', Math.round(drT * 100) / 100, Math.round(crT * 100) / 100, cl]); outline.push(null);
+    rows.push([t('rp_total'), '', t('soa_close'), '', '', r2(drT), r2(crT), cl]); outline.push(null);
     return [{ name: t('crp_fullSoa'), rows: rows, outline: outline, noBars: true, keepCols: true }];
   }
   var ex = el('<div class="crp-sd-ex"></div>'); ex.appendChild(exButtons_(sheets, function(){ return t('crp_fullSoa') + ' ' + userName(who); },
