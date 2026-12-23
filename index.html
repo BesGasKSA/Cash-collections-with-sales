@@ -6977,102 +6977,93 @@
   /* "of a 3,332.00 deposit that carries other transactions": readable on the dark green summary card too */
   :root body .tx-whole{display:block;margin-top:4px;font-size:.75rem;line-height:1.35;font-weight:600;color:#5B6A5E;}
   :root body .tx-hero .tx-whole{color:rgba(255,255,255,.88) !important;opacity:1;}
-  /* ---------- Organisation chart (2026-12-23): company, cities, branches, stores and cars ---------- */
-  html body .card.oct-tools{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;}
-  .oct-nums{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;}
-  .oct-nums li{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:999px;background:var(--green-pale);font-size:.8125rem;color:var(--text);}
-  .oct-nums b{font-size:1rem;color:var(--green-dark);}
-  .oct-nums li.bad{background:color-mix(in srgb,var(--danger) 9%,transparent);} .oct-nums li.bad b{color:var(--danger);}
-  .oct-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
-  .oct-bar .crp-find{flex:1 1 240px;margin:0;}
+  /* ---------- Organisation chart (2026-12-23): opened and closed level by level ----------
+     One engine, two layouts: a sideways tree on a stage (each level a column), an indented tree on a phone.
+     Boxes and lines are absolutely placed and move by transform and opacity only. */
+  html body .card.oct-tools{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;}
+  .oct-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .oct-row .crp-find{flex:1 1 260px;margin:0;min-height:44px;}
   html body .card.oct-tools .crp-find input.oct-q[type=search]{border:0;box-shadow:none;background:none;outline:0;}
-  .oct-seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card);}
-  .oct-seg button,.oct-only{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;font-size:.8125rem;font-weight:700;color:var(--text);}
-  .oct-seg button + button{border-inline-start:1px solid var(--border);}
-  .oct-seg button[aria-pressed="true"]{background:var(--green);color:#fff;}
-  .oct-only{border:1px solid var(--border);border-radius:10px;background:var(--card);}
-  .oct-only[aria-pressed="true"]{border-color:var(--danger);color:var(--danger);background:color-mix(in srgb,var(--danger) 7%,transparent);}
-  .oct-seg button:focus-visible,.oct-only:focus-visible,.oct-tg:focus-visible,.oct-t button:focus-visible,button.oct-p:focus-visible,.oct-scroll:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
-  .oct-key{margin:0;font-size:.8125rem;color:var(--muted);}
-  .oct-scroll{--ln:color-mix(in srgb,var(--green) 45%,var(--border));overflow:auto;max-height:calc(100vh - 130px);padding:18px;border:1px solid var(--border-soft);border-radius:18px;background:var(--card);}
-  .oct-scroll ul{list-style:none;margin:0;padding:0;}
-  .oct-root{width:max-content;min-width:100%;}
-  .oct-n{position:relative;border:1px solid var(--border);border-radius:14px;background:var(--card);padding:10px 12px;font-size:.8125rem;text-align:start;}
-  .oct-h{display:flex;align-items:center;gap:9px;min-height:28px;}
-  .oct-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--green-pale);color:var(--green-dark);}
-  .oct-ic svg{width:16px;height:16px;}
-  .oct-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35;}
-  .oct-t small{font-size:.75rem;color:var(--muted);}
-  .oct-t b,.oct-t button{font-size:.9063rem;font-weight:800;color:var(--text);overflow-wrap:anywhere;}
-  .oct-t button{all:unset;cursor:pointer;font-size:.9063rem;font-weight:800;overflow-wrap:anywhere;}
-  .oct-t button::after{content:"";position:absolute;inset:0;border-radius:14px;}
-  .oct-n.tap:hover{border-color:var(--green);}
-  .oct-n.tap .oct-t button:hover{text-decoration:underline;text-underline-offset:3px;}
-  .oct-gap{flex:none;font-size:.75rem;font-weight:800;color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,transparent);padding:3px 9px;border-radius:999px;white-space:nowrap;}
-  .oct-off{flex:none;font-size:.75rem;font-weight:700;color:var(--muted);border:1px dashed var(--muted);padding:2px 8px;border-radius:999px;white-space:nowrap;}
-  .oct-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
-  .oct-tg{all:unset;box-sizing:border-box;position:relative;z-index:1;flex:none;cursor:pointer;min-width:44px;height:36px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:.8125rem;background:var(--green-pale);color:var(--green-dark);}
-  .oct-tg svg{width:13px;height:13px;transform:scaleX(var(--fx));transition:transform .16s ease;}
-  .oct-tg[aria-expanded="true"] svg{transform:rotate(90deg);}
-  .oct-cnt{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
-  .oct-cnt span{display:inline-flex;align-items:center;gap:5px;font-size:.8125rem;padding:4px 10px;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--text);}
-  .oct-cnt svg{width:15px;height:15px;flex:none;} .oct-cnt b{font-size:.9375rem;font-weight:800;}
-  .oct-cnt span.car{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;} .oct-cnt span.car b{font-size:1.0625rem;color:#fff;}
-  .oct-co > .oct-n .oct-cnt span{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;} .oct-co > .oct-n .oct-cnt span.car{background:#fff;color:var(--green-dark);} .oct-co > .oct-n .oct-cnt span.car b{color:var(--green-dark);}
-  .oct-plates{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;} .oct-plates span{font-size:.8125rem;font-weight:700;padding:2px 8px;border-radius:7px;background:var(--green-pale);color:var(--green-dark);unicode-bidi:isolate;overflow-wrap:anywhere;}
-  .oct-ps{display:flex;flex-direction:column;gap:5px;margin-top:9px;}
-  .oct-p{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:.8125rem;line-height:1.4;}
-  .oct-p i{font-style:normal;color:var(--muted);flex:none;}
-  .oct-p b{font-weight:700;text-align:end;overflow-wrap:anywhere;min-width:0;}
-  button.oct-p{position:relative;z-index:1;cursor:pointer;padding:4px 0;}
-  button.oct-p:hover b{text-decoration:underline;text-underline-offset:3px;}
-  .oct-p.bad b{color:var(--danger);}
-  .oct-pos{border-top:1px dashed var(--border);padding-top:7px;}
-  .oct-n.gap{border-color:color-mix(in srgb,var(--danger) 45%,transparent);}
-  .oct-dim > .oct-n{opacity:.72;border-style:dashed;} .oct-dim > .oct-kids{opacity:.72;}
-  .oct-co > .oct-n{width:300px;margin-inline:auto;background:var(--green-dark);border-color:var(--green-dark);color:#fff;}
-  .oct-co > .oct-n b,.oct-co > .oct-n small{color:#fff;} .oct-co > .oct-n .oct-ic{background:rgba(255,255,255,.16);color:#fff;}
-  .oct-co > .oct-n .oct-gap{background:#fff;}
-  .oct-city > .oct-n{border-color:var(--green);background:var(--green-pale);} .oct-city > .oct-n .oct-ic,.oct-city > .oct-n .oct-tg{background:var(--card);}
-  .oct-city.nocity > .oct-n{border-color:var(--danger);background:var(--danger-bg);}
-  /* a rail down the inline start with a stub to each child: branches, their stores and cars */
-  .oct-br,.oct-k{position:relative;padding-inline-start:26px;padding-bottom:12px;}
-  .oct-br::before,.oct-k::before{content:"";position:absolute;inset-inline-start:9px;top:-14px;bottom:0;border-inline-start:2px solid var(--ln);}
-  .oct-br:last-child::before,.oct-k:last-child::before{bottom:auto;height:40px;}
-  .oct-br::after,.oct-k::after{content:"";position:absolute;inset-inline-start:9px;top:25px;width:17px;border-top:2px solid var(--ln);}
-  .oct-kids{padding-top:12px !important;}
-  .oct-k:last-child{padding-bottom:0;}
-  @media (min-width:901px){
-    .oct-co > .oct-n::after{content:"";position:absolute;top:100%;inset-inline-start:50%;height:24px;border-inline-start:2px solid var(--ln);}
-    .oct-cities{display:flex;justify-content:center;margin-top:24px !important;}
-    .oct-city{position:relative;padding:24px 10px 0;flex:none;}
-    .oct-city::before{content:"";position:absolute;top:0;inset-inline:0;border-top:2px solid var(--ln);}
-    .oct-city:first-child::before{inset-inline-start:50%;} .oct-city:last-child::before{inset-inline-end:50%;}
-    .oct-city::after{content:"";position:absolute;top:0;inset-inline-start:50%;height:24px;border-inline-start:2px solid var(--ln);}
-    .oct-city > .oct-n{width:290px;margin-inline:auto;}
-    .oct-cols{position:relative;display:flex;gap:18px;margin-top:18px;padding-top:14px;}
-    .oct-cols::before{content:"";position:absolute;top:0;inset-inline-start:9px;width:calc(50% - 8px);border-top:2px solid var(--ln);}
-    .oct-cols::after{content:"";position:absolute;top:-18px;inset-inline-start:50%;height:19px;border-inline-start:2px solid var(--ln);}
-    .oct-bl{position:relative;width:300px;flex:none;}
-    .oct-bl:not(:last-child)::before{content:"";position:absolute;top:-14px;inset-inline-start:9px;width:calc(100% + 18px);border-top:2px solid var(--ln);}
+  .oct-hits{flex:none;font-size:.8125rem;font-weight:700;color:var(--green-dark);white-space:nowrap;} .oct-hits.none{color:var(--danger);}
+  .oct-b{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.8438rem;font-weight:700;border:1px solid var(--border);border-radius:11px;background:var(--card);color:var(--text);text-align:center;transition:background-color .15s ease,border-color .15s ease;}
+  .oct-b:hover{border-color:var(--green);background:var(--green-pale);} .oct-b[disabled]{opacity:.42;cursor:default;background:none;border-color:var(--border);}
+  .oct-b svg{width:17px;height:17px;flex:none;}
+  .oct-only b{color:var(--danger);font-weight:800;}
+  .oct-only[aria-pressed="true"]{border-color:var(--danger);color:#fff;background:var(--danger);} .oct-only[aria-pressed="true"] b{color:#fff;}
+  /* the levels: one step each; what is open is filled, the level the chart stands at is dark */
+  .oct-lvs{flex:1 1 600px;display:grid;grid-template-columns:.85fr .85fr 1fr 1.25fr 1.15fr;list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card);}
+  .oct-lvs li{min-width:0;} .oct-lvs li + li{border-inline-start:1px solid var(--border);}
+  .oct-lvs button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;min-height:48px;display:flex;align-items:center;gap:8px;padding:4px 10px;transition:background-color .2s ease,color .2s ease;}
+  .oct-lvs .oct-dot{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8125rem;font-weight:800;border:1.5px solid var(--border);color:var(--muted);}
+  .oct-lvs .oct-tx{min-width:0;font-size:.8125rem;line-height:1.25;color:var(--muted);} .oct-lvs .oct-tx b{display:block;font-size:.875rem;font-weight:800;color:var(--text);white-space:nowrap;}
+  .oct-lvs button:hover{background:var(--green-pale);}
+  .oct-lvs li.on button{background:color-mix(in srgb,var(--green) 16%,var(--card));} .oct-lvs li.on .oct-tx{color:var(--green-dark);} .oct-lvs li.on .oct-dot{background:var(--green);border-color:var(--green);color:#fff;}
+  .oct-lvs li.part button{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--green) 11%,var(--card)) 0 6px,var(--card) 6px 12px);} .oct-lvs li.part .oct-dot{border-color:var(--green);color:var(--green-dark);background:var(--card);}
+  .oct-lvs li button[aria-current]{background:var(--green-dark);} .oct-lvs li button[aria-current] .oct-tx,.oct-lvs li button[aria-current] .oct-tx b{color:#fff;} .oct-lvs li button[aria-current] .oct-dot{background:#fff;border-color:#fff;color:var(--green-dark);}
+  .oct-steps{display:flex;gap:8px;}
+  .oct-b:focus-visible,.oct-lvs button:focus-visible,.oct-n:focus-visible,.oct-n button:focus-visible{outline:3px solid var(--green);outline-offset:2px;}
+  /* the stage */
+  .oct-stage{--ln:color-mix(in srgb,var(--green) 38%,var(--border));position:relative;overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--card);background-image:radial-gradient(color-mix(in srgb,var(--green) 16%,transparent) 1px,transparent 1.2px);background-size:22px 22px;}
+  .oct-stage.wide{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;} .oct-stage.drag{cursor:grabbing;}
+  .oct-stage:fullscreen{border-radius:0;border:0;}
+  .oct-world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;}
+  .oct-stage.mv .oct-world,.oct-stage.mv .oct-n,.oct-stage.mv .oct-l{transition:transform .28s cubic-bezier(.22,.8,.26,1),opacity .2s ease;}
+  .oct-l{position:absolute;left:0;top:0;background:var(--ln);transform-origin:0 0;pointer-events:none;}
+  .oct-l.h{width:1px;height:2px;margin-top:-1px;} .oct-l.v{width:2px;height:1px;margin-left:-1px;}
+  .oct-l.hot{background:var(--green);z-index:1;}
+  .oct-n{position:absolute;left:0;top:0;z-index:2;box-sizing:border-box;display:flex;border:1px solid var(--border);border-radius:14px;background:var(--card);font-size:.8125rem;line-height:1.35;text-align:start;color:var(--text);box-shadow:0 1px 2px rgba(35,55,42,.06);transform-origin:0 0;}
+  .oct-n.can{cursor:pointer;} .oct-n.gone{pointer-events:none;}
+  .oct-n.can:hover{border-color:var(--green);box-shadow:0 4px 14px rgba(35,55,42,.13);}
+  .oct-m{flex:1;min-width:0;padding:9px 11px;}
+  .oct-h{display:flex;align-items:center;gap:9px;}
+  .oct-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--green-pale);color:var(--green-dark);} .oct-ic svg{width:17px;height:17px;}
+  .oct-t{flex:1;min-width:0;} .oct-t small{display:block;font-size:.8125rem;color:var(--muted);line-height:1.25;}
+  .oct-t b{display:block;font-size:1.0313rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere;}
+  .oct-rec{all:unset;box-sizing:border-box;position:relative;flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:inherit;opacity:.72;}
+  .oct-rec::after{content:"";position:absolute;inset:-7px;} .oct-rec svg{width:17px;height:17px;transform:scaleX(var(--fx));} .oct-rec:hover{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent);}
+  .oct-cnt{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:7px;}
+  .oct-cnt span{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--green) 9%,transparent);white-space:nowrap;}
+  .oct-cnt b{font-weight:800;} .oct-cnt svg{width:15px;height:15px;flex:none;}
+  .oct-cnt span.car{background:var(--green);color:#fff;font-weight:700;} .oct-cnt span.car b{font-size:1rem;}
+  .oct-cnt span.bad{background:var(--danger);color:#fff;font-weight:700;} .oct-cnt span.off{background:none;border:1px dashed currentColor;}
+  .oct-bad{flex:none;font-size:.8125rem;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--danger);color:#fff;white-space:nowrap;} .oct-n.l2 .oct-bad{background:var(--danger-bg);color:#a83a22;} .oct-n.l2.nocity .oct-bad{background:var(--danger);color:#fff;}
+  .oct-plates{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;} .oct-plates span{font-size:.8125rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid color-mix(in srgb,var(--green) 34%,transparent);background:var(--card);color:var(--green-dark);unicode-bidi:isolate;overflow-wrap:anywhere;}
+  .oct-ps{display:flex;flex-direction:column;gap:3px;margin-top:7px;}
+  .oct-p{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:.875rem;line-height:1.4;}
+  .oct-p i{font-style:normal;color:var(--muted);flex:none;} .oct-p b{font-weight:700;text-align:end;overflow-wrap:anywhere;min-width:0;}
+  .oct-p.bad b{color:var(--danger);font-weight:800;}
+  button.oct-p{cursor:pointer;} button.oct-p:hover b{text-decoration:underline;text-underline-offset:3px;}
+  .oct-n.l2 .oct-t small,.oct-n.l3 .oct-t small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .oct-n.l2 .oct-cnt{gap:5px;} .oct-n.l2 .oct-cnt span{font-size:.8438rem;padding:2px 7px;gap:4px;}
+  .oct-n.l1 .oct-cnt{flex-direction:column;gap:3px;margin-top:9px;} .oct-n.l1 .oct-cnt span{padding:4px 9px;} .oct-n.l1 .oct-cnt span b{margin-inline-start:auto;font-size:.9375rem;}
+  /* open and close: the whole end of the box */
+  .oct-tg{all:unset;box-sizing:border-box;flex:none;width:46px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-inline-start:1px solid color-mix(in srgb,currentColor 16%,transparent);border-start-end-radius:13px;border-end-end-radius:13px;font-size:.875rem;font-weight:800;color:var(--green-dark);transition:background-color .15s ease;}
+  .oct-tg svg{width:16px;height:16px;transform:scaleX(var(--fx));transition:transform .2s ease;} .oct-tg[aria-expanded="true"] svg{transform:rotate(90deg);}
+  .oct-tg:hover{background:color-mix(in srgb,currentColor 12%,transparent);}
+  .oct-n.open > .oct-tg{background:color-mix(in srgb,var(--green) 18%,transparent);}
+  /* the levels, dark to light */
+  .oct-n.l1,.oct-n.l2{color:#fff;} .oct-n.l1{background:var(--green-dark);border-color:var(--green-dark);} .oct-n.l2{background:var(--green);border-color:var(--green);}
+  .oct-n.l1 small,.oct-n.l2 small{color:#fff;opacity:.88;} .oct-n.l1 .oct-ic,.oct-n.l2 .oct-ic{background:rgba(255,255,255,.17);color:#fff;} .oct-n.l1 .oct-tg,.oct-n.l2 .oct-tg{color:#fff;}
+  .oct-n.l1 .oct-cnt span,.oct-n.l2 .oct-cnt span{background:rgba(255,255,255,.13);} .oct-n.l1 .oct-cnt span.car,.oct-n.l2 .oct-cnt span.car{background:#fff;color:var(--green-dark);}
+  .oct-n.l1 .oct-cnt span.bad,.oct-n.l2 .oct-cnt span.bad{background:var(--danger-bg);color:var(--danger);} .oct-n.l1.open > .oct-tg,.oct-n.l2.open > .oct-tg{background:rgba(255,255,255,.18);}
+  .oct-n.l3{background:color-mix(in srgb,var(--green) 13%,var(--card));border-color:color-mix(in srgb,var(--green) 42%,var(--border));} .oct-n.l3 .oct-ic{background:var(--card);} .oct-n.l3 .oct-cnt span:not(.car):not(.bad):not(.off){background:var(--card);}
+  .oct-n.l5{background:var(--cream);} .oct-n.l5 .oct-ic{background:var(--card);}
+  .oct-n.nocity{background:var(--danger-bg);border-color:var(--danger);color:var(--text);} .oct-n.nocity small{color:var(--danger);opacity:1;} .oct-n.nocity .oct-ic{background:var(--danger);} .oct-n.nocity .oct-tg{color:var(--danger);} .oct-n.nocity .oct-cnt span:not(.car):not(.bad){background:var(--card);} .oct-n.nocity .oct-cnt span.bad{background:var(--danger);color:#fff;}
+  .oct-n.gap{border-color:var(--danger);} .oct-n.dim{border-style:dashed;} .oct-n.dim .oct-m{opacity:.68;}
+  .oct-n.hit{outline:3px solid #d99a1c;outline-offset:2px;} .oct-n.hit.at{outline-width:4px;box-shadow:0 0 0 9px rgba(217,154,28,.24);}
+  .oct-ctl{position:absolute;z-index:5;inset-inline-end:12px;bottom:12px;display:flex;gap:6px;align-items:center;padding:5px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:0 4px 16px rgba(35,55,42,.14);cursor:default;}
+  .oct-ctl .oct-b{min-width:44px;padding:0 10px;border-color:transparent;} .oct-ctl .z{min-width:46px;text-align:center;font-size:.8125rem;font-weight:700;color:var(--muted);}
+  .oct-tip{margin:0;font-size:.8125rem;line-height:1.45;color:var(--muted);} .oct-stage + .oct-tip{margin:10px 4px 0;}
+  .oct-loose .org-grid .oct-n{position:relative;width:auto;box-shadow:none;}
+  .oct-none{padding:26px 16px;text-align:center;}
+  @media (max-width:768px){
+    html body .card.oct-tools{gap:10px;padding:12px;} .oct-row{gap:10px;} .oct-row .crp-find{flex:1 1 150px;min-width:0;} .oct-steps{flex:1 1 100%;} .oct-steps .oct-b{flex:1;padding:0 6px;gap:5px;font-size:.8125rem;}
+    .oct-n.l1 .oct-cnt{flex-direction:row;} .oct-n.l1 .oct-cnt span{padding:2px 8px;} html body .oct-stage .oct-p,html body .oct-stage button.oct-p{min-height:34px;height:auto;align-items:center;}
+    .oct-lvs{flex:1 1 100%;grid-template-columns:repeat(5,minmax(0,1fr));} .oct-lvs button{min-height:78px;flex-direction:column;justify-content:flex-start;gap:3px;padding:7px 2px;text-align:center;} .oct-lvs .oct-tx{font-size:.75rem;} .oct-lvs .oct-tx b{font-size:.8125rem;white-space:normal;}
+    .oct-stage{border:0;background:none;border-radius:0;overflow:visible;margin-inline:12px;} .oct-stage + .oct-tip{margin:10px 14px 0;}
+    .oct-tg{width:52px;} .oct-rec{width:36px;height:36px;} .oct-rec::after{inset:-4px;}
   }
-  @media (max-width:900px){
-    .oct-scroll{overflow:visible;max-height:none;padding:12px;}
-    .oct-root{width:auto;}
-    .oct-co > .oct-n{width:auto;}
-    .oct-cities{padding-top:12px !important;}
-    .oct-city{position:relative;padding-inline-start:18px;padding-bottom:12px;}
-    .oct-city::before{content:"";position:absolute;inset-inline-start:5px;top:-14px;bottom:0;border-inline-start:2px solid var(--ln);}
-    .oct-city:last-child::before{bottom:auto;height:40px;}
-    .oct-city::after{content:"";position:absolute;inset-inline-start:5px;top:25px;width:13px;border-top:2px solid var(--ln);}
-    .oct-cols{padding-top:12px;}
-    .oct-br,.oct-k{padding-inline-start:18px;} .oct-br::before,.oct-k::before,.oct-br::after,.oct-k::after{inset-inline-start:5px;} .oct-br::after,.oct-k::after{width:13px;}
-    /* several columns become one rail */
-    .oct-bl:not(:last-child) .oct-br:last-child::before{bottom:0;height:auto;}
-    .oct-seg{flex:1 1 100%;} .oct-seg button{flex:1;justify-content:center;padding:0 6px;} .oct-only{flex:1 1 100%;justify-content:center;}
-    .oct-tg{height:44px;} button.oct-p{min-height:36px;align-items:center;}
-  }
-  @media (prefers-reduced-motion:reduce){.oct-tg svg{transition:none;}}
+  @media (prefers-reduced-motion:reduce){.oct-stage.mv .oct-world,.oct-stage.mv .oct-n,.oct-stage.mv .oct-l,.oct-tg svg,.oct-b,.oct-lvs button{transition:none;}}
 </style>
 </head>
 <body>
@@ -9934,7 +9925,7 @@ function logout(all){
   // this device stops receiving the person's notifications (while the session can still say so)
   try { pnOnLogout_(all === true); } catch (e) {}
   try { HF_STATE_ = {}; DP_STATE_ = {}; AU_STATE_ = {}; } catch (e) {}
-  OCT_ = { lv: 0, over: {}, q: '', gaps: false, x: null };
+  OCT_ = { open: { co: 1 }, q: '', gaps: false, fo: null, foK: '', v: null, cur: 'co', y: null, at: 0 };
   try { SD_PREV_ = {}; SD_SEQ_ = {}; } catch (e) {}
   // an open document or drill-down lives outside #app: it goes too
   try { drawerClose_(); } catch (e) {}
@@ -19468,26 +19459,33 @@ function myOrgPanel_(all){
 // chainGaps_: a POS with a typed holder name has a holder; a disabled person does not fill a place.
 (function(){
   var X = {
-    en: { nav_orgChart:'Organisation chart', navs_orgChart:'Org chart', oct_kicker:'Company structure', oct_sub:'The company, its cities, the branches in each city, and every branch\'s store and cars with the people responsible',
-      oct_company:'Best Gas', oct_co:'Company', oct_city:'City', oct_branch:'Branch', oct_store:'Store', oct_car:'Car', oct_area:'Area', oct_cities:'Cities', oct_branches:'Branches', oct_stores:'Stores', oct_cars:'Cars', oct_pos:'POS devices', oct_missing:'Missing links',
-      oct_mgrArea:'Area manager', oct_mgr:'Branch manager', oct_col:'Collector', oct_driver:'Driver', oct_holder:'Holder', oct_none:'Not assigned', oct_disabled:'{n} (disabled)', oct_noArea:'No area', oct_noStore:'No store', oct_noCity:'No city', oct_gapN:'{n} missing', oct_inactive:'Inactive',
-      oct_show:'Show down to', oct_lv1:'Cities', oct_lv2:'Branches', oct_lv3:'Stores and cars', oct_only:'Missing links only', oct_find:'Find a city, branch, car, device or person', oct_key:'Red means a person or link is missing or the person is disabled. A faded branch is inactive.', oct_keyTap:'Tap a box to open its record.',
-      oct_empty:'Nothing matches. Clear the search or the filter.', oct_blank:'No branches yet. Add them in Administration.', oct_toggle:'Show or hide what is under {n}', oct_loose:'Not placed in the chart', oct_looseHint:'These records are not linked to a branch, so they have no place above.' },
-    ar: { nav_orgChart:'الهيكل التنظيمي', navs_orgChart:'الهيكل', oct_kicker:'هيكل الشركة', oct_sub:'الشركة ومدنها، وفروع كل مدينة، ومتجر كل فرع وسياراته مع المسؤولين عنها',
-      oct_company:'الناقل الأفضل للغاز', oct_co:'الشركة', oct_city:'مدينة', oct_branch:'فرع', oct_store:'متجر', oct_car:'سيارة', oct_area:'المنطقة', oct_cities:'المدن', oct_branches:'الفروع', oct_stores:'المتاجر', oct_cars:'السيارات', oct_pos:'أجهزة نقاط البيع', oct_missing:'روابط ناقصة',
-      oct_mgrArea:'مدير المنطقة', oct_mgr:'مدير الفرع', oct_col:'المحصّل', oct_driver:'السائق', oct_holder:'الحامل', oct_none:'غير معيّن', oct_disabled:'{n} (معطّل)', oct_noArea:'بلا منطقة', oct_noStore:'بلا متجر', oct_noCity:'بلا مدينة', oct_gapN:'ناقص: {n}', oct_inactive:'غير نشط',
-      oct_show:'العرض حتى', oct_lv1:'المدن', oct_lv2:'الفروع', oct_lv3:'المتاجر والسيارات', oct_only:'الروابط الناقصة فقط', oct_find:'ابحث عن مدينة أو فرع أو سيارة أو جهاز أو شخص', oct_key:'الأحمر يعني أن الشخص أو الرابط ناقص أو أن المستخدم معطّل. الفرع الباهت غير نشط.', oct_keyTap:'اضغط على أي مربع لفتح سجله.',
-      oct_empty:'لا توجد نتائج. امسح البحث أو أزل التصفية.', oct_blank:'لا توجد فروع بعد. أضفها من شاشة الإدارة.', oct_toggle:'إظهار أو إخفاء ما تحت {n}', oct_loose:'خارج الهيكل', oct_looseHint:'هذه السجلات غير مرتبطة بفرع، لذلك لا مكان لها في الهيكل أعلاه.' },
-    ur: { nav_orgChart:'تنظیمی چارٹ', navs_orgChart:'چارٹ', oct_kicker:'کمپنی کا ڈھانچہ', oct_sub:'کمپنی، اس کے شہر، ہر شہر کی برانچیں، اور ہر برانچ کا اسٹور اور گاڑیاں، ذمہ دار افراد کے ساتھ',
-      oct_company:'بیسٹ گیس', oct_co:'کمپنی', oct_city:'شہر', oct_branch:'برانچ', oct_store:'اسٹور', oct_car:'گاڑی', oct_area:'ایریا', oct_cities:'شہر', oct_branches:'برانچیں', oct_stores:'اسٹورز', oct_cars:'گاڑیاں', oct_pos:'POS مشینیں', oct_missing:'نامکمل روابط',
-      oct_mgrArea:'ایریا مینیجر', oct_mgr:'برانچ مینیجر', oct_col:'وصول کنندہ', oct_driver:'ڈرائیور', oct_holder:'حامل', oct_none:'غیر مقرر', oct_disabled:'{n} (غیر فعال)', oct_noArea:'ایریا نہیں', oct_noStore:'اسٹور نہیں', oct_noCity:'شہر نہیں', oct_gapN:'نامکمل: {n}', oct_inactive:'غیر فعال',
-      oct_show:'یہاں تک دکھائیں', oct_lv1:'شہر', oct_lv2:'برانچیں', oct_lv3:'اسٹور اور گاڑیاں', oct_only:'صرف نامکمل روابط', oct_find:'شہر، برانچ، گاڑی، مشین یا فرد تلاش کریں', oct_key:'سرخ کا مطلب ہے کہ فرد یا ربط موجود نہیں یا صارف غیر فعال ہے۔ مدھم برانچ غیر فعال ہے۔', oct_keyTap:'ریکارڈ کھولنے کے لیے خانے پر ٹیپ کریں۔',
-      oct_empty:'کچھ نہیں ملا۔ تلاش یا فلٹر ہٹا دیں۔', oct_blank:'ابھی کوئی برانچ نہیں۔ انتظامیہ میں شامل کریں۔', oct_toggle:'{n} کے نیچے کی تفصیل دکھائیں یا چھپائیں', oct_loose:'چارٹ سے باہر', oct_looseHint:'یہ ریکارڈ کسی برانچ سے منسلک نہیں، اس لیے اوپر ان کی جگہ نہیں۔' }
+    en: {
+      oct_lvs:'Levels of the chart', oct_lv1:'Company', oct_lv2:'Cities', oct_lv3:'Branches', oct_lv4:'Stores and cars', oct_lv5:'POS devices', oct_more:'Open one more level', oct_less:'Close one level', oct_ofN:'{a} of {b}', oct_openN:'Open {n}', oct_closeN:'Close {n}', oct_rec:'Open the record of {n}', oct_fit:'Fit to screen', oct_in:'Zoom in', oct_out:'Zoom out', oct_full:'Full screen', oct_hits:'Found: {n}', oct_nohit:'No match', oct_tip:'Drag to move. Ctrl and the wheel, or a pinch, zooms. Arrow keys walk the chart.', oct_key:'Red means a person or link is missing, or the person is disabled. A dashed branch is inactive.', oct_missing:'Missing', oct_pos1:'POS device',
+      nav_orgChart:'Organisation chart', navs_orgChart:'Org chart',
+      oct_company:'Best Gas', oct_co:'Company', oct_city:'City', oct_branch:'Branch', oct_store:'Store', oct_car:'Car', oct_area:'Area', oct_cities:'Cities', oct_branches:'Branches', oct_stores:'Stores', oct_cars:'Cars', oct_pos:'POS devices',
+      oct_mgrArea:'Area manager', oct_mgr:'Branch manager', oct_col:'Collector', oct_driver:'Driver', oct_holder:'Holder', oct_none:'Not assigned', oct_disabled:'{n} (disabled)', oct_noArea:'No area', oct_noStore:'No store', oct_noCity:'No city', oct_inactive:'Inactive',
+      oct_only:'Missing links only', oct_find:'Find a city, branch, car, device or person',
+      oct_empty:'Nothing matches. Clear the search or the filter.', oct_blank:'No branches yet. Add them in Administration.', oct_loose:'Not placed in the chart', oct_looseHint:'These records are not linked to a branch, so they have no place above.' },
+    ar: {
+      oct_lvs:'مستويات الهيكل', oct_lv1:'الشركة', oct_lv2:'المدن', oct_lv3:'الفروع', oct_lv4:'المتاجر والسيارات', oct_lv5:'أجهزة نقاط البيع', oct_more:'افتح مستوى آخر', oct_less:'أغلق مستوى', oct_ofN:'{a} من {b}', oct_openN:'افتح {n}', oct_closeN:'أغلق {n}', oct_rec:'افتح سجل {n}', oct_fit:'ملاءمة الشاشة', oct_in:'تكبير', oct_out:'تصغير', oct_full:'ملء الشاشة', oct_hits:'النتائج: {n}', oct_nohit:'لا نتائج', oct_tip:'اسحب للتحريك. للتكبير استخدم Ctrl مع العجلة أو إصبعين. الأسهم تنقلك بين الخانات.', oct_key:'الأحمر يعني أن الشخص أو الربط ناقص أو أن المستخدم معطّل. الفرع بإطار متقطع غير نشط.', oct_missing:'ناقص', oct_pos1:'جهاز نقطة بيع',
+      nav_orgChart:'الهيكل التنظيمي', navs_orgChart:'الهيكل',
+      oct_company:'الناقل الأفضل للغاز', oct_co:'الشركة', oct_city:'مدينة', oct_branch:'فرع', oct_store:'متجر', oct_car:'سيارة', oct_area:'المنطقة', oct_cities:'المدن', oct_branches:'الفروع', oct_stores:'المتاجر', oct_cars:'السيارات', oct_pos:'أجهزة نقاط البيع',
+      oct_mgrArea:'مدير المنطقة', oct_mgr:'مدير الفرع', oct_col:'المحصّل', oct_driver:'السائق', oct_holder:'الحامل', oct_none:'غير معيّن', oct_disabled:'{n} (معطّل)', oct_noArea:'بلا منطقة', oct_noStore:'بلا متجر', oct_noCity:'بلا مدينة', oct_inactive:'غير نشط',
+      oct_only:'الروابط الناقصة فقط', oct_find:'ابحث عن مدينة أو فرع أو سيارة أو جهاز أو شخص',
+      oct_empty:'لا توجد نتائج. امسح البحث أو أزل التصفية.', oct_blank:'لا توجد فروع بعد. أضفها من شاشة الإدارة.', oct_loose:'خارج الهيكل', oct_looseHint:'هذه السجلات غير مرتبطة بفرع، لذلك لا مكان لها في الهيكل أعلاه.' },
+    ur: {
+      oct_lvs:'چارٹ کی سطحیں', oct_lv1:'کمپنی', oct_lv2:'شہر', oct_lv3:'برانچیں', oct_lv4:'اسٹور اور گاڑیاں', oct_lv5:'POS مشینیں', oct_more:'ایک اور سطح کھولیں', oct_less:'ایک سطح بند کریں', oct_ofN:'{b} میں سے {a}', oct_openN:'{n} کھولیں', oct_closeN:'{n} بند کریں', oct_rec:'{n} کا ریکارڈ کھولیں', oct_fit:'اسکرین کے مطابق', oct_in:'بڑا کریں', oct_out:'چھوٹا کریں', oct_full:'پوری اسکرین', oct_hits:'نتائج: {n}', oct_nohit:'کوئی نتیجہ نہیں', oct_tip:'گھسیٹ کر حرکت دیں۔ زوم کے لیے Ctrl اور وہیل، یا دو انگلیاں۔ تیر والے بٹن خانوں میں لے جاتے ہیں۔', oct_key:'سرخ کا مطلب ہے کہ فرد یا ربط موجود نہیں یا صارف غیر فعال ہے۔ ٹوٹی لکیر والی برانچ غیر فعال ہے۔', oct_missing:'نامکمل', oct_pos1:'POS مشین',
+      nav_orgChart:'تنظیمی چارٹ', navs_orgChart:'چارٹ',
+      oct_company:'بیسٹ گیس', oct_co:'کمپنی', oct_city:'شہر', oct_branch:'برانچ', oct_store:'اسٹور', oct_car:'گاڑی', oct_area:'ایریا', oct_cities:'شہر', oct_branches:'برانچیں', oct_stores:'اسٹورز', oct_cars:'گاڑیاں', oct_pos:'POS مشینیں',
+      oct_mgrArea:'ایریا مینیجر', oct_mgr:'برانچ مینیجر', oct_col:'وصول کنندہ', oct_driver:'ڈرائیور', oct_holder:'حامل', oct_none:'غیر مقرر', oct_disabled:'{n} (غیر فعال)', oct_noArea:'ایریا نہیں', oct_noStore:'اسٹور نہیں', oct_noCity:'شہر نہیں', oct_inactive:'غیر فعال',
+      oct_only:'صرف نامکمل روابط', oct_find:'شہر، برانچ، گاڑی، مشین یا فرد تلاش کریں',
+      oct_empty:'کچھ نہیں ملا۔ تلاش یا فلٹر ہٹا دیں۔', oct_blank:'ابھی کوئی برانچ نہیں۔ انتظامیہ میں شامل کریں۔', oct_loose:'چارٹ سے باہر', oct_looseHint:'یہ ریکارڈ کسی برانچ سے منسلک نہیں، اس لیے اوپر ان کی جگہ نہیں۔' }
   };
   ['ar', 'en', 'ur'].forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
 })();
-// lv: how deep the chart is drawn (1 cities, 2 branches, 3 stores and cars); over: what the person folded by hand
-var OCT_ = { lv: 0, over: {}, q: '', gaps: false, x: null };
+// open: the boxes opened by hand; fo: the same while a search or the filter narrows the chart (foK says which);
+// v: where the stage stands (x, y, z); cur: the box the keyboard is on; y: the page's scroll, for coming back from a record
+var OCT_ = { open: { co: 1 }, q: '', gaps: false, fo: null, foK: '', v: null, cur: 'co', y: null, at: 0 };
 // Pure: the whole chart from the meta lists. A person is { id, name, off, bad }: bad = nobody there, or disabled.
 function octModel_(meta){
   meta = meta || {};
@@ -19544,13 +19542,99 @@ function octModel_(meta){
   return { cities: cities, loose: loose, gaps: g,
     n: { cities: cities.filter(function(c){ return c.key; }).length, branches: locs.length, stores: (meta.stores || []).length, cars: (meta.cars || []).length, pos: pos.length } };
 }
-// every word a branch can be found by, as stored and as shown in the screen's language
-function octWords_(b){
-  var w = [b.name, b.collector.name];
-  if (b.area) w.push(b.area.name, b.area.mgr.name);
-  b.stores.concat(b.cars).forEach(function(u){ w.push(u.name, u.who.name); u.pos.forEach(function(p){ w.push(p.name, p.who.name); }); });
-  return w;
+// Pure: the boxes of the chart, five levels: 1 company, 2 city, 3 branch, 4 store or car, 5 POS device. gaps counts what
+// is missing under a box (the octModel_ figures), own what is missing on the box itself.
+function octTree_(M){
+  var at = Object.create(null), list = [];
+  function add(par, key, lv, kind, d, own, words){ var n = { key: key, lv: lv, kind: kind, d: d, par: par, kids: [], gaps: d.gaps || 0, own: own, words: words }; at[key] = n; list.push(n); if (par) par.kids.push(n); return n; }
+  var co = add(null, 'co', 1, 'co', { name: '', gaps: M.gaps }, 0, []);
+  M.cities.forEach(function(c){
+    var cn = add(co, 'c:' + c.key, 2, 'city', c, 0, [c.name]);
+    c.branches.forEach(function(b){
+      var own = (c.key ? 0 : 1) + (b.area ? (b.area.mgr.bad ? 1 : 0) : 1) + (b.stores.length ? 0 : 1) + (b.collector.bad ? 1 : 0);
+      var bn = add(cn, 'b:' + b.id, 3, 'location', b, own, [b.name, b.collector.name].concat(b.area ? [b.area.name, b.area.mgr.name] : []));
+      b.stores.concat(b.cars).forEach(function(u){
+        var un = add(bn, u.kind + ':' + u.id, 4, u.kind, u, u.who.bad ? 1 : 0, [u.name, u.who.name]);
+        u.pos.forEach(function(p){ add(un, 'p:' + p.id, 5, 'pos', p, p.who.bad ? 1 : 0, [p.name, p.who.name]); });
+      });
+    });
+  });
+  return { root: co, at: at, list: list };
 }
+// opening shows one level; closing folds everything under the box, so it opens again at its next level
+function octSet_(n, open, on){
+  if (on) { if (n.kids.length) open[n.key] = 1; return open; }
+  delete open[n.key];
+  n.kids.forEach(function(k){ octSet_(k, open, false); });
+  return open;
+}
+// the whole chart open down to a level
+function octTo_(T, lv, keep){ var o = Object.create(null); T.list.forEach(function(n){ if (n.lv < lv && n.kids.length && (!keep || keep[n.key])) o[n.key] = 1; }); return o; }
+// the boxes on show, in reading order
+function octShown_(T, open, keep){
+  var out = [];
+  (function walk(n){ out.push(n); if (open[n.key]) n.kids.forEach(function(k){ if (!keep || keep[k.key]) walk(k); }); })(T.root);
+  return out;
+}
+// where the chart stands: lv the level opened everywhere, deep the deepest box on show, n and of the boxes per level
+function octLevel_(T, open, keep){
+  var n = [0, 0, 0, 0, 0, 0], of = [0, 0, 0, 0, 0, 0], deep = 1, lv = 1;
+  octShown_(T, open, keep).forEach(function(x){ n[x.lv]++; deep = Math.max(deep, x.lv); });
+  T.list.forEach(function(x){ if (!keep || keep[x.key]) of[x.lv]++; });
+  while (lv < 5 && of[lv + 1] && n[lv + 1] === of[lv + 1]) lv++;
+  var last = 1; for (var i = 2; i <= 5; i++) if (of[i]) last = i;
+  return { lv: lv, deep: deep, last: last, n: n, of: of };
+}
+// a search (hit tells whether a box's own words match) and the missing filter: what stays, what is opened to reach it, the matches in order
+function octFind_(T, hit, gaps){
+  var keep = null, hits = T.list.filter(function(n){ return hit && hit(n); });
+  function spread(from){
+    var k = Object.create(null);
+    from.forEach(function(n){ for (var p = n; p; p = p.par) k[p.key] = 1; (function down(x){ x.kids.forEach(function(c){ k[c.key] = 1; down(c); }); })(n); });
+    return k;
+  }
+  if (hit) keep = spread(hits);
+  if (gaps) { var in_ = keep; hits = T.list.filter(function(n){ return n.own && (!in_ || in_[n.key]); }); keep = spread(hits); if (in_) Object.keys(keep).forEach(function(k){ if (!in_[k]) delete keep[k]; }); }
+  var open = Object.create(null);
+  hits.forEach(function(n){ for (var p = n.par; p; p = p.par) open[p.key] = 1; });
+  return { keep: keep, hits: hits, open: open };
+}
+// Sideways tree: a column per level, a box beside the middle of what it opens. Boxes are pushed apart only where their own
+// columns meet, so the cities stay packed while one of them is open; what a box opens keeps within the height of the box's own
+// column where it can, so the chart does not grow above its first city. h(n) is a box's height; returns y per key and the size.
+var OCT_W_ = [0, 218, 326, 308, 264, 236], OCT_GX_ = 44;
+function octWide_(T, open, keep, h){
+  var y = Object.create(null), x = [0, 0], G = [0, 0, 10, 12, 10, 8];
+  for (var i = 2; i <= 5; i++) x[i] = x[i - 1] + OCT_W_[i - 1] + OCT_GX_;
+  function lay(n){
+    var H = h(n), kids = open[n.key] ? n.kids.filter(function(k){ return !keep || keep[k.key]; }) : [], con = {}, off = [];
+    var L = kids.map(lay), at = 0, colH = L.reduce(function(a, c){ return a + c.H + G[c.n.lv]; }, 0) - (L.length ? G[L[0].n.lv] : 0);
+    L.forEach(function(c){
+      if (c.off.length) {
+        var l, a = 1e9, b = -1e9, y0 = at - c.top; for (l in c.con) if (Number(l) > c.n.lv) { a = Math.min(a, c.con[l][0]); b = Math.max(b, c.con[l][1]); }
+        // a, b: the block it opens, around the box standing at y0
+        var want = Math.max(0, Math.min(y0 + a, colH - (b - a))), d = want - (y0 + a);
+        c.off.forEach(function(o){ o.s += d; }); for (l in c.con) if (Number(l) > c.n.lv) c.con[l] = [c.con[l][0] + d, c.con[l][1] + d];
+      }
+      at += c.H + G[c.n.lv];
+    });
+    L.forEach(function(c, j){
+      var k = c.n, s = 0, l;
+      if (j) { s = -1e9; for (l in c.con) if (con[l]) s = Math.max(s, con[l][1] + G[l] + (Number(l) > k.lv ? 14 : 0) - c.con[l][0]); }
+      off.push({ c: c, s: s });
+      for (l in c.con) con[l] = con[l] ? [Math.min(con[l][0], c.con[l][0] + s), Math.max(con[l][1], c.con[l][1] + s)] : [c.con[l][0] + s, c.con[l][1] + s];
+    });
+    var top = 0;
+    if (off.length) { var a = off[0], b = off[off.length - 1]; top = ((a.c.top + a.s + a.c.H / 2) + (b.c.top + b.s + b.c.H / 2)) / 2 - H / 2; }
+    con[n.lv] = [top, top + H];
+    return { n: n, top: top, H: H, con: con, off: off };
+  }
+  var r = lay(T.root), min = 1e9, max = -1e9, deep = 1;
+  (function put(b, s){ y[b.n.key] = b.top + s; min = Math.min(min, b.top + s); max = Math.max(max, b.top + s + b.H); deep = Math.max(deep, b.n.lv); b.off.forEach(function(o){ put(o.c, s + o.s); }); })(r, 0);
+  Object.keys(y).forEach(function(k){ y[k] -= min; });
+  return { x: x, y: y, w: x[deep] + OCT_W_[deep], h: max - min };
+}
+// as stored and as shown in the screen's language
 function octHit_(words, q){ return words.some(function(w){ return w && (normName_(w).indexOf(q) >= 0 || normName_(trText_(w)).indexOf(q) >= 0); }); }
 function octOpen_(kind, id){
   openProfile_(kind, id);
@@ -19559,106 +19643,336 @@ function octOpen_(kind, id){
 }
 function renderOrgChart(body){
   if (PERM_CW_C_.indexOf(state.user.role) < 0) { state.screen = 'home'; renderHome(body); return; }
-  var S = OCT_, M = octModel_(state.meta), nCols = 4;
-  if (!S.lv) S.lv = msPhone_() ? 1 : (M.n.branches > 12 ? 2 : 3);
+  var S = OCT_, M = octModel_(state.meta), T = octTree_(M), wide = !msPhone_(), still = msStill_();
   // records open for whoever has the master-data screen; a person's page is the admin's
   var can = mdCan_('md_view'), canUser = state.user.role === 'admin';
   body.innerHTML = '';
-  body.appendChild(el('<header class="card crp-hero no-collapse" data-noicon><div class="crp-hi">'+icon_('orgChart')+'</div><div class="crp-ht"><span class="crp-hk">'+esc(t('oct_kicker'))+'</span><h2>'+esc(t('nav_orgChart'))+'</h2><p>'+esc(t('oct_sub'))+'</p></div></header>'));
   if (!M.n.branches && !M.loose.length) { body.appendChild(el('<div class="card no-collapse"><p class="muted">'+esc(t('oct_blank'))+'</p></div>')); return; }
+  function fil(k, v){ return t(k).replace(/\{(\w)\}/g, function(m, x){ return v[x] != null ? v[x] : m; }); }
+  var ico = function(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; };
+  var PLUS = ico('<path d="M12 5v14M5 12h14"/>'), MINUS = ico('<path d="M5 12h14"/>'), CHEV = ico('<path d="M9 5l7 7-7 7"/>'), REC = ico('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'), FULL = ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
 
-  var tools = el('<div class="card oct-tools no-collapse" data-filter><ul class="oct-nums">' +
-    ['cities','branches','stores','cars','pos'].map(function(k){ return '<li><span>'+esc(t('oct_' + k))+'</span><b class="num">'+M.n[k]+'</b></li>'; }).join('') +
-    '<li class="'+(M.gaps ? 'bad' : '')+'"><span>'+esc(t('oct_missing'))+'</span><b class="num">'+M.gaps+'</b></li></ul>' +
-    '<div class="oct-bar"><div class="crp-find">'+icon_('search')+'<input type="search" class="oct-q" placeholder="'+esc(t('oct_find'))+'" aria-label="'+esc(t('oct_find'))+'" value="'+esc(S.q)+'"></div>' +
-      '<div class="oct-seg" role="group" aria-label="'+esc(t('oct_show'))+'">'+[1,2,3].map(function(n){ return '<button type="button" data-lv="'+n+'">'+esc(t('oct_lv' + n))+'</button>'; }).join('')+'</div>' +
-      '<button type="button" class="oct-only">'+esc(t('oct_only'))+'</button></div>' +
-    '<p class="oct-key">'+esc(t('oct_key'))+(can ? ' '+esc(t('oct_keyTap')) : '')+'</p></div>');
-  body.appendChild(tools);
-  var host = el('<div class="oct-host"></div>');
-  body.appendChild(host);
+  var tools = el('<div class="card oct-tools no-collapse" data-filter><div class="oct-row"><ol class="oct-lvs" aria-label="'+esc(t('oct_lvs'))+'">' +
+      [1,2,3,4,5].map(function(n){ return '<li><button type="button" data-lv="'+n+'"><span class="oct-dot num">'+n+'</span><span class="oct-tx">'+esc(t('oct_lv' + n))+'<b class="num"></b></span></button></li>'; }).join('')+'</ol>' +
+      '<div class="oct-steps"><button type="button" class="oct-b" data-step="1">'+PLUS+esc(t('oct_more'))+'</button><button type="button" class="oct-b" data-step="-1">'+MINUS+esc(t('oct_less'))+'</button></div></div>' +
+    '<div class="oct-row"><div class="crp-find">'+icon_('search')+'<input type="search" class="oct-q" placeholder="'+esc(t('oct_find'))+'" aria-label="'+esc(t('oct_find'))+'" value="'+esc(S.q)+'"><span class="oct-hits" role="status"></span></div>' +
+      '<button type="button" class="oct-b oct-only" aria-label="'+esc(t('oct_only'))+' '+M.gaps+'">'+esc(t(wide ? 'oct_only' : 'oct_missing'))+' <b class="num">'+M.gaps+'</b></button></div></div>');
+  var stage = el('<div class="oct-stage no-collapse'+(wide ? ' wide' : '')+'"><div class="oct-world" role="tree" aria-label="'+esc(t('nav_orgChart'))+'"></div>' +
+    (wide ? '<div class="oct-ctl"><button type="button" class="oct-b" data-z="-1" aria-label="'+esc(t('oct_out'))+'" title="'+esc(t('oct_out'))+'">'+MINUS+'</button><span class="z num" dir="ltr"></span><button type="button" class="oct-b" data-z="1" aria-label="'+esc(t('oct_in'))+'" title="'+esc(t('oct_in'))+'">'+PLUS+'</button><button type="button" class="oct-b" data-z="0">'+esc(t('oct_fit'))+'</button>' +
+      (document.fullscreenEnabled ? '<button type="button" class="oct-b" data-z="f" aria-label="'+esc(t('oct_full'))+'" title="'+esc(t('oct_full'))+'">'+FULL+'</button>' : '')+'</div>' : '')+'</div>');
+  var none = el('<div class="card no-collapse oct-none" hidden><p class="muted">'+esc(t('oct_empty'))+'</p></div>'), looseHost = el('<div></div>');
+  [tools, stage, el('<p class="oct-tip">'+esc(t('oct_key'))+(wide ? ' '+esc(t('oct_tip')) : '')+'</p>'), none, looseHost].forEach(function(x){ body.appendChild(x); });
+  var world = qs('.oct-world', stage);
 
-  function title(kind, id, name){
-    return can && id ? '<button type="button" data-open="'+esc(kind)+'" data-id="'+esc(id)+'">'+esc(name || '—')+'</button>' : '<b>'+esc(name || '—')+'</b>';
+  // ----- a box -----
+  function nameOf(n){ return n.kind === 'co' ? t('oct_company') : (n.d.name || (n.kind === 'city' ? t('oct_noCity') : '—')); }
+  function recOf(n){
+    if (n.kind === 'co') return null;
+    if (n.kind !== 'city') return n.d.id;
+    var r = n.d.key ? ((state.meta || {}).cities || []).filter(function(x){ return normName_(x.name) === n.d.key; })[0] : null; return r ? r.id : null;
   }
   function who(label, p){
     var nm = p.name ? (p.off ? t('oct_disabled').replace('{n}', function(){ return p.name; }) : p.name) : t('oct_none');
     var inner = '<i>'+esc(label)+'</i><b>'+esc(nm)+'</b>', cls = 'oct-p' + (p.bad ? ' bad' : '');
-    return canUser && p.id ? '<button type="button" class="'+cls+'" data-open="user" data-id="'+esc(p.id)+'">'+inner+'</button>' : '<div class="'+cls+'">'+inner+'</div>';
+    return canUser && p.id ? '<button type="button" tabindex="-1" class="'+cls+'" data-open="user" data-id="'+esc(p.id)+'">'+inner+'</button>' : '<div class="'+cls+'">'+inner+'</div>';
   }
-  function gapTag(n){ return n ? '<span class="oct-gap">'+esc(t('oct_gapN').replace('{n}', n))+'</span>' : ''; }
-  function toggle(key, open, name){
-    return '<button type="button" class="oct-tg" data-tg="'+esc(key)+'" aria-expanded="'+(open ? 'true' : 'false')+'" aria-label="'+esc(t('oct_toggle').replace('{n}', function(){ return name; }))+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+  // what is inside, said before it is opened; the cars stand out (the owner: "easy to know the cars")
+  function chips(list){ list = list.filter(Boolean); return list.length ? '<div class="oct-cnt">'+list.map(function(x){ return '<span class="'+(x[3] || '')+'">'+(x[0] ? icon_(x[0]) : '')+esc(t(x[1]))+(x[2] != null ? ' <b class="num">'+x[2]+'</b>' : '')+'</span>'; }).join('')+'</div>' : ''; }
+  function sum(bs, f){ return bs.reduce(function(a, b){ return a + f(b); }, 0); }
+  function posIn(b){ return sum(b.stores.concat(b.cars), function(u){ return u.pos.length; }); }
+  function inner(n, isOpen){
+    var d = n.d, k = n.kind, bad = n.gaps ? [null, 'oct_missing', n.gaps, 'bad'] : null, ch = '', more = '', id = recOf(n), name = nameOf(n);
+    var icon = { co: 'orgChart', city: 'bank', location: 'home', store: 'box', car: 'truck', pos: 'card', cluster: 'pin' }[k];
+    if (k === 'co') ch = chips([['bank', 'oct_cities', M.n.cities], ['home', 'oct_branches', M.n.branches], ['truck', 'oct_cars', M.n.cars, 'car'], ['box', 'oct_stores', M.n.stores], ['card', 'oct_pos', M.n.pos], bad]);
+    else if (k === 'city') ch = chips([['truck', 'oct_cars', sum(d.branches, function(b){ return b.cars.length; }), 'car'], [null, 'oct_branches', d.branches.length], [null, 'oct_stores', sum(d.branches, function(b){ return b.stores.length; })]]);
+    else if (k === 'location') {
+      ch = chips([d.active ? null : [null, 'oct_inactive', null, 'off'], ['truck', 'oct_cars', d.cars.length, 'car'], ['box', 'oct_stores', d.stores.length], isOpen ? ['card', 'oct_pos', posIn(d)] : null]);
+      // the people when it is open; what is missing on the branch itself always
+      var ps = [[t('oct_area'), d.area ? { name: d.area.name } : { name: t('oct_noArea'), bad: true }], d.area ? [t('oct_mgrArea'), d.area.mgr] : null]
+        .concat(d.stores.length ? d.stores.map(function(s){ return [t('oct_mgr'), s.who]; }) : [[t('oct_mgr'), { name: t('oct_noStore'), bad: true }]]).concat([[t('oct_col'), d.collector]]).filter(function(p){ return p && (isOpen || p[1].bad); });
+      if (!isOpen && d.cars.length) more = '<div class="oct-plates">'+d.cars.map(function(u){ return '<span>'+esc(u.name || '—')+'</span>'; }).join('')+'</div>';
+      if (ps.length) more += '<div class="oct-ps">'+ps.map(function(p){ return who(p[0], p[1]); }).join('')+'</div>';
+    } else {
+      more = '<div class="oct-ps">'+who(t({ store: 'oct_mgr', car: 'oct_driver', pos: 'oct_holder', cluster: 'oct_mgrArea' }[k]), d.who)+'</div>';
+      if (k === 'store' || k === 'car') ch = chips([d.pos.length ? ['card', 'oct_pos', d.pos.length] : null]);
+    }
+    var small = t({ co: 'oct_co', city: 'oct_city', location: 'oct_branch', store: 'oct_store', car: 'oct_car', pos: 'oct_pos1', cluster: 'oct_area' }[k]), kids = n.kids.length, left = F && F.keep ? n.kids.filter(function(x){ return F.keep[x.key]; }).length : kids;
+    return '<div class="oct-m"><div class="oct-h"><span class="oct-ic">'+icon_(icon)+'</span><div class="oct-t"><small>'+esc(small)+'</small><b>'+esc(name)+'</b></div>' + (n.gaps && k !== 'co' ? '<span class="oct-bad">'+esc(t('oct_missing'))+' <b class="num">'+n.gaps+'</b></span>' : '') +
+      (can && id ? '<button type="button" tabindex="-1" class="oct-rec" data-open="'+esc(k)+'" data-id="'+esc(id)+'" aria-label="'+esc(fil('oct_rec', { n: name }))+'" title="'+esc(fil('oct_rec', { n: name }))+'">'+REC+'</button>' : '')+'</div>'+ch+more+'</div>' +
+      (kids ? '<button type="button" tabindex="-1" class="oct-tg" aria-expanded="'+(isOpen ? 'true' : 'false')+'" aria-label="'+esc(fil(isOpen ? 'oct_closeN' : 'oct_openN', { n: name }))+'">'+CHEV+'<span class="num" dir="ltr">'+(left < kids ? left + '/' + kids : kids)+'</span></button>' : '');
   }
-  // the counts on a box: icon, word, number; the cars stand out (the owner, 2026-12-23: "easy to know the cars")
-  function counts(list){ return '<div class="oct-cnt">'+list.map(function(x){ return '<span'+(x[3] ? ' class="car"' : '')+'>'+icon_(x[0])+esc(t(x[1]))+' <b class="num">'+x[2]+'</b></span>'; }).join('')+'</div>'; }
-  function carsOf(brs){ return brs.reduce(function(n, b){ return n + b.cars.length; }, 0); }
-  function node(o){
-    return '<div class="oct-n'+(o.id && can ? ' tap' : '')+(o.gaps ? ' gap' : '')+'"><div class="oct-h"><span class="oct-ic">'+icon_(o.icon)+'</span><div class="oct-t"><small>'+esc(o.small)+'</small>'+title(o.kind, o.id, o.name)+(o.tags || o.gaps ? '<span class="oct-tags">'+(o.tags || '')+gapTag(o.gaps)+'</span>' : '')+'</div>'+(o.toggle || '')+'</div>'+(o.extra || '')+(o.people ? '<div class="oct-ps">'+o.people+'</div>' : '')+'</div>';
+  function cls(n, isOpen){ return 'oct-n l' + n.lv + (n.kids.length ? ' can' : '') + (isOpen ? ' open' : '') + (n.kind === 'city' && !n.d.key ? ' nocity' : '') + (n.kind === 'location' && !n.d.active ? ' dim' : '') + (n.own ? ' gap' : '') + (F && F.hitAt[n.key] ? ' hit' : ''); }
+
+  // ----- what is on show -----
+  var F = null, box = Object.create(null), V = S.v, W = 0, H = 0, size = { w: 0, h: 0 }, PAD = 22, PB = 76, timer = 0;
+  function dir(){ return document.documentElement.dir === 'rtl' ? -1 : 1; }
+  function open_(){ return F ? S.fo : S.open; }
+  function narrow(){
+    var q = normName_(S.q || ''), key = q + '|' + (S.gaps ? 1 : 0);
+    if (!q && !S.gaps) { F = null; S.fo = null; S.foK = ''; return; }
+    F = octFind_(T, q ? function(n){ return n.kind !== 'co' && octHit_(n.words, q); } : null, S.gaps);
+    F.hitAt = Object.create(null); F.q = !!q; if (q) F.hits.forEach(function(n){ F.hitAt[n.key] = 1; });
+    if (S.foK !== key || !S.fo) { S.fo = F.open; S.foK = key; S.at = 0; }
   }
-  function unitNode(u){
-    var st = u.kind === 'store';
-    var ps = (u.pos || []).map(function(p){ return who(p.name || t('oct_pos'), p.who); }).join('');
-    return node({ kind: u.kind, id: u.id, icon: { store: 'box', car: 'truck', pos: 'card', cluster: 'pin' }[u.kind], small: t({ store: 'oct_store', car: 'oct_car', pos: 'oct_pos', cluster: 'oct_area' }[u.kind]), name: u.name, gaps: u.gaps,
-      people: who(t({ store: 'oct_mgr', car: 'oct_driver', pos: 'oct_holder', cluster: 'oct_mgrArea' }[u.kind]), u.who) + (ps ? '<div class="oct-ps oct-pos">'+ps+'</div>' : '') });
+  // ----- drawing: every box is one element that lives as long as it is on show, with the elbow that joins it to its parent -----
+  function setT(e, x, y, sx, sy){ e.style.transform = 'translate(' + x + 'px,' + y + 'px)' + (sx != null ? ' scale(' + sx + ',' + sy + ')' : ''); }
+  // a box stands beside the middle of its boxes; when that runs off the stage it slides along them, so the way up stays in view
+  function slide(b){
+    b.sy = b.y;
+    if (!wide || !V || !b.kids.length) return;
+    var top = (PAD - V.y) / V.z, bot = (H - PB - V.y) / V.z - b.h, f = b.kids[0], l = b.kids[b.kids.length - 1];
+    var lo = Math.max(f.y + f.h / 2 - b.h / 2, b.prev ? b.prev.sy + b.prev.h + 10 : -1e9), hi = Math.min(l.y + l.h / 2 - b.h / 2, b.next ? b.next.y - b.h - 10 : 1e9);
+    if (hi <= lo) return;
+    b.sy = Math.min(hi, Math.max(lo, Math.min(Math.max(b.y, top), Math.max(top, bot))));
   }
-  function draw(){
-    qsa('.oct-seg button', tools).forEach(function(b){ b.setAttribute('aria-pressed', Number(b.dataset.lv) === S.lv ? 'true' : 'false'); });
-    qs('.oct-only', tools).setAttribute('aria-pressed', S.gaps ? 'true' : 'false');
-    var q = normName_(S.q || ''), narrowed = !!(q || S.gaps);
-    // what a search or the filter leaves is shown opened, unless folded by hand
-    function isOpen(key, lv){ return Object.prototype.hasOwnProperty.call(S.over, key) ? S.over[key] : (narrowed || S.lv >= lv); }
-    var html = '';
-    M.cities.forEach(function(c){
-      var cityHit = q && octHit_([c.name], q);
-      var list = c.branches.filter(function(b){ return (!q || cityHit || octHit_(octWords_(b), q)) && (!S.gaps || b.gaps || (b.area && b.area.mgr.bad)); });
-      if (!list.length) return;
-      var ck = 'c:' + c.key, co = isOpen(ck, 2), rec = c.key ? ((state.meta || {}).cities || []).filter(function(x){ return normName_(x.name) === c.key; })[0] : null, cName = c.name || t('oct_noCity');
-      html += '<li class="oct-city'+(c.key ? '' : ' nocity')+'">' + node({ kind: 'city', id: rec && rec.id, icon: 'bank', small: t('oct_city'), name: cName, gaps: c.gaps, toggle: toggle(ck, co, cName), extra: counts([['home', 'oct_branches', c.branches.length], ['truck', 'oct_cars', carsOf(c.branches), 1]]) });
-      if (co) {
-        var cols = Math.min(nCols, Math.ceil(list.length / 4)), per = Math.ceil(list.length / cols);
-        html += '<div class="oct-cols">';
-        for (var i = 0; i < list.length; i += per) html += '<ul class="oct-bl">' + list.slice(i, i + per).map(function(b){
-          var bk = 'b:' + b.id, bo = isOpen(bk, 3), kids = b.stores.concat(b.cars);
-          var people = who(t('oct_area'), b.area ? { name: b.area.name } : { name: t('oct_noArea'), bad: true }) + (b.area ? who(t('oct_mgrArea'), b.area.mgr) : '') +
-            (b.stores.length ? b.stores.map(function(s){ return who(t('oct_mgr'), s.who); }).join('') : who(t('oct_mgr'), { name: t('oct_noStore'), bad: true })) + who(t('oct_col'), b.collector);
-          return '<li class="oct-br'+(b.active ? '' : ' oct-dim')+'">' + node({ kind: 'location', id: b.id, icon: 'home', small: t('oct_branch'), name: b.name, gaps: b.gaps, people: people,
-              tags: b.active ? '' : '<span class="oct-off">'+esc(t('oct_inactive'))+'</span>', toggle: kids.length ? toggle(bk, bo, b.name) : '',
-              // how many cars and which, read without opening the branch
-              extra: counts([['truck', 'oct_cars', b.cars.length, 1], ['box', 'oct_stores', b.stores.length]]) + (!bo && b.cars.length ? '<div class="oct-plates">'+b.cars.map(function(u){ return '<span>'+esc(u.name || '—')+'</span>'; }).join('')+'</div>' : '') }) +
-            (bo && kids.length ? '<ul class="oct-kids">' + kids.map(function(u){ return '<li class="oct-k">' + unitNode(u) + '</li>'; }).join('') + '</ul>' : '') + '</li>';
-        }).join('') + '</ul>';
-        html += '</div>';
+  function place(b){
+    var s = dir(), p = b.par;
+    if (wide) {
+      setT(b.e, s > 0 ? b.x : -(b.x + b.w), b.sy);
+      if (p) { var pc = p.sy + p.h / 2, c = b.sy + b.h / 2, mid = b.x - OCT_GX_ / 2, pe = p.x + p.w; setT(b.l0, s * pe, pc, s * (mid - pe), 1); setT(b.lv, s * mid, pc, 1, c - pc); setT(b.l1, s * mid, c, s * (b.x - mid), 1); }
+    } else {
+      setT(b.e, s > 0 ? b.x : 0, b.sy);
+      if (p) { var tx = p.x + 8, y0 = p.sy + p.h, cy = b.sy + 26, X = function(v){ return s > 0 ? v : W - v; }; setT(b.lv, X(tx), y0, 1, cy - y0); setT(b.l1, X(tx), cy, s * (b.x - tx), 1); }
+    }
+  }
+  function placeAll(){ order.forEach(function(b){ slide(b); }); order.forEach(place); if (V && wide) { world.style.transform = 'translate(' + V.x + 'px,' + V.y + 'px) scale(' + V.z + ')'; qs('.oct-ctl .z', stage).textContent = Math.round(V.z * 100) + '%'; } }
+  var order = [];
+  function mk(c){ var e = document.createElement('span'); e.className = 'oct-l ' + c; e.setAttribute('aria-hidden', 'true'); return e; }
+  function parts(b){ return [b.e, b.l0, b.lv, b.l1].filter(Boolean); }
+  function measure(){
+    W = stage.clientWidth;
+    if (wide) { var full = document.fullscreenElement === stage; stage.style.height = full ? '' : Math.max(480, window.innerHeight - (stage.getBoundingClientRect().top + window.scrollY) - 18) + 'px'; H = stage.clientHeight; }
+  }
+  // builds what is new, lets go of what is gone, works out every place. grow: with motion
+  function draw(grow){
+    narrow();
+    var open = open_(), shown = octShown_(T, open, F && F.keep), seen = Object.create(null), old = box, fresh = [];
+    measure();
+    var empty = !!F && !F.hits.length;
+    none.hidden = !empty; stage.hidden = empty;
+    box = Object.create(null); order = [];
+    var before = null;
+    shown.forEach(function(n){
+      var o = !!open[n.key], b = old[n.key], c = cls(n, o), sig = c + '|' + (o ? 1 : 0) + '|' + S.foK;
+      if (!b) { b = { n: n, e: document.createElement('div') }; b.e.dataset.k = n.key; if (n.par) { if (wide) b.l0 = mk('h'); b.lv = mk('v'); b.l1 = mk('h'); } fresh.push(b); }
+      if (b.sig !== sig) {
+        b.e.className = c; b.e.innerHTML = inner(n, o); b.sig = sig;
+        b.e.setAttribute('role', 'treeitem'); b.e.setAttribute('aria-level', n.lv);
+        if (n.kids.length) b.e.setAttribute('aria-expanded', o ? 'true' : 'false');
       }
-      html += '</li>';
+      b.w = wide ? OCT_W_[n.lv] : W - (n.lv - 1) * 15; b.e.style.width = b.w + 'px';
+      if (!b.e.parentNode) { parts(b).slice(1).forEach(function(x){ world.appendChild(x); }); if (before) before.after(b.e); else world.prepend(b.e); }
+      before = b.e; b.par = n.par ? box[n.par.key] : null; b.kids = []; b.prev = b.next = null;
+      if (b.par) { var sib = b.par.kids; if (sib.length) { b.prev = sib[sib.length - 1]; b.prev.next = b; } sib.push(b); }
+      box[n.key] = b; order.push(b); seen[n.key] = 1;
     });
-    var loose = M.loose.filter(function(u){ return (!S.gaps || u.gaps) && (!q || octHit_([u.name, u.who.name].concat((u.pos || []).map(function(p){ return p.name; })), q)); });
-    host.innerHTML = '';
-    if (html) host.appendChild(el('<div class="oct-scroll" tabindex="0" role="region" aria-label="'+esc(t('nav_orgChart'))+'"><ul class="oct-root"><li class="oct-co">' +
-      '<div class="oct-n"><div class="oct-h"><span class="oct-ic">'+icon_('orgChart')+'</span><div class="oct-t"><small>'+esc(t('oct_co'))+'</small><b>'+esc(t('oct_company'))+'</b></div>'+gapTag(M.gaps)+'</div>'+counts([['home', 'oct_branches', M.n.branches], ['truck', 'oct_cars', M.n.cars, 1]])+'</div>' +
-      '<ul class="oct-cities">'+html+'</ul></li></ul></div>'));
-    else if (!loose.length) host.appendChild(el('<div class="card no-collapse"><p class="muted">'+esc(t('oct_empty'))+'</p></div>'));
-    if (loose.length) host.appendChild(el('<div class="card no-collapse oct-loose" style="margin-top:14px"><h2>'+esc(t('oct_loose'))+'</h2><p class="muted">'+esc(t('oct_looseHint'))+'</p><div class="org-grid">'+loose.map(unitNode).join('')+'</div></div>'));
-    var sc = qs('.oct-scroll', host);
-    if (sc) sc.scrollLeft = S.x != null ? S.x : (document.documentElement.dir === 'rtl' ? -1 : 1) * Math.max(0, sc.scrollWidth - sc.clientWidth) / 2;
+    order.forEach(function(b){ var g = b.par ? b.par.kids : [b]; b.e.setAttribute('aria-setsize', g.length); b.e.setAttribute('aria-posinset', g.indexOf(b) + 1); parts(b).slice(1).forEach(function(x){ x.classList.toggle('hot', b.kids.length > 0 || !!(F && F.hitAt[b.n.key])); }); });
+    spread();
+    if (!box[S.cur]) S.cur = 'co';
+    tab();
+    var gone = Object.keys(old).filter(function(k){ return !seen[k]; }).map(function(k){ return old[k]; });
+    levels();
+    return { fresh: fresh, gone: gone, grow: grow && !still };
   }
-  host.addEventListener('click', function(e){
-    var tg = e.target.closest('[data-tg]'), op = e.target.closest('[data-open]');
-    if (tg) {
-      var k = tg.dataset.tg, sc = qs('.oct-scroll', host), y = sc ? sc.scrollTop : 0, left = tg.getBoundingClientRect().left;
-      S.over[k] = tg.getAttribute('aria-expanded') !== 'true';
-      draw();
-      sc = qs('.oct-scroll', host); if (sc) sc.scrollTop = y;
-      var again = qsa('[data-tg]', host).filter(function(b){ return b.dataset.tg === k; })[0];
-      // the box pressed stays where it was, whatever its opening did to the chart's width
-      if (again) { if (sc) { sc.scrollLeft += again.getBoundingClientRect().left - left; S.x = sc.scrollLeft; } again.focus({ preventScroll: true }); }
-    } else if (op) { var s0 = qs('.oct-scroll', host); S.x = s0 ? s0.scrollLeft : null; octOpen_(op.dataset.open, op.dataset.id); }
+  // heights from the page, places from them
+  function spread(){
+    order.forEach(function(b){ b.h = b.e.offsetHeight; });
+    if (wide) { var L = octWide_(T, open_(), F && F.keep, function(n){ return box[n.key].h; }); order.forEach(function(b){ b.x = L.x[b.n.lv]; b.y = b.sy = L.y[b.n.key]; }); size = { w: L.w, h: L.h }; }
+    else { var y = 0; order.forEach(function(b){ b.x = (b.n.lv - 1) * 15; b.y = b.sy = y; y += b.h + 10; }); size = { w: W, h: y }; }
+  }
+  // boxes grow out of the box they hang from and go back into it; the lines draw with them (transform and opacity only)
+  function play(d){
+    clearTimeout(timer);
+    if (!wide) stage.style.height = Math.max(size.h, d.grow ? stage.offsetHeight : 0) + 'px';
+    if (!d.grow) { d.gone.forEach(function(b){ parts(b).forEach(function(x){ x.remove(); }); }); stage.classList.remove('mv'); placeAll(); if (!wide) stage.style.height = size.h + 'px'; return; }
+    d.fresh.forEach(function(b){ slide(b); fold(b, b.par && b.par.oy != null ? b.par.oy : null); });
+    void stage.offsetWidth;
+    stage.classList.add('mv');
+    d.fresh.forEach(function(b){ parts(b).forEach(function(x){ x.style.opacity = ''; }); });
+    placeAll();
+    d.gone.forEach(function(b){ var p = b.n.par; while (p && !box[p.key]) p = p.par; b.par = box[p ? p.key : 'co']; b.e.classList.add('gone'); b.e.setAttribute('aria-hidden', 'true'); b.e.removeAttribute('data-k'); fold(b, null); });
+    timer = setTimeout(function(){ d.gone.forEach(function(b){ parts(b).forEach(function(x){ x.remove(); }); }); stage.classList.remove('mv'); if (!wide) stage.style.height = size.h + 'px'; }, 300);
+    lastGone.forEach(function(b){ parts(b).forEach(function(x){ x.remove(); }); }); lastGone = d.gone;
+  }
+  var lastGone = [];
+  function fold(b, py){
+    var p = b.par, s = dir(); if (!p) return;
+    var y = (py != null ? py : p.sy), c = y + (wide ? p.h / 2 : p.h), at = wide ? p.x + p.w : p.x + 8;
+    setT(b.e, wide ? (s > 0 ? p.x + p.w - b.w * .3 : -(p.x + p.w + b.w * .7)) : (s > 0 ? b.x : 0), wide ? c - b.h / 2 : y + Math.max(0, p.h - 30), 1, 1);
+    var X = wide ? s * at : (s > 0 ? at : W - at);
+    if (b.l0) setT(b.l0, X, c, 0, 1);
+    setT(b.lv, X, c, 1, 0); setT(b.l1, X, c, 0, 1);
+    parts(b).forEach(function(x){ x.style.opacity = 0; });
+  }
+
+  // ----- the stage: move, zoom, fit -----
+  // logical x runs with the reading direction; the stage's own x runs left to right
+  function sx(x){ return V.x + dir() * x * V.z; }
+  function clampV(){
+    var w = size.w * V.z, h = size.h * V.z, lo, hi, L = dir() > 0 ? V.x : V.x - w;
+    lo = Math.min(PAD, W - PAD - w); hi = Math.max(PAD, W - PAD - w); L = Math.min(hi, Math.max(lo, L)); V.x = dir() > 0 ? L : L + w;
+    lo = Math.min(PAD, H - PB - h); hi = Math.max(PAD, H - PB - h); V.y = Math.min(hi, Math.max(lo, V.y));
+  }
+  function fit(minZ){
+    var z = Math.min((W - 2 * PAD) / size.w, (H - PAD - PB) / size.h, 1.1); if (minZ) z = Math.max(minZ, z);
+    V = { z: z, x: 0, y: 0 };
+    var w = size.w * z, h = size.h * z, L = w <= W - 2 * PAD ? (W - w) / 2 : (dir() > 0 ? PAD : W - PAD - w);
+    V.x = dir() > 0 ? L : L + w; V.y = h <= H - PAD - PB ? (H - PB + PAD - h) / 2 : PAD;
+    S.v = V;
+  }
+  function zoom(f, cx, cy){
+    var z = Math.min(1.8, Math.max(Math.min(.2, V.z), V.z * f)); cx = cx == null ? W / 2 : cx; cy = cy == null ? H / 2 : cy;
+    V.x = cx - (cx - V.x) * z / V.z; V.y = cy - (cy - V.y) * z / V.z; V.z = z; clampV(); placeAll();
+  }
+  // the least movement that brings these boxes in; b itself wins when they do not all fit
+  function show(b, kids){
+    if (!wide) return;
+    var top = b.y, bot = b.y + b.h, end = b.x + b.w;
+    (kids || []).forEach(function(k){ top = Math.min(top, k.y); bot = Math.max(bot, k.y + k.h); end = Math.max(end, k.x + k.w); });
+    if ((bot - top) * V.z > H - PAD - PB) { V.y = Math.min(PAD - top * V.z, Math.max(H - PB - bot * V.z, (H - PB + PAD) / 2 - (b.y + b.h / 2) * V.z)); }
+    else { if (V.y + top * V.z < PAD) V.y = PAD - top * V.z; if (V.y + bot * V.z > H - PB) V.y = H - PB - bot * V.z; }
+    var s = dir(), a = s > 0 ? sx(b.x) : W - sx(b.x), e = s > 0 ? sx(end) : W - sx(end), mv = 0;
+    if (e > W - PAD) mv = W - PAD - e; if (a + mv < PAD) mv = PAD - a;
+    V.x += s * mv; clampV();
+  }
+  function keepY(b, y0){ if (wide && V) V.y = y0 - b.y * V.z; }
+
+  // ----- actions -----
+  function remember(){ order.forEach(function(b){ b.oy = b.sy; }); }
+  function flip(key, on){
+    var n = T.at[key], b = box[key]; if (!n || !b || !n.kids.length) return;
+    var open = open_(), want = on == null ? !open[key] : on; if (want === !!open[key]) return;
+    var y0 = wide ? V.y + b.sy * V.z : 0;
+    remember(); octSet_(n, open, want); S.cur = key;
+    var d = draw(true); b = box[key];
+    keepY(b, y0); show(b, b.kids); play(d);
+    if (!wide && !want) seeOnPage(b);
+  }
+  function level(lv){
+    remember(); var o = octTo_(T, lv, F && F.keep); if (F) S.fo = o; else S.open = o; S.cur = 'co';
+    var d = draw(true); if (wide) fit(.84); play(d);
+  }
+  function seeOnPage(b, mid){
+    var r = b.e.getBoundingClientRect(), y = stage.getBoundingClientRect().top + b.y;
+    if (y < 80 || y + r.height > window.innerHeight - 90) window.scrollTo({ top: window.scrollY + y - (mid ? window.innerHeight / 3 : 90), behavior: still ? 'auto' : 'smooth' });
+  }
+  function levels(){
+    var L = octLevel_(T, open_(), F && F.keep);
+    qsa('.oct-lvs li', tools).forEach(function(li, i){
+      var n = i + 1, b = qs('button', li), part = L.n[n] && L.n[n] < L.of[n];
+      li.className = n <= L.lv ? 'on' : (L.n[n] ? 'part' : ''); b.disabled = !L.of[n];
+      if (n === L.lv) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      qs('.oct-tx b', li).textContent = part ? fil('oct_ofN', { a: L.n[n], b: L.of[n] }) : L.of[n];
+    });
+    qs('[data-step="1"]', tools).disabled = L.lv >= L.last; qs('[data-step="-1"]', tools).disabled = L.deep <= 1;
+    qs('.oct-only', tools).setAttribute('aria-pressed', S.gaps ? 'true' : 'false');
+    var h = qs('.oct-hits', tools); h.textContent = F && F.q ? (F.hits.length ? fil('oct_hits', { n: F.hits.length }) : t('oct_nohit')) : ''; h.classList.toggle('none', !!F && !F.hits.length);
+    levels.L = L;
+  }
+  function tab(){ order.forEach(function(b){ var on = b.n.key === S.cur; b.e.tabIndex = on ? 0 : -1; b.e.classList.toggle('at', on && !!F && F.q); qsa('button', b.e).forEach(function(x){ x.tabIndex = on ? 0 : -1; }); }); }
+  function go(b){ if (!b) return; S.cur = b.n.key; tab(); b.e.focus({ preventScroll: true }); if (wide) { show(b); stage.classList.toggle('mv', !still); placeAll(); } else seeOnPage(b); }
+  // the match numbered at: marked and brought in
+  function atHit(){ var n = F && F.hits[S.at]; if (n && box[n.key]) { S.cur = n.key; tab(); return box[n.key]; } return null; }
+  function look(was){
+    if (F && !was) { S.back = S.v; }
+    remember(); var d = draw(true), b = atHit();
+    if (wide && !stage.hidden) { if (!F && S.back) { V = S.v = S.back; S.back = null; clampV(); } else { fit(.84); if (b) show(b); } }
+    play(d); loose();
+  }
+  function record(kind, id){ S.y = window.scrollY; octOpen_(kind, id); }
+
+  stage.addEventListener('click', function(e){
+    if (moved) { moved = false; return; }
+    var z = e.target.closest('[data-z]'), op = e.target.closest('[data-open]'), nd = e.target.closest('.oct-n[data-k]');
+    if (z) {
+      if (z.dataset.z === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen().catch(function(){}); return; }
+      stage.classList.toggle('mv', !still); if (z.dataset.z === '0') { fit(); placeAll(); } else zoom(z.dataset.z === '1' ? 1.25 : .8); return;
+    }
+    if (nd) S.cur = nd.dataset.k;
+    if (op) record(op.dataset.open, op.dataset.id);
+    else if (nd) { var k = nd.dataset.k; if (T.at[k].kids.length) flip(k); else tab(); if (box[k]) box[k].e.focus({ preventScroll: true }); }
   });
-  qsa('.oct-seg button', tools).forEach(function(b){ b.addEventListener('click', function(){ S.lv = Number(b.dataset.lv); S.over = {}; S.x = null; draw(); }); });
-  qs('.oct-only', tools).addEventListener('click', function(){ S.gaps = !S.gaps; S.over = {}; S.x = null; draw(); });
-  var qT = 0;
-  qs('.oct-q', tools).addEventListener('input', function(e){ S.q = e.target.value; clearTimeout(qT); qT = setTimeout(function(){ S.over = {}; S.x = null; if (host.isConnected) draw(); }, 160); });
-  draw();
+  stage.addEventListener('keydown', function(e){
+    var nd = e.target.closest('.oct-n[data-k]'); if (!nd || e.ctrlKey || e.metaKey || e.altKey) return;
+    var b = box[nd.dataset.k], i = order.indexOf(b), s = dir() > 0, k = e.key, own = e.target === nd, done = true;
+    if (k === 'ArrowDown') go(order[i + 1]); else if (k === 'ArrowUp') go(order[i - 1]);
+    else if (k === 'Home') go(order[0]); else if (k === 'End') go(order[order.length - 1]);
+    else if (k === (s ? 'ArrowRight' : 'ArrowLeft')) { if (b.kids.length) go(b.kids[0]); else { flip(b.n.key, true); go(box[b.n.key]); } }
+    else if (k === (s ? 'ArrowLeft' : 'ArrowRight')) { if (b.kids.length) { flip(b.n.key, false); go(box[b.n.key]); } else go(b.par); }
+    else if (k === 'Escape') { if (document.fullscreenElement) return; if (F) clear(); else if (b.kids.length) { flip(b.n.key, false); go(box[b.n.key]); } else if (b.par) go(b.par); }
+    else if ((k === 'Enter' || k === ' ') && own) { if (b.n.kids.length) { flip(b.n.key); go(box[b.n.key]); } else if (k === 'Enter') { var r = qs('.oct-rec', nd); if (r) r.click(); } }
+    else done = false;
+    if (done) { e.preventDefault(); e.stopPropagation(); }
+  });
+  var moved = false;
+  if (wide) {
+    var P = Object.create(null), start = null;
+    var pts = function(){ return Object.keys(P).map(function(k){ return P[k]; }); };
+    stage.addEventListener('pointerdown', function(e){
+      if (e.button || e.target.closest('.oct-ctl')) return;
+      P[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = false; start = { x: e.clientX, y: e.clientY };
+    });
+    stage.addEventListener('pointermove', function(e){
+      var p = P[e.pointerId]; if (!p) return;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y, all = pts();
+      if (!moved && all.length < 2 && Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) < 6) return;
+      if (!moved) { moved = true; stage.classList.remove('mv'); stage.classList.add('drag'); try { stage.setPointerCapture(e.pointerId); } catch (x) {} }
+      if (all.length > 1) {
+        var o = all[0] === p ? all[1] : all[0], r = stage.getBoundingClientRect(), d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+        P[e.pointerId] = { x: e.clientX, y: e.clientY }; if (d0 > 10) zoom(d1 / d0, (e.clientX + o.x) / 2 - r.left, (e.clientY + o.y) / 2 - r.top); return;
+      }
+      P[e.pointerId] = { x: e.clientX, y: e.clientY }; V.x += dx; V.y += dy; clampV(); placeAll();
+    });
+    var up = function(e){ delete P[e.pointerId]; if (!pts().length) { stage.classList.remove('drag'); if (moved) setTimeout(function(){ moved = false; }, 0); } };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('pointerleave', function(e){ if (!moved) up(e); });
+    stage.addEventListener('wheel', function(e){
+      if (e.target.closest('.oct-ctl')) return;
+      var k = e.deltaMode === 1 ? 18 : 1, r = stage.getBoundingClientRect(); stage.classList.remove('mv');
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * k)) * .006), e.clientX - r.left, e.clientY - r.top); return; }
+      var x = V.x, y = V.y; V.x -= (e.shiftKey ? e.deltaY : e.deltaX) * k; V.y -= (e.shiftKey ? 0 : e.deltaY) * k; clampV();
+      // at the edge of the chart the wheel moves the page
+      if (Math.abs(V.x - x) > .5 || Math.abs(V.y - y) > .5) { e.preventDefault(); placeAll(); }
+    }, { passive: false });
+    stage.addEventListener('scroll', function(){ stage.scrollTop = 0; stage.scrollLeft = 0; });
+    stage.addEventListener('fullscreenchange', function(){ requestAnimationFrame(function(){ measure(); fit(.84); placeAll(); }); });
+  }
+  qsa('[data-lv]', tools).forEach(function(b){ b.addEventListener('click', function(){ level(Number(b.dataset.lv)); }); });
+  qsa('[data-step]', tools).forEach(function(b){ b.addEventListener('click', function(){ var L = levels.L; level(b.dataset.step === '1' ? Math.min(L.last, L.lv + 1) : Math.max(1, L.deep - 1)); }); });
+  qs('.oct-only', tools).addEventListener('click', function(){ var was = !!F; S.gaps = !S.gaps; look(was); });
+  var qI = qs('.oct-q', tools), qT = 0;
+  function clear(){ S.q = ''; S.gaps = false; qI.value = ''; look(true); if (box[S.cur]) box[S.cur].e.focus({ preventScroll: true }); }
+  qI.addEventListener('input', function(){ clearTimeout(qT); qT = setTimeout(function(){ if (!stage.isConnected || S.q === qI.value) return; var was = !!F; S.q = qI.value; look(was); }, 180); });
+  // Enter walks the matches, Escape gives the view back
+  qI.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && (S.q || qI.value)) { e.preventDefault(); e.stopPropagation(); clearTimeout(qT); S.q = ''; qI.value = ''; look(true); }
+    else if (e.key === 'Enter' && F && F.hits.length) { e.preventDefault(); S.at = (S.at + (e.shiftKey ? F.hits.length - 1 : 1)) % F.hits.length; var n = F.hits[S.at]; for (var p = n.par; p; p = p.par) S.fo[p.key] = 1; remember(); var d = draw(true), b = atHit(); if (wide) show(b); else seeOnPage(b, true); play(d); }
+  });
+  function loose(){
+    var q = normName_(S.q || ''), list = M.loose.filter(function(u){ return (!S.gaps || u.gaps) && (!q || octHit_([u.name, u.who.name].concat((u.pos || []).map(function(p){ return p.name; })), q)); });
+    looseHost.innerHTML = '';
+    if (list.length) looseHost.appendChild(el('<div class="card no-collapse oct-loose" style="margin-top:14px"><h2>'+esc(t('oct_loose'))+'</h2><p class="muted">'+esc(t('oct_looseHint'))+'</p><div class="org-grid">'+list.map(function(u){ return '<div class="oct-n l4 gap">'+inner({ kind: u.kind, d: u, kids: [], gaps: u.gaps, loose: true, own: 1 }, false)+'</div>'; }).join('')+'</div></div>'));
+    qsa('button', looseHost).forEach(function(b){ b.tabIndex = 0; });
+  }
+  looseHost.addEventListener('click', function(e){ var op = e.target.closest('[data-open]'); if (op) record(op.dataset.open, op.dataset.id); });
+
+  var first = draw(false);
+  if (wide && !stage.hidden) { if (V) clampV(); else fit(.84); }
+  play(first); loose();
+  if (S.y != null) { var y = S.y; S.y = null; requestAnimationFrame(function(){ window.scrollTo(0, y); }); }
+  // names are swapped into the screen's language after they are drawn, and the pane can change size: measured again, no motion
+  var rT = 0, lastW = W, ro = new ResizeObserver(function(){
+    cancelAnimationFrame(rT); rT = requestAnimationFrame(function(){
+      if (!stage.isConnected) { ro.disconnect(); return; }
+      if (msPhone_() === wide) { ro.disconnect(); S.v = null; renderOrgChart(body); return; }
+      var w = stage.clientWidth, size_ = w !== lastW, ch = order.some(function(b){ return Math.abs(b.e.offsetHeight - b.h) > 1; });
+      if (!size_ && !ch) return;
+      lastW = w; if (size_ && !wide) order.forEach(function(b){ b.w = w - (b.n.lv - 1) * 15; b.e.style.width = b.w + 'px'; });
+      measure(); spread(); if (wide && V) clampV(); placeAll(); if (!wide) stage.style.height = size.h + 'px'; order.forEach(function(b){ ro.observe(b.e); });
+    });
+  });
+  ro.observe(stage);
+  var draw0 = draw; draw = function(g){ var d = draw0(g); d.fresh.forEach(function(b){ ro.observe(b.e); }); return d; };
+  order.forEach(function(b){ ro.observe(b.e); });
 }
 
 // ---------- The collector's home, rebuilt simple (2026-10-12, the user: "they found it complicated") ----------

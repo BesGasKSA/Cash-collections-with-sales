@@ -10020,6 +10020,38 @@ console.log('--- the organisation chart: company, cities, branches, stores and c
   m = model(b);
   check(m.loose.map(function (x) { return x.kind + x.id; }).join() === 'clusterB,carC9,posP9' && m.gaps === 2, 'org chart: records linked to no branch are listed apart, never dropped');
   check(model({}).gaps === 0 && ox.octModel_({}).cities.length === 0, 'org chart: an empty company draws nothing and does not fail');
+  // level by level (2026-12-23): opening, closing, the levels, the search and the places of the boxes
+  ['octTree_', 'octSet_', 'octTo_', 'octShown_', 'octLevel_', 'octFind_', 'octWide_'].forEach(function (n) { var s = clientFn_(n); check(!!s, 'client function ' + n + ' exists'); vm.runInContext(s, ox); });
+  vm.runInContext('var OCT_W_ = [0, 218, 326, 308, 264, 236], OCT_GX_ = 44;', ox);
+  var big = { users: users, clusters: base().clusters, locations: [], stores: [], cars: [], pos: [], cities: [] };
+  for (var bi = 0; bi < 35; bi++) {
+    big.locations.push({ id: 'L' + bi, name: 'Branch ' + bi, city: 'City ' + (bi % 11), clusterId: 'A', collectorUserId: 'col' });
+    big.stores.push({ id: 'S' + bi, locationId: 'L' + bi, name: 'Store ' + bi, storeManagerUserId: 'bm' });
+  }
+  for (bi = 0; bi < 90; bi++) { big.cars.push({ id: 'C' + bi, locationId: 'L' + (bi % 35), label: 'Car ' + bi, driverUserId: bi === 17 ? '' : 'dr' }); big.pos.push({ id: 'P' + bi, ownerType: 'car', ownerId: 'C' + bi, label: 'POS ' + bi, assignedUserId: bi === 40 ? 'gone' : 'dr' }); }
+  var bm_ = model(big), T = ox.octTree_(bm_), O = { co: 1 };
+  var kindsOf = function (o, keep) { var n = [0, 0, 0, 0, 0, 0]; ox.octShown_(T, o, keep).forEach(function (x) { n[x.lv]++; }); return n.slice(1).join(); };
+  check(kindsOf(O) === '1,11,0,0,0', 'org levels: it opens on the company and its cities only');
+  var own = T.list.reduce(function (s, n) { return s + n.own; }, 0);
+  check(own === 2 && bm_.gaps === 2 && T.root.gaps === 2, 'org levels: what is missing on the boxes adds up to the company figure');
+  var c0 = T.root.kids[0], b0 = c0.kids[0];
+  ox.octSet_(c0, O, true); check(kindsOf(O) === '1,11,' + c0.kids.length + ',0,0', 'org levels: opening a city shows its branches and nothing deeper');
+  ox.octSet_(b0, O, true); ox.octSet_(b0.kids[1], O, true); check(ox.octLevel_(T, O).deep === 5 && ox.octLevel_(T, O).lv === 2, 'org levels: one path open to the devices, the chart as a whole still stands at the cities');
+  ox.octSet_(c0, O, false); ox.octSet_(c0, O, true); check(kindsOf(O) === '1,11,' + c0.kids.length + ',0,0', 'org levels: closing folds everything under the box, reopening starts at its next level');
+  check([1, 2, 3, 4, 5].map(function (l) { return kindsOf(ox.octTo_(T, l)); }).join(' ') === '1,0,0,0,0 1,11,0,0,0 1,11,35,0,0 1,11,35,125,0 1,11,35,125,90', 'org levels: each level control shows exactly its levels');
+  check([1, 2, 3, 4, 5].every(function (l) { var x = ox.octLevel_(T, ox.octTo_(T, l)); return x.lv === l && x.deep === l; }) && ox.octLevel_(T, O).of.slice(1).join() === '1,11,35,125,90', 'org levels: and the control marks the level it stands at, with the boxes each holds');
+  var f = ox.octFind_(T, function (n) { return n.words[0] === 'POS 40'; }, false), fs = ox.octShown_(T, f.open, f.keep);
+  check(f.hits.length === 1 && fs.length === 5 && fs[4].d.name === 'POS 40', 'org levels: a search opens the path to the match and nothing else');
+  f = ox.octFind_(T, function (n) { return n.words[0] === 'City 3'; }, false);
+  check(ox.octShown_(T, f.open, f.keep).length === 2 && f.keep['b:L3'] && f.keep['store:S3'], 'org levels: a city found is shown closed, and can still be opened');
+  f = ox.octFind_(T, null, true); check(f.hits.map(function (n) { return n.key; }).sort().join() === 'car:C17,p:P40', 'org levels: the missing filter leads to every missing link');
+  f = ox.octFind_(T, function (n) { return n.words[0] === 'City 6'; }, true); check(f.hits.map(function (n) { return n.key; }).join() === 'car:C17', 'org levels: a search and the filter together: missing links inside what was found');
+  check(ox.octFind_(T, function () { return false; }, false).hits.length === 0, 'org levels: nothing found is nothing marked');
+  var ht = function (n) { return [0, 150, 90, 170, 110, 80][n.lv] + (n.d.name || '').length; };
+  var clash = function (o) { var L = ox.octWide_(T, o, null, ht), col = {}, bad = 0; ox.octShown_(T, o).forEach(function (n) { if (col[n.lv] != null && L.y[n.key] < col[n.lv] + 7) bad++; col[n.lv] = L.y[n.key] + ht(n); if (L.y[n.key] < 0 || L.y[n.key] + ht(n) > L.h + .01) bad++; }); return bad; };
+  check([1, 2, 3, 4, 5].every(function (l) { return clash(ox.octTo_(T, l)) === 0; }) && clash(O) === 0, 'org levels: no two boxes meet, at any level, in reading order down every column');
+  var step = function (o) { var L = ox.octWide_(T, o, null, ht); return T.root.kids.map(function (k) { return Math.round(L.y[k.key] - L.y[c0.key]); }).join(); };
+  check(step({ co: 1 }) === step(O), 'org levels: opening one city leaves the others packed exactly as they were');
 })();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
