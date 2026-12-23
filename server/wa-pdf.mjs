@@ -8,35 +8,34 @@ import { fileURLToPath } from 'node:url';
 
 const ME = fileURLToPath(import.meta.url);
 const W = 1080, PAGE_H = 1920;            // the picture's own units; a page is at most a phone screen tall
-const ZOOM = 3, MAX_PX = 56e6;            // 3240 pixels wide; a very tall report is drawn a little smaller
+const ZOOM = 3;                           // 3240 pixels wide
 
-// where the pages end: between two blocks, as wa-card.mjs pagePngs; a block taller than a page is cut through
+// where the pages end: always between two blocks; a block taller than a page gets a taller page of its own
 export function pdfSlices(cutsIn, H) {
-  const cuts = cutsIn.filter((y) => y > 0 && y < H).concat([H]), out = [];
+  const cuts = cutsIn.slice(1).filter((y) => y > 0 && y < H).concat([H]), out = [];
   let s = 0;
   while (s < H - 1) {
     const fit = cuts.filter((y) => y > s + 200 && y - s <= PAGE_H);
-    const e = H - s <= PAGE_H ? H : fit.length ? fit[fit.length - 1] : s + PAGE_H;
+    const e = H - s <= PAGE_H ? H : fit.length ? fit[fit.length - 1] : cuts.find((y) => y > s + 200) || H;
     out.push([s, e]); s = e;
   }
   return out;
 }
 
-// drawn once, then its pixel rows shared out over the pages
+// each page is drawn on its own from the same drawing (its own cards only), so a long newspaper stays as sharp as a
+// short report and never needs the whole of it in memory
 export async function pagePdf(spec) {
   const [{ Resvg }, { pageSvg }, { pdfPages }, { CARD_FONTS }, zlib] = await Promise.all([import('@resvg/resvg-js'), import('./wa-page.mjs'), import('./wa-file.mjs'), import('./wa-card.mjs'), import('node:zlib')]);
-  const meta = { cuts: [], H: 0 }, raw = pageSvg(spec, meta), H = meta.H;
-  // the cards' soft shadows took 11 of 13 seconds at this size: a thin outline instead
-  const svg = raw.replace(/ filter="url\(#sh\)"/g, ' stroke="#D5E8E1" stroke-width="1.5"');
+  const meta = { cuts: [], H: 0 }, H = (pageSvg(spec, meta), meta.H);
   if (!(H > 0)) throw new Error('empty page');
-  const zoom = Math.min(ZOOM, Math.sqrt(MAX_PX / (W * H)));
-  const r = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: CARD_FONTS, background: '#EDF4F1' }).render();
-  const w = r.width, px = r.pixels, k = r.height / H;
+  // the cards' soft shadows took 11 of 13 seconds at this size: a thin outline instead
+  const flat = (svg) => svg.replace(/ filter="url\(#sh\)"/g, ' stroke="#D5E8E1" stroke-width="1.5"');
   return pdfPages(pdfSlices(meta.cuts, H).map(([a, b]) => {
-    const y0 = Math.round(a * k), h = Math.round(b * k) - y0, row = w * 3 + 1, rows = Buffer.alloc(h * row);
+    const r = new Resvg(flat(meta.slice(a, b)), { fitTo: { mode: 'zoom', value: ZOOM }, font: CARD_FONTS, background: '#EDF4F1' }).render();
+    const w = r.width, h = r.height, px = r.pixels, row = w * 3 + 1, rows = Buffer.alloc(h * row);
     // each row stored as its difference from the row above (PNG filter 2): flat areas pack to almost nothing
     for (let y = 0; y < h; y++) {
-      let i = (y0 + y) * w * 4, j = y * row; rows[j++] = 2;
+      let i = y * w * 4, j = y * row; rows[j++] = 2;
       for (let x = 0; x < w; x++, i += 4) for (let c = 0; c < 3; c++) rows[j++] = y ? px[i + c] - px[i + c - w * 4] : px[i + c];
     }
     return { w, h, data: zlib.deflateSync(rows, { level: 6 }), up: 1, pw: 595, ph: Math.round((b - a) * 595 / W * 100) / 100 };

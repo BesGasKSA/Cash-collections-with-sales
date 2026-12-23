@@ -389,11 +389,11 @@ function waHandleMessage_(m, c) {
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'menu'; }
   else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
-  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page); }
+  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page, card.news); }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
     // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
     var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
-    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
+    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page, card.news); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
     else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
@@ -512,8 +512,9 @@ function waSendPage_(to, lang, body, spec) {
 // the same report as a sharp PDF (2026-12-23, the owner: "if it can be pdf to keep the resolution high"): only noted
 // here; the server makes it after the reply and sends it with waSendDoc_. Not for the morning broadcast (one per user).
 var WA_PDF_T_ = { ar: '📄 نسخة PDF عالية الوضوح', en: '📄 Sharp PDF copy', ur: '📄 واضح پی ڈی ایف کاپی' };
-function waPdfQueue_(to, lang, intent, spec) {
+function waPdfQueue_(to, lang, intent, spec, news) {
   if (!spec || !spec.page) return;
+  if (news) { try { spec = waPaperPage_(spec, news, lang); } catch (eN) { /* the plain report still goes */ } }
   (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), spec: spec, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
     caption: (WA_PDF_T_[lang] || WA_PDF_T_.en) + (spec.title ? '\n' + spec.title : '') });
 }
@@ -1390,7 +1391,7 @@ function waFullPage_(user, T, lang) {
   var prev = sd ? safe(function () { return waSalesDay_(user, waPrevDay_(y)); }) : null;
   var dash = safe(function () { return actionDashboard_({}, user); }) || {};
   var pa = safe(function () { return actionMyPendingActions_({}, user); }) || {};
-  var missing = company && sd ? safe(function () { return missingEntryRows_(y).length; }) : null;
+  var missRows = company && sd ? safe(function () { return missingEntryRows_(y); }) : null, missing = missRows ? missRows.length : null;
   // the key figures
   if (sd) {
     var pct = prev && prev.gross > 0.004 ? (sd.gross - prev.gross) / prev.gross * 100 : null;
@@ -1468,7 +1469,7 @@ function waFullPage_(user, T, lang) {
   tiles.forEach(function (t) { sumL.push('▫️ ' + t[0] + ':  *' + t[1] + '*' + (t[2] ? '  _' + t[2] + '_' : '')); });
   if (col && col.total > 0.004) sumL.push('▫️ ' + T.cRem + ':  *' + m(col.rem) + '*');
   if (perL.length) sumL.push('') && perL.forEach(function (x) { sumL.push(x); });
-  return { spec: spec, lines: sumL };
+  return { spec: spec, lines: sumL, news: safe(function () { return waPaperNews_(lang, { sd: sd, tr: tr, prev: prev, day: y, rng: null, missing: missRows }); }) };
 }
 // Every menu answer as a full tall picture (the owner, 2026-12-09: "all lists fully png, sales and collections and
 // all"): the answer's own key figures as tiles, its equation, then the charts its branch of waAnswer_ added
@@ -1494,6 +1495,150 @@ var WA_DASH_ = {
   ar: { posNote: 'تودع مباشرة في البنك', ddep: 'إيداعات الموازنات', sales: 'المبيعات', card: 'مبيعات الشبكة (POS)', net: 'صافي النقد', dep: 'المودع', br: 'الفروع', units: 'الوحدات المباعة', trend: 'المبيعات آخر 30 يوماً', months: 'المبيعات شهراً بشهر', col: 'التحصيل', top: 'الفروع حسب المبيعات', prod: 'الأصناف الأكثر بيعاً (وحدات)', credit: 'المبيعات الآجلة', avg: 'متوسط الفرع', cashShare: 'نسبة النقد', spark: 'آخر 30 يوماً' },
   en: { posNote: 'Deposited straight to the bank', ddep: 'Other bank deposits', sales: 'Sales', card: 'POS sales', net: 'Net cash', dep: 'Deposited', br: 'Branches', units: 'Units sold', trend: 'Sales, last 30 days', months: 'Sales month by month', col: 'Collections', top: 'Branches by sales', prod: 'Top products (units)', credit: 'Credit sales', avg: 'Average per branch', cashShare: 'Paid in cash', spark: 'Last 30 days' },
   ur: { posNote: 'سیدھا بینک میں جمع', ddep: 'دیگر بینک جمع', sales: 'فروخت', card: 'کارڈ (POS) فروخت', net: 'خالص نقد', dep: 'جمع شدہ', br: 'برانچیں', units: 'فروخت شدہ یونٹ', trend: 'فروخت، آخری 30 دن', months: 'ماہانہ فروخت', col: 'وصولی', top: 'فروخت کے لحاظ سے برانچیں', prod: 'سب سے زیادہ بکنے والی اشیاء (یونٹ)', credit: 'ادھار فروخت', avg: 'فی برانچ اوسط', cashShare: 'نقد ادائیگی', spark: 'آخری 30 دن' } };
+// ---------- The daily newspaper (2026-12-23, the owner: "the pdf should be lets say full newspaper for the day") ----------
+// The PDF that follows a sales picture carries more than the picture: the day's story in words, cash and POS as shares
+// of sales against the days before, the lowest ten branches, who moved most, expenses and other collections by branch
+// and by type. Everything is worked out from the entries the report has already read, so the reply is not slower.
+var WA_PAPER_ = {
+  ar: { name: 'صحيفة الناقل الأفضل اليومية', sMoney: 'النقد والشبكة', sBranch: 'الفروع', sSpend: 'المصروفات والتحصيلات الأخرى', sProd: 'الأصناف', sComp: 'المقارنات', sTrend: 'الاتجاه العام', sCol: 'التحصيل والإيداع',
+    share: 'نسبة النقد والشبكة من إجمالي المبيعات', shareN: 'آخر 8 أيام، كل عمود يمثل 100٪ من مبيعات اليوم', cash: 'نقداً', pos: 'الشبكة POS', credit: 'آجل', vP: 'عن اليوم السابق', vA: 'عن متوسط 7 أيام', vW: 'عن نفس اليوم الأسبوع الماضي', pts: 'نقطة',
+    low: 'أقل 10 فروع مبيعاً', lowN: 'من الفروع التي باعت', up: 'أكبر الفروع ارتفاعاً', down: 'أكبر الفروع انخفاضاً', miss: 'فروع لم تُدخل بيانات اليوم', missY: 'فروع لم تُدخل بيانات أمس', more: 'فروع أخرى',
+    exB: 'أكثر الفروع مصروفات', exT: 'أكثر أنواع المصروفات', exL: 'أكبر المصروفات منفردة', otB: 'أكثر الفروع في التحصيلات الأخرى', otT: 'أنواع التحصيلات الأخرى', otN: 'تحصيلات لا علاقة لها بالمبيعات', tot: 'الإجمالي', ofS: 'من المبيعات', avg7: 'متوسط آخر 7 أيام', noType: 'بدون نوع',
+    kSales: 'المبيعات', kPay: 'طريقة الدفع', kTop: 'في الصدارة', kLow: 'الأقل مبيعاً', kEx: 'المصروفات', kOt: 'تحصيلات أخرى', kMiss: 'لم يُدخلوا', kProd: 'الأكثر بيعاً',
+    hSo: 'مبيعات اليوم حتى الآن {v} ريال', hUp: 'المبيعات ترتفع {p} إلى {v} ريال', hDown: 'المبيعات تنخفض {p} إلى {v} ريال', hFlat: 'المبيعات {v} ريال',
+    pay: 'النقد {c} من المبيعات والشبكة {o}.', payUp: 'الشبكة أعلى من متوسط 7 أيام بمقدار {d} نقطة.', payDown: 'الشبكة أقل من متوسط 7 أيام بمقدار {d} نقطة.', top: '{b} في المقدمة بمبيعات {v} ريال، أي {p} من الإجمالي.', lowS: '{b} باع الأقل: {v} ريال.',
+    ex: 'بلغت المصروفات {v} ريال. أكبر نوع: {t}، وأكثر فرع صرفاً: {b}.', ex0: 'لا مصروفات مسجلة.', ot: 'بلغت التحصيلات الأخرى {v} ريال، وأكثر فرع تحصيلاً: {b}.', ot0: 'لا تحصيلات أخرى مسجلة.', ms: 'لم يُدخل {n} من الفروع شيئاً: {b}.', msK: ' و{k} غيرها', pr: '{t}: بيع منه {n} وحدة.' },
+  en: { name: 'The Best Gas Daily', sMoney: 'Cash and POS', sBranch: 'Branches', sSpend: 'Expenses and other collections', sProd: 'Products', sComp: 'Comparisons', sTrend: 'The bigger picture', sCol: 'Collections and banking',
+    share: 'Cash and POS as a share of total sales', shareN: 'The last 8 days, each column is 100% of that day\'s sales', cash: 'Cash', pos: 'POS', credit: 'Credit', vP: 'vs the day before', vA: 'vs 7-day average', vW: 'vs same day last week', pts: 'points',
+    low: 'The 10 lowest branches', lowN: 'Of the branches that sold', up: 'Branches that rose most', down: 'Branches that fell most', miss: 'Branches with no entry today', missY: 'Branches with no entry yesterday', more: 'more branches',
+    exB: 'Branches with the most expenses', exT: 'Biggest types of expense', exL: 'Largest single expenses', otB: 'Branches with most other collections', otT: 'Other collections by type', otN: 'Money collected that is not from sales', tot: 'Total', ofS: 'of sales', avg7: 'Average of the last 7 days', noType: 'No type',
+    kSales: 'Sales', kPay: 'How they paid', kTop: 'In the lead', kLow: 'Lowest', kEx: 'Expenses', kOt: 'Other collections', kMiss: 'No entry', kProd: 'Best seller',
+    hSo: 'Sales so far today: SAR {v}', hUp: 'Sales up {p} to SAR {v}', hDown: 'Sales down {p} to SAR {v}', hFlat: 'Sales of SAR {v}',
+    pay: 'Cash was {c} of sales and POS {o}.', payUp: 'POS is {d} points above its 7-day average.', payDown: 'POS is {d} points below its 7-day average.', top: '{b} leads with SAR {v}, {p} of the total.', lowS: '{b} sold the least: SAR {v}.',
+    ex: 'Expenses came to SAR {v}. Biggest type: {t}. Highest branch: {b}.', ex0: 'No expenses recorded.', ot: 'Other collections came to SAR {v}. Highest branch: {b}.', ot0: 'No other collections recorded.', ms: '{n} branches entered nothing: {b}.', msK: ' and {k} more', pr: '{t}: {n} units sold.' },
+  ur: { name: 'بیسٹ گیس روزنامہ', sMoney: 'نقد اور کارڈ', sBranch: 'برانچیں', sSpend: 'اخراجات اور دیگر وصولیاں', sProd: 'اشیاء', sComp: 'موازنے', sTrend: 'مجموعی رجحان', sCol: 'وصولی اور بینک',
+    share: 'کل فروخت میں نقد اور کارڈ کا حصہ', shareN: 'آخری 8 دن، ہر کالم اس دن کی فروخت کا 100٪', cash: 'نقد', pos: 'کارڈ POS', credit: 'ادھار', vP: 'پچھلے دن سے', vA: '7 دن کی اوسط سے', vW: 'پچھلے ہفتے اسی دن سے', pts: 'پوائنٹ',
+    low: 'سب سے کم فروخت والی 10 برانچیں', lowN: 'جن برانچوں نے فروخت کی', up: 'سب سے زیادہ بڑھنے والی برانچیں', down: 'سب سے زیادہ گرنے والی برانچیں', miss: 'آج اندراج نہ کرنے والی برانچیں', missY: 'کل اندراج نہ کرنے والی برانچیں', more: 'مزید برانچیں',
+    exB: 'سب سے زیادہ اخراجات والی برانچیں', exT: 'اخراجات کی بڑی اقسام', exL: 'سب سے بڑے انفرادی اخراجات', otB: 'دیگر وصولیوں میں سرفہرست برانچیں', otT: 'دیگر وصولیاں قسم کے لحاظ سے', otN: 'وہ وصولیاں جو فروخت سے نہیں', tot: 'کل', ofS: 'فروخت کا', avg7: 'آخری 7 دن کی اوسط', noType: 'بغیر قسم',
+    kSales: 'فروخت', kPay: 'ادائیگی کا طریقہ', kTop: 'سب سے آگے', kLow: 'سب سے کم', kEx: 'اخراجات', kOt: 'دیگر وصولیاں', kMiss: 'اندراج نہیں', kProd: 'سب سے زیادہ فروخت',
+    hSo: 'آج اب تک کی فروخت {v} ریال', hUp: 'فروخت {p} بڑھ کر {v} ریال', hDown: 'فروخت {p} کم ہو کر {v} ریال', hFlat: 'فروخت {v} ریال',
+    pay: 'فروخت میں نقد {c} اور کارڈ {o} رہا۔', payUp: 'کارڈ 7 دن کی اوسط سے {d} پوائنٹ زیادہ ہے۔', payDown: 'کارڈ 7 دن کی اوسط سے {d} پوائنٹ کم ہے۔', top: '{b} {v} ریال کے ساتھ آگے، کل کا {p}۔', lowS: '{b} کی فروخت سب سے کم: {v} ریال۔',
+    ex: 'اخراجات {v} ریال رہے۔ بڑی قسم: {t}، سب سے زیادہ برانچ: {b}۔', ex0: 'کوئی خرچ درج نہیں۔', ot: 'دیگر وصولیاں {v} ریال، سب سے زیادہ برانچ: {b}۔', ot0: 'کوئی دیگر وصولی درج نہیں۔', ms: '{n} برانچوں نے کچھ درج نہیں کیا: {b}۔', msK: ' اور مزید {k}', pr: '{t}: {n} یونٹ فروخت۔' }
+};
+// whole percentages that always add up to 100 (largest remainder)
+function waShare100_(vals) {
+  var t = vals.reduce(function (s, v) { return s + v; }, 0); if (!(t > 0.004)) return vals.map(function () { return 0; });
+  var raw = vals.map(function (v) { return v / t * 100; }), out = raw.map(Math.floor), left = 100 - out.reduce(function (s, v) { return s + v; }, 0);
+  raw.map(function (v, i) { return [v - out[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (x) { out[x[1]]++; });
+  return out;
+}
+// o: { sd (the period), tr (30 days up to the day; the period itself for a range), prev, day, rng, missing (rows or null) }
+// back: the paper's own blocks by name; null when there is nothing to print
+function waPaperNews_(lang, o) {
+  var P = WA_PAPER_[lang] || WA_PAPER_.en, X = WA_VIDX_[lang] || WA_VIDX_.en, m = waMoney_, sd = o.sd, day = o.day, rng = o.rng, now = !rng && day === todayRiyadh_();
+  if (!sd || !(sd.gross > 0.004)) return null;
+  var R2 = function (n) { return Math.round(Number(n || 0) * 100) / 100; }, R = function (n) { return Math.round(Number(n || 0)); };
+  var nmC = Object.create(null), nm = function (s) { var k = String(s || ''); if (!(k in nmC)) nmC[k] = waTrName_(k, lang) || k; return nmC[k]; };
+  var locN = Object.create(null);
+  [o.tr, o.prev, sd].forEach(function (r) { ((r && r.rep && r.rep.byLocation) || []).forEach(function (l) { locN[l.locationId] = l.name; }); });
+  var items = Object.create(null);
+  [SHEETS.EXPENSE_ITEMS, SHEETS.INCOME_ITEMS].forEach(function (s) { readSheetRO_(s).forEach(function (r) { if (r && r.id) items[r.id] = r.name || r.label || ''; }); });
+  var ents = function (r) { return ((r && r.rep && r.rep.entries) || []).filter(function (e) { return e && !e.voided; }); };
+  // cash, POS and credit as the sales picture counts them: POS takes in the card money banked straight from the branch
+  var pay = function (list) {
+    var g = 0, d = 0, c = 0;
+    list.forEach(function (e) { g += entrySalesTotal_(e); d += Number(e.posSales || 0) + Number(e.directDepositAmount || 0); c += Number(e.creditSales || 0); });
+    return [Math.max(0, g - d - c), Math.max(0, d), Math.max(0, c)];
+  };
+  var pc = function (p, i) { var t = p[0] + p[1] + p[2]; return t > 0.004 ? p[i] / t * 100 : null; };
+  // inside a sentence Arabic and Urdu take their own percent sign: the bold Arabic font has no other
+  var PCT = lang === 'en' ? '%' : '\u066A', one = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+  var cur = ents(sd), all = ents(o.tr || sd), byDay = Object.create(null);
+  all.forEach(function (e) { var d = String(e.date).slice(0, 10); (byDay[d] = byDay[d] || []).push(e); });
+  var on = function (d) { return byDay[d] || []; }, week = [];
+  for (var i = 7; i >= 1; i--) week = week.concat(on(waAddDays_(day, -i)));
+  var out = { gross: sd.gross }, p0 = pay(cur), refs = rng ? [[rng.pLabel || '', pay(ents(o.prev))]] : [[P.vP, pay(on(waAddDays_(day, -1)))], [P.vA, pay(week)], [P.vW, pay(on(waAddDays_(day, -7)))]];
+  var cols = [];
+  for (var j = 7; j >= 0; j--) {
+    var dj = waAddDays_(day, -j); if (rng && dj < rng.from) continue;
+    var sj = waShare100_(pay(on(dj)));
+    cols.push([X.wd[new Date(dj + 'T12:00:00Z').getUTCDay()], dj.slice(8, 10) + '.' + dj.slice(5, 7)].concat(sj));
+  }
+  out.share = { k: 'share', t: P.share, n: P.shareN, pts: P.pts, items: cols, legend: [['cash', P.cash], ['pos', P.pos], ['credit', P.credit]],
+    kp: [['cash', P.cash, 0], ['pos', P.pos, 1]].map(function (k) {
+      return [k[0], k[1], one(pc(p0, k[2]) || 0) + '%', m(p0[k[2]]), refs.map(function (r) { var b = pc(r[1], k[2]), a = pc(p0, k[2]); return b == null || a == null ? null : [r[0], Math.round((a - b) * 10) / 10, one(b) + '%']; }).filter(Boolean)]; }) };
+  // the lowest ten of the branches that sold, only when the ranking above does not already show them all
+  var act = sd.branches.filter(function (b) { return b.v > 0.004; });
+  if (act.length > 12) out.low = { k: 'bars', low: 1, t: P.low, n: P.lowN + ': ' + act.length, items: act.slice(-Math.min(10, act.length - 1)).reverse().map(function (b) { return [nm(b.name), R(b.v)]; }) };
+  // who moved most: whole days only, a day still open would make every branch look down
+  var bsum = function (list) { var o2 = Object.create(null); list.forEach(function (e) { if (e.locationId) o2[e.locationId] = (o2[e.locationId] || 0) + entrySalesTotal_(e); }); return o2; };
+  if (!now) {
+    var a1 = bsum(cur), b1 = bsum(rng ? ents(o.prev) : on(waAddDays_(day, -7))), lab = rng ? [rng.label || '', rng.pLabel || ''] : [day.slice(8, 10) + '.' + day.slice(5, 7), waAddDays_(day, -7).slice(8, 10) + '.' + waAddDays_(day, -7).slice(5, 7)];
+    var mv = Object.keys(b1).filter(function (id) { return b1[id] > 0.5 && (rng || a1[id] > 0.004); }).map(function (id) { return [nm(locN[id] || id), R(a1[id] || 0), R(b1[id])]; });
+    var side = function (s) { return mv.filter(function (x) { return (x[1] - x[2]) * s > 0; }).sort(function (x, y) { return (y[1] - y[2] - x[1] + x[2]) * s; }).slice(0, 5); };
+    if (side(1).length) out.up = { k: 'pairs', t: P.up, now: lab[0], before: lab[1], items: side(1) };
+    if (side(-1).length) out.down = { k: 'pairs', t: P.down, now: lab[0], before: lab[1], items: side(-1) };
+  }
+  var mis = o.missing || [];
+  if (mis.length) out.missing = { k: 'list', t: now ? P.miss : P.missY, items: mis.slice(0, mis.length > 12 ? 11 : 12).map(function (b) { return [nm(b.name || ''), nm(b.city || '')]; }).concat(mis.length > 12 ? [['+ ' + (mis.length - 11) + ' ' + P.more, '']] : []) };
+  // expenses and other collections, each by branch, by type, and against the days before
+  var rank = function (list, amt, key) {
+    var o3 = Object.create(null); list.forEach(function (e) { var v = Number(e[amt] || 0); if (v > 0.004) { var k = key(e); o3[k] = (o3[k] || 0) + v; } });
+    return Object.keys(o3).map(function (k) { return [k, R2(o3[k])]; }).sort(function (a, b) { return b[1] - a[1]; });
+  };
+  var sum = function (list, amt) { return R2(list.reduce(function (t, e) { return t + Number(e[amt] || 0); }, 0)); };
+  var brOf = function (e) { return nm(locN[e.locationId] || e.locationId || ''); };
+  var sec = function (amt, idk, tB, tT, nT) {
+    var tot = sum(cur, amt), b = rank(cur, amt, brOf), t = rank(cur, amt, function (e) { return nm(items[e[idk]] || P.noType); });
+    var note = P.tot + ' ' + m(tot) + ' - ' + one(tot / sd.gross * 100) + PCT + ' ' + P.ofS + (rng ? '' : ' - ' + P.avg7 + ' ' + m(sum(week, amt) / 7));
+    return { tot: tot, b: b, t: t, bB: b.length ? { k: 'bars', t: tB, n: note, all: tot, items: b.slice(0, 10) } : null, bT: t.length ? { k: 'bars', t: tT, n: nT || '', all: tot, items: t.slice(0, 10) } : null };
+  };
+  var ex = sec('expenseAmount', 'expenseItemId', P.exB, P.exT), ot = sec('otherCash', 'otherCashItemId', P.otB, P.otT, P.otN);
+  out.exB = ex.bB; out.exT = ex.bT; out.otB = ot.bB; out.otT = ot.bT;
+  var big = cur.filter(function (e) { return Number(e.expenseAmount || 0) > 0.004; }).sort(function (a, b) { return Number(b.expenseAmount) - Number(a.expenseAmount); }).slice(0, 5);
+  if (big.length > 1) out.exL = { k: 'list', t: P.exL, items: big.map(function (e) { return [nm(items[e.expenseItemId] || P.noType) + ' - ' + brOf(e), m(e.expenseAmount), String(e.expenseReason || '')]; }) };
+  // the front page: one headline, then the day in short stories
+  var c0 = o.prev && o.prev.gross > 0.004 ? (sd.gross - o.prev.gross) / o.prev.gross * 100 : null, S = [], add = function (k, l, t) { S.push([k, l, t]); };
+  var hl = now ? P.hSo : c0 == null || Math.abs(c0) < 0.05 ? P.hFlat : c0 > 0 ? P.hUp : P.hDown;
+  var avgP = rng ? null : pc(refs[1][1], 1), dP = avgP == null ? 0 : Math.round((pc(p0, 1) - avgP) * 10) / 10;
+  add('card', P.kPay, fill_(P.pay, { c: one(pc(p0, 0) || 0) + PCT, o: one(pc(p0, 1) || 0) + PCT }) + (dP ? ' ' + fill_(dP > 0 ? P.payUp : P.payDown, { d: one(Math.abs(dP)) }) : ''));
+  if (act.length > 1) add('sales', P.kTop, fill_(P.top, { b: nm(act[0].name), v: m(act[0].v), p: one(act[0].v / sd.gross * 100) + PCT }));
+  if (act.length > 3) add('store', P.kLow, fill_(P.lowS, { b: nm(act[act.length - 1].name), v: m(act[act.length - 1].v) }));
+  if (sd.products && sd.products.length) add('box', P.kProd, fill_(P.pr, { t: sd.products[0].name, n: String(waAiR2_(sd.products[0].units)) }));
+  add('receipt', P.kEx, ex.tot > 0.004 ? fill_(P.ex, { v: m(ex.tot), t: ex.t[0][0], b: ex.b[0][0] }) : P.ex0);
+  add('wallet', P.kOt, ot.tot > 0.004 ? fill_(P.ot, { v: m(ot.tot), b: ot.b[0][0] }) : P.ot0);
+  if (mis.length) add('bell', P.kMiss, fill_(P.ms, { n: String(mis.length), b: mis.slice(0, 3).map(function (b) { return nm(b.name || ''); }).join(lang === 'en' ? ', ' : '، ') + (mis.length > 3 ? fill_(P.msK, { k: String(mis.length - 3) }) : '') }));
+  out.lead = { k: 'lead', name: P.name, date: X.days[new Date(day + 'T12:00:00Z').getUTCDay()] + '  ' + waDayShort_(day), h: fill_(hl, { v: m(sd.gross), p: one(Math.abs(c0 || 0)) + PCT }), kick: rng ? rng.label || '' : P.kSales, items: S };
+  return out;
+}
+// the picture's blocks and the paper's own, laid out as a newspaper: the front page, then a section for each subject
+function waPaperPage_(page, news, lang) {
+  if (!page || !page.b || !news) return page;
+  var P = WA_PAPER_[lang] || WA_PAPER_.en, S = { front: [], money: [], branch: [], prod: [], comp: [], trend: [], col: [] };
+  var T = WA_T_[lang] || WA_T_.en, X = WA_VIDX_[lang] || WA_VIDX_.en, Q = (WA_LG_[lang] || WA_LG_.en).qtyH, colT = [T.fColBy, T.fBrRem, X.weekC, X.mweekC, X.heatC, X.heatK, X.calC].filter(Boolean), colW = String(T.colH || '').replace(/[:：]\s*$/, '');
+  page.b.forEach(function (b) {
+    if (!b) return;
+    var k = b.k, t = String(b.t || '');
+    if (colT.indexOf(t) >= 0 || (colW && t.indexOf(colW + ' · ') === 0)) S.col.push(b);
+    else if (k === 'hero' || k === 'tiles') S.front.push(b);
+    else if (k === 'eq' || (k === 'stack' && b.pay)) S.money.push(b);
+    else if (k === 'stack' || k === 'list') S.col.push(b);
+    else if (k === 'bars') (b.q ? S.prod : S.branch).push(b);
+    else if (k === 'heat') S.branch.push(b);
+    else if (k === 'pairs') (t.indexOf(Q) >= 0 ? S.prod : S.comp).push(b);
+    else if (k === 'gbars' || k === 'periods') S.comp.push(b);
+    else S.trend.push(b);
+  });
+  var heat = S.branch.filter(function (b) { return b.k === 'heat'; }), rank = S.branch.filter(function (b) { return b.k !== 'heat'; }), B = [news.lead].concat(S.front), n = 0;
+  var sec = function (t, list) { list = list.filter(Boolean); if (list.length) { B.push({ k: 'section', t: t, no: ++n }); B = B.concat(list); } };
+  sec(P.sMoney, [news.share].concat(S.money));
+  // the ranking shows twelve; its percentages are of all sales, as in the front page's story
+  rank = rank.map(function (b, i) { return i ? b : Object.assign({}, b, { all: news.gross }); });
+  sec(P.sBranch, rank.concat([news.low, news.up, news.down, news.missing], heat));
+  sec(P.sSpend, [news.exB, news.exT, news.exL, news.otB, news.otT]);
+  sec(P.sProd, S.prod); sec(P.sComp, S.comp); sec(P.sTrend, S.trend); sec(P.sCol, S.col);
+  return { page: 1, paper: 1, lang: page.lang, title: page.title, sub: page.sub, unit: page.unit, foot: page.foot, b: B };
+}
 // the cash equation's heading names the day its figures are of (2026-12-23: today's picture said yesterday's);
 // a range has its period in the picture's own title
 function waEqTitle_(T, day, rng) { return rng ? T.fEqP : day === todayRiyadh_() ? T.fEqT : day === yesterdayRiyadh_() ? T.fEq : T.fEqP; }
@@ -1575,6 +1720,8 @@ function waSalesDash_(user, T, lang, o) {
     }
   }
   waAddAnalysis_(B, vid, lang);
+  // the PDF's extra pages, handed back apart: the picture's link must not carry them
+  if (o.out) o.out.news = safe(function () { return waPaperNews_(lang, { sd: sd, tr: tr, prev: prev, day: day, rng: rng, missing: o.missingRows }); });
   return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: vid };
 }
 // what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
@@ -1900,7 +2047,7 @@ function waAnswer_(user, intent, out, text) {
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'full') {
       var fp = waFullPage_(user, T, lang);
-      out.page = fp.spec;
+      out.page = fp.spec; out.news = fp.news;
       fp.lines.forEach(function (x) { lines.push(x); });
       lines.push('', fill_(T.more, { link: link }));
     } else if (intent === 'monthly') {
@@ -1946,8 +2093,8 @@ function waAnswer_(user, intent, out, text) {
         // how it was paid, the cash owed, how many branches reported, the leading branches
         var prev = null; try { prev = rng ? waSalesRange_(user, rng.pFrom, rng.pTo, place) : waSalesDay_(user, waPrevDay_(day), place); } catch (eP) { prev = null; }
         var chg = waChange_(sd.gross, prev && prev.gross, T, rng ? rng.pLabel : ''), G = WA_LG_[lang] || WA_LG_.en;
-        var missing = null;
-        if (isCompanyWide_(user.role) && !place && !rng) { try { missing = missingEntryRows_(day).length; } catch (eM) { missing = null; } }
+        var missing = null, missRows = null;
+        if (isCompanyWide_(user.role) && !place && !rng) { try { missRows = missingEntryRows_(day); missing = missRows.length; } catch (eM) { missing = missRows = null; } }
         var bl = missing != null ? sd.branches.length + ' ' + T.of + ' ' + (sd.branches.length + missing) + ' ' + G.entered : String(sd.branches.length);
         waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: rng ? dayWord : dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
@@ -1955,7 +2102,7 @@ function waAnswer_(user, intent, out, text) {
         out.spec.eqT = waEqTitle_(T, day, rng);
         out.extra = waSalesBlocks_(sd, T, lang);
         try {
-          out.page = waSalesDash_(user, T, lang, { sd: sd, prev: prev, place: place, day: day, rng: rng, missing: missing, eq: waEqRows_(sd, G, T),
+          out.page = waSalesDash_(user, T, lang, { sd: sd, prev: prev, place: place, day: day, rng: rng, missing: missing, missingRows: missRows, out: out, eq: waEqRows_(sd, G, T),
             vs: rng ? rng.pLabel : '', title: fill_(T.salesH, { day: dayWord, scope: scope }).replace(/^📊\s*/, '').replace(/:$/, ''), sub: T.cardSub + ' · ' + (rng ? waPeriodText_(rng) : waDayShort_(day)) });
         } catch (eD) { out.page = null; }
       }

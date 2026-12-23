@@ -10,6 +10,10 @@
 //   { k:'stack', t, parts:[[key, label, value]], rows:[[label, value]] }  one bar split by stage
 //   { k:'periods', t, n?, cur, prev, none, items:[{l, d, v, pv, c|null, rows:[[label, value]]}] }  last week / month / quarter
 //   { k:'list',  t, items:[[label, value, note?]] }
+// and for the newspaper PDF only (WhatsApp.gs waPaperPage_, spec.paper):
+//   { k:'lead',  name, date, h, kick, items:[[icon, kicker, text]] }   the front page: a headline and short stories
+//   { k:'section', t, no }                                  a section's banner; it never ends a page
+//   { k:'share', t, n?, pts, legend, kp:[[key, label, pct, amount, [[than what, points, was]]]], items:[[day, date, cash, pos, credit]] }
 //
 // Chart rules (the dataviz skill): one hue for a single series, its darkest step only on the highlighted
 // mark; no dual axis; a value label on the peak and the last column only, every column of a short series;
@@ -55,7 +59,7 @@ const clean = (s) => String(s == null ? '' : s)
   .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{25B2}\u{25BC}\u{25AB}]/gu, '')
   .replace(/\s*·\s*/g, '   ').replace(/\//g, '.').replace(/[*_]/g, '')
   // nor brackets or the ellipsis (boxes on the VM): a bracketed note becomes a dash
-  .replace(/\s*[(（]\s*/g, ' - ').replace(/\s*[)）]/g, '').replace(/…/g, '...').trim();
+  .replace(/–/g, '-').replace(/\s*[(（]\s*/g, ' - ').replace(/\s*[)）]/g, '').replace(/…/g, '...').trim();
 const cut = (s, n) => { const a = Array.from(clean(s)); return a.length > n ? a.slice(0, n - 2).join('').trim() + '..' : a.join(''); };
 const fmtN = (n, q) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: q ? 2 : 0 });
 const fmtK = (n) => {
@@ -137,9 +141,12 @@ export function pageSvg(spec, meta) {
     out += `<circle cx="${lx}" cy="70" r="36" fill="#E1F5EE"/>`;
     out += `<text x="${lx}" y="80" font-size="26" font-weight="700" fill="${BRAND}" text-anchor="middle">BG</text>`;
   }
-  const hx = rtl ? PW - PM - 90 : PM + 90;
-  out += tx(hx, 66, 40, '#FFFFFF', aS, cut(spec.title, 30), 700);
-  out += tx(hx, 104, 22, SOFT, aS, cut(spec.sub, 56));
+  // resvg lays a line out left to right: held in a right-to-left embedding, a sentence keeps its own order whatever
+  // number or Latin name it starts with, and its full stop closes it on the left
+  const rl = (s) => rtl ? '\u202B' + s + '\u202C' : s;
+  const hx = rtl ? PW - PM - 90 : PM + 90, longT = spec.paper && Array.from(clean(spec.title)).length > 30;
+  out += longT ? tx(hx, 64, 28, '#FFFFFF', aS, rl(cut(spec.title, 56)), 700) : tx(hx, 66, 40, '#FFFFFF', aS, cut(spec.title, 30), 700);
+  out += tx(hx, 104, 22, SOFT, aS, spec.paper ? rl(cut(spec.sub, 72)) : cut(spec.sub, 56));
   if (spec.foot) out += tx(hx, 138, 18, SOFT, aS, cut(spec.foot, 60));
   y = HH + 22;
 
@@ -149,10 +156,19 @@ export function pageSvg(spec, meta) {
     const TS = rtl ? S - 58 : S + 58;
     let s = badge + tx(TS, y0 + 50, Array.from(clean(t)).length > 38 ? 23 : 27, INK, aS, cut(t, 56), 700), h = 74;
     s += `<text x="${(rtl ? E + 6 : E - 6).toFixed(1)}" y="${y0 + 56}" font-size="44" font-weight="800" fill="#0B5D4B" fill-opacity="0.07" text-anchor="${aE}" direction="ltr">${String(secN).padStart(2, '0')}</text>`;
-    if (n) { s += tx(TS, y0 + 84, 19, MUTED, aS, cut(n, 64)); h = 104; }
+    if (n) { s += tx(TS, y0 + 84, 19, MUTED, aS, spec.paper ? rl(cut(n, 84)) : cut(n, 64)); h = 104; }
     return [h, s];
   };
   let secN = 0, secK = '', secRank = false;
+  // text on several lines by its estimated width (no measuring here): a little wide, so a line never overruns
+  const wrap = (s, size, w, max) => {
+    const per = Math.max(8, Math.floor(w / (size * (rtl ? 0.46 : 0.53)))), words = clean(s).split(/\s+/), L = [];
+    let l = '';
+    words.forEach((x) => { if (l && Array.from(l + ' ' + x).length > per) { L.push(l); l = x; } else l = l ? l + ' ' + x : x; });
+    if (l) L.push(l);
+    if (L.length > max) { L.length = max; L[max - 1] = L[max - 1] + ' ..'; }
+    return L;
+  };
   const card = (y0, h) => {
     const cx = rtl ? PM + 40 : PW - PM - 40, id = 'cc' + Math.round(y0);
     return rect(PM, y0, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"') +
@@ -161,9 +177,94 @@ export function pageSvg(spec, meta) {
       `<circle cx="${cx}" cy="${(y0 + 20).toFixed(1)}" r="70" fill="none" stroke="#2BB589" stroke-opacity="0.08" stroke-width="16"/><circle cx="${cx}" cy="${(y0 + 20).toFixed(1)}" r="110" fill="none" stroke="#2BB589" stroke-opacity="0.05" stroke-width="2"/></g>`;
   };
 
+  let afterSection = false;
   for (const b of (spec.b || [])) {
-    if (meta) meta.cuts.push(y - 11);
-    secK = b.k; secRank = b.k === 'bars'; if (b.k !== 'hero' && b.k !== 'tiles') secN++;
+    if (meta && !afterSection) { meta.cuts.push(y - 11); (meta.at = meta.at || []).push(out.length); }
+    afterSection = b.k === 'section';
+    secK = b.k; secRank = b.k === 'bars'; if (['hero', 'tiles', 'lead', 'section'].indexOf(b.k) < 0) secN++;
+    if (b.k === 'section') {
+      const cy = y + 34;
+      out += rect(PM, y, PW - 2 * PM, 68, 'url(#gPanel)', 16);
+      out += rect(rtl ? PW - PM - 10 : PM, y, 10, 68, ACCENT, 5);
+      out += tx(rtl ? PW - PM - 36 : PM + 36, cy + 10, 30, '#FFFFFF', aS, cut(b.t, 44), 800);
+      out += num(rtl ? PM + 30 : PW - PM - 30, cy + 11, 30, SOFT, aE, String(b.no || ''), 800);
+      y += 68 + 20;
+      continue;
+    }
+    // the front page: masthead, headline, then the day's stories in two columns
+    if (b.k === 'lead') {
+      const items = (b.items || []).slice(0, 8), gap = 44, cw = (X1 - X0 - gap) / 2, LH = 32;
+      const hl = wrap(b.h, 50, X1 - X0, 3), st = items.map((it) => wrap(it[2], 21, cw, 5));
+      const rowsN = Math.ceil(items.length / 2), rh = [];
+      for (let r = 0; r < rowsN; r++) rh.push(66 + LH * Math.max(st[2 * r].length, (st[2 * r + 1] || []).length) + 22);
+      const h = 92 + 26 + hl.length * 62 + 18 + rh.reduce((t, v) => t + v, 0) + 14;
+      out += rect(PM, y, PW - 2 * PM, h, '#FFFFFF', 22, ' filter="url(#sh)"');
+      out += tx(PW / 2, y + 52, 32, BRAND, 'middle', cut(b.name, 44), 800);
+      out += rect(X0, y + 72, X1 - X0, 3, INK) + rect(X0, y + 78, X1 - X0, 1, INK);
+      const dy = y + 104;
+      out += tx(S, dy, 18, MUTED, aS, cut(b.date, 40), 700) + tx(E, dy, 18, TONE.warn, aE, cut(b.kick, 40), 800);
+      let hy = y + 92 + 26 + 50;
+      hl.forEach((l) => { out += tx(S, hy, 50, INK, aS, rl(l), 800); hy += 62; });
+      let ry = hy - 50 + 18;
+      for (let r = 0; r < rowsN; r++) {
+        out += rect(X0, ry - 8, X1 - X0, 1, RULE);
+        if (items[2 * r + 1]) out += rect(PW / 2 - 0.5, ry + 8, 1, rh[r] - 26, RULE);
+        [0, 1].forEach((c) => {
+          const it = items[2 * r + c]; if (!it) return;
+          const s0 = c === 0 ? S : (rtl ? X1 - cw - gap : X0 + cw + gap);
+          out += icon(it[0], rtl ? s0 - 13 : s0 + 13, ry + 26, 24, BAR) + tx(rtl ? s0 - 36 : s0 + 36, ry + 33, 19, TONE.warn, aS, cut(it[1], 30), 800);
+          st[2 * r + c].forEach((l, i) => { out += tx(s0, ry + 70 + LH * i, 21, INK, aS, rl(l), 500); });
+        });
+        ry += rh[r];
+      }
+      y += h + 22;
+      continue;
+    }
+    // cash and POS as shares: the two figures with their change, then a 100% column for each of the last days
+    if (b.k === 'share') {
+      const kp = b.kp || [], items = (b.items || []).slice(-8), n = items.length, CH = 300;
+      const nr = Math.max(0, ...kp.map((x) => (x[4] || []).length)), KH = 142 + 40 * nr;
+      const [hh, hs] = head(y, b.t, b.n), h = hh + 6 + KH + 62 + CH + 84;
+      out += card(y, h) + hs;
+      const g = 20, kw = (X1 - X0 - g * (kp.length - 1)) / Math.max(1, kp.length), ky = y + hh + 6;
+      kp.forEach((x, i) => {
+        const x0 = rtl ? X1 - (i + 1) * kw - i * g : X0 + i * (kw + g), s0 = rtl ? x0 + kw - 24 : x0 + 24, e0 = rtl ? x0 + 24 : x0 + kw - 24, col = STAGE[x[0]] || BAR;
+        out += rect(x0, ky, kw, KH, '#F4FAF7', 18) + rect(rtl ? x0 + kw - 8 : x0, ky + 18, 8, KH - 36, col, 4);
+        out += tx(s0, ky + 38, 21, MUTED, aS, cut(x[1], 22), 700) + num(e0, ky + 38, 19, MUTED, aE, x[3], 600);
+        out += num(s0, ky + 106, 62, INK, aS, x[2], 800);
+        (x[4] || []).forEach((d, j) => {
+          const cy = ky + 146 + 40 * j, up = d[1] > 0, dc = d[1] === 0 ? MUTED : up ? TONE.up : TONE.down, px = rtl ? s0 - 10 : s0 + 10;
+          if (d[1] !== 0) out += `<path d="M${px - 8},${up ? cy + 4 : cy - 8} L${px + 8},${up ? cy + 4 : cy - 8} L${px},${up ? cy - 9 : cy + 5} Z" fill="${dc}"/>`;
+          const v = Math.abs(d[1]).toFixed(1), vw = numW(v, 20) + 8;
+          out += num(rtl ? s0 - 28 : s0 + 28, cy + 4, 20, dc, aS, v, 800);
+          out += tx(rtl ? s0 - 28 - vw : s0 + 28 + vw, cy + 4, 16, MUTED, aS, cut((b.pts || '') + ' ' + d[0], 36), 600);
+          out += num(e0, cy + 4, 16, MUTED, aE, d[2], 600);
+        });
+      });
+      let lx0 = S; const ly = ky + KH + 36;
+      (b.legend || []).forEach((l, i) => {
+        if (!items.some((it) => it[2 + i] > 0)) return;
+        out += rect(rtl ? lx0 - 18 : lx0, ly - 14, 18, 18, STAGE[l[0]] || BAR, 4) + tx(rtl ? lx0 - 26 : lx0 + 26, ly + 2, 18, INK, aS, l[1], 700);
+        const step = 26 + Array.from(l[1]).length * 11 + 40; lx0 += rtl ? -step : step;
+      });
+      const top = ky + KH + 62, base = top + CH, cw = (X1 - X0) / Math.max(1, n), bw = Math.min(84, cw * 0.74);
+      items.forEach((it, i) => {
+        const last = i === n - 1, cx = rtl ? X1 - cw * (i + 0.5) : X0 + cw * (i + 0.5), vals = [it[2], it[3], it[4]];
+        if (last) out += rect(cx - cw / 2 + 3, top - 8, cw - 6, CH + 72, BAND, 14);
+        let yy = base;
+        if (!vals.some((v) => v > 0)) out += rect(cx - bw / 2, base - 6, bw, 6, '#D9E4DF', 3);
+        vals.forEach((v, j) => {
+          if (!(v > 0)) return;
+          const hv = CH * v / 100, key = ((b.legend || [])[j] || [])[0];
+          out += rect(cx - bw / 2, yy - hv + 1, bw, Math.max(1, hv - 2), STAGE[key] || BAR, 3, last ? '' : ' fill-opacity="0.82"');
+          if (hv >= 26) out += num(cx, yy - hv / 2 + 7, 19, j === 1 ? INK : '#FFFFFF', 'middle', v + '%', 800);
+          yy -= hv;
+        });
+        out += tx(cx, base + 28, 17, INK, 'middle', cut(it[0], 9), last ? 800 : 600) + num(cx, base + 52, 15, MUTED, 'middle', it[1], 600);
+      });
+      y += h + 22;
+      continue;
+    }
     // the hero: the headline figure huge on a dark panel, its change, a 30-day line under it and two side figures
     if (b.k === 'hero') {
       const hx0 = PM, hw = PW - 2 * PM, hh = (b.spark || []).length > 2 ? 330 : 236, hy = y;
@@ -349,18 +450,18 @@ export function pageSvg(spec, meta) {
       const avail = X1 - X0 - LW - VW;
       items.forEach((it, i) => {
         const cy = y + hh + 12 + RH * i + RH / 2, v = Number(it[1] || 0), w = Math.max(v > 0 ? 3 : 0, avail * v / max);
-        const md = [GOLD, SILVER, BRONZE][i], mx = fromS(16);
+        const md = b.low ? null : [GOLD, SILVER, BRONZE][i], mx = fromS(16);
         out += `<circle cx="${mx}" cy="${cy}" r="15" fill="${md || BAND}"/>` + num(mx, cy + 6, 15, md ? '#FFFFFF' : MUTED, 'middle', String(i + 1), 800);
         out += tx(fromS(42), cy + 7, 20, INK, aS, cut(it[0], 21), i === 0 ? 700 : 500);
         const bs = fromS(LW);                       // the bar's start edge
         const bx = rtl ? bs - w : bs;
         out += rect(rtl ? bs - avail : bs, cy - 13, avail, 26, '#EEF5F2', 13);
-        out += rect(bx, cy - 13, w, 26, i === 0 ? 'url(#gHHi)' : 'url(#gH)', 13);
+        out += rect(bx, cy - 13, w, 26, b.low ? ACCENT : i === 0 ? 'url(#gHHi)' : 'url(#gH)', 13);
         const vx = rtl ? bx - 12 : bx + w + 12;
         const vt = fmtN(v, b.q);
         out += num(vx, cy + 7, 19, INK, rtl ? 'end' : 'start', vt, i === 0 ? 800 : 600);
-        const sumV = items.reduce((t, x) => t + Number(x[1] || 0), 0);
-        if (sumV > 0 && items.length > 1) out += num(E, cy + 7, 16, MUTED, aE, (v / sumV * 100).toFixed(0) + '%', 600);
+        const sumV = b.all || items.reduce((t, x) => t + Number(x[1] || 0), 0);
+        if (sumV > 0 && items.length > 1 && !b.low) out += num(E, cy + 7, 16, MUTED, aE, (v / sumV * 100).toFixed(0) + '%', 600);
         if (i < items.length - 1) out += rect(X0, cy + RH / 2, X1 - X0, 1, RULE);
       });
       y += h + 22;
@@ -608,7 +709,14 @@ export function pageSvg(spec, meta) {
   // the foot
   out += rect(PW / 2 - 30, y + 8, 60, 4, ACCENT, 2) + tx(PW / 2, y + 40, 18, MUTED, 'middle', 'Best Gas');
   const H = Math.ceil(y + 70);
-  if (meta) meta.H = H;
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}" font-family="${FONTS.join(', ')}">` +
-    DEFS + rect(0, 0, PW, H, 'url(#gPage)') + rect(0, 0, PW, H, 'url(#pDots)') + out + '</svg>';
+  // meta.slice(a, b): one page of the drawing, from one cut to another, holding only the cards between them (resvg
+  // panics on a card's clip that lies outside the canvas, so a page cannot simply be a window on the whole)
+  const doc = (a, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW}" height="${h}" viewBox="0 ${a} ${PW} ${h}" font-family="${FONTS.join(', ')}">` +
+    DEFS + rect(0, 0, PW, H, 'url(#gPage)') + rect(0, 0, PW, H, 'url(#pDots)') + body + '</svg>';
+  if (meta) {
+    meta.H = H;
+    const pos = (v, end) => { const i = meta.cuts.indexOf(v); return i > 0 ? meta.at[i] : v <= 0 || i === 0 ? 0 : end; };
+    meta.slice = (a, b) => doc(a, b - a, out.slice(pos(a, 0), pos(b, out.length)));
+  }
+  return doc(0, H, out);
 }
