@@ -30435,7 +30435,8 @@ function renderHandoffs(body){
       // one, e.g. after his branch was given a new collector. It stays his until confirmed.
       if (role === 'collector') {
         var heldMine = (res.handoffs || []).filter(function(h){ return (h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.toUserId === state.user.id && h.status === 'confirmed' && !h.consumedBy; });
-        var heldAmt = heldMine.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0);
+        // less what he already banked toward these requests: the cash really in his hands, and what the server sends
+        var heldAmt = Math.round((heldMine.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0) - Number(res.myCredit || 0)) * 100) / 100;
         var others = ((state.meta && state.meta.users) || []).filter(function(u){ return u.role === 'collector' && u.id !== state.user.id && u.active !== false; });
         var c2 = el('<div class="card"><h2>'+esc(t('cc_title'))+'</h2><p class="muted" style="font-size:12.5px;line-height:1.8;">'+esc(t('cc_hint'))+'</p>' +
           (heldAmt > 0 && others.length ? '<div class="msg">'+esc(t('cc_held').replace('{amt}', money(heldAmt)))+'</div>' +
