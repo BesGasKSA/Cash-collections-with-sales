@@ -9420,6 +9420,13 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000012', 'hi').replies.length);
   var total = counts.reduce(function (s, n) { return s + n; }, 0);
   check(total === 21 && counts[0] === 1 && counts[19] === 1 && counts[20] === 1 && counts[21] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+  // STOP and START still count past the limit, once each; anything else stays unanswered
+  var fs1 = hook('966500000012', 'STOP');
+  check(fs1.replies.length === 1 && ctx.waOptedOut_('waFlood') && audits('whatsapp_opt_out').some(function (a) { return a.userId === 'waFlood'; }), 'whatsapp: STOP past the message limit is confirmed and recorded (' + flat(fs1.text) + ')');
+  check(hook('966500000012', 'STOP').replies.length === 0 && hook('966500000012', '2').replies.length === 0 && ctx.waOptedOut_('waFlood'), 'whatsapp: a second STOP or a question past the limit gets no answer');
+  check(hook('966500000012', 'please stop by the branch').replies.length === 0, 'whatsapp: a sentence with the word stop does not pass the limit');
+  check(hook('966500000012', 'تشغيل').replies.length === 1 && !ctx.waOptedOut_('waFlood') && hook('966500000012', 'START').replies.length === 0, 'whatsapp: START past the limit turns it back on, once');
+  check(!ctx.waOptChange_(U('waFlood'), 'STOP', { pairing: true }), 'whatsapp: with pairing on, an unpaired number does not pass the limit');
 
   // part 1: alerts reach collectors on the notice template
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
@@ -9517,7 +9524,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(hook('966500000005', '2').replies.length === 1, 'whatsapp opt-out: the chatbot still answers him when he asks');
   check(!/stop/i.test('please stop by the branch') || ctx.waIntent_('please stop by the branch') !== 'stop', 'whatsapp opt-out: a sentence with the word stop does not opt out');
   hook('966500000005', 'تشغيل');
-  check(!ctx.waOptedOut_('waColX') && audits('whatsapp_opt_in').length === 1, 'whatsapp opt-out: تشغيل turns it back on');
+  check(!ctx.waOptedOut_('waColX') && audits('whatsapp_opt_in').filter(function (a) { return a.userId === 'waColX'; }).length === 1, 'whatsapp opt-out: تشغيل turns it back on');
 
   // the admin's own report and reminder now
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();

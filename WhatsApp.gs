@@ -291,14 +291,16 @@ function waHandleMessage_(m, c) {
   var user = waUserByPhone_(m.from);
   if (!user) { logAudit_('whatsapp_unknown_number', 'system', waMask_(m.from)); return false; }
   if (!c.bot) return false;
-  if (cache) {
-    var rk = 'war_' + user.id, n = Number(cache.get(rk) || 0) + 1;
-    cache.put(rk, String(n), WA_RATE_SEC_);
-    if (n > WA_RATE_N_) { if (n === WA_RATE_N_ + 1) waSendText_(m.from, waT_(userLang_(user)).slow); return false; }
-  }
   var text = m.type === 'text' && m.text ? m.text.body
     : m.type === 'interactive' && m.interactive ? ((m.interactive.button_reply || m.interactive.list_reply || {}).id || '')
     : m.type === 'button' && m.button ? (m.button.payload || m.button.text || '') : '';
+  if (cache) {
+    var rk = 'war_' + user.id, n = Number(cache.get(rk) || 0) + 1;
+    cache.put(rk, String(n), WA_RATE_SEC_);
+    // STOP and START are heard past the limit (2026-12-23): a lost STOP left the person getting reports. Only one
+    // that changes something passes, so repeating it is no way round the limit.
+    if (n > WA_RATE_N_ && !waOptChange_(user, text, c)) { if (n === WA_RATE_N_ + 1) waSendText_(m.from, waT_(userLang_(user)).slow); return false; }
+  }
   var intent = waIntent_(text), reply, card = {}, offNote = '';
   // the reply speaks the language the person wrote in (the owner, 2026-12-08); a bare digit keeps the
   // language of their account, a tapped button the language it was sent in (its id: i:<intent>:<lang>).
@@ -2171,6 +2173,12 @@ function waOptOutList_() {
   try { var a = JSON.parse(scriptProps_().WA_OPTOUT || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 function waOptedOut_(userId) { return !!userId && waOptOutList_().indexOf(String(userId)) >= 0; }
+// is this message a STOP or START that would change the person's choice? (an unpaired number has nothing to stop)
+function waOptChange_(user, text, c) {
+  if (c.pairing && !waIsPaired_(user)) return false;
+  var i = waIntent_(text);
+  return (i === 'stop' && !waOptedOut_(user.id)) || (i === 'start' && waOptedOut_(user.id));
+}
 function waSetOptOut_(userId, out) {
   var a = waOptOutList_().filter(function (x) { return x !== String(userId); });
   if (out) a.push(String(userId));
