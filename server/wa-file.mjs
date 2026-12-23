@@ -123,7 +123,6 @@ export function pdfOf(doc) {
   });
   return pdfPages(imgs);
 }
-export function FONT_OPTS() { return videoFontOpts(); }
 // a plain PDF 1.4: one page per picture, each picture fills its page (A4 landscape unless it names pw x ph points);
 // up: the rows carry PNG filter bytes (wa-pdf.mjs)
 export function pdfPages(imgs) {

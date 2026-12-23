@@ -24,13 +24,13 @@ export function pdfSlices(cutsIn, H) {
 
 // drawn once, then its pixel rows shared out over the pages
 export async function pagePdf(spec) {
-  const [{ Resvg }, { pageSvg }, { pdfPages, FONT_OPTS }, zlib] = await Promise.all([import('@resvg/resvg-js'), import('./wa-page.mjs'), import('./wa-file.mjs'), import('node:zlib')]);
+  const [{ Resvg }, { pageSvg }, { pdfPages }, { CARD_FONTS }, zlib] = await Promise.all([import('@resvg/resvg-js'), import('./wa-page.mjs'), import('./wa-file.mjs'), import('./wa-card.mjs'), import('node:zlib')]);
   const meta = { cuts: [], H: 0 }, raw = pageSvg(spec, meta), H = meta.H;
   // the cards' soft shadows took 11 of 13 seconds at this size: a thin outline instead
   const svg = raw.replace(/ filter="url\(#sh\)"/g, ' stroke="#D5E8E1" stroke-width="1.5"');
   if (!(H > 0)) throw new Error('empty page');
   const zoom = Math.min(ZOOM, Math.sqrt(MAX_PX / (W * H)));
-  const r = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: FONT_OPTS(), background: '#EDF4F1' }).render();
+  const r = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: CARD_FONTS, background: '#EDF4F1' }).render();
   const w = r.width, px = r.pixels, k = r.height / H;
   return pdfPages(pdfSlices(meta.cuts, H).map(([a, b]) => {
     const y0 = Math.round(a * k), h = Math.round(b * k) - y0, row = w * 3 + 1, rows = Buffer.alloc(h * row);

@@ -8,6 +8,9 @@ import { pageSvg } from './wa-page.mjs';
 // resvg's own system-font scan finds nothing on the VM (no fontconfig); name the font folders
 const FONT_DIRS = ['/usr/share/fonts', '/usr/local/share/fonts'].filter((d) => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
 
+// every picture and its PDF (wa-pdf.mjs) draw with the same fonts: a shorter list left empty boxes for ▲ and K
+export const CARD_FONTS = { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' };
+
 const W = 800, H = 418;
 const C = { bg: '#085041', panel: '#0F6E56', line: '#1D9E75', soft: '#9FE1CB', text: '#FFFFFF', bar: '#5DCAA5', brand: '#E1F5EE' };
 const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', 'Tahoma', 'Segoe UI', 'DejaVu Sans', 'sans-serif'];
@@ -165,7 +168,7 @@ export function pagePngs(spec) {
   }
   const n = slices.length, rtl = spec.lang === 'ar' || spec.lang === 'ur';
   const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const opts = { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: '#EDF4F1' };
+  const opts = { fitTo: { mode: 'original' }, font: CARD_FONTS, background: '#EDF4F1' };
   if (n === 1) return [new Resvg(inner, opts).render().asPng()];
   const full64 = Buffer.from(new Resvg(inner, opts).render().asPng()).toString('base64');
   return slices.map(([a, b], i) => {
@@ -188,6 +191,6 @@ export function pagePngs(spec) {
 }
 
 export function cardPng(spec) {
-  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, fontDirs: FONT_DIRS, defaultFontFamily: 'Noto Sans Arabic' }, background: spec && spec.page ? '#EDF4F1' : C.bg });
+  const r = new Resvg(cardSvg(spec), { fitTo: { mode: 'original' }, font: CARD_FONTS, background: spec && spec.page ? '#EDF4F1' : C.bg });
   return r.render().asPng();
 }
