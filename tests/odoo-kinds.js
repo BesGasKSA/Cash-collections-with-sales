@@ -21,5 +21,7 @@ var n = ctx.odCount_([
 check(n.store === 2, 'a branch in three lists counts once (' + n.store + ')');
 check(n.car === 1, 'a car listed twice counts once (' + n.car + ')');
 check(n.other === 2, 'the rest counts once by name (' + n.other + ')');
+var m = ctx.odCount_([{ name: 'North', branchId: 'b1', kind: 'other' }, { name: 'Kiosk', branchId: '', kind: 'store' }, { name: 'Kiosk', branchId: '', kind: 'store' }, { name: 'Depot', branchId: '', kind: 'store' }]);
+check(m.other === 1 && m.store === 2 && m.car === 0, 'a type set by hand wins, and an unmatched store counts once by name (' + JSON.stringify(m) + ')');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
