@@ -7014,6 +7014,12 @@
   .oct-tg{all:unset;box-sizing:border-box;position:relative;z-index:1;flex:none;cursor:pointer;min-width:44px;height:36px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:.8125rem;background:var(--green-pale);color:var(--green-dark);}
   .oct-tg svg{width:13px;height:13px;transform:scaleX(var(--fx));transition:transform .16s ease;}
   .oct-tg[aria-expanded="true"] svg{transform:rotate(90deg);}
+  .oct-cnt{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .oct-cnt span{display:inline-flex;align-items:center;gap:5px;font-size:.8125rem;padding:4px 10px;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--text);}
+  .oct-cnt svg{width:15px;height:15px;flex:none;} .oct-cnt b{font-size:.9375rem;font-weight:800;}
+  .oct-cnt span.car{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;} .oct-cnt span.car b{font-size:1.0625rem;color:#fff;}
+  .oct-co > .oct-n .oct-cnt span{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;} .oct-co > .oct-n .oct-cnt span.car{background:#fff;color:var(--green-dark);} .oct-co > .oct-n .oct-cnt span.car b{color:var(--green-dark);}
+  .oct-plates{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;} .oct-plates span{font-size:.8125rem;font-weight:700;padding:2px 8px;border-radius:7px;background:var(--green-pale);color:var(--green-dark);unicode-bidi:isolate;overflow-wrap:anywhere;}
   .oct-ps{display:flex;flex-direction:column;gap:5px;margin-top:9px;}
   .oct-p{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:.8125rem;line-height:1.4;}
   .oct-p i{font-style:normal;color:var(--muted);flex:none;}
@@ -19581,11 +19587,14 @@ function renderOrgChart(body){
     return canUser && p.id ? '<button type="button" class="'+cls+'" data-open="user" data-id="'+esc(p.id)+'">'+inner+'</button>' : '<div class="'+cls+'">'+inner+'</div>';
   }
   function gapTag(n){ return n ? '<span class="oct-gap">'+esc(t('oct_gapN').replace('{n}', n))+'</span>' : ''; }
-  function toggle(key, open, n, name){
-    return '<button type="button" class="oct-tg" data-tg="'+esc(key)+'" aria-expanded="'+(open ? 'true' : 'false')+'" aria-label="'+esc(t('oct_toggle').replace('{n}', function(){ return name; }))+'"><span class="num">'+n+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+  function toggle(key, open, name){
+    return '<button type="button" class="oct-tg" data-tg="'+esc(key)+'" aria-expanded="'+(open ? 'true' : 'false')+'" aria-label="'+esc(t('oct_toggle').replace('{n}', function(){ return name; }))+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
   }
+  // the counts on a box: icon, word, number; the cars stand out (the owner, 2026-12-23: "easy to know the cars")
+  function counts(list){ return '<div class="oct-cnt">'+list.map(function(x){ return '<span'+(x[3] ? ' class="car"' : '')+'>'+icon_(x[0])+esc(t(x[1]))+' <b class="num">'+x[2]+'</b></span>'; }).join('')+'</div>'; }
+  function carsOf(brs){ return brs.reduce(function(n, b){ return n + b.cars.length; }, 0); }
   function node(o){
-    return '<div class="oct-n'+(o.id && can ? ' tap' : '')+(o.gaps ? ' gap' : '')+'"><div class="oct-h"><span class="oct-ic">'+icon_(o.icon)+'</span><div class="oct-t"><small>'+esc(o.small)+'</small>'+title(o.kind, o.id, o.name)+(o.tags || o.gaps ? '<span class="oct-tags">'+(o.tags || '')+gapTag(o.gaps)+'</span>' : '')+'</div>'+(o.toggle || '')+'</div>'+(o.people ? '<div class="oct-ps">'+o.people+'</div>' : '')+'</div>';
+    return '<div class="oct-n'+(o.id && can ? ' tap' : '')+(o.gaps ? ' gap' : '')+'"><div class="oct-h"><span class="oct-ic">'+icon_(o.icon)+'</span><div class="oct-t"><small>'+esc(o.small)+'</small>'+title(o.kind, o.id, o.name)+(o.tags || o.gaps ? '<span class="oct-tags">'+(o.tags || '')+gapTag(o.gaps)+'</span>' : '')+'</div>'+(o.toggle || '')+'</div>'+(o.extra || '')+(o.people ? '<div class="oct-ps">'+o.people+'</div>' : '')+'</div>';
   }
   function unitNode(u){
     var st = u.kind === 'store';
@@ -19605,7 +19614,7 @@ function renderOrgChart(body){
       var list = c.branches.filter(function(b){ return (!q || cityHit || octHit_(octWords_(b), q)) && (!S.gaps || b.gaps || (b.area && b.area.mgr.bad)); });
       if (!list.length) return;
       var ck = 'c:' + c.key, co = isOpen(ck, 2), rec = c.key ? ((state.meta || {}).cities || []).filter(function(x){ return normName_(x.name) === c.key; })[0] : null, cName = c.name || t('oct_noCity');
-      html += '<li class="oct-city'+(c.key ? '' : ' nocity')+'">' + node({ kind: 'city', id: rec && rec.id, icon: 'bank', small: t('oct_city'), name: cName, gaps: c.gaps, toggle: toggle(ck, co, list.length, cName) });
+      html += '<li class="oct-city'+(c.key ? '' : ' nocity')+'">' + node({ kind: 'city', id: rec && rec.id, icon: 'bank', small: t('oct_city'), name: cName, gaps: c.gaps, toggle: toggle(ck, co, cName), extra: counts([['home', 'oct_branches', c.branches.length], ['truck', 'oct_cars', carsOf(c.branches), 1]]) });
       if (co) {
         var cols = Math.min(nCols, Math.ceil(list.length / 4)), per = Math.ceil(list.length / cols);
         html += '<div class="oct-cols">';
@@ -19614,7 +19623,9 @@ function renderOrgChart(body){
           var people = who(t('oct_area'), b.area ? { name: b.area.name } : { name: t('oct_noArea'), bad: true }) + (b.area ? who(t('oct_mgrArea'), b.area.mgr) : '') +
             (b.stores.length ? b.stores.map(function(s){ return who(t('oct_mgr'), s.who); }).join('') : who(t('oct_mgr'), { name: t('oct_noStore'), bad: true })) + who(t('oct_col'), b.collector);
           return '<li class="oct-br'+(b.active ? '' : ' oct-dim')+'">' + node({ kind: 'location', id: b.id, icon: 'home', small: t('oct_branch'), name: b.name, gaps: b.gaps, people: people,
-              tags: b.active ? '' : '<span class="oct-off">'+esc(t('oct_inactive'))+'</span>', toggle: kids.length ? toggle(bk, bo, kids.length, b.name) : '' }) +
+              tags: b.active ? '' : '<span class="oct-off">'+esc(t('oct_inactive'))+'</span>', toggle: kids.length ? toggle(bk, bo, b.name) : '',
+              // how many cars and which, read without opening the branch
+              extra: counts([['truck', 'oct_cars', b.cars.length, 1], ['box', 'oct_stores', b.stores.length]]) + (!bo && b.cars.length ? '<div class="oct-plates">'+b.cars.map(function(u){ return '<span>'+esc(u.name || '—')+'</span>'; }).join('')+'</div>' : '') }) +
             (bo && kids.length ? '<ul class="oct-kids">' + kids.map(function(u){ return '<li class="oct-k">' + unitNode(u) + '</li>'; }).join('') + '</ul>' : '') + '</li>';
         }).join('') + '</ul>';
         html += '</div>';
@@ -19624,7 +19635,7 @@ function renderOrgChart(body){
     var loose = M.loose.filter(function(u){ return (!S.gaps || u.gaps) && (!q || octHit_([u.name, u.who.name].concat((u.pos || []).map(function(p){ return p.name; })), q)); });
     host.innerHTML = '';
     if (html) host.appendChild(el('<div class="oct-scroll" tabindex="0" role="region" aria-label="'+esc(t('nav_orgChart'))+'"><ul class="oct-root"><li class="oct-co">' +
-      '<div class="oct-n"><div class="oct-h"><span class="oct-ic">'+icon_('orgChart')+'</span><div class="oct-t"><small>'+esc(t('oct_co'))+'</small><b>'+esc(t('oct_company'))+'</b></div>'+gapTag(M.gaps)+'</div></div>' +
+      '<div class="oct-n"><div class="oct-h"><span class="oct-ic">'+icon_('orgChart')+'</span><div class="oct-t"><small>'+esc(t('oct_co'))+'</small><b>'+esc(t('oct_company'))+'</b></div>'+gapTag(M.gaps)+'</div>'+counts([['home', 'oct_branches', M.n.branches], ['truck', 'oct_cars', M.n.cars, 1]])+'</div>' +
       '<ul class="oct-cities">'+html+'</ul></li></ul></div>'));
     else if (!loose.length) host.appendChild(el('<div class="card no-collapse"><p class="muted">'+esc(t('oct_empty'))+'</p></div>'));
     if (loose.length) host.appendChild(el('<div class="card no-collapse oct-loose" style="margin-top:14px"><h2>'+esc(t('oct_loose'))+'</h2><p class="muted">'+esc(t('oct_looseHint'))+'</p><div class="org-grid">'+loose.map(unitNode).join('')+'</div></div>'));
