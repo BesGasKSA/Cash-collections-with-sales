@@ -6903,6 +6903,7 @@ console.log('--- report exports: every report\'s workbook totals are the screen\
   FNode.prototype.querySelectorAll = function () { return []; };
   FNode.prototype.closest = function () { return null; };
   FNode.prototype.focus = function () {};
+  FNode.prototype.isConnected = true;
   Object.defineProperty(FNode.prototype, 'innerHTML', { set: function (v) { shown.push(String(v)); this.html = String(v); }, get: function () { return this.html; } });
   var cx = vm.createContext({
     window: {}, document: {}, console: console,
@@ -6911,7 +6912,9 @@ console.log('--- report exports: every report\'s workbook totals are the screen\
     t: function (k) { return k === 'crp_hrs' ? '{n} h' : k; }, icon_: function () { return ''; }, trText_: function (x) { return x; }, crumbSep_: function () { return ' > '; },
     emptyOk_: function (m) { return '<div>' + m + '</div>'; }, drawerOpen_: function () {}, colListView_: function () { return {}; }, colOpenDoc_: function () {}, countUp_: function () {},
     userName: function (id) { return 'U:' + id; }, locationName: function (id) { return 'L:' + id; }, clusterName: function (id) { return 'A:' + id; },
-    localToday_: function () { return '2026-10-14'; }, crpSave_: function () {}
+    localToday_: function () { return '2026-10-14'; }, crpSave_: function () {},
+    // the statement asks the server first (2026-12-21); with no answer it is worked out on the page, which is what is checked here
+    api: function () { return { then: function (f) { f({ ok: false }); } }; }
   });
   var deps = [clientVar_('COL_ST_', ';'), clientVar_('COL_C_', ';'), clientVar_('PL_PRESETS_', ';'), clientVar_('EQ_PARTS_', '\n};'), clientVar_('EQ_ADD_', ';'), clientVar_('EQ_DEDUCT_', ';'), mbSrc_()].concat(['exKeepMark_', 'exDropEmptyCols_', 'exTrimSheets_', 'esc', 'money', 'byId', 'hoDay_', 'colDay_', 'colCompute_', 'colFill_', 'colPct_', 'cpDays_', 'plPresetRange_'].map(function (n) { return clientFn_(n); }));
   vm.runInContext(deps.join('\n') + '\n' + block, cx);
@@ -9110,17 +9113,25 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
 
   // the menu, in the person's language
   var menu = hook('966500000005', 'hello');
-  var mr = menu.replies[0] || {}, mrows = mr.interactive && mr.interactive.action.sections[0].rows || [];
-  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'list' &&
-    mrows.length === 6 && mrows[5].id === 'i:monthly:en' && mrows[1].id === 'i:cash:en' && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }) && mr.interactive.action.button.length <= 20,
-    'whatsapp: anything else gets the menu as a tap list, to the sender only (' + flat(menu.text) + ')');
-  check(/مبيعات اليوم/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
+  // three group buttons, each opening its own tap list (the owner, 2026-12-15)
+  var mr = menu.replies[0] || {}, mbtn = ((mr.interactive || {}).action || {}).buttons || [];
+  function groupRows(phone, id) { var it = (hook(phone, null, { tap: id }).replies[0] || {}).interactive || {}; return it.type === 'list' ? it.action.sections[0].rows : []; }
+  check(menu.replies.length === 1 && menu.to[0] === '966500000005' && /Wa/.test(menu.text) && mr.type === 'interactive' && mr.interactive.type === 'button' &&
+    mbtn.map(function (b) { return b.reply.id; }).join() === 'g:1:en,g:0:en,g:2:en' && mbtn.every(function (b) { return b.reply.title.length <= 20; }),
+    'whatsapp: anything else gets the menu as three group buttons, to the sender only (' + flat(menu.text) + ')');
+  var mlists = mbtn.map(function (b) { return groupRows('966500000005', b.reply.id); }), mrows = [].concat.apply([], mlists);
+  check(mlists.every(function (l) { return l.length > 1 && l.length <= 10 && l[l.length - 1].id === 'i:help:en'; }) && mrows.every(function (r) { return r.title.length <= 24 && r.description.length <= 72; }),
+    'whatsapp: each button opens its own list, ending with the way back to the menu');
+  check(ctx.waMenuFor_(U('waColX')).map(function (k) { return 'i:' + k + ':en'; }).filter(function (id) { return mrows.filter(function (r) { return r.id === id; }).length !== 1; }).length === 0 &&
+    mrows.some(function (r) { return r.id === 'i:cash:en'; }), 'whatsapp: together the lists hold everything this person may ask, each once (' + mrows.map(function (r) { return r.id; }).join() + ')');
+  check(/المبيعات/.test(hook('966500000010', 'مرحبا').text), 'whatsapp: an Arabic account gets the Arabic menu');
   // the reply follows the language the message is written in (the owner, 2026-12-08)
   var enAr = hook('966500000005', 'مرحبا');
-  check(/مبيعات اليوم/.test(enAr.text) && !/Sales today/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
+  check(/المبيعات/.test(enAr.text) && !/Sales/.test(enAr.text), 'whatsapp: an English account writing Arabic is answered in Arabic (' + flat(enAr.text) + ')');
   check(/1,234\.50/.test(hook('966500000005', 'رصيدي').text) && /نقديتك/.test(hook('966500000005', 'رصيدي').text), 'whatsapp: and asks in Arabic get the figures in Arabic');
-  check(/Sales today/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
-  check(/مبيعات اليوم/.test(hook('966500000010', '9').text), 'whatsapp: a bare digit keeps the account\'s language');
+  check(/📈 Sales/.test(hook('966500000010', 'hello').text), 'whatsapp: an Arabic account writing English is answered in English');
+  var nine = hook('966500000010', '9').text;
+  check(/ما ينتظرني/.test(nine) && !/What is waiting|Sales/.test(nine), 'whatsapp: a bare digit keeps the account\'s language');
   check(ctx.waMsgLang_('ٹھیک ہے', { language: 'en' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'ur' }) === 'ur' && ctx.waMsgLang_('السلام', { language: 'en' }) === 'ar', 'whatsapp: Urdu letters mean Urdu; Arabic script from an Urdu account stays Urdu');
 
   // the designed replies (the owner, 2026-12-08): an answer comes with three buttons; a tap answers in its own language
@@ -9130,24 +9141,25 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var tapAr = hook('966500000005', null, { tap: 'i:cash:ar' });
   check(/نقديتك/.test(tapAr.text) && /1,234\.50/.test(tapAr.text) && /مبيعات اليوم|تقرير اليوم|ما ينتظرني/.test(tapAr.text), 'whatsapp: a tapped Arabic button answers in Arabic with Arabic buttons (' + flat(tapAr.text) + ')');
   var tapMenu = hook('966500000005', null, { tap: 'i:help:en' });
-  check(/Wa/.test(tapMenu.text) && (tapMenu.replies[0].interactive || {}).type === 'list', 'whatsapp: the Menu button brings the list back');
-  check((hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0].interactive || {}).type === 'list', 'whatsapp: an id that is not ours gets the menu');
+  check(/Wa/.test(tapMenu.text) && /g:1:en/.test(JSON.stringify(tapMenu.replies[0])), 'whatsapp: the Menu button brings the menu back');
+  check(/g:1:en/.test(JSON.stringify(hook('966500000005', null, { tap: 'i:nonsense:zz' }).replies[0])), 'whatsapp: an id that is not ours gets the menu');
   // the picture card: the link carries the figures, signed with WA_CARD_KEY (the server checks it, server.mjs)
   var CARD_KEY = 'card-key-for-tests-0123456789';
   var cardOf = function (link) {
     var m = /^https:\/\/cards\.example\/wa-card\/([A-Za-z0-9_-]+)\.([0-9a-f]{32})\.png$/.exec(link || '');
     if (!m || crypto.createHmac('sha256', CARD_KEY).update(m[1]).digest('hex').slice(0, 32) !== m[2]) return null;
-    return JSON.parse(Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+    var by = Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    return JSON.parse((by[0] === 31 && by[1] === 139 ? require('zlib').gunzipSync(by) : by).toString('utf8'));   // a full page is gzipped
   };
   ctx.setScriptProp_('WA_CARD_URL', 'https://cards.example/wa-card/');
   check(!((hook('966500000005', '2').replies[0] || {}).interactive || {}).header, 'whatsapp: no signing key, no picture');
   ctx.setScriptProp_('WA_CARD_KEY', CARD_KEY);
-  var pc = hook('966500000005', '2'), ph = ((pc.replies[0] || {}).interactive || {}).header || {};
-  var spec = cardOf(ph.image && ph.image.link) || {};
-  check(ph.type === 'image' && spec.s && spec.t > 0 && spec.s.unit === 'SAR' && spec.s.rows.some(function (r) { return r[1] === '1,234.50'; }) && JSON.stringify(spec).indexOf('9,876') < 0,
+  // the full picture goes first, then the words with their buttons (the owner, 2026-12-16)
+  var pc = hook('966500000005', '2'), spec = cardOf(((pc.replies[0] || {}).image || {}).link) || {};
+  check(pc.replies.length === 2 && pc.replies[0].type === 'image' && pc.replies[1].type === 'interactive' && spec.s && spec.t > 0 && JSON.stringify(spec).indexOf('1,234.50') >= 0 && JSON.stringify(spec).indexOf('9,876') < 0,
     'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + JSON.stringify(spec).slice(0, 240) + ')');
-  var arc = hook('966500000005', 'رصيدي'), arl = (((arc.replies[0] || {}).interactive || {}).header || { image: {} }).image.link;
-  check((cardOf(arl) || { s: {} }).s.lang === 'ar' && /نقديتك/.test((cardOf(arl) || { s: {} }).s.title), 'whatsapp: an Arabic question gets an Arabic card');
+  var arc = hook('966500000005', 'رصيدي'), ars = cardOf(((arc.replies[0] || {}).image || {}).link) || { s: {} };
+  check(ars.s.lang === 'ar' && /[\u0600-\u06FF]/.test(JSON.stringify(ars.s)), 'whatsapp: an Arabic question gets an Arabic picture');
   ctx.setScriptProp_('WA_CARD_URL', ''); ctx.setScriptProp_('WA_CARD_KEY', '');
   // Meta refuses the designed reply: the plain text still goes
   D.urlFetch.responder = function (url, o) { return url === GRAPH && JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : url === GRAPH ? { code: 200, body: '{}' } : { code: 404, body: '{}' }; };
@@ -9182,11 +9194,14 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var mbc = hook('966500000002', '2');
   check(mbc.text.indexOf('9,876') < 0 && mbc.text.indexOf('1,234') < 0, 'whatsapp: an area manager\'s own cash is his, not his collector\'s (' + flat(mbc.text) + ')');
 
-  // the admin sees the company
-  var ad = hook('966500000009', '3');
+  // the admin sees the company: he is asked which scope first (the owner, 2026-12-14), then answered for it
+  var adq = hook('966500000009', '3'), adr = (((adq.replies[0] || {}).interactive || {}).action || {}).sections;
+  check(adr && adr[0].rows[0].id === 'p:today:en:all' && adr[0].rows.length === 3 && adq.text.indexOf('9,998') < 0, 'whatsapp: someone over several cities is asked for the scope before any figure (' + flat(adq.text) + ')');
+  var ad = hook('966500000009', null, { tap: 'p:today:en:all' });
   check(/9,998\.00/.test(ad.text) && ad.text.indexOf('Alpha') >= 0 && ad.text.indexOf('Bravo') >= 0, 'whatsapp: the admin sees every branch (' + flat(ad.text) + ')');
   // sales month by month (the owner, 2026-12-08): menu row 6, a number of months, the same ledger as the day reports
-  var mo = hook('966500000009', '6');
+  check(/Monthly/.test(hook('966500000009', '6').text), 'whatsapp: row 6 asks the scope of the monthly report');
+  var mo = hook('966500000009', null, { tap: 'p:monthly:en:all' });
   check(/Sales month by month|المبيعات شهراً بشهر/.test(mo.text) && (/last 12 months|آخر 12 شهراً/.test(mo.text)), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
   check(ctx.waIntent_('monthly sales 6') === 'monthly' && ctx.waIntent_('compare month') === 'compare' && ctx.waMonthsAsked_('مبيعات شهرية ٦') === 6, 'whatsapp: monthly words and a number of months');
   var msp = ctx.waMonthSpans_(3);
@@ -9205,8 +9220,8 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // a flood: twenty answers in ten minutes, one "slow down", then silence
   var counts = []; for (var i = 0; i < 24; i++) counts.push(hook('966500000010', 'hi').replies.length);
   var total = counts.reduce(function (s, n) { return s + n; }, 0);
-  // this person already sent one message above: nineteen more answers, then one "slow down"
-  check(total === 20 && counts[19] === 1 && counts[20] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
+  // this person already sent three messages above: seventeen more answers, then one "slow down"
+  check(total === 18 && counts[17] === 1 && counts[18] === 0 && counts[23] === 0, 'whatsapp: a flood is cut after twenty messages in ten minutes (' + total + ' replies)');
 
   // part 1: alerts reach collectors on the notice template
   D.urlFetch.log.length = 0; ctx.resetExecMemo_();
@@ -9277,9 +9292,10 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var on5 = hook('966500000005', '5'), onW = hook('966500000003', 'تقرير');
   check(/1,234\.50/.test(on5.text) && on5.text.indexOf('9,876') < 0, 'whatsapp bot: 5 gives the person his own report (' + flat(on5.text) + ')');
   check(/1,333\.00/.test(onW.text) && onW.text.indexOf('8,665') < 0, 'whatsapp bot: the word تقرير gives the report too, own branch only');
-  check(/5 - /.test(hook('966500000004', 'menu').text), 'whatsapp bot: the menu lists the report as 5');
+  check(groupRows('966500000004', 'g:2:en').some(function (r) { return r.id === 'i:report:en'; }) && ctx.waIntent_('5') === 'report', 'whatsapp bot: the menu lists the report, and 5 still asks for it');
 
-  // STOP and START
+  // STOP and START (the checks above used up his twenty messages in ten minutes)
+  ctx.CacheService.getScriptCache().remove('war_waColX');
   var st1 = hook('966500000005', 'STOP');
   check(st1.replies.length === 1 && ctx.waOptedOut_('waColX'), 'whatsapp opt-out: STOP is confirmed and recorded');
   check(!ctx.waOptedOut_('waColY'), 'whatsapp opt-out: only for the sender');
