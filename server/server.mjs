@@ -326,12 +326,43 @@ async function waFileSend(f) {
     await waFileOut(f, waFileMod.fileOf(f), f.format === 'pdf' ? 'pdf' : 'xlsx', t0);
   } catch (err) { console.error(new Date().toISOString(), 'wa-file', err && err.message || err); }
 }
-async function waFileOut(f, buf, ext, t0) {
+// the 9 am newspaper (WhatsApp.gs waPaperStart_): one paper written and drawn for everyone who reads the same figures in
+// the same language, then sent to each. One person's failure never stops the others.
+async function waPaperMorning(opt) {
+  const res = { sent: 0, failed: 0, none: 0, template: 0, document: 0 }, papers = new Map();
+  const start = await runGs('waPaperStart_', opt || {}, 'cron:waPaper', 'write');
+  if (!start || start.off || start.already) return Object.assign(res, start && { off: start.off, already: start.already });
+  for (const p of start.people) {
+    try {
+      if (!papers.has(p.key)) {
+        const w = await runGs('waPaperFor_', { userId: p.id }, 'waPaper', 'read', 40);
+        let pdf = null;
+        if (w && w.ok && w.spec) {
+          const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
+          const turn = waPdfChain.then(() => pdfInOwnProcess(w.spec));   // in the same line as the chat's PDFs: one at a time
+          waPdfChain = turn.catch(() => {});
+          pdf = waFileKeep(await turn, 'pdf');
+        }
+        papers.set(p.key, { link: pdf, filename: w && w.filename });
+      }
+      const f = papers.get(p.key);
+      if (!f.link) { res.none++; continue; }
+      const r = await runGs('waSendPaper_', { userId: p.id, link: f.link, filename: f.filename }, 'waPaper', 'read');
+      if (r && r.ok) { res.sent++; res[r.via]++; if (r.template) res.why = r.template; } else { res.failed++; res.why = r && (r.error || r.template); }
+    } catch (err) { res.failed++; console.error(new Date().toISOString(), 'wa-paper', err && err.message || err); }
+  }
+  return res;
+}
+// a file kept for Meta to fetch; back: its link
+function waFileKeep(buf, ext) {
     for (const [k, v] of waFiles) if (Date.now() - v.at > 1800000) waFiles.delete(k);
     const id = randomBytes(16).toString('hex');
     waFiles.set(id, { buf, at: Date.now(), mime: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     if (waFiles.size > 60) waFiles.delete(waFiles.keys().next().value);
-    const r = await runGs('waSendDoc_', { to: f.to, link: envProps.WA_CARD_URL + '/f/' + id + '.' + ext, filename: f.filename, caption: f.caption }, 'waDoc', 'read');
+    return envProps.WA_CARD_URL + '/f/' + id + '.' + ext;
+}
+async function waFileOut(f, buf, ext, t0) {
+    const r = await runGs('waSendDoc_', { to: f.to, link: waFileKeep(buf, ext), filename: f.filename, caption: f.caption }, 'waDoc', 'read');
     console.log(new Date().toISOString(), 'wa-file', ext, buf.length, (Date.now() - t0) + 'ms', r && r.ok ? 'sent' : 'refused ' + (r && (r.code || r.error) || ''));
 }
 const waCards = new Map();   // data -> {png, at}
@@ -481,11 +512,12 @@ const JOBS = {
   waRemind: () => runGs('waRemindersDaily_', {}, 'cron:waRemind', 'write'),
   depConfirm: () => runGs('depositConfirmDaily_', {}, 'cron:depConfirm', 'write'),
   waAlert: () => runGs('waAlertsDaily_', {}, 'cron:waAlert', 'write'),
+  waPaper: () => waPaperMorning(),
   hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
 };
 const SCHEDULE = [   // [Riyadh hour, minute, job]
   [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs'],
-  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm'], [9, 0, 'waAlert']   // WhatsApp; each does nothing until switched on in Admin
+  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm'], [9, 0, 'waAlert'], [9, 0, 'waPaper']   // WhatsApp; each does nothing until switched on in Admin
 ];
 let lastTick = '';
 function tick() {

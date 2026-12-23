@@ -102,5 +102,31 @@ var q0 = {}; (function () {
   try { c.waAnswer_(c.waAsLang_(U('npAdm'), 'en'), 'yday', q0, ''); } finally { c.waSalesRange_ = rr; }
   check(!q0.news.exB && !q0.news.otB && /No expenses recorded/.test(JSON.stringify(q0.news.lead)) && c.waPaperPage_(q0.page, q0.news, 'en').b.every(function (b) { return b.t !== c.WA_PAPER_.en.sSpend; }), 'no expenses: the paper says so and prints no empty section');
 })();
+// ---- every morning at nine ----
+(function () {
+  var D = c._debug, mk = function (id, role, phone, lg, x) { c.writeRow(S.USERS, Object.assign({ id: id, name: id + ' Name', email: id + '@example.test', role: role, active: true, language: lg, languageChosen: true, phone: phone }, x || {})); };
+  mk('mA', 'admin', '966511000001', 'ar'); mk('mB', 'admin', '966511000002', 'ar'); mk('mE', 'admin', '966511000003', 'en'); mk('mOff', 'admin', '966511000004', 'en', { active: false });
+  mk('mStop', 'admin', '966511000005', 'en'); mk('mCm', 'cluster_manager', '966511000006', 'ar'); mk('mCol', 'collector', '966511000007', 'ar');
+  c.writeRow(S.CLUSTERS, { id: 'npC2', name: 'South', clusterManagerUserId: 'mCm' });
+  c.resetExecMemo_();
+  check(c.waPaperStart_({}).off === true, 'morning paper: nothing before WhatsApp is set up');
+  c.setScriptProp_('WA_TOKEN', 'T'); c.setScriptProp_('WA_PHONE_ID', 'P1'); c.setScriptProp_('WA_OPTOUT', JSON.stringify(['mStop'])); c.resetExecMemo_();
+  var a = c.waPaperStart_({}); c.resetExecMemo_(); var b = c.waPaperStart_({});
+  check(a.people.map(function (p) { return p.id; }).sort().join() === 'mA,mB,mE' && a.day === yday, 'morning paper: active admins with a phone who did not send STOP (' + JSON.stringify(a.people) + ')');
+  check(a.people[0].key === a.people[1].key && b.already === true && !b.people.length, 'morning paper: one paper for the same readers, and once a day');
+  c.setScriptProp_('WA_PAPER_ROLES', 'admin,cluster_manager'); c.resetExecMemo_();
+  check(c.waPaperStart_({ force: true }).people.some(function (p) { return p.key === 'mCm|ar'; }), 'morning paper: an area manager gets a paper of his own when his role is added');
+  var w = c.waPaperFor_({ userId: 'mA' }), wm = c.waPaperFor_({ userId: 'mCm' });
+  check(w.ok && w.spec.paper === 1 && w.spec.b[0].k === 'lead' && w.filename === 'BestGas-newspaper-' + yday + '.pdf' && w.spec.b[0].date.indexOf(c.waDayShort_(yday)) >= 0, 'morning paper: it is yesterday\'s newspaper (' + w.filename + ')');
+  check(wm.ok && JSON.stringify(wm.spec).indexOf('الياسمين') < 0 && JSON.stringify(wm.spec).indexOf('الصفا') >= 0, 'morning paper: the area manager\'s holds his own branches only');
+  var mode = 'tpl', log = [];
+  D.urlFetch.responder = function (url, o) { var p = JSON.parse(o.payload); log.push(p); return p.type === 'template' && mode !== 'tpl' ? { code: 400, body: '{"error":{"message":"Business eligibility payment issue","code":131042}}' } : { code: 200, body: '{"messages":[{"id":"x"}]}' }; };
+  var s1 = c.waSendPaper_({ userId: 'mA', link: 'https://x/f/1.pdf', filename: 'a.pdf' });
+  check(s1.ok && s1.via === 'template' && log.length === 1 && log[0].template.name === 'bgc_newspaper' && log[0].template.components[0].parameters[0].document.link === 'https://x/f/1.pdf' && log[0].to === '966511000001', 'morning paper: with the approved template it goes in the template');
+  mode = 'no'; log.length = 0; var s2 = c.waSendPaper_({ userId: 'mA', link: 'https://x/f/1.pdf', filename: 'a.pdf' });
+  check(s2.ok && s2.via === 'document' && log.length === 2 && log[1].type === 'document' && /صباح الخير mA/.test(log[1].document.caption) && /payment/.test(s2.template), 'morning paper: while Meta refuses the template it goes as a document, and the reason is kept (' + JSON.stringify(s2) + ')');
+  log.length = 0; check(!c.waSendPaper_({ userId: 'mStop', link: 'https://x/f/1.pdf' }).ok && !c.waSendPaper_({ userId: 'mA', link: 'http://x' }).ok && !log.length, 'morning paper: never to a person who sent STOP');
+  c.setScriptProp_('WA_PAPER', 'off'); c.resetExecMemo_(); check(c.waPaperStart_({ force: true }).off === true, 'morning paper: it can be switched off');
+})();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -257,6 +257,10 @@ function waWebhook_(e) {
     j.entry.forEach(function (en) {
       (en && Array.isArray(en.changes) ? en.changes : []).forEach(function (ch) {
         var v = ch && ch.value;
+        // a message Meta took and then could not deliver (131047: outside the 24 hours; 131042: payment) says so here
+        if (v && Array.isArray(v.statuses)) v.statuses.forEach(function (s) {
+          if (s && s.status === 'failed') console.log('whatsapp not delivered ' + waMask_(s.recipient_id) + ' ' + ((s.errors || []).map(function (x) { return x.code + ' ' + String(x.title || '').slice(0, 80); }).join('; ')));
+        });
         // a message to another number on the same Meta account is not ours
         if (!v || !Array.isArray(v.messages) || (c.phoneId && v.metadata && v.metadata.phone_number_id && String(v.metadata.phone_number_id) !== String(c.phoneId))) return;
         v.messages.forEach(function (m) { if (waHandleMessage_(m, c)) out.handled++; });
@@ -2586,6 +2590,46 @@ function waAlertsRun_(opt) {
   return res;
 }
 function waAlertsDaily_() { try { return waAlertsRun_(); } catch (e) { console.error('whatsapp alerts: ' + e); } }
+// ---------- The morning newspaper (2026-12-23, the owner: "send the newspaper pdf automatically every morning for
+// yesterday at 9 am") ----------
+// 09:00 Riyadh. The server (server.mjs waPaper job) asks who gets it, has each paper written here, draws the PDF and
+// sends it through waSendPaper_. Company-wide readers of one language share one paper; an area manager gets his own.
+// Roles: script property WA_PAPER_ROLES (default admin); WA_PAPER=off stops it; STOP in the chat stops it for a person.
+// Meta's rule: outside 24 hours from a person's last message only an approved template arrives. So the template
+// WA_PAPER_TEMPLATE (bgc_newspaper: a document header, {{1}} first name, {{2}} the day) is tried first; while Meta
+// refuses it (not made yet, payment problem) the PDF goes as an ordinary document, which arrives inside the window only.
+var WA_PAPER_TPL_ = 'bgc_newspaper';
+var WA_PAPER_CAP_ = { ar: '☀️ صباح الخير {name}\n📰 صحيفة يوم {day}', en: '☀️ Good morning {name}\n📰 The newspaper for {day}', ur: '☀️ صبح بخیر {name}\n📰 {day} کا اخبار' };
+// who gets today's paper; claimed before sending, so a second run the same day sends nothing
+function waPaperStart_(e) {
+  var p = scriptProps_(), c = waProps_(), today = todayRiyadh_(), res = { ok: true, day: yesterdayRiyadh_(), people: [] };
+  if (p.WA_PAPER === 'off' || !waCanSend_(c)) { res.off = true; return res; }
+  if (!(e && e.force) && p.WA_PAPER_DAY === today) { res.already = true; return res; }
+  setScriptProp_('WA_PAPER_DAY', today);
+  var roles = String(p.WA_PAPER_ROLES || 'admin').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  res.people = waRecipients_(Object.assign({}, c, { reportRoles: roles }))
+    .map(function (u) { return { id: u.id, key: (isCompanyWide_(u.role) ? 'all' : u.id) + '|' + userLang_(u) }; });
+  return res;
+}
+// one person's paper: yesterday's sales report as its newspaper; no paper for a day without sales
+function waPaperFor_(e) {
+  var u = getById_(SHEETS.USERS, e && e.userId); if (!u || u.active === false) return { ok: false, error: 'not_found' };
+  var lang = userLang_(u), card = {};
+  waAnswer_(waAsLang_(u, lang), 'yday', card, '');
+  if (!card.page) return { ok: true, none: true };
+  return { ok: true, spec: card.news ? waPaperPage_(card.page, card.news, lang) : card.page, filename: 'BestGas-newspaper-' + yesterdayRiyadh_() + '.pdf' };
+}
+function waSendPaper_(e) {
+  var u = getById_(SHEETS.USERS, e && e.userId), c = waProps_();
+  if (!u || u.active === false || !waNumber_(u.phone) || waOptedOut_(u.id) || !/^https:\/\//.test(String(e.link || ''))) return { ok: false, error: 'invalid_input' };
+  var name = firstName_(u.name), day = waDayShort_(yesterdayRiyadh_()), doc = { link: String(e.link), filename: String(e.filename || 'BestGas.pdf').slice(0, 120) };
+  var r = waPost_({ messaging_product: 'whatsapp', to: waNumber_(u.phone), type: 'template', template: { name: scriptProps_().WA_PAPER_TEMPLATE || WA_PAPER_TPL_, language: { code: c.lang || 'ar' },
+    components: [{ type: 'header', parameters: [{ type: 'document', document: doc }] }, { type: 'body', parameters: [{ type: 'text', text: name || '-' }, { type: 'text', text: day }] }] } });
+  if (r && r.ok) return { ok: true, via: 'template' };
+  var why = r && (r.error || r.code) || '';
+  r = waSendDoc_({ to: waNumber_(u.phone), link: doc.link, filename: doc.filename, caption: fill_(WA_PAPER_CAP_[userLang_(u)] || WA_PAPER_CAP_.en, { name: name, day: day }) });
+  return { ok: !!(r && r.ok), via: 'document', template: String(why).slice(0, 60), error: r && !r.ok ? String(r.error || r.code || '').slice(0, 60) : undefined };
+}
 function waRemindersDaily_() { try { return waRunDaily_('remind'); } catch (e) { console.error('whatsapp reminder: ' + e); } }
 
 // Admin › Settings › WhatsApp: "send me my report / reminder now" (to the admin only, even if empty)
