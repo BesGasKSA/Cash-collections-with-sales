@@ -291,30 +291,29 @@ async function waWork(text, sig, t0) {
     if (o && Array.isArray(o.ai)) for (const job of o.ai) waAiQueue(job);
     if (o && Array.isArray(o.vid)) for (const job of o.vid) waVideoQueue(job);
     if (o && Array.isArray(o.slip)) for (const job of o.slip) waSlipQueue(job);
-    if (o && Array.isArray(o.pages)) for (const job of o.pages) waPagesSend(job);
+    if (o && Array.isArray(o.pages)) for (const job of o.pages) waPdfQueue(job);
     return 'ok';
   })().catch((err) => { console.error(new Date().toISOString(), 'whatsapp', err && err.stack || err); return 'error'; });
   const how = await Promise.race([job, lim]);
   if (how === 'timeout') console.error(new Date().toISOString(), 'whatsapp still running after 100 s');
   if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', how, (Date.now() - t0) + 'ms');
 }
-// a full report's pages after the first (WhatsApp.gs waSendPage_ sends page 1 in the reply): drawn here, sent in order
-// numbered k/n. Asking the page count from inside the reply cost a replay per page and once ran the webhook out.
-async function waPagesSend(job) {
-  try {
-    const mm = /\/([A-Za-z0-9_-]{20,8000})\.([0-9a-f]{32})\.png$/.exec(String(job && job.url || ''));
-    if (!mm) return;
-    const pngs = await waCard(mm[1], mm[2]);
-    if (!Array.isArray(pngs) || pngs.length < 2) return;   // one tall picture (the 2x pages were reverted): nothing more to send
-    const n = Math.min(10, pngs.length);
-    await new Promise((ok) => setTimeout(ok, 1500));
-    for (let k = 2; k <= n; k++) {
-      const r = await runGs('waPost_', { messaging_product: 'whatsapp', recipient_type: 'individual', to: String(job.to), type: 'image',
-        image: { link: job.url.replace(/\.png$/, '.p' + k + '.png'), caption: k + '/' + n } }, 'waPage', 'read');
-      if (!(r && r.ok)) { console.error(new Date().toISOString(), 'wa-pages refused', k, r && (r.code || r.error) || ''); break; }
-    }
-    console.log(new Date().toISOString(), 'wa-pages', n, 'sent');
-  } catch (err) { console.error(new Date().toISOString(), 'wa-pages', err && err.message || err); }
+// the report picture again as a sharp PDF (WhatsApp.gs waPdfQueue_): made after the reply has gone, one at a time, in
+// its own process (wa-pdf.mjs), so nobody using the app waits for it. A failure only costs the PDF: the picture is
+// already in the chat. WA_PDF=off in .env stops them.
+let waPdfChain = Promise.resolve(), waPdfWaiting = 0;
+function waPdfQueue(job) {
+  if (env.WA_PDF === 'off' || !job || !job.to || !job.spec) return;
+  if (waPdfWaiting >= 20) { console.error(new Date().toISOString(), 'wa-pdf skipped, 20 waiting'); return; }
+  waPdfWaiting++;
+  waPdfChain = waPdfChain.then(async () => {
+    const t0 = Date.now();
+    try {
+      const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
+      await waFileOut(job, await pdfInOwnProcess(job.spec), 'pdf', t0);
+    } catch (err) { console.error(new Date().toISOString(), 'wa-pdf', err && err.message || err); }
+    waPdfWaiting--;
+  });
 }
 // a file the assistant was asked for (WhatsApp.gs send_file): built here after the answer, kept 30 minutes under a
 // random id Meta fetches once, then sent through WhatsApp.gs waSendDoc_. A failure only costs the file.
@@ -323,15 +322,17 @@ const waFiles = new Map();   // id -> {buf, mime, at}
 async function waFileSend(f) {
   const t0 = Date.now();
   try {
-    for (const [k, v] of waFiles) if (Date.now() - v.at > 1800000) waFiles.delete(k);
     waFileMod = waFileMod || await import('./wa-file.mjs');
-    const buf = waFileMod.fileOf(f), ext = f.format === 'pdf' ? 'pdf' : 'xlsx';
+    await waFileOut(f, waFileMod.fileOf(f), f.format === 'pdf' ? 'pdf' : 'xlsx', t0);
+  } catch (err) { console.error(new Date().toISOString(), 'wa-file', err && err.message || err); }
+}
+async function waFileOut(f, buf, ext, t0) {
+    for (const [k, v] of waFiles) if (Date.now() - v.at > 1800000) waFiles.delete(k);
     const id = randomBytes(16).toString('hex');
     waFiles.set(id, { buf, at: Date.now(), mime: ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     if (waFiles.size > 60) waFiles.delete(waFiles.keys().next().value);
     const r = await runGs('waSendDoc_', { to: f.to, link: envProps.WA_CARD_URL + '/f/' + id + '.' + ext, filename: f.filename, caption: f.caption }, 'waDoc', 'read');
     console.log(new Date().toISOString(), 'wa-file', ext, buf.length, (Date.now() - t0) + 'ms', r && r.ok ? 'sent' : 'refused ' + (r && (r.code || r.error) || ''));
-  } catch (err) { console.error(new Date().toISOString(), 'wa-file', err && err.message || err); }
 }
 const waCards = new Map();   // data -> {png, at}
 async function waCard(data, sig) {

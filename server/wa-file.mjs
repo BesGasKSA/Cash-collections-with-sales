@@ -121,14 +121,19 @@ export function pdfOf(doc) {
     for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { rgb[j] = px[i]; rgb[j + 1] = px[i + 1]; rgb[j + 2] = px[i + 2]; }
     return { w, h, data: zlib.deflateSync(rgb, { level: 6 }) };
   });
-  // a plain PDF 1.4: one page per picture, each picture fills an A4 landscape page
+  return pdfPages(imgs);
+}
+export function FONT_OPTS() { return videoFontOpts(); }
+// a plain PDF 1.4: one page per picture, each picture fills its page (A4 landscape unless it names pw x ph points);
+// up: the rows carry PNG filter bytes (wa-pdf.mjs)
+export function pdfPages(imgs) {
   const objs = [], add = (b) => { objs.push(b); return objs.length; };
   const catalog = add(null), pagesId = add(null), kids = [];
   for (const im of imgs) {
-    const imgId = add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${im.data.length} >>\nstream\n`), im.data, Buffer.from('\nendstream')]));
-    const cs = `q 842 0 0 595 0 0 cm /Im0 Do Q`;
+    const imgId = add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode${im.up ? ` /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${im.w} >>` : ''} /Length ${im.data.length} >>\nstream\n`), im.data, Buffer.from('\nendstream')]));
+    const pw = im.pw || 842, ph = im.ph || 595, cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
     const csId = add(Buffer.from(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
-    kids.push(add(Buffer.from(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${csId} 0 R >>`)));
+    kids.push(add(Buffer.from(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${csId} 0 R >>`)));
   }
   objs[catalog - 1] = Buffer.from(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
   objs[pagesId - 1] = Buffer.from(`<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`);

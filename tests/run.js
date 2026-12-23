@@ -9170,7 +9170,10 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   ctx.setScriptProp_('WA_CARD_KEY', CARD_KEY);
   // since 2026-12-08 the picture is the answer's full page, sent first as its own image; the buttons follow
   var picOf = function (r) { var x = r.replies[0] || {}; return x.type === 'image' ? x.image.link : (((x.interactive || {}).header || {}).image || {}).link; };
-  var pc = hook('966500000005', '2'), spec = cardOf(picOf(pc)) || {}, specJ = JSON.stringify(spec);
+  // the report again as a sharp PDF (2026-12-23): the reply only notes the job, the server draws and sends it after
+  var pdfJobs = function () { var j = ctx.WA_PAGE_JOBS_ || []; ctx.WA_PAGE_JOBS_ = null; return j; };
+  pdfJobs();
+  var pc = hook('966500000005', '2'), pj = pdfJobs(), spec = cardOf(picOf(pc)) || {}, specJ = JSON.stringify(spec);
   check(pc.replies.length === 2 && pc.replies[0].type === 'image' && (pc.replies[1].interactive || {}).type === 'button' && specJ.indexOf('1,234.50') >= 0 && specJ.indexOf('9,876') < 0,
     'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + specJ.slice(0, 240) + ')');
   // every heading names the period asked for (2026-12-23, the owner: today's picture was headed "yesterday")
@@ -9192,13 +9195,17 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
       check(sm.length === 1 && TD[lg].test(sm[0]), 'whatsapp picture ' + lg + ': the simple picture of today says today too (' + sm.join() + ')');
     });
   })();
+  check(pj.length === 1 && pj[0].to === '966500000005' && pj[0].spec.page === 1 && /^BestGas-[a-z]+-\d{4}-\d\d-\d\d\.pdf$/.test(pj[0].filename) && /PDF/.test(pj[0].caption) && JSON.stringify(pj[0].spec) === JSON.stringify(spec.s),
+    'whatsapp pdf: an answer with a picture asks for one PDF of the very same figures (' + JSON.stringify(pj.map(function (x) { return [x.filename, x.caption]; })) + ')');
   var arc = hook('966500000005', 'رصيدي'), arJ = JSON.stringify(cardOf(picOf(arc)) || {});
   check(/"lang":"ar"/.test(arJ) && /نقديتك/.test(arJ), 'whatsapp: an Arabic question gets an Arabic card (' + arJ.slice(0, 160) + ')');
   // the full report (2026-12-08): one picture, its spec gzipped in the link, its summary the caption
-  var fr = hook('966500000005', '7'), fi = (fr.replies[0] || {}).image || {}, fspec = cardOf(fi.link) || { s: {} };
+  pdfJobs();
+  var fr = hook('966500000005', '7'), fj = pdfJobs(), fi = (fr.replies[0] || {}).image || {}, fspec = cardOf(fi.link) || { s: {} };
   var fkinds = (fspec.s.b || []).map(function (b) { return b.k; });
   check((fr.replies[0] || {}).type === 'image' && fspec.s.page === 1 && fspec.s.lang === 'en' && fkinds[0] === 'tiles' && fkinds.indexOf('list') >= 0 && /Full report/.test(fi.caption || '') && (fi.caption || '').length <= 1024,
     'whatsapp full report: 7 sends one signed picture with its blocks and the summary as the caption (' + fkinds.join(',') + ' | ' + flat(fi.caption || '') + ')');
+  check(fj.length === 1 && /-full-/.test(fj[0].filename), 'whatsapp pdf: the full report asks for one too');
   var flink = /wa-card\/([A-Za-z0-9_-]+)\./.exec(fi.link || '');
   check(!!flink && Buffer.from(flink[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64')[0] === 0x1f, 'whatsapp full report: the page spec travels gzipped');
   check(JSON.stringify(fspec).indexOf('9,876') < 0, 'whatsapp full report: only the person\'s own figures');

@@ -389,11 +389,11 @@ function waHandleMessage_(m, c) {
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'menu'; }
   else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
-  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; }
+  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page); }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
     // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
     var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
-    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
+    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
     else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
@@ -508,6 +508,14 @@ function waSendPage_(to, lang, body, spec) {
   var first = waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'image', image: { link: url, caption: waCut_(cap, 1024) } });
   // (pages after the first: switched off with the 2x pages, reverted 2026-12-16 after the webhook outage)
   return first;
+}
+// the same report as a sharp PDF (2026-12-23, the owner: "if it can be pdf to keep the resolution high"): only noted
+// here; the server makes it after the reply and sends it with waSendDoc_. Not for the morning broadcast (one per user).
+var WA_PDF_T_ = { ar: '📄 نسخة PDF عالية الوضوح', en: '📄 Sharp PDF copy', ur: '📄 واضح پی ڈی ایف کاپی' };
+function waPdfQueue_(to, lang, intent, spec) {
+  if (!spec || !spec.page) return;
+  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), spec: spec, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
+    caption: (WA_PDF_T_[lang] || WA_PDF_T_.en) + (spec.title ? '\n' + spec.title : '') });
 }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
 // right-to-left mark keeps an Arabic or Urdu title reading from the right after the icon
