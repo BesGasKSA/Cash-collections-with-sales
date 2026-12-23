@@ -298,8 +298,8 @@ function actionAdminSaveOdooMap_(req, user) {
   next.warehouses = Object.assign(Object.create(null), cur.warehouses || {});
   next.analytics = Object.assign(Object.create(null), cur.analytics || {});
   if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs) || !merge(next.analytics, d.analytics, locs)) return { ok: false, error: 'invalid_input' };
-  // the type (car or store) read from the name can be corrected by hand (2026-12-23, the owner); '' goes back to the name
-  var kinds = {}, KT = ['analytics', 'warehouses', 'shops'], KV = Object.assign(Object.create(null), { car: 1, store: 1 }), dk = d.kinds || {};
+  // the type (car, store or other) worked out by the app can be corrected by hand (2026-12-23, the owner); '' goes back to the name
+  var kinds = {}, KT = ['analytics', 'warehouses', 'shops'], KV = Object.assign(Object.create(null), { car: 1, store: 1, other: 1 }), dk = d.kinds || {};
   for (var ki = 0; ki < KT.length; ki++) {
     var kt = KT[ki], tgt = Object.assign(Object.create(null), (cur.kinds || {})[kt] || {});
     if (!merge(tgt, hasOwn_(dk, kt) ? dk[kt] : null, KV)) return { ok: false, error: 'invalid_input' };

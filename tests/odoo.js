@@ -134,7 +134,8 @@ var vp = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', date
 check(vp.ok && vp.T.odoo === 940 && vp.branches.length === 1, 'variance: the branch filter narrows both sides');
 var kd = call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': 'car' }, shops: { '3': 'store' } } } });
 check(kd.ok && kd.map.kinds.analytics['12'] === 'car' && kd.map.kinds.shops['3'] === 'store' && kd.map.products['9'] === 'oP1', 'odoo type: saved by hand, the matches stay');
-check(call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': 'truck' } } } }).error === 'invalid_input', 'odoo type: only car or store');
+check(call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': 'truck' } } } }).error === 'invalid_input', 'odoo type: only car, store or other');
+check(call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { warehouses: { '5': 'other' } } } }).map.kinds.warehouses['5'] === 'other', 'odoo type: other is allowed');
 check(call({ action: 'adminSaveOdooMap', token: fin, data: { kinds: { analytics: { '12': 'car' } } } }).error === 'forbidden', 'odoo type: finance cannot change it');
 var vm = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '12': 'oL1' } } });
 check(vm.ok && vm.map.kinds.analytics['12'] === 'car', 'odoo type: saving matches keeps it');
