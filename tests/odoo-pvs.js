@@ -39,19 +39,23 @@ F.responder = function (url, o) {
     var storable = has(dom, 'product_id.is_storable', '=', true), isRec = has(dom, 'location_id.usage', '=', 'supplier');
     if (!storable) return ok(isRec ? [{ product_id: [135, 'Water'], quantity: 89, __count: 3 }] : []);
     if (isRec) return ok([
-      { location_dest_id: [11, 'WH5/Stock'], product_id: [119, 'Gas Exchange Iron'], quantity: 1000, __count: 4 },
-      { location_dest_id: [12, 'WH6/Stock'], product_id: [300, 'Iron old code'], quantity: 50, __count: 1 },
-      { location_dest_id: [13, 'WH7/Stock'], product_id: [121, 'Gas Exchange Fiber'], quantity: 200, __count: 2 },
-      { location_dest_id: [14, 'WH8/Stock'], product_id: [119, 'Gas Exchange Iron'], quantity: 300, __count: 1 },
-      { location_dest_id: [15, 'Stock'], product_id: [999, 'Odd Valve'], quantity: 7, __count: 1 }]);
-    return ok([{ location_id: [11, 'WH5/Stock'], product_id: [119, 'Gas Exchange Iron'], quantity: 40, __count: 1 }]);
+      // the second Iron line was billed at 29 against an order price of 28.57: its stock value follows the bill
+      { location_dest_id: [11, 'WH5/Stock'], product_id: [119, 'Gas Exchange Iron'], purchase_line_id: [501, 'x'], quantity: 600, value: 17142, __count: 3 },
+      { location_dest_id: [11, 'WH5/Stock'], product_id: [119, 'Gas Exchange Iron'], purchase_line_id: [502, 'x'], quantity: 400, value: 11600, __count: 1 },
+      { location_dest_id: [12, 'WH6/Stock'], product_id: [300, 'Iron old code'], purchase_line_id: [503, 'x'], quantity: 50, value: 1500, __count: 1 },
+      { location_dest_id: [13, 'WH7/Stock'], product_id: [121, 'Gas Exchange Fiber'], purchase_line_id: [504, 'x'], quantity: 200, value: 5714, __count: 2 },
+      { location_dest_id: [14, 'WH8/Stock'], product_id: [119, 'Gas Exchange Iron'], purchase_line_id: [505, 'x'], quantity: 300, value: 8571, __count: 1 },
+      { location_dest_id: [15, 'Stock'], product_id: [999, 'Odd Valve'], purchase_line_id: false, quantity: 7, value: 70, __count: 1 }]);
+    // a return is valued by Odoo at average cost; the amount takes its order line's price
+    return ok([{ location_id: [11, 'WH5/Stock'], product_id: [119, 'Gas Exchange Iron'], purchase_line_id: [501, 'x'], quantity: 40, value: 1136.4, __count: 1 }]);
   }
   if (model === 'stock.move' && m === 'search_read') {
     var d2 = args[0], rec = has(d2, 'location_id.usage', '=', 'supplier'); seen.push(d2);
-    if (rec) return ok([{ id: 1, date: '2026-11-01 20:59:59', reference: 'WH5/IN/1', origin: 'P001', quantity: 600, product_id: [119, 'Gas Exchange Iron'], location_id: [4, 'Vendors'], location_dest_id: [11, 'WH5/Stock'], picking_id: [70, 'WH5/IN/1'] },
-      { id: 2, date: '2026-11-01 21:00:00', reference: 'WH5/IN/2', origin: 'P002', quantity: 400, product_id: [119, 'Gas Exchange Iron'], location_id: [4, 'Vendors'], location_dest_id: [11, 'WH5/Stock'], picking_id: [71, 'WH5/IN/2'] }]);
-    return ok([{ id: 3, date: '2026-11-10 08:00:00', reference: 'WH5/RET/1', origin: 'Return of WH5/IN/1', quantity: 40, product_id: [119, 'Gas Exchange Iron'], location_id: [11, 'WH5/Stock'], location_dest_id: [4, 'Vendors'], picking_id: [72, 'WH5/RET/1'] }]);
+    if (rec) return ok([{ id: 1, date: '2026-11-01 20:59:59', reference: 'WH5/IN/1', origin: 'P001', quantity: 600, value: 17142, purchase_line_id: [501, 'x'], product_id: [119, 'Gas Exchange Iron'], location_id: [4, 'Vendors'], location_dest_id: [11, 'WH5/Stock'], picking_id: [70, 'WH5/IN/1'] },
+      { id: 2, date: '2026-11-01 21:00:00', reference: 'WH5/IN/2', origin: 'P002', quantity: 400, value: 11600, purchase_line_id: [502, 'x'], product_id: [119, 'Gas Exchange Iron'], location_id: [4, 'Vendors'], location_dest_id: [11, 'WH5/Stock'], picking_id: [71, 'WH5/IN/2'] }]);
+    return ok([{ id: 3, date: '2026-11-10 08:00:00', reference: 'WH5/RET/1', origin: 'Return of WH5/IN/1', quantity: 40, value: 1136.4, purchase_line_id: [501, 'x'], product_id: [119, 'Gas Exchange Iron'], location_id: [11, 'WH5/Stock'], location_dest_id: [4, 'Vendors'], picking_id: [72, 'WH5/RET/1'] }]);
   }
+  if (model === 'purchase.order.line' && m === 'read') { var PR = { 501: 28.57, 502: 28.57, 503: 30, 504: 28.57, 505: 28.57 }; return ok(args[0].filter(function (id) { return PR[id]; }).map(function (id) { return { id: id, price_unit: PR[id], order_id: [1, 'P001'] }; })); }
   if (model === 'stock.picking' && m === 'read') return ok(args[0].map(function (id) { return { id: id, partner_id: [3, 'Gas Plant Co'] }; }));
   return { code: 200, body: JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'x', data: { message: 'unknown ' + model + '.' + m } } }) };
 };
@@ -92,6 +96,15 @@ check(r.ok && r.T.net === 1517 && r.T.net === r.odooAll.net && r.odooAll.purchas
 check(r.ok && r.T.sold === 730 && r.app.amountOnlyLines === 1 && r.app.amountOnlyAmount === 900 && r.app.serviceLines === 1, 'pvs: sold 550 + 180; the service and the amount-only day are counted apart');
 check(r.ok && r.nonStock.length === 1 && r.nonStock[0].name === 'Water' && r.nonStock[0].qty === 89, 'pvs: products Odoo keeps no stock of are listed apart');
 
+console.log('--- amounts ---');
+var a1 = r.ok && r.branches.filter(function (x) { return x.key === 'pL1'; })[0];
+check(a1 && a1.purchasedAmount === 30070 && a1.returnedAmount === 1142.8 && a1.netAmount === 28927.2, 'pvs amounts: qty x the order line price, a return at its order price (' + JSON.stringify(a1 && [a1.purchasedAmount, a1.returnedAmount, a1.netAmount]) + ')');
+check(a1 && a1.stockValue === 29105.6, 'pvs amounts: Odoo stock value kept beside it (bill price, return at average cost) (' + (a1 && a1.stockValue) + ')');
+check(r.ok && r.odooAll.purchasedAmount === 44425 && r.odooAll.netAmount === 43282.2 && r.odooAll.noPo === 1 && r.T.netAmount === r.odooAll.netAmount, 'pvs amounts: a receipt with no order line takes its stock value and is counted; the table equals Odoo (' + JSON.stringify(r.odooAll) + ')');
+check(r.ok && Math.abs(r.cells.reduce(function (s, x) { return s + x.netAmount; }, 0) - r.T.netAmount) < 0.005, 'pvs amounts: the cells add up to the total');
+var ac = r.ok && r.cells.filter(function (x) { return x.b === 'pL1' && x.p === 'pIron'; })[0];
+check(ac && ac.avgUnit === Math.round(ac.netAmount / ac.net * 10000) / 10000, 'pvs amounts: average price per unit');
+
 console.log('--- variance cost ---');
 c.writeRow(S.PRODUCTS, { id: 'pIron', name: 'Iron exchange', type: 'goods', unitCost: 20 });
 c.resetExecMemo_();
@@ -119,7 +132,9 @@ console.log('--- drill-down ---');
 var dl = call({ action: 'odooPurchVsSoldLines', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: 'pL1', p: 'pIron' });
 check(dl.ok && dl.odoo.length === 3 && dl.odooNet === 960 && dl.appSold === 550 && dl.app.length === 2, 'pvs lines: receipts, the return and the app lines (' + JSON.stringify(dl.error || [dl.odooNet, dl.appSold]) + ')');
 check(dl.ok && dl.odoo[0].day === '2026-11-01' && dl.odoo[1].day === '2026-11-02' && dl.odoo[0].vendor === 'Gas Plant Co' && dl.odoo[2].qty === -40, 'pvs lines: a UTC time is shown on its Riyadh day; the vendor is named; a return is negative');
-var lastSeen = seen[seen.length - 1];
+check(dl.ok && dl.odoo[0].unitPrice === 28.57 && dl.odoo[0].amount === 17142 && dl.odoo[1].amount === 11428 && dl.odoo[1].stockValue === 11600 && dl.odoo[2].amount === -1142.8 && dl.odooAmount === 27427.2 && dl.odooStockValue === 27605.6,
+  'pvs lines: each receipt carries its order price and amount, and the stock value beside it (' + JSON.stringify(dl.ok && [dl.odooAmount, dl.odooStockValue]) + ')');
+var lastSeen = seen.filter(function (d) { return has(d, 'location_id.warehouse_id', 'in'); }).pop() || [];
 check(has(lastSeen, 'location_id.warehouse_id', 'in', [5, 6]) && has(lastSeen, 'product_id', 'in', [119, 300]), 'pvs lines: asks Odoo for every warehouse and product matched to the cell');
 var du = call({ action: 'odooPurchVsSoldLines', token: fin, dateFrom: '2026-11-01', dateTo: '2026-11-30', b: 'odoo:w8', p: 'pIron' });
 check(du.ok && du.app.length === 0 && has(seen[seen.length - 1], 'location_id.warehouse_id', '=', 8), 'pvs lines: an unmatched warehouse drills into Odoo only');
