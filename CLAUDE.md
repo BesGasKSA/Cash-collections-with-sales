@@ -2087,6 +2087,12 @@ Deputy screen filtered by `createdAt`. Live: of 216 lines of 13 Oct, 190 were ha
   `ccPickOpts_` for every customer picker, a Company column in the sales report.
 - Tests: `node tests/customer-companies.js` (server), `node tests/client-companies.js` (client).
 
+## Organisation chart (2026-12-23, the owner)
+
+- Screen `orgChart` (`renderOrgChart`, state `OCT_`, prefix `oct`), read-only, client only, from `state.meta`: company > city > branch > its store and cars. The owner chose these levels: the area and its manager are written on the branch, never drawn as a level (an area can span cities).
+- `octModel_(meta)` is pure and tested. Cities come from `location.city` (`meta.cities` holds every Saudi city). What is missing follows `chainGaps_` (a typed POS holder counts, a disabled person does not), plus a branch with no city; an area with no manager counts once for the company. Records linked to no branch are listed under the chart. Collector phones are not checked: that field is stripped for some roles.
+- Shown to the five head-office roles by role, not by a permissions key: `permHas_` answers false for a key the server does not know. A box opens its record only with `md_view`, a person's page only for the admin.
+
 ## Traps
 
 ### 1. A bare `<tr>` built through `el()` silently loses its content

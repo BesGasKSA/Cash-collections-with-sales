@@ -9975,5 +9975,35 @@ console.log('\n--- sign-in sound on phones: the first touch unlocks it and plays
   });
   check(n > 0 && bad === 0, 'tx share: every banked entry\'s share equals the server cohort\'s deposited figure (' + n + ' entries, ' + bad + ' off)');
 })();
+console.log('--- the organisation chart: company, cities, branches, stores and cars ---');
+(function () {
+  var ox = vm.createContext({ console: console, state: {} });
+  ['byId', 'normName_', 'branchCollectorOf_', 'octModel_'].forEach(function (n) { var s = clientFn_(n); check(!!s, 'client function ' + n + ' exists'); vm.runInContext(s, ox); });
+  function model(m) { ox.state.meta = m; return ox.octModel_(m); }
+  var users = ['am', 'bm', 'col', 'dr'].map(function (id) { return { id: id, name: id.toUpperCase(), active: true } }).concat([{ id: 'gone', name: 'GONE', active: false }]);
+  var base = function () { return { users: users, clusters: [{ id: 'A', name: 'North', clusterManagerUserId: 'am' }],
+    locations: [{ id: 'L1', name: 'Olaya', city: 'Riyadh', clusterId: 'A', collectorUserId: 'col' }, { id: 'L2', name: 'Salamah', city: 'Jeddah', clusterId: 'A', collectorUserId: 'col', active: false }, { id: 'L3', name: 'Naseem', city: ' Riyadh ', clusterId: 'A', collectorUserId: 'col' }],
+    stores: ['L1', 'L2', 'L3'].map(function (l) { return { id: 'S' + l, locationId: l, name: 'Store ' + l, storeManagerUserId: 'bm' }; }),
+    cars: [{ id: 'C1', locationId: 'L1', label: 'Car 1', driverUserId: 'dr' }],
+    pos: [{ id: 'P1', ownerType: 'car', ownerId: 'C1', label: 'P1', assignedUserId: 'dr' }, { id: 'P2', ownerType: 'store', ownerId: 'SL1', label: 'P2', holderName: 'Typed holder' }],
+    cities: [{ id: 'x', name: 'Riyadh' }, { id: 'y', name: 'Abha' }] }; };
+  var m = model(base());
+  check(m.cities.map(function (c) { return c.name + ':' + c.branches.length; }).join() === 'Riyadh:2,Jeddah:1', 'org chart: cities come from the branches, one per name, the largest first; a city with no branch is not drawn');
+  var ol = m.cities[0].branches.filter(function (b) { return b.id === 'L1'; })[0];
+  check(ol.stores.length === 1 && ol.cars.length === 1 && ol.cars[0].pos[0].name === 'P1' && ol.stores[0].pos[0].name === 'P2', 'org chart: a branch holds its store and cars, each with its own devices');
+  check(m.cities[1].branches[0].active === false && ol.active === true, 'org chart: an inactive branch is marked, a branch with no status is active');
+  check(m.gaps === 0 && !m.loose.length, 'org chart: a complete company has nothing missing (a typed POS holder counts)');
+  var b = base(); b.clusters[0].clusterManagerUserId = '';
+  check(model(b).gaps === 1, 'org chart: an area with no manager is one missing link, however many branches it has');
+  b = base(); b.cars[0].driverUserId = 'gone';
+  check(model(b).gaps === 1 && ox.octModel_(b).cities[0].gaps === 1, 'org chart: a disabled driver is a missing link on his city and the company');
+  b = base(); b.locations[0].city = ''; b.locations[0].clusterId = 'nope'; b.locations[0].collectorUserId = ''; b.stores = b.stores.slice(1); b.pos.pop();
+  m = model(b);
+  check(m.cities[m.cities.length - 1].name === '' && m.gaps === 4, 'org chart: a branch with no city, area, collector or store shows four missing links, under no city');
+  b = base(); b.cars.push({ id: 'C9', locationId: 'zz', label: 'Lost', driverUserId: 'dr' }); b.pos.push({ id: 'P9', ownerType: 'car', ownerId: 'zz', label: 'P9', assignedUserId: 'dr' }); b.clusters.push({ id: 'B', name: 'Empty', clusterManagerUserId: 'am' });
+  m = model(b);
+  check(m.loose.map(function (x) { return x.kind + x.id; }).join() === 'clusterB,carC9,posP9' && m.gaps === 2, 'org chart: records linked to no branch are listed apart, never dropped');
+  check(model({}).gaps === 0 && ox.octModel_({}).cities.length === 0, 'org chart: an empty company draws nothing and does not fail');
+})();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
