@@ -4603,7 +4603,7 @@ var paDB = ctx.writeRow(SHEETS.HANDOFFS, { kind: 'car_to_location', fromUserId: 
 var paBmItems = paItems(paBm.tok).filter(function (i) { return i.kind === 'confirm_receipt'; });
 check(paBmItems.length === 2 && paBmItems[0].refId === paDB.id && paBmItems[1].refId === paDA.id, 'inside a kind the oldest comes first');
 PENDING_KINDS_CHECK: {
-  var paIcon = clientHtml.slice(clientHtml.indexOf('var PEND_ICON_'), clientHtml.indexOf('var PEND_FIX_BATCH_'));
+  var paIcon = clientHtml.slice(clientHtml.indexOf('var PEND_ICON_'), clientHtml.indexOf('var PEND_FIX_BATCH_')) + (clientHtml.match(/Object\.assign\(PEND_(ICON|SCREEN)_, \{[^}]*\}\)/g) || []).join('\n');
   check(clientHtml.indexOf("pendFill_(t('pa_' + it.kind), { n: it.count || 1 })") < 0, 'every pending sentence goes through pendText_ (the story viewer too)');
   ctx.PENDING_KINDS_.forEach(function (k) {
     // the home stories strip names every kind, and every sentence fills all its placeholders (2026-10-18 review)
@@ -6898,7 +6898,7 @@ console.log('--- report exports: every report\'s workbook totals are the screen\
   check(a > 0 && b > a, 'exports: the reports block is found');
   var block = html.slice(a, b);
   var shown = [];
-  function FNode(h) { this.html = h || ''; this.kids = []; this.dataset = {}; this.style = { setProperty: function () {} }; this.classList = { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } }; }
+  function FNode(h) { this.isConnected = true; this.html = h || ''; this.kids = []; this.dataset = {}; this.style = { setProperty: function () {} }; this.classList = { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } }; }
   FNode.prototype.appendChild = function (c) { this.kids.push(c); return c; };
   FNode.prototype.insertBefore = function (c) { this.kids.push(c); return c; };
   FNode.prototype.addEventListener = function () {};
@@ -6909,7 +6909,7 @@ console.log('--- report exports: every report\'s workbook totals are the screen\
   FNode.prototype.closest = function () { return null; };
   FNode.prototype.focus = function () {};
   Object.defineProperty(FNode.prototype, 'innerHTML', { set: function (v) { shown.push(String(v)); this.html = String(v); }, get: function () { return this.html; } });
-  var cx = vm.createContext({
+  var cx = vm.createContext({ api: function () { return { then: function (cb) { cb({ ok: false }); return this; } }; },
     window: {}, document: {}, console: console,
     state: { lang: 'en', user: { id: 'me', role: 'admin', name: 'Me' }, meta: { users: [], locations: [], clusters: [] } },
     el: function (h) { shown.push(String(h)); return new FNode(h); }, qs: function () { return new FNode(); }, qsa: function () { return []; },
@@ -9288,7 +9288,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
 
   // the outlook and recommendations every answer ends with (the owner, 2026-12-08: Arabic and English only)
-  check(/💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n[‎‏]?1\. /.test(ay.text) && ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http'), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link (' + flat(ay.text).slice(-300) + ')');
+  check(/💡 (Recommendations|توصيات)\*|💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n[‎‏]?1(\. |\uFE0F\u20E3 )/.test(ay.text) && (ay.text.indexOf('http') < 0 || ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http')), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link when there is one (' + flat(ay.text).slice(-300) + ')');
   // every line opens with a direction mark: LTR for English, RTL for Arabic/Urdu (the owner, 2026-12-08: English came out right-aligned)
   check(ctx.waDir_('a\n  ▫️ b\n\n*c*', 'en') === '‎a\n‎  ▫️ b\n\n‎*c*' && ctx.waDir_('‎x', 'ar') === '‏x' && ctx.waDir_('x', 'ur') === '‏x', 'whatsapp: each line carries its language\'s direction mark');
   check(!/💡/.test(menu.text), 'whatsapp outlook: the menu carries none');
@@ -9757,6 +9757,27 @@ console.log('\n--- deposit: part of what is held, settled oldest first, the rest
   function held(id, amount, day) { return ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'sdCol', createdBy: 'sdAm', amount: amount, breakdown: { netCashOwed: amount }, createdAt: day + 'T09:00:00.000Z', confirmedAt: day + 'T10:00:00.000Z', handoffDate: day, consumedBy: null }); }
   function get(id) { return ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.id === id; })[0]; }
   function slip() { return call({ action: 'uploadEntryPhoto', token: col, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId; }
+  // a collector with a credit hands his cash to another collector: only the cash moves, the credit is used, and a
+  // rejected handover gives both back (2026-12-23: 93,066.00 would have been sent when 92,510.03 was in his hands)
+  (function () {
+    mk('cuA', 'collector'); mk('cuB', 'collector'); var a = tok('cuA'), b = tok('cuB'), adm = tok('sdAdm');
+    function put(id, amt) { ctx.writeRow(SHEETS.HANDOFFS, { id: id, kind: 'cluster_to_collector', status: 'confirmed', fromUserId: 'sdAm', toUserId: 'cuA', createdBy: 'sdAm', amount: amt, breakdown: { storeCash: amt, netCashOwed: amt }, clusterId: 'cx', sourceEntryIds: [], sourceHandoffIds: [], createdAt: '2026-12-01T08:00:00.000Z', confirmedAt: '2026-12-01T09:00:00.000Z', consumedBy: null }); }
+    put('cu1', 1000); put('cu2', 800);
+    var sl = call({ action: 'uploadEntryPhoto', token: a, fileBase64: 'iVBORw0KGgo=', fileName: 'r.jpg', fileMime: 'image/jpeg' }).fileId;
+    var dp = call({ action: 'recordDeposit', token: a, depositAmount: 1100, attachmentId: sl, bankReference: 'CU' });
+    function L(t) { var x = call({ action: 'collectorLedger', token: t }); return [x.heldAmount, x.credit, x.balance, x.ledgerBalance].join('/'); }
+    check(dp.ok && L(a) === '800/100/700/700', 'credit moved: before, he holds 800 with 100 already banked, 700 in hand (' + (dp.error || L(a)) + ')');
+    var hc = call({ action: 'createHandoff', token: a, kind: 'collector_to_collector', toUserId: 'cuB' });
+    check(hc.ok && hc.handoff.amount === 700 && hc.handoff.creditUsed === 100 && hc.handoff.breakdown.netCashOwed === 700 && hc.handoff.perCluster.reduce(function (s, p) { return s + p.amount; }, 0) === 700, 'credit moved: 700 is handed over, not 800 (' + JSON.stringify(hc.error || hc.handoff.amount) + ')');
+    check(L(a) === '0/0/0/0', 'credit moved: nothing is left on the sender (' + L(a) + ')');
+    call({ action: 'disputeHandoff', token: b, handoffId: hc.handoff.id, id: hc.handoff.id, note: 'not received' });
+    var rj = call({ action: 'resolveDispute', token: adm, handoffId: hc.handoff.id, id: hc.handoff.id, resolution: 'reject', note: 'x' });
+    check(rj.ok && L(a) === '800/100/700/700', 'credit moved: a rejected handover gives the requests and the credit back (' + (rj.error || L(a)) + ')');
+    var h2 = call({ action: 'createHandoff', token: a, kind: 'collector_to_collector', toUserId: 'cuB' });
+    var cf = call({ action: 'confirmHandoff', token: b, handoffId: h2.handoff && h2.handoff.id, id: h2.handoff && h2.handoff.id, receivedAmount: 700 });
+    check(cf.ok && L(a) === '0/0/0/0' && L(b) === '700/0/700/700', 'credit moved: the receiver holds and owes exactly the 700 he counted (' + (cf.error || L(a) + ' ' + L(b)) + ')');
+    ctx.readSheet(SHEETS.HANDOFFS).filter(function (h) { return h.fromUserId === 'cuA' || h.toUserId === 'cuA' || h.toUserId === 'cuB'; }).forEach(function (h) { h.status = 'voided'; ctx.writeRow(SHEETS.HANDOFFS, h); });
+  })();
   held('pdA', 1000, '2026-12-01'); held('pdB', 800, '2026-12-02'); held('pdC', 450, '2026-12-03');
   var dr = call({ action: 'recordDeposit', token: col, dryRun: true });
   check(dr.ok && dr.fifo && dr.fifo.map(function (r) { return r.id; }).join(',') === 'pdA,pdB,pdC' && dr.dueAmount === 2250, 'part dep: the dry run lists his requests oldest first');

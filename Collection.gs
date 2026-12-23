@@ -1388,13 +1388,24 @@ function createCollectorHandoff_(req, user) {
   }
   var held = collectorHeld_(holderId);
   if (!held.length) return { ok: false, error: 'no_held_cash' };
-  var amount = Math.round(held.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0) * 100) / 100;
+  var gross = Math.round(held.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0) * 100) / 100;
+  // money he already banked toward these requests (a part deposit) is not in his hands: the cash that moves is what is
+  // left, the same figure as "cash with me", and the credit is used up by this handover (2026-12-23). A rejected or
+  // cancelled handover gives the credit back with the requests (collectorCredit_ reads live ones only).
+  var credit = collectorCredit_(holderId), amount = Math.round((gross - credit) * 100) / 100;
+  if (!(amount > 0.004)) return { ok: false, error: 'no_held_cash' };
+  var bd = sumBreakdowns_(held.map(function (x) { return x.breakdown; })), perC = collectorPerCluster_(held);
+  if (Math.abs(credit) > 0.004) {
+    bd = Object.assign({}, bd, { netCashOwed: amount });
+    perC = collectorPerCluster_([{ kind: 'collector_to_collector', amount: amount, perCluster: perC }]);
+  }
   var h = {
     id: Utilities.getUuid(), kind: 'collector_to_collector', fromUserId: holderId, createdBy: user.id, toUserId: to.id, amount: amount,
-    breakdown: sumBreakdowns_(held.map(function (x) { return x.breakdown; })), perCluster: collectorPerCluster_(held),
+    breakdown: bd, perCluster: perC,
     note: String(req.note || '').trim().slice(0, 1000), sourceEntryIds: [], sourceHandoffIds: held.map(function (x) { return x.id; }),
     consumedBy: null, status: 'pending', createdAt: new Date().toISOString()
   };
+  if (Math.abs(credit) > 0.004) h.creditUsed = credit;
   var dctx = hoDateCtx_();
   if (req.dryRun) return hoDryRun_(dctx, h);
   var derr = hoStampDate_(dctx, h, req.handoffDate, req.dateChangeReason, user);
@@ -2776,6 +2787,7 @@ function collectorCredit_(userId, H) {
   var c = 0;
   (H || readSheet(SHEETS.HANDOFFS)).forEach(function (d) {
     if (d && d.kind === 'deposit' && d.fromUserId === userId && d.status !== 'voided' && d.overDeposit) c += Number(d.overDeposit.by || 0);
+    else if (d && d.kind === 'collector_to_collector' && d.fromUserId === userId && d.creditUsed && ['rejected', 'voided', 'returned'].indexOf(d.status) < 0) c -= Number(d.creditUsed || 0);
   });
   return Math.round(c * 100) / 100;
 }
@@ -2801,7 +2813,7 @@ function actionCollectorLedger_(req, user) {
     if (h.consumedBy && byId[h.consumedBy]) { var o = outs[h.consumedBy] || (outs[h.consumedBy] = 0); outs[h.consumedBy] = o + amt; }
   });
   Object.keys(outs).forEach(function (cid) {
-    var c = byId[cid], extra = c.kind === 'deposit' && c.overDeposit ? Number(c.overDeposit.by || 0) : 0;
+    var c = byId[cid], extra = c.kind === 'deposit' && c.overDeposit ? Number(c.overDeposit.by || 0) : c.kind === 'collector_to_collector' ? -Number(c.creditUsed || 0) : 0;
     ev.push({ t: c.kind === 'deposit' ? 'deposit' : 'handon', at: c.kind === 'deposit' ? depBankedAt_(c) : (c.confirmedAt || c.createdAt), id: c.id, txNo: c.txNo, kind: c.kind, amount: -(outs[cid] + extra), extra: extra || 0, to: c.toUserId || null, ref: c.kind === 'deposit' ? (c.bankReference || '') : '', status: c.status,
       short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag, backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '', partial: c.kind === 'deposit' && c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
   });
@@ -3561,7 +3573,7 @@ function actionDataHealthCheck_(req, user) {
     var liveE = srcE.filter(function (e) { return e && !e.voided; });
     var fromE = liveE.length ? Number(computeNet_(liveE, vatHist).netCashOwed || 0) : 0;
     if (!srcH.length && !srcE.length) return;
-    var expect = fromH + fromE;
+    var expect = fromH + fromE - Number(h.creditUsed || 0);
     if (Math.abs(r2(expect) - r2(declared)) > 0.05) add('sum', h, 'declared amount differs from what its sources carried', expect, declared);
   });
   Object.keys(holder).forEach(function (id) {
