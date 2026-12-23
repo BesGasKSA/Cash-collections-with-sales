@@ -298,9 +298,16 @@ function actionAdminSaveOdooMap_(req, user) {
   next.warehouses = Object.assign(Object.create(null), cur.warehouses || {});
   next.analytics = Object.assign(Object.create(null), cur.analytics || {});
   if (!merge(next.shops, d.shops, locs) || !merge(next.products, d.products, prods) || !merge(next.warehouses, d.warehouses, locs) || !merge(next.analytics, d.analytics, locs)) return { ok: false, error: 'invalid_input' };
-  var save = { shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), analytics: Object.assign({}, next.analytics), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
+  // the type (car or store) read from the name can be corrected by hand (2026-12-23, the owner); '' goes back to the name
+  var kinds = {}, KT = ['analytics', 'warehouses', 'shops'], KV = Object.assign(Object.create(null), { car: 1, store: 1 }), dk = d.kinds || {};
+  for (var ki = 0; ki < KT.length; ki++) {
+    var kt = KT[ki], tgt = Object.assign(Object.create(null), (cur.kinds || {})[kt] || {});
+    if (!merge(tgt, hasOwn_(dk, kt) ? dk[kt] : null, KV)) return { ok: false, error: 'invalid_input' };
+    kinds[kt] = Object.assign({}, tgt);
+  }
+  var save = { kinds: kinds, shops: Object.assign({}, next.shops), warehouses: Object.assign({}, next.warehouses), analytics: Object.assign({}, next.analytics), products: Object.assign({}, next.products), savedAt: new Date().toISOString(), savedBy: user.id };
   setScriptProp_('ODOO_MAP', JSON.stringify(save));
-  logAudit_('odoo_map', user.id, Object.keys(save.analytics).length + ' analytic accounts, ' + Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products');
+  logAudit_('odoo_map', user.id, Object.keys(save.analytics).length + ' analytic accounts, ' + Object.keys(save.warehouses).length + ' warehouses, ' + Object.keys(save.shops).length + ' shops, ' + Object.keys(save.products).length + ' products' + (d.kinds ? '; type set: ' + JSON.stringify(d.kinds).slice(0, 300) : ''));
   return { ok: true, map: save };
 }
 

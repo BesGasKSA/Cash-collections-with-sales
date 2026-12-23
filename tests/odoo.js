@@ -132,7 +132,14 @@ var vo = call({ action: 'odooVariance', token: tok('oOps'), dateFrom: '2026-12-0
 check(vo.ok && vo.costShown === false && !vo.cells.some(function (x) { return 'unitCost' in x; }), 'variance: a role that may not read costs gets none (' + (vo.error || '') + ')');
 var vp = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02', locationId: 'oL1' });
 check(vp.ok && vp.T.odoo === 940 && vp.branches.length === 1, 'variance: the branch filter narrows both sides');
+var kd = call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': 'car' }, shops: { '3': 'store' } } } });
+check(kd.ok && kd.map.kinds.analytics['12'] === 'car' && kd.map.kinds.shops['3'] === 'store' && kd.map.products['9'] === 'oP1', 'odoo type: saved by hand, the matches stay');
+check(call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': 'truck' } } } }).error === 'invalid_input', 'odoo type: only car or store');
+check(call({ action: 'adminSaveOdooMap', token: fin, data: { kinds: { analytics: { '12': 'car' } } } }).error === 'forbidden', 'odoo type: finance cannot change it');
 var vm = call({ action: 'adminSaveOdooMap', token: adm, data: { analytics: { '12': 'oL1' } } });
+check(vm.ok && vm.map.kinds.analytics['12'] === 'car', 'odoo type: saving matches keeps it');
+var kd2 = call({ action: 'adminSaveOdooMap', token: adm, data: { kinds: { analytics: { '12': '' } } } });
+check(kd2.ok && !('12' in kd2.map.kinds.analytics) && kd2.map.kinds.shops['3'] === 'store' && call({ action: 'adminGetOdooMap', token: fin }).map.kinds.shops['3'] === 'store', 'odoo type: cleared goes back to the name, the others stay');
 var v2 = call({ action: 'odooVariance', token: fin, dateFrom: '2026-12-01', dateTo: '2026-12-02' });
 check(vm.ok && v2.ok && v2.unmatched.length === 0 && v2.branches.filter(function (x) { return x.key === 'oL1'; })[0].odoo === 1240, 'variance: a saved analytic match is used');
 
