@@ -9173,6 +9173,25 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var pc = hook('966500000005', '2'), spec = cardOf(picOf(pc)) || {}, specJ = JSON.stringify(spec);
   check(pc.replies.length === 2 && pc.replies[0].type === 'image' && (pc.replies[1].interactive || {}).type === 'button' && specJ.indexOf('1,234.50') >= 0 && specJ.indexOf('9,876') < 0,
     'whatsapp: with a card address the answer opens with its signed picture, whose figures are the person\'s own (' + specJ.slice(0, 240) + ')');
+  // every heading names the period asked for (2026-12-23, the owner: today's picture was headed "yesterday")
+  (function () {
+    var YD = { ar: /أمس/, en: /yesterday/i, ur: /^کل کی|^کل بمقابلہ/ }, TD = { ar: /اليوم/, en: /today/i, ur: /آج/ }, adm = U('waAdm');
+    ['ar', 'en', 'ur'].forEach(function (lg) {
+      var heads = function (intent, simple) {
+        // the sample has sales today only: the same figures stand in for the other periods
+        var day0 = ctx.waSalesDay_, rng0 = ctx.waSalesRange_, now = ctx.todayRiyadh_();
+        if (intent !== 'today') { ctx.waSalesDay_ = function (u, d, p) { return day0(u, now, p); }; ctx.waSalesRange_ = function (u, f, t, p) { return rng0(u, now, now, p); }; }
+        var c = {}, keep = ctx.waSalesDash_; if (simple) ctx.waSalesDash_ = function () { throw new Error('no dash'); };
+        try { ctx.waAnswer_(ctx.waAsLang_(adm, lg), intent, c, ''); } finally { ctx.waSalesDash_ = keep; ctx.waSalesDay_ = day0; ctx.waSalesRange_ = rng0; }
+        return ((c.page || {}).b || []).filter(function (b) { return ['eq', 'pairs'].indexOf(b.k) >= 0; }).map(function (b) { return b.t; });
+      };
+      var td = heads('today'), yd = heads('yday'), mt = heads('mtd'), sm = heads('today', true);
+      check(td.length >= 2 && td.every(function (t) { return TD[lg].test(t) && !YD[lg].test(t); }), 'whatsapp picture ' + lg + ': sales today is headed today, never yesterday (' + td.join(' | ') + ')');
+      check(yd.length >= 2 && yd.every(function (t) { return YD[lg].test(t); }), 'whatsapp picture ' + lg + ': sales yesterday is still headed yesterday (' + yd.join(' | ') + ')');
+      check(mt.indexOf(ctx.WA_T_[lg].fEqP) >= 0 && mt.indexOf(ctx.WA_T_[lg].fEq) < 0, 'whatsapp picture ' + lg + ': the month\'s cash equation names no single day (' + mt.join(' | ') + ')');
+      check(sm.length === 1 && TD[lg].test(sm[0]), 'whatsapp picture ' + lg + ': the simple picture of today says today too (' + sm.join() + ')');
+    });
+  })();
   var arc = hook('966500000005', 'رصيدي'), arJ = JSON.stringify(cardOf(picOf(arc)) || {});
   check(/"lang":"ar"/.test(arJ) && /نقديتك/.test(arJ), 'whatsapp: an Arabic question gets an Arabic card (' + arJ.slice(0, 160) + ')');
   // the full report (2026-12-08): one picture, its spec gzipped in the link, its summary the caption

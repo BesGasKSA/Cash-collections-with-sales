@@ -754,21 +754,21 @@ var WA_X_ = {
 
 // The full report's words (the owner, 2026-12-08: "full page report with all dashboards and charts")
 var WA_F_ = {
-  ar: { btn: 'التقرير الكامل', menu: 'صورة واحدة فيها كل الأرقام والرسوم البيانية', fH: 'التقرير الكامل', fEq: 'معادلة نقدية أمس', fTrend: 'المبيعات آخر 30 يوماً',
+  ar: { btn: 'التقرير الكامل', menu: 'صورة واحدة فيها كل الأرقام والرسوم البيانية', fH: 'التقرير الكامل', fEq: 'معادلة نقدية أمس', fEqT: 'معادلة نقدية اليوم', fEqP: 'معادلة النقدية', fTrend: 'المبيعات آخر 30 يوماً',
     fMonths: 'المبيعات شهراً بشهر', fTop: 'الفروع الأعلى مبيعاً أمس', fProd: 'الأصناف الأكثر بيعاً أمس (وحدات)', fCol: 'التحصيل أمس', fColBy: 'النقد غير المودَع حسب المحصل',
     fBrRem: 'النقد غير المودَع حسب الفرع', fPend: 'ما ينتظرك', fNoPend: 'لا شيء ينتظرك الآن', fAvg: 'متوسط اليوم', fTotal: 'الإجمالي', fBest: 'أعلى شهر',
     fCap: '🖼️ افتح الصورة لترى التقرير كاملاً.', fNoPic: 'تعذّر إرسال الصورة الآن، وهذا ملخصها:', fAsOf: 'حتى الساعة {time} بتوقيت الرياض', fHeld: 'معك الآن', fBranches: 'الفروع التي أدخلت أمس',
     fMiss: 'بلا إدخال', fPartial: 'الشهر الحالي حتى أمس', fNone: 'لا بيانات لعرضها.',
     fPer: 'ملخص الأسبوع والشهر والربع الماضي', fPerN: 'كل فترة مقارنة بالفترة التي قبلها', fLW: 'الأسبوع الماضي', fLM: 'الشهر الماضي', fLQ: 'الربع الماضي',
     fPrevP: 'الفترة السابقة', fDaily: 'متوسط اليوم', fUnits: 'الوحدات المباعة', fBestBr: 'أعلى فرع', fNet: 'صافي النقد', fNoPrev: 'لا مقارنة' },
-  en: { btn: 'Full report', menu: 'One picture with every figure and chart', fH: 'Full report', fEq: 'Yesterday\'s cash equation', fTrend: 'Sales, last 30 days',
+  en: { btn: 'Full report', menu: 'One picture with every figure and chart', fH: 'Full report', fEq: 'Yesterday\'s cash equation', fEqT: 'Today\'s cash equation', fEqP: 'Cash equation', fTrend: 'Sales, last 30 days',
     fMonths: 'Sales month by month', fTop: 'Top branches yesterday', fProd: 'Top products yesterday (units)', fCol: 'Collections yesterday', fColBy: 'Cash not banked, by collector',
     fBrRem: 'Cash not banked, by branch', fPend: 'Waiting on you', fNoPend: 'Nothing is waiting on you', fAvg: 'Daily average', fTotal: 'Total', fBest: 'Best month',
     fCap: '🖼️ Open the picture to see the full report.', fNoPic: 'The picture could not be sent just now. Its summary:', fAsOf: 'As of {time}, Riyadh time', fHeld: 'With you now', fBranches: 'Branches that entered yesterday',
     fMiss: 'did not enter', fPartial: 'This month to yesterday', fNone: 'Nothing to show.',
     fPer: 'Last week, last month and last quarter', fPerN: 'Each period against the one before it', fLW: 'Last week', fLM: 'Last month', fLQ: 'Last quarter',
     fPrevP: 'Period before', fDaily: 'Daily average', fUnits: 'Units sold', fBestBr: 'Top branch', fNet: 'Net cash', fNoPrev: 'No comparison' },
-  ur: { btn: 'مکمل رپورٹ', menu: 'ایک تصویر میں تمام اعداد اور چارٹ', fH: 'مکمل رپورٹ', fEq: 'کل کی نقدی کا حساب', fTrend: 'پچھلے 30 دن کی فروخت',
+  ur: { btn: 'مکمل رپورٹ', menu: 'ایک تصویر میں تمام اعداد اور چارٹ', fH: 'مکمل رپورٹ', fEq: 'کل کی نقدی کا حساب', fEqT: 'آج کی نقدی کا حساب', fEqP: 'نقدی کا حساب', fTrend: 'پچھلے 30 دن کی فروخت',
     fMonths: 'مہینہ وار فروخت', fTop: 'کل سب سے زیادہ فروخت والی برانچیں', fProd: 'کل سب سے زیادہ بکنے والی اشیاء (یونٹ)', fCol: 'کل کی وصولی', fColBy: 'بینک میں جمع نہ ہونے والی نقدی، کلیکٹر کے حساب سے',
     fBrRem: 'بینک میں جمع نہ ہونے والی نقدی، برانچ کے حساب سے', fPend: 'آپ کے منتظر', fNoPend: 'ابھی آپ کا کچھ منتظر نہیں', fAvg: 'روزانہ اوسط', fTotal: 'کل', fBest: 'بہترین مہینہ',
     fCap: '🖼️ مکمل رپورٹ دیکھنے کے لیے تصویر کھولیں۔', fNoPic: 'ابھی تصویر نہیں بھیجی جا سکی۔ اس کا خلاصہ:', fAsOf: 'ریاض کے وقت {time} تک', fHeld: 'ابھی آپ کے پاس', fBranches: 'کل اندراج کرنے والی برانچیں',
@@ -1470,7 +1470,7 @@ function waAnswerPage_(spec, extra, T) {
   var tiles = [[spec.bigLabel || spec.title, String(spec.big) + (spec.unit ? ' ' + spec.unit : ''), '', '']];
   (spec.rows || []).forEach(function (r) { if (r && !(r[0] === spec.bigLabel && r[1] === spec.big)) tiles.push([r[0], String(r[1]), '', '']); });
   var B = [{ k: 'tiles', items: tiles.slice(0, 6) }];
-  if (spec.eq && spec.eq.length) B.push({ k: 'eq', t: T.fEq, rows: spec.eq });
+  if (spec.eq && spec.eq.length) B.push({ k: 'eq', t: spec.eqT || T.fEq, rows: spec.eq });
   (extra || []).forEach(function (b) { if (b && b.items ? b.items.length : b) B.push(b); });
   var hm = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm');
   return { page: 1, lang: spec.lang, title: spec.title, sub: spec.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B };
@@ -1486,6 +1486,9 @@ var WA_DASH_ = {
   ar: { posNote: 'تودع مباشرة في البنك', ddep: 'إيداعات الموازنات', sales: 'المبيعات', card: 'مبيعات الشبكة (POS)', net: 'صافي النقد', dep: 'المودع', br: 'الفروع', units: 'الوحدات المباعة', trend: 'المبيعات آخر 30 يوماً', months: 'المبيعات شهراً بشهر', col: 'التحصيل', top: 'الفروع حسب المبيعات', prod: 'الأصناف الأكثر بيعاً (وحدات)', credit: 'المبيعات الآجلة', avg: 'متوسط الفرع', cashShare: 'نسبة النقد', spark: 'آخر 30 يوماً' },
   en: { posNote: 'Deposited straight to the bank', ddep: 'Other bank deposits', sales: 'Sales', card: 'POS sales', net: 'Net cash', dep: 'Deposited', br: 'Branches', units: 'Units sold', trend: 'Sales, last 30 days', months: 'Sales month by month', col: 'Collections', top: 'Branches by sales', prod: 'Top products (units)', credit: 'Credit sales', avg: 'Average per branch', cashShare: 'Paid in cash', spark: 'Last 30 days' },
   ur: { posNote: 'سیدھا بینک میں جمع', ddep: 'دیگر بینک جمع', sales: 'فروخت', card: 'کارڈ (POS) فروخت', net: 'خالص نقد', dep: 'جمع شدہ', br: 'برانچیں', units: 'فروخت شدہ یونٹ', trend: 'فروخت، آخری 30 دن', months: 'ماہانہ فروخت', col: 'وصولی', top: 'فروخت کے لحاظ سے برانچیں', prod: 'سب سے زیادہ بکنے والی اشیاء (یونٹ)', credit: 'ادھار فروخت', avg: 'فی برانچ اوسط', cashShare: 'نقد ادائیگی', spark: 'آخری 30 دن' } };
+// the cash equation's heading names the day its figures are of (2026-12-23: today's picture said yesterday's);
+// a range has its period in the picture's own title
+function waEqTitle_(T, day, rng) { return rng ? T.fEqP : day === todayRiyadh_() ? T.fEqT : day === yesterdayRiyadh_() ? T.fEq : T.fEqP; }
 function waSalesDash_(user, T, lang, o) {
   var D = WA_DASH_[lang] || WA_DASH_.en, G = WA_LG_[lang] || WA_LG_.en, m = waMoney_, R = function (n) { return Math.round(Number(n || 0)); };
   var safe = function (f) { try { return f(); } catch (e) { return null; } };
@@ -1506,7 +1509,7 @@ function waSalesDash_(user, T, lang, o) {
   tiles.push([D.units, String(waAiR2_(units)), '', ''], [D.avg, m(active ? sd.gross / active : 0), '', ''],
     [D.cashShare, sd.gross > 0.004 ? Math.round(Math.max(0, sd.gross - sd.dep - sd.credit) / sd.gross * 100) + '%' : '0%', '', '']);
   B.push({ k: 'tiles', items: tiles });
-  if (o.eq && o.eq.length) B.push({ k: 'eq', t: T.fEq, rows: o.eq });
+  if (o.eq && o.eq.length) B.push({ k: 'eq', t: waEqTitle_(T, day, rng), rows: o.eq });
   // a range: its days; a day: the last week, month and quarter against the ones before them
   if (rng) { (waSalesBlocks_(sd, T, lang) || []).forEach(function (b) { if (b.k === 'cols') B.push(b); }); }
   else {
@@ -1583,12 +1586,12 @@ function waVideoWeek_(user, day, place, sd, lang) {
   var out = {}, wd = waAddDays_(day, -7), sw = null;
   try { sw = waSalesDay_(user, wd, place); } catch (e) { sw = null; }
   if (sw) {
-    var dn = X.days[new Date(day + 'T12:00:00Z').getUTCDay()];
-    out.dow = { t: X.dow, now: dn + ' ' + day.slice(8, 10) + '/' + day.slice(5, 7), before: dn + ' ' + wd.slice(8, 10) + '/' + wd.slice(5, 7),
+    var dn = X.days[new Date(day + 'T12:00:00Z').getUTCDay()], dt = day === todayRiyadh_() ? X.dowT : X.dow;
+    out.dow = { t: dt, now: dn + ' ' + day.slice(8, 10) + '/' + day.slice(5, 7), before: dn + ' ' + wd.slice(8, 10) + '/' + wd.slice(5, 7),
       items: [[V.sales, R(sd.gross), R(sw.gross)], [X.cashS, R(Math.max(0, sd.gross - sd.dep - sd.credit)), R(Math.max(0, sw.gross - sw.dep - sw.credit))], [V.card, R(sd.dep), R(sw.dep)], [V.credit, R(sd.credit), R(sw.credit)],
         [V.net, R(sd.net), R(sw.net)], [V.units, R(units(sd)), R(units(sw))], [V.br, sellers(sd), sellers(sw)]] };
     var pb = Object.create(null); (sw.products || []).forEach(function (x) { pb[x.name] = x.units; });
-    if ((sd.products || []).length) out.dowProd = { t: X.dow + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: out.dow.now, before: out.dow.before,
+    if ((sd.products || []).length) out.dowProd = { t: dt + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: out.dow.now, before: out.dow.before,
       items: sd.products.slice(0, 8).map(function (x) { return [x.name, R(x.units), R(pb[x.name] || 0)]; }) };
   }
   var dw = new Date(day + 'T12:00:00Z').getUTCDay(), start = waAddDays_(day, -dw), lStart = waAddDays_(start, -7);
@@ -1941,6 +1944,7 @@ function waAnswer_(user, intent, out, text) {
         waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: rng ? dayWord : dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
         card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
+        out.spec.eqT = waEqTitle_(T, day, rng);
         out.extra = waSalesBlocks_(sd, T, lang);
         try {
           out.page = waSalesDash_(user, T, lang, { sd: sd, prev: prev, place: place, day: day, rng: rng, missing: missing, eq: waEqRows_(sd, G, T),
