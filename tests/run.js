@@ -22,6 +22,8 @@ var ctx = harness.buildContext();
 ctx.REFILL_GUARD_BLOCKS_ = true;
 // archiving is off in the live system (2026-10-29); the older sections still exercise its logic here
 ctx.ARCHIVE_OFF_ = false;
+// the after-midnight question (tests/copied-day.js) must not depend on when the tests run
+ctx.riyadhHour_ = function () { return 12; };
 var SHEETS = ctx.SHEETS;
 
 // mirrors doPost's own try/catch (route_ itself throws on auth/permission
@@ -5180,7 +5182,7 @@ check(call({ action: 'createDailyEntry', token: jrBm.tok, date: jrToday, sourceT
 check(call({ action: 'adminSetConfig', token: adminTok, data: { discountLimit: 20 } }).ok, 'a discount limit per line');
 var dsOk = call({ action: 'createDailyEntry', token: jrBm.tok, date: dsDay(8), sourceType: 'store', sourceId: dsLoc, cashSales: 200, discountAmount: 25, discountReason: 'manager_approved', submissionId: 'ds-4' });
 check(dsOk.ok && dsOk.entry.discountAmount === 25 && dsOk.entry.discountReason === 'manager_approved' && dsOk.entry.discountFlag === true, 'a discount above the limit is saved, flagged for Finance');
-var dsSmall = call({ action: 'createDailyEntry', token: jrBm.tok, date: dsDay(9), sourceType: 'store', sourceId: dsLoc, cashSales: 200, discountAmount: 5, discountReason: 'loyal_customer', submissionId: 'ds-5' });
+var dsSmall = call({ action: 'createDailyEntry', token: jrBm.tok, date: dsDay(9), sourceType: 'store', sourceId: dsLoc, cashSales: 200, discountAmount: 5, discountReason: 'loyal_customer', submissionId: 'ds-5', sameDayOk: true });
 check(dsSmall.ok && !dsSmall.entry.discountFlag, 'one under it is not');
 check(call({ action: 'adminSetConfig', token: adminTok, data: { discountLimit: -1 } }).error === 'invalid_setting', 'the limit is never negative');
 call({ action: 'adminSetConfig', token: adminTok, data: { discountLimit: 0 } });
@@ -5524,7 +5526,7 @@ console.log('--- a day is never entered twice (2026-10-12) ---');
   var mgrDup = call({ action: 'createDailyEntry', token: adminTok, date: D1, sourceType: 'store', sourceId: jrStore.id, cashSales: 100, submissionId: 'dup-d' });
   check(mgrDup.error === 'day_already_entered', 'and by anyone else, not only the person who entered it');
   var rows = [{ date: D2, sourceType: 'store', sourceId: jrStore.id, cashSales: 70, submissionId: 'dup-e' }, { date: D2, sourceType: 'store', sourceId: jrStore.id, cashSales: 30, submissionId: 'dup-e' }];
-  var e1 = call({ action: 'importDailyEntries', token: jrBm.tok, rows: rows }), e2 = call({ action: 'importDailyEntries', token: jrBm.tok, rows: rows });
+  var e1 = call({ action: 'importDailyEntries', token: jrBm.tok, sameDayOk: true, rows: rows }), e2 = call({ action: 'importDailyEntries', token: jrBm.tok, rows: rows });
   check(e1.created === 2 && e2.ok && e2.already && n() === 3, 'one form of two lines is saved once even when sent twice');
   check(call({ action: 'voidEntries', token: jrBm.tok, ids: [a.entry.id], reason: 'retype' }).ok, 'cancelling the open day');
   var f = call({ action: 'createDailyEntry', token: jrBm.tok, date: D1, sourceType: 'store', sourceId: jrStore.id, cashSales: 110, submissionId: 'dup-f' });
@@ -6621,7 +6623,7 @@ console.log('--- a sale without stock is saved and flagged, never refused (2026-
   var n = 0;
   function day(date, lines, extra) {
     var sub = 'ns-' + (++n);
-    var p = { action: 'importDailyEntries', token: adminTok, rows: lines.map(function (l) { return { date: date, sourceType: 'store', sourceId: nsStore.id, submissionId: sub, productId: l[0].id, qty: l[1], unitPrice: l[0].unitPrice, cashSales: l[1] * l[0].unitPrice }; }) };
+    var p = { action: 'importDailyEntries', token: adminTok, sameDayOk: true, rows: lines.map(function (l) { return { date: date, sourceType: 'store', sourceId: nsStore.id, submissionId: sub, productId: l[0].id, qty: l[1], unitPrice: l[0].unitPrice, cashSales: l[1] * l[0].unitPrice }; }) };
     if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; });
     return call(p);
   }

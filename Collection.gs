@@ -841,6 +841,53 @@ function sameSale_(a, b) {
   function n(v) { return Math.round(Number(v || 0) * 100); }
   return n(a.cashSales) === n(b.cashSales) && n(a.posSales) === n(b.posSales) && (a.productId || null) === (b.productId || null) && n(a.qty) === n(b.qty);
 }
+// ---------- A day copied onto another date (2026-12-27, the owner: DAY-2026-002897) ----------
+// The rule above looks at one date only. A day typed after midnight went in under the new date, then again
+// under the right one: ten equal lines, two handovers, 47,030 asked for twice. So a source's sales are also
+// held against its other days within COPY_DAYS_: three or more lines all equal is a copy, refused; the same
+// total otherwise (a small branch can sell the same twice) is asked about, once (req.sameDayOk).
+var COPY_DAYS_ = 3, NIGHT_UNTIL_ = 6;
+function riyadhHour_() { return Number(Utilities.formatDate(new Date(), 'Asia/Riyadh', 'H')); }
+function dayPrint_(rows) {
+  function n(v) { return Math.round(Number(v || 0) * 100); }
+  var s = rows.filter(entryHasSales_);
+  return { n: s.length, total: s.reduce(function (a, e) { return a + n(e.cashSales) + n(e.posSales); }, 0),
+    key: s.map(function (e) { return [e.productId || '', n(e.qty), n(e.cashSales), n(e.posSales), n(e.creditSales)].join(':'); }).sort().join('|') };
+}
+// rows: the request's own. others: days on file (or in the same request) to hold it against. skip(e): not one of them
+function copiedDay_(rows, sourceType, sourceId, date, skip) {
+  function own(e) { return e && e.sourceType === sourceType && e.sourceId === sourceId; }
+  var me = dayPrint_(rows.filter(function (r) { return own(r) && r.date === date; }));
+  if (!me.n || !me.total) return null;
+  var at = Date.parse(date + 'T00:00:00Z'), days = Object.create(null), like = null;
+  function near(d) { var g = Math.abs(Date.parse(d + 'T00:00:00Z') - at) / 864e5; return g > 0 && g <= COPY_DAYS_; }
+  // one saved day is one form (submissionId) or one number, never the whole date: a day can hold two handovers
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    if (!own(e) || e.voided || !near(e.date) || (skip && skip(e))) return;
+    var k = e.date + '|' + (e.submissionId || e.batchId || e.txNo || e.date); (days[k] = days[k] || []).push(e);
+  });
+  rows.forEach(function (r) { if (own(r) && r.date < date && near(r.date)) { var k = r.date + '|request'; (days[k] = days[k] || []).push(r); } });
+  var keys = Object.keys(days);
+  for (var i = 0; i < keys.length; i++) {
+    var g = days[keys[i]], p = dayPrint_(g);
+    if (p.total !== me.total) continue;
+    var hit = { sure: me.n >= 3 && p.key === me.key, date: g[0].date, txNo: g[0].txNo || '', enteredBy: g[0].enteredBy || '' };
+    if (hit.sure) return hit;
+    like = like || hit;
+  }
+  return like;
+}
+// one form (one source and day) from a screen: what is refused, and what is asked once
+function dayGuard_(req, rows, r) {
+  if (!r.submissionId) return null;
+  var sid = String(r.submissionId).slice(0, 64), c = copiedDay_(rows, r.sourceType, r.sourceId, r.date, function (e) { return e.submissionId === sid; });
+  if (c && c.sure) return { ok: false, error: 'day_copied', existingTxNo: c.txNo, existingDate: c.date, enteredBy: c.enteredBy };
+  var oneDay = rows.every(function (x) { return x && x.sourceType === r.sourceType && x.sourceId === r.sourceId && x.date === r.date; });
+  if (!oneDay || !rows.some(entryHasSales_)) return null;
+  if (r.date === todayRiyadh_() && riyadhHour_() < NIGHT_UNTIL_ && req.nightOk !== true) return { ok: false, error: 'night_date_confirm' };
+  if (c && req.sameDayOk !== true) return { ok: false, error: 'day_same_total', existingTxNo: c.txNo, existingDate: c.date, enteredBy: c.enteredBy };
+  return null;
+}
 function actionCreateEntry_(req, user) {
   if (!req.date || !req.sourceType || !req.sourceId) return { ok: false, error: 'source_required' };
   var scope = checkEntryScope_(user, req.sourceType, req.sourceId);
@@ -860,6 +907,8 @@ function actionCreateEntry_(req, user) {
   // every screen sends a form number; a bare API call (the test harness) keeps the old behaviour
   var dup = req.submissionId && entryHasSales_(req) ? openDayEntry_(req.sourceType, req.sourceId, req.date, req.submissionId, req) : null;
   if (dup) return { ok: false, error: 'day_already_entered', existingTxNo: dup.txNo || '', existingId: dup.id, enteredBy: dup.enteredBy };
+  var copyErr = dayGuard_(req, [req], req);
+  if (copyErr) return copyErr;
   var purchErr = PURCHASE_GATE_BLOCKS_ ? purchaseGateRows_(user, [req]) : null;
   if (purchErr) return purchErr;
 
@@ -933,7 +982,7 @@ function actionImportEntries_(req, user) {
   }
   // open days on file, read before this batch writes: lines of this same batch
   // for one source and day belong together
-  var dayTaken = {};
+  var dayTaken = {}, dayCopy = {};
   // form numbers already saved before this batch: such a row was sent before
   var sidBefore = {}; readSheet(SHEETS.ENTRIES).forEach(function (e) { if (e.submissionId && !e.voided) sidBefore[e.submissionId + '|' + e.sourceType + '|' + e.sourceId + '|' + e.date] = 1; });
 
@@ -985,6 +1034,8 @@ function actionImportEntries_(req, user) {
       results.push({ row: i, ok: false, error: 'day_already_entered', existingTxNo: dayTaken[dk].txNo || '', enteredBy: dayTaken[dk].enteredBy });
       continue;
     }
+    if (!(dk in dayCopy)) dayCopy[dk] = dayGuard_(req, rows, r);
+    if (dayCopy[dk]) { results.push(Object.assign({ row: i }, dayCopy[dk])); continue; }
     var entry = {
       id: Utilities.getUuid(),
       date: r.date,
@@ -1792,7 +1843,7 @@ function actionBulkSubmitAreaBatch_(req, user) {
     });
   }
 
-  var prepared = [];
+  var prepared = [], copyOf = {};
   var errors = [];
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i] || {};
@@ -1814,6 +1865,12 @@ function actionBulkSubmitAreaBatch_(req, user) {
     var areaDup = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided && e.sourceType === r.sourceType && e.sourceId === r.sourceId && e.date === r.date && entryHasSales_(e) && (!req.resubmitOf || e.batchId !== req.resubmitOf); })[0];
     if (areaDup) {
       errors.push({ row: i, error: 'day_already_entered', existingTxNo: areaDup.txNo || '', enteredBy: areaDup.enteredBy });
+      continue;
+    }
+    var ck = r.sourceType + '|' + r.sourceId + '|' + r.date;
+    if (!(ck in copyOf)) copyOf[ck] = copiedDay_(rows, r.sourceType, r.sourceId, r.date, function (e) { return req.resubmitOf && e.batchId === req.resubmitOf; });
+    if (copyOf[ck] && copyOf[ck].sure) {
+      errors.push({ row: i, error: 'day_copied', existingTxNo: copyOf[ck].txNo, existingDate: copyOf[ck].date, enteredBy: copyOf[ck].enteredBy });
       continue;
     }
     if (Number(r.deliveryFeeBankAmount || 0) > 0 &&
