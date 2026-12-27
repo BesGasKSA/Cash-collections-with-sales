@@ -5534,7 +5534,7 @@ console.log('--- a day is never entered twice (2026-10-12) ---');
 
   // the admin cancels a whole transaction, whoever entered it (2026-10-12)
   var D3 = dsDay(22);
-  var g = call({ action: 'importDailyEntries', token: jrBm.tok, rows: [{ date: D3, sourceType: 'store', sourceId: jrStore.id, cashSales: 60, submissionId: 'av-g' }, { date: D3, sourceType: 'store', sourceId: jrStore.id, cashSales: 40, submissionId: 'av-g' }] });
+  var g = call({ action: 'importDailyEntries', token: jrBm.tok, sameDayOk: true, rows: [{ date: D3, sourceType: 'store', sourceId: jrStore.id, cashSales: 60, submissionId: 'av-g' }, { date: D3, sourceType: 'store', sourceId: jrStore.id, cashSales: 40, submissionId: 'av-g' }] });
   var gIds = g.results.map(function (r) { return r.id; });
   check(call({ action: 'adminVoidTransaction', token: jrBm.tok, ids: [gIds[0]], reason: 'dup' }).error === 'forbidden', 'only the admin cancels someone\'s transaction');
   check(call({ action: 'adminVoidTransaction', token: adminTok, ids: [gIds[0]] }).error === 'reason_required', 'with a reason');
