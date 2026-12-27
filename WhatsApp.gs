@@ -2594,7 +2594,8 @@ function waAlertsDaily_() { try { return waAlertsRun_(); } catch (e) { console.e
 // yesterday at 9 am") ----------
 // 09:00 Riyadh. The server (server.mjs waPaper job) asks who gets it, has each paper written here, draws the PDF and
 // sends it through waSendPaper_. Company-wide readers of one language share one paper; an area manager gets his own.
-// Roles: script property WA_PAPER_ROLES (default admin); WA_PAPER=off stops it; STOP in the chat stops it for a person.
+// Roles: script property WA_PAPER_ROLES (default every manager, the owner 2026-12-27: the company-wide roles and the
+// area managers); WA_PAPER=off stops it; STOP in the chat stops it for a person.
 // Meta's rule: outside 24 hours from a person's last message only an approved template arrives. So the template
 // WA_PAPER_TEMPLATE (bgc_newspaper: a document header, {{1}} first name, {{2}} the day) is tried first; while Meta
 // refuses it (not made yet, payment problem) the PDF goes as an ordinary document, which arrives inside the window only.
@@ -2606,7 +2607,7 @@ function waPaperStart_(e) {
   if (p.WA_PAPER === 'off' || !waCanSend_(c)) { res.off = true; return res; }
   if (!(e && e.force) && p.WA_PAPER_DAY === today) { res.already = true; return res; }
   setScriptProp_('WA_PAPER_DAY', today);
-  var roles = String(p.WA_PAPER_ROLES || 'admin').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  var roles = String(p.WA_PAPER_ROLES || COMPANY_WIDE_ROLES.concat('cluster_manager').join(',')).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
   res.people = waRecipients_(Object.assign({}, c, { reportRoles: roles }))
     .map(function (u) { return { id: u.id, key: (isCompanyWide_(u.role) ? 'all' : u.id) + '|' + userLang_(u) }; });
   return res;
