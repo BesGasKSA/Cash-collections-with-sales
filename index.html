@@ -7223,6 +7223,106 @@
     :root body #app #screenBody > .dsb{flex-wrap:wrap;overflow:visible;justify-content:flex-start;padding:4px;} :root body #app #screenBody > .dsb button{padding:7px 11px;white-space:normal;text-align:start;}
     #screenBody .card:has(#ivFrom) .grid,#screenBody .card:has(#ivFrom) > div{min-width:0;max-width:100%;} #screenBody .card:has(#ivFrom) .field{min-width:0;} #screenBody .card:has(#ivFrom) .field:has(#ivFrom),#screenBody .card:has(#ivFrom) .field:has(#ivTo),#screenBody .card:has(#ivFrom) .field:has(#ivLoc){flex:1 1 100%;grid-column:1 / -1;}
   }
+  /* ========== one system: sidebar, ground, cards, figures, tables (2026-12-28, the owner: "padding, spaces, fitting and sidebar design", "the clearest") ========== */
+  /* the plate behind the open screen is placed by CSS on both sides; script moves it up and down only (in Arabic it stood 10px too far and was cut) */
+  .sb .sb-nav .sb-ind{left:auto;right:auto;inset-inline:0;width:auto !important;}
+  .sb .sb-star{position:absolute;inset-inline-end:6px;top:50%;margin:0 !important;transform:translateY(-50%);width:28px;height:28px;}
+  .sb-item.sb-dup,.sb-gh.sb-none{display:none !important;}
+  @media (min-width:1101px){
+    :root{--sb-w:288px;}
+    .sb{background:linear-gradient(180deg,#21382A 0%,#1A2E22 45%,#13231A 100%);}
+    .sb .sb-aur,.sb .sb-spot{display:none;}
+    .sb .sb-in{padding:18px 14px 14px;gap:12px;}
+    .sb .sb-brand{padding:0 6px 16px;gap:12px;border-bottom:1px solid rgba(242,238,228,.12);}
+    .sb .sb-brand .t1{font-size:1.0625rem;line-height:1.3;} .sb .sb-brand .t2{margin-top:2px;color:#B4C4B0;}
+    .sb .sb-nav{padding:0 0 22px;margin-inline-end:-8px;gap:2px;}
+    .sb .sb-item{min-height:36px;padding:3px 8px;gap:10px;border-radius:11px;font-size:.90625rem;font-weight:600;}
+    .sb .sb-item .lbl{line-height:1.35;}
+    .sb .sb-item svg.ic2{box-sizing:content-box;width:17px;height:17px;padding:5.5px;border-radius:9px;background:rgba(242,238,228,.07);opacity:1;color:#CBDAC6;transition:background .18s ease,color .18s ease;}
+    .sb .sb-item:hover{background:rgba(242,238,228,.07);} .sb .sb-item:hover svg.ic2{background:rgba(242,238,228,.13);color:#fff;}
+    .sb .sb-nav.has-ind .sb-item.active{padding-inline-start:8px;background:transparent;font-weight:800;color:#16281C;}
+    .sb .sb-item.active svg.ic2,.sb .sb-item.active:hover svg.ic2{background:#33503A;color:#F5E3B5;}
+    .sb .sb-ind{background:#F7F3E8;border-radius:11px;box-shadow:0 6px 16px -6px rgba(0,0,0,.5);} .sb .sb-ind::before{display:none;}
+    .sb .sb-star svg{width:15px;height:15px;} .sb .sb-star:hover{background:rgba(242,238,228,.16);}
+    .sb .sb-item:hover .sb-star{background:#2A4433;} .sb .sb-item.active .sb-star{color:#33503A;background:transparent;} .sb .sb-item.active:hover .sb-star{background:#E4DFCF;}
+    .sb .sb-item.active .sb-star.on svg{fill:#B9831B;stroke:#B9831B;}
+    .sb .sb-item.fav .sb-star{opacity:0;} .sb .sb-item.fav:hover .sb-star,.sb .sb-item.fav:focus-visible .sb-star{opacity:1;}
+    .sb .sb-item .pill{margin-inline-start:auto;min-width:24px;height:22px;padding-inline:7px;border-radius:999px;font-size:.75rem;font-weight:800;box-shadow:none;}
+    .sb .sb-item:hover .pill{margin-inline-end:30px;}
+    .sb .sb-sec,.sb button.sb-sec{min-height:28px;padding:10px 8px 3px;font-size:.78125rem;font-weight:700;color:#9FB59B;gap:8px;}
+    .sb .sb-sec.sb-fav-sec{color:#E9C877;} .sb .sb-sec::after{background:rgba(242,238,228,.09);}
+    .sb .sb-nav > .sb-ind + .sb-sec,.sb .sb-nav > .sb-ind + button.sb-sec{padding-top:0;}
+    .sb .sb-user.sbu2{padding:12px 0 0;gap:8px;border:0;border-top:1px solid rgba(242,238,228,.12);border-radius:0;background:none;}
+    .sbu2 .who2{padding-inline:6px 0;} .sbu2 .avatar{width:40px;height:40px;border-radius:50%;}
+    .sbu2 .sbu-out{width:36px;height:36px;border-radius:10px;border-color:transparent;background:rgba(242,238,228,.08);}
+    .sbu2 .lsw-btn{min-height:38px;padding:3px 8px;border-radius:11px;border-color:transparent;background:rgba(242,238,228,.07);} .sbu2 .lsw-gl{width:29px;height:29px;border-radius:9px;font-size:.875rem;}
+    .sbu2 .build{margin-top:-2px;color:#8DA189;}
+  }
+  @media (min-width:1101px) and (max-height:900px){ .sb .sb-in{padding-block:14px 10px;gap:8px;} .sb .sb-brand{padding-bottom:10px;} .sb .sb-item{min-height:35px;padding-block:2px;} .sb .sb-sec,.sb button.sb-sec{padding-top:8px;} .sbu2 .build{display:none;} }
+  @media (min-width:1101px) and (pointer:coarse){ .sb .sb-item{min-height:44px;} .sbu2 .sbu-out,.sbu2 .lsw-btn{min-height:44px;min-width:44px;} }
+  @media (max-width:1100px) and (min-width:701px){ .sb .sb-nav .sb-ind{width:54px !important;margin-inline:auto;} .sb .sb-aur,.sb .sb-spot{display:none;} }
+
+  /* everything below is the wide layout; the phone keeps its own */
+  @media (min-width:701px){
+    /* a quiet ground: the work is the only thing with an edge */
+    .bgfx .bg-dial,.bgfx .bg-dots,.bgfx .bg-orb.o3,.bgfx .bg-glow{display:none;} #app.shell::before,#app.shell::after{display:none;}
+    body{background:#F4F2EB;} .bg-orb.o1{opacity:.45;} .bg-orb.o2{opacity:.35;}
+    #app .tb{background:rgba(255,255,255,.92);border-bottom:1px solid #E6E1D4;box-shadow:none;padding-block:14px;}
+    #app .tb-title .tb-ic{width:36px;height:36px;border-radius:11px;background:#E7EFE7;color:#33503A;display:inline-grid;place-items:center;flex:none;} #app .tb-title .tb-ic svg{width:19px;height:19px;}
+    #app .tb-title .sub{margin-top:1px;}
+
+    /* one card */
+    #app{--card:#fff;} #app .card{border-radius:18px;border-color:#E6E1D4;box-shadow:0 1px 2px rgba(30,45,34,.04);padding:22px 24px;margin-bottom:16px;}
+    #app .card .card{padding:16px 18px;margin-bottom:12px;}
+    #app .card.rg-card{padding:0;}
+    #app .card h2{font-size:1.125rem;font-weight:800;line-height:1.4;gap:10px;} #app .card h2::before{display:none;}
+    #app .sec-title{font-size:1.3125rem;font-weight:800;margin:36px 4px 14px;color:#1B2A1F;line-height:1.35;}
+    #app #screenBody > .sec-title:first-child,#app .el-dash > .sec-title:first-child{margin-top:4px;}
+
+    /* tool lines are not cards of content: slim */
+    #app .card.lf{padding:8px 16px;} #app .card.lf .lf-body{padding-inline:4px;} #app .card.dp-bar{padding:12px 24px;}
+    #app .card .card.lf{padding:4px 12px;}
+    /* the welcome: who, the day's line, what waits; three columns, no empty middle */
+    #app .hero{border-radius:18px;padding:20px 24px !important;box-shadow:none;margin-bottom:16px;} #app .hero::before,#app .hero::after{display:none;}
+    #app .hero .cta .cap{max-width:none;}
+    /* figures at a glance: one row, nothing empty under the figure */
+    #app .sd-head{margin-bottom:14px;}
+    #app .sd-kpis{gap:12px;} #app .sd-kpis > *{flex:1 1 150px;}
+    #app .sd-kpi{padding:14px 16px;gap:4px;border-radius:14px;border-color:#E6E1D4;}
+    #app .sd-kpi .sd-k{font-size:.8125rem;} #app .sd-kpi .sd-v{font-size:1.4375rem;letter-spacing:-.01em;} #app .sd-kpi .sd-v small{font-size:.75rem;}
+    #app .sd-foot:empty{display:none;} #app .sd-foot{margin-top:2px;}
+    #app .sd-charts{gap:12px;margin-top:14px;} #app .sd-chart{border-color:#E6E1D4;padding:16px 18px;}
+    /* the name stands beside its bar */
+    #app .sd-bar{grid-template-columns:minmax(96px,190px) minmax(0,1fr) minmax(64px,auto);gap:14px;padding:6px 4px;} #app .sd-bl{font-size:.84375rem;} #app .sd-bar b{font-size:.84375rem;text-align:end;}
+    #app .sd-rank .sd-plot{gap:2px;}
+    #app .tile{border-radius:16px;border-color:#E6E1D4;background:#fff;padding:16px 18px;box-shadow:0 1px 2px rgba(30,45,34,.04);} #app .tile::before{display:none;}
+    #app .tiles{gap:12px;margin-bottom:16px;} #app .an-grid{gap:12px;}
+    #app .tiles:has(> .tile:nth-child(7):last-child){display:flex;flex-wrap:wrap;} #app .tiles:has(> .tile:nth-child(7):last-child) > .tile{flex:1 1 calc(25% - 12px);}
+    #app .cmp-sm:has(> :nth-child(10):last-child) > *{flex:1 1 calc(20% - 12px);}
+
+    /* tables: air between the rows, the row under the mouse */
+    #app .card table tbody td{padding-block:11px;} #app .card table thead th{padding-block:11px;font-size:.8125rem;}
+    #app .bh-lt td,#app .bh-table td{padding-block:9px;}
+    #app .card table tbody tr:hover > td{background-color:#F6F9F4;}
+
+    /* home: the role card is one light card, not a second dark slab */
+    #app .rg-card{border:1px solid #E6E1D4;border-radius:18px;box-shadow:0 1px 2px rgba(30,45,34,.04);}
+    #app .rg-head{background:#fff;color:#1B2A1F;padding:18px 24px;border-bottom:1px solid #EFEBDF;} #app .rg-t{color:#5B665C;font-size:1rem;} #app .rg-t b{color:#1B2A1F;font-size:1.125rem;} #app .rg-chev{border-color:#5B665C;}
+    #app .rg-body{background:#fff;padding:20px 24px 24px;} #app .rg-col h3{color:#5B665C;font-size:.875rem;}
+    #app .rg-kpis{grid-template-columns:1fr 1fr;} #app .rg-k{background:#F6F9F4;border-color:#DFE7DC;} #app .rg-k:hover{background:#EAF1E9;}
+  }
+  @media (min-width:1101px){
+    #app .hero > div:first-child:has(> .hero-wis:not([hidden])){display:grid;grid-template-columns:minmax(230px,auto) minmax(0,1fr);column-gap:36px;align-items:start;}
+    #app .hero > div:first-child > :not(.hero-wis){grid-column:1;} #app .hero > div:first-child > .hero-wis{grid-column:2;grid-row:1 / span 4;align-self:center;margin:0;max-width:640px;}
+    #app .hero .hero-pend:has(> .pa-tog:only-child){display:none;}
+  }
+  /* cash with people: one heading style, two people to a row */
+  @media (min-width:1101px){
+    #app .rf-grp{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:18px;} #app .rf-grp > h3,#app .rf-grp > .ds-more,#app .rf-grp > :not(.rf-row){grid-column:1 / -1;}
+    #app .rf-grp h3,#app .rf-grp.rf-col h3{margin:0;background:#EEF3EC;color:#1B2A1F;padding:10px 14px;} #app .rf-row{margin:0;padding:12px 14px;border-inline-start-width:4px;}
+    #app .rf-grp .ds-more{margin:2px auto 0;justify-self:center;}
+  }
+  @media print{ #app .card{box-shadow:none;} }
 </style>
 </head>
 <body>
@@ -10879,7 +10979,8 @@ function sbIndPlace_(nav, animate){
   var ind = qs('.sb-ind', nav), act = qs('.sb-item.active', nav);
   if (!ind) return;
   if (!act || !act.offsetWidth) { nav.classList.remove('has-ind', 'slide'); return; }   // phone: the sidebar is hidden
-  var to = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight, key: act.getAttribute('data-k') };
+  // sideways it is placed by CSS (inset-inline), so a scrollbar on either side cannot push it out
+  var to = { x: 0, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight, key: act.getAttribute('data-k') };
   // nothing moved (a ResizeObserver reports once the moment it starts watching): leave a running slide alone
   if (!animate && sbInd_ && sbInd_.key === to.key && sbInd_.x === to.x && sbInd_.y === to.y && sbInd_.w === to.w && sbInd_.h === to.h) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11383,6 +11484,12 @@ function sbFavPaint_(sbNav, navItems, badge){
   var favs = favList_().filter(function(k){ return keys.indexOf(k) >= 0; });
   var after = qs('.sb-ind', sbNav);
   function put(node){ sbNav.insertBefore(node, after ? after.nextSibling : sbNav.firstChild); after = node; }
+  // a favourite is listed once, at the top: not again in its group; a group left with nothing loses its heading (2026-12-28)
+  qsa('.sb-item[data-g]', sbNav).forEach(function(x){ x.classList.toggle('sb-dup', favs.indexOf(x.getAttribute('data-k')) >= 0); });
+  qsa('.sb-gh', sbNav).forEach(function(h){
+    var n = keys.filter(function(k){ return navGroupOf_(k) === h.getAttribute('data-gh') && favs.indexOf(k) < 0; }).length, gn = qs('.sb-gn', h);
+    h.classList.toggle('sb-none', !n); if (gn) gn.textContent = n;
+  });
   // nothing kept yet: no empty heading at the top, only the hint at the menu's end (2026-12-27)
   if (!favs.length) { sbNav.appendChild(el('<div class="sb-fav-empty">' + esc(t('fav_hint')) + '</div>')); return; }
   put(el('<div class="sb-sec sb-fav-sec" role="presentation"><span>' + esc(t('fav_title')) + '</span></div>'));
@@ -11427,7 +11534,7 @@ function sbFoldList_(){ try { var a = JSON.parse(localStorage.getItem('bgc_sbFol
 function sbFolded_(g){ return sbFoldList_().indexOf(g) >= 0 && navGroupOf_(state.screen) !== g; }
 function sbGroupHead_(nav, g, items){
   var n = items.filter(function(it){ return navGroupOf_(it[0]) === g; }).length;
-  var h = el('<button type="button" class="sb-sec sb-gh" aria-expanded="' + !sbFolded_(g) + '"><span>' + esc(navGroupLabel_(g)) + '</span><i class="sb-gn" aria-hidden="true">' + n + '</i><i class="sb-gc" aria-hidden="true"></i></button>');
+  var h = el('<button type="button" class="sb-sec sb-gh" data-gh="' + esc(g) + '" aria-expanded="' + !sbFolded_(g) + '"><span>' + esc(navGroupLabel_(g)) + '</span><i class="sb-gn" aria-hidden="true">' + n + '</i><i class="sb-gc" aria-hidden="true"></i></button>');
   h.addEventListener('click', function(){
     var open = h.getAttribute('aria-expanded') === 'true', a = sbFoldList_().filter(function(x){ return x !== g; });
     if (open) a.push(g);

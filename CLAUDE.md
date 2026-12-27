@@ -2683,3 +2683,10 @@ The owner asked for "automate send reports to every user and send reminders to e
 - Order: Handoffs = my handovers, deposits to confirm, where the cash is, then the filter above everything it filters, waiting first. Collections = one filter card, summary, who holds it / over time / by place / requests. Inventory = now, movement, record, history. Collector home = cash with me, cash to receive, then the statement. Admin = tabs above the summary (first tab only).
 - `dashSectionBar_` marks the last section that passed under it; none while the summary is on top.
 - Phone: the Sales report tabs were squeezed out of the page by the export button; they have their own lines now.
+
+## One spacing system, and the sidebar's fit (2026-12-28)
+
+- Styles: the last block of the main sheet ("one system"). Wide screens only (from 701px); the phone keeps its own. Cards 18px round, 22/24 inside, 16 between; section titles 1.31rem; figures at a glance in one row with nothing reserved under them; a bar's name beside its bar. The dial, dots, contour lines and grain behind the work are hidden.
+- **Never set `background` or a text colour on `#app .card`**: some cards are dark (`cus-hero`, the report title bands) and their white text vanished. The card colour is the `--card` token.
+- The plate behind the open screen is placed sideways by CSS (`inset-inline:0`), script moves it up and down only. In Arabic `offsetLeft` counted the scrollbar and the plate stood 10px out and was cut.
+- A favourite is listed once, at the top (`sb-dup` hides it in its group; `sb-none` hides an emptied group's heading). The star is absolutely placed, so it takes no room from the name.
