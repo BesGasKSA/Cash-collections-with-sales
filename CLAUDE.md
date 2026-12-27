@@ -2674,3 +2674,12 @@ The owner asked for "automate send reports to every user and send reminders to e
   archive, audit, users and permissions stay `requireManager_` / `requireAdmin_`. Client: the Admin menu item
   follows `md_view`; a non-admin sees the master-data tabs only, and add / import / delete / save follow
   `mdCan_`.
+
+## Clearer screens and the sidebar (2026-12-27, the owner: "all screens and the sidebar")
+
+- **Nothing was recomputed**: the same cards in the order they are needed; a figure said twice went into a fold (`dsFold_`, `.ds-all`, a `<details>`), long lists open on their first rows with "Show all N" (`dsTop_`). Words are in `DS_TXT_` (en/ar/ur, `dsT_`). Styles: the "clearer screens" and "sidebar" blocks at the end of the main sheet.
+- `dsMoney_` draws the seven money figures as one statement (how it is worked out, where it stands) wherever `sdMount_` gets the money model and the sums hold to the cent; otherwise the plain cards.
+- Sidebar: `navItemsForRole_` keeps each group once (day, rep, ops, sys); a heading folds its group (`sbGroupHead_`, `localStorage.bgc_sbFold`), never the open screen's. No empty Favourites heading; the hint is at the end.
+- Order: Handoffs = my handovers, deposits to confirm, where the cash is, then the filter above everything it filters, waiting first. Collections = one filter card, summary, who holds it / over time / by place / requests. Inventory = now, movement, record, history. Collector home = cash with me, cash to receive, then the statement. Admin = tabs above the summary (first tab only).
+- `dashSectionBar_` marks the last section that passed under it; none while the summary is on top.
+- Phone: the Sales report tabs were squeezed out of the page by the export button; they have their own lines now.

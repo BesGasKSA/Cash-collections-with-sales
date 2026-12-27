@@ -7064,6 +7064,165 @@
     .oct-tg{width:52px;} .oct-rec{width:36px;height:36px;} .oct-rec::after{inset:-4px;}
   }
   @media (prefers-reduced-motion:reduce){.oct-stage.mv .oct-world,.oct-stage.mv .oct-n,.oct-stage.mv .oct-l,.oct-tg svg,.oct-b,.oct-lvs button{transition:none;}}
+
+  /* ---------- clearer screens (2026-12-27): one summary, one scope line, plain sections ---------- */
+  .sb-item{min-height:38px;padding-block:6px;} .sb-item .lbl{overflow-wrap:normal;line-height:1.3;}
+  .sb-item:not(:hover):not(:focus-visible):not(.fav) .sb-star:not(.on){position:absolute;inset-inline-end:8px;}
+  .sb-sec{padding:12px 12px 4px;}
+  #screenBody .sec-title{margin:40px 2px 14px;font-size:1.25rem;letter-spacing:-.015em;line-height:1.3;color:#23372A;}
+  #screenBody .sec-title .dot{display:none;}
+  #screenBody .dsb + .sec-title,#screenBody .sec-title:first-child{margin-top:20px;}
+  .shell #screenBody .card > h2::before{display:none;}
+  /* what the figures cover: one line */
+  .card.sd .sd-head{margin-bottom:10px;align-items:center;}
+  .card.sd .sd-glyph{display:none;}
+  .card.sd:has(.sd-scope) .sd-per-now{display:none;}
+  .card.sd .sd-kscope{display:none;}
+  .sd-scope{display:flex;flex-wrap:wrap;gap:6px 28px;padding:9px 14px;border-inline-start-width:1px;margin-bottom:14px;}
+  .sd-sc-k{min-width:0;}
+  /* the money statement */
+  .dsm{display:grid;gap:14px;}
+  .dsm button{font:inherit;color:inherit;cursor:pointer;text-align:start;}
+  .dsm button.ro{cursor:default;}
+  .dsm button:focus-visible,.ds-all summary:focus-visible{outline:2px solid #C98A1B;outline-offset:2px;}
+  .dsm-how{display:flex;flex-direction:column;border:1px solid #E6E2D6;border-radius:16px;padding:6px 16px 8px;background:#fff;}
+  .dsm-how h3{margin:10px 0 4px;font-size:.8125rem;font-weight:700;color:#5B665C;}
+  .dsm-l{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;align-items:center;gap:10px;border:0;background:none;padding:0;min-height:46px;flex:1;}
+  .dsm-l + .dsm-l{border-top:1px solid #EFEBE1;}
+  .dsm-l:hover .dsm-n{text-decoration:underline;text-underline-offset:3px;}
+  .dsm-op{font-weight:700;color:#7A8277;text-align:center;font-size:1.0625rem;}
+  .dsm-n{font-size:.9375rem;font-weight:600;color:#3B4A40;}
+  .dsm-l b{grid-column:4;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums;color:#23372A;}
+  .dsm-l.sum{border-top:2px solid #4D6D51;} .dsm-l.sum .dsm-n{font-weight:800;color:#23372A;}
+  .dsm-l.zero b,.dsm-l.zero .dsm-n{color:#7A8277;font-weight:600;}
+  .dsm-now{display:flex;flex-direction:column;gap:12px;background:#33503A;color:#F4F1E8;border-radius:16px;padding:18px;}
+  .dsm-hero{display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;}
+  .dsm-hl{display:flex;align-items:center;gap:10px;font-size:.9375rem;font-weight:700;color:#DDE6DA;}
+  .dsm-hv{display:flex;align-items:baseline;gap:8px;font-size:clamp(2rem,1.2rem + 3.4vw,2.875rem);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+  .dsm-hv small{font-size:.875rem;font-weight:700;letter-spacing:0;color:#DDE6DA;}
+  .dsm-bar{height:10px;border-radius:999px;background:#E8B4AA;overflow:hidden;display:flex;}
+  .dsm-bar i{display:block;height:100%;background:#F4F1E8;border-inline-end:2px solid #33503A;}
+  .dsm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;}
+  .dsm-c{display:flex;flex-direction:column;gap:3px;border:0;border-radius:12px;padding:12px 14px;min-width:0;}
+  .dsm-c span{font-size:.8125rem;font-weight:700;} .dsm-c b{font-size:clamp(1.125rem,.9rem + .9vw,1.5rem);font-weight:800;font-variant-numeric:tabular-nums;}
+  .dsm-c small{font-size:.75rem;font-weight:600;line-height:1.45;}
+  .dsm .dsm-c.dep{background:rgba(244,241,232,.12);color:#F4F1E8;}
+  .dsm .dsm-c.rem{background:#FCE9E6;color:#8E2417;border:2px solid #C0392B;padding:10px 12px;} .dsm .dsm-c.rem.none{background:#E4F3EB;color:#1F5E3C;border-color:#7DB596;} .dsm-c.rem.none .sd-flag{display:none;}
+  .dsm-c .sd-flag{font-style:normal;} .dsm-cta{text-decoration:underline;text-underline-offset:3px;}
+  @media (min-width:900px){ .dsm{grid-template-columns:minmax(0,6fr) minmax(0,7fr);} .dsm-now{padding:20px 22px 22px;} }
+  @media (max-width:420px){ .dsm-now{padding:16px 14px;} .dsm-how{padding-inline:12px;} .dsm-c{padding:10px;} .dsm-l{gap:8px;} }
+  /* the full calculation, folded */
+  .ds-all{margin:0 0 18px;}
+  .ds-all > summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--border-soft);border-radius:16px;padding:12px 18px;min-height:56px;}
+  .ds-all > summary::-webkit-details-marker{display:none;}
+  .ds-all > summary::before{content:"";width:8px;height:8px;border:solid var(--green);border-width:2px 2px 0 0;transform:scaleX(var(--fx,1)) rotate(45deg);flex:none;transition:transform .18s ease;}
+  .ds-all[open] > summary::before{transform:rotate(135deg);}
+  .ds-all summary b{display:block;font-size:.9375rem;} .ds-all summary small{color:var(--muted);font-size:.8125rem;}
+  .ds-all[open] > summary{margin-bottom:12px;}
+  .df-bar .df-line{display:none;}
+  .ds-cut .ds-rest{display:none;} .ds-more{display:block;margin:12px auto 6px;font:inherit;font-size:.875rem;font-weight:700;color:var(--green-dark);background:var(--card);border:1px solid #B9C8B7;border-radius:999px;padding:9px 20px;min-height:44px;cursor:pointer;} .ds-more:hover{background:#EEF4EF;} .ds-more:focus-visible{outline:2px solid #C98A1B;outline-offset:2px;}
+  :root body .dsm .dsm-c.dep small{color:#E6ECE2 !important;} :root body .dsm .dsm-c.rem small{color:#8E2417 !important;} :root body .dsm .dsm-c.rem.none small{color:#1F5E3C !important;}
+  .card > .ag-box{margin-top:4px;}
+  @media (max-width:700px){ .sd-day .sd-col:nth-child(even):nth-last-child(n+2):not(.hi):not(.lo) .sd-d{visibility:hidden;} .sd-day .sd-plot.few .sd-d{visibility:visible !important;} }
+  .sec-title + .card.sd .sd-ttl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .sec-title + .card.sd:has(.sd-scope) .sd-head{margin:0;} .sec-title + .card.sd .sd-per{margin-bottom:8px;} .sec-title + .card.sd .sd-per:not(:has(.sd-per-now + *)){font-size:0;margin:0;}
+  .rem-rec.ok{margin-top:8px;}
+  @media (min-width:900px){
+    .ds-wic .rows{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;}
+    .ds-wic .rows .rrow:nth-child(2){border-top:0;}
+    .df-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;} .df-bar .df-more[open]{flex-basis:100%;} .df-bar .df-more{margin:0;} .df-bar .col-chips{margin:0;}
+    .bh-lt td,.bh-table td{padding-block:7px;}
+  }
+  @media (prefers-reduced-motion:reduce){ .ds-all > summary::before{transition:none;} }
+  /* ---------- sidebar (2026-12-27): calm ground, every screen in view, one clear mark for the open one ---------- */
+  .sb .sb-ln,.sb .sb-bub,.sb .sb-sweep,.sb .sb-aur.c,.sb .sb-grain,.sb .sb-edge{display:none;}
+  .sb .sb-aur.b{opacity:.35;} .sb .sb-aur.a{opacity:.6;}
+  @media (min-width:1101px){
+    .sb .sb-in{gap:8px;padding-block:14px 12px;}
+    .sb .sb-brand{padding:2px 6px 12px;align-items:center;}
+    .sb .sb-emb,.sb .sb-emb .emblem{flex:none;}
+    .sb .sb-brand .t1{line-height:1.25;}
+    .sb .sb-nav{gap:1px;padding-bottom:20px;}
+    .sb .sb-item{min-height:36px;padding:5px 10px;gap:11px;border-radius:10px;font-size:.875rem;}
+    .sb .sb-item:not(.active){color:#E6ECE2;}
+    .sb .sb-item svg.ic2{width:18px;height:18px;opacity:.82;} .sb .sb-item.active svg.ic2,.sb .sb-item:hover svg.ic2{opacity:1;}
+    .sb .sb-sec{padding:13px 10px 5px;font-size:.75rem;font-weight:700;color:#B9C9B4;}
+    .sb .sb-sec::after{background:rgba(242,238,228,.13);}
+    .sb .sb-ind{box-shadow:none;border-radius:10px;}
+    .sb .sb-user.sbu2{padding:10px;gap:8px;border-radius:14px;}
+    .sbu2 .avatar{width:38px;height:38px;border-radius:12px;}
+    .sbu2 .sbu-out{width:38px;height:38px;border-radius:12px;}
+    .sbu2 .rl{color:#C9D6C4;}
+    .sbu2 .lsw-btn{min-height:38px;padding-block:3px;border-radius:12px;} .sbu2 .lsw-t small{display:none;}
+    .sbu2 .build{font-size:.6875rem;color:#9FB09B;text-align:center;}
+  }
+  @media (min-width:1101px) and (pointer:coarse){ .sb .sb-item{min-height:44px;} .sbu2 .sbu-out,.sbu2 .lsw-btn{min-height:44px;min-width:44px;} }
+  .sb-fav-empty{margin-top:10px;padding:10px 10px 4px;border-top:1px solid rgba(242,238,228,.13);color:#B9C9B4;}
+  /* section bar: not on top of another sticky line */
+  .dsb:has(~ .col-stick),.col-stick ~ .dsb{position:static;}
+  .dsb button{min-height:40px;}
+  /* deposits to confirm: one line each */
+  @media (min-width:900px){
+    .dcf-row{display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(0,1.5fr);align-items:center;gap:4px 16px;padding:10px 14px;margin:8px 0;}
+    .dcf-row .dcf-top{display:block;grid-column:1;grid-row:1;} .dcf-row .dcf-see{grid-column:2;grid-row:1;} .dcf-row .dcf-act{grid-column:3;grid-row:1;margin:0;flex-wrap:nowrap;} .dcf-row .dcf-act input{flex:1 1 120px;min-width:0;} .dcf-row .dcf-act .btn{flex:none;}
+    .dcf-row > div:not([class]),.dcf-row > .dcf-slip,.dcf-row > .dcf-msg{grid-column:1 / -1;}
+    /* bank matching: amount, line, link on one row */
+    #reconDepList .list-item{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2fr) auto;align-items:center;gap:6px 18px;padding-block:10px;}
+    #reconDepList .list-item .top{display:block;margin:0;} #reconDepList .list-item .field{margin:0;} #reconDepList .list-item .field > label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);} #reconDepList .list-item .btn{margin:0;}
+    .us-list .us-tools{flex-wrap:nowrap;} .us-list .us-tools > select,.us-list .us-tools > .dd-btn,.us-list .us-tools > .dd{flex:0 1 210px;width:auto;}
+  }
+  /* collections: exports beside the hint, table heads on whole words */
+  .col-fx{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;} .col-fx p{margin:0;}
+  .col-tbl th,.col-tbl td.num{overflow-wrap:normal;} .col-tbl td.num{white-space:nowrap;} .col-tbl thead th .col-sortb{color:#fff;font-size:.75rem;line-height:1.25;} .col-tbl thead th .col-sortb.on{color:#F0CF82;}
+  .ds-g2{align-items:start;}
+  .ds-all .card{box-shadow:none;} .ds-all > .col-cards{margin-top:0;}
+  .rf-grp .ds-more{margin:8px auto 14px;}
+  .dcf-row .dcf-see{background:#fff;color:#33503A;border:1px solid #B9C8B7;} .dcf-row .dcf-see:hover{background:#EEF4EF;}
+  button.sb-sec{font-family:inherit;border:0;background:none;text-align:start;width:100%;box-sizing:border-box;cursor:default;}
+  .sb-gn,.sb-gc{display:none;}
+  @media (min-width:1101px){
+    button.sb-sec{cursor:pointer;border-radius:8px;min-height:32px;} button.sb-sec:hover{color:#F2EEE4;} button.sb-sec:focus-visible{outline:3px solid #E0B54A;outline-offset:-2px;}
+    .sb button.sb-sec{padding:10px 10px 4px;}
+    .sb-sec.sb-gh::after{order:1;} .sb-gn{order:2;font-style:normal;font-weight:700;} .sb-gh[aria-expanded="false"] .sb-gn{display:inline;}
+    .sb-gc{display:block;order:3;width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin-block-start:-3px;}
+    .sb-gh[aria-expanded="false"] .sb-gc{transform:scaleX(var(--fx,1)) rotate(-45deg);margin:0;}
+    .sb-item.sb-hid{display:none;}
+    .sb .sb-item{min-height:34px;padding-block:4px;}
+  }
+  /* sales report: the tab groups on their own line, the exports under the title */
+  @media (min-width:900px){ :root body .rp-tabs-head{flex-direction:column;align-items:stretch;} :root body .rp-tabs-head .rp-tabs{flex:none;width:100%;} :root body .rp-tabs-head .rp-all-bar{order:-1;margin-inline-start:auto;} }
+  html[dir="rtl"] .rg-k::after{transform:translateY(-50%) rotate(45deg);}
+  .rp-gb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;} :root body .rp-tabs{gap:8px 22px;}
+  @media (max-width:700px){
+    #screenBody > .dsb,#screenBody > .col-stick,#screenBody > .home-chips{margin-inline:12px;}
+    #screenBody > .dsb{border-radius:16px;box-shadow:none;align-items:center;position:static;}
+    #screenBody > .col-chips.home-chips{flex-wrap:wrap;overflow:visible;gap:8px;}
+    .dcf-row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;} .dcf-row .dcf-top{display:block;grid-column:1;} .dcf-row .dcf-see{grid-column:2;grid-row:1;margin:0;}
+    .dcf-row > div:not([class]),.dcf-row > .dcf-slip,.dcf-row > .dcf-act,.dcf-row > .dcf-msg{grid-column:1 / -1;} .dcf-row .dcf-act{display:grid;grid-template-columns:1fr 1fr;margin:0;} .dcf-row .dcf-act input{grid-column:1 / -1;} .dcf-row .dcf-act .btn{width:100%;margin:0;}
+  }
+  .rp-tg{font-size:.75rem;letter-spacing:0;text-transform:none;color:#5B665C;padding-inline:4px;}
+  @media (max-width:899px){ .rp-gb{display:contents;} }
+  /* phone: the report tabs were squeezed out of the page by the export button; they get their own full lines */
+  @media (max-width:899px){
+    :root body .rp-tabs-head{flex-direction:column;align-items:stretch;padding-inline:12px;}
+    :root body .rp-tabs-head .rp-tabs{flex:none;width:100%;flex-wrap:wrap;overflow:visible;gap:8px;} :root body .rp-tabs-head .rp-tab{margin:0;}
+    :root body .rp-tabs-head .rp-tg{flex:1 0 100%;padding:6px 2px 0;}
+    :root body .rp-tabs-head .rp-all-bar{order:-1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;} :root body .rp-tabs-head .rp-all-bar .btn{width:100%;margin:0;justify-content:center;}
+    :root body .pv-depth button span{display:inline;} :root body .pv-depth{flex-wrap:wrap;} :root body .pv-depth button{width:auto;padding-inline:12px;}
+    :root body .pv-q input{border:0;background:none;box-shadow:none;}
+  }
+  @media (max-width:700px){
+    :root body #app .rp-tab.on,:root body #app .tabs > button.active,:root body #app .tabs > button.on,:root body #app .cus-chip.on,:root body #app .rp-periods button.on,:root body #app .col-chip.on{background:#33503A;color:#fff;border-color:#33503A;} :root body #app .tabs > button.active svg,:root body #app .tabs > button.on svg{color:#fff;}
+    :root body #app .pl-tabs,:root body #app .adm-tabs,:root body #app .rp-periods,:root body #app .pl-chips,:root body #app .col-chips{flex-wrap:wrap;overflow:visible;gap:8px;}
+    :root body #app #screenBody > div > .adm-tabs,:root body #app #screenBody > div > .muted{margin-inline:12px;}
+    .pl-hero-chips{flex-wrap:wrap;overflow:visible;}
+  }
+  :root body #app .ch-hero .ch-big small,:root body #app .pl-hero .pl-hero-v small{color:#DDE6DA !important;opacity:1;}
+  @media (max-width:700px){ .us-invite-bar{margin-inline:12px;} }
+  @media (max-width:700px){
+    :root body #app #screenBody > .dsb{flex-wrap:wrap;overflow:visible;justify-content:flex-start;padding:4px;} :root body #app #screenBody > .dsb button{padding:7px 11px;white-space:normal;text-align:start;}
+    #screenBody .card:has(#ivFrom) .grid,#screenBody .card:has(#ivFrom) > div{min-width:0;max-width:100%;} #screenBody .card:has(#ivFrom) .field{min-width:0;} #screenBody .card:has(#ivFrom) .field:has(#ivFrom),#screenBody .card:has(#ivFrom) .field:has(#ivTo),#screenBody .card:has(#ivFrom) .field:has(#ivLoc){flex:1 1 100%;grid-column:1 / -1;}
+  }
 </style>
 </head>
 <body>
@@ -8841,8 +9000,9 @@ function hdEnhance_(root){
     var txt = ''; for (var n = h.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3) txt += n.nodeValue; else if (n.nodeType === 1 && !/num|badge|chip|sum|count/i.test(n.className || '')) txt += n.textContent; }
     txt = txt.replace(/\s+\d[\d,.\s]*$/, '').trim();
     if (!txt) return;
+    var hi = hdIconFor_(txt); if (hi === 'doc') return;
     h.classList.add('hd-ic');
-    h.insertBefore(el('<span class="hd-i" aria-hidden="true">'+icon_(hdIconFor_(txt))+'</span>'), h.firstChild);
+    h.insertBefore(el('<span class="hd-i" aria-hidden="true">'+icon_(hi)+'</span>'), h.firstChild);
   });
 }
 (function(){
@@ -10643,7 +10803,9 @@ function navItemsForRole_(){
   // master data may be given to one head-office person (2026-12-17): settings stay the admin's
   if (role==='admin' || permHas_('md_view')) items.push(['admin','nav_admin']);
   if (role==='admin') items.push(['users','nav_users']);
-  return items;
+  // each group once, its screens together: a stable order by group (2026-12-27; the menu read Reports, Business, Reports, Business)
+  var gOrd = ['day', 'rep', 'ops', 'sys'];
+  return items.map(function(it, i){ return [it, i]; }).sort(function(a, b){ return gOrd.indexOf(navGroupOf_(a[0][0])) - gOrd.indexOf(navGroupOf_(b[0][0])) || a[1] - b[1]; }).map(function(x){ return x[0]; });
 }
 
 // Adds a show/hide eye inside every password field under root. The cursor
@@ -11221,8 +11383,9 @@ function sbFavPaint_(sbNav, navItems, badge){
   var favs = favList_().filter(function(k){ return keys.indexOf(k) >= 0; });
   var after = qs('.sb-ind', sbNav);
   function put(node){ sbNav.insertBefore(node, after ? after.nextSibling : sbNav.firstChild); after = node; }
+  // nothing kept yet: no empty heading at the top, only the hint at the menu's end (2026-12-27)
+  if (!favs.length) { sbNav.appendChild(el('<div class="sb-fav-empty">' + esc(t('fav_hint')) + '</div>')); return; }
   put(el('<div class="sb-sec sb-fav-sec" role="presentation"><span>' + esc(t('fav_title')) + '</span></div>'));
-  if (!favs.length) { put(el('<div class="sb-fav-empty">' + esc(t('fav_hint')) + '</div>')); return; }
   favs.forEach(function(k){
     var it = navItems[keys.indexOf(k)];
     var b = el('<button type="button" class="sb-item fav' + (state.screen === k ? ' active' : '') + '" data-k="' + esc(k) + '" title="' + esc(t(it[1])) + '"' + (state.screen === k ? ' aria-current="page"' : '') + '>' +
@@ -11259,6 +11422,22 @@ function favWire_(root, onChange){
   Object.keys(add).forEach(function(lang){ Object.keys(add[lang]).forEach(function(k){ L[lang][k] = add[lang][k]; }); });
 })();
 
+// the groups folded by this person on this device; the group of the open screen is never folded
+function sbFoldList_(){ try { var a = JSON.parse(localStorage.getItem('bgc_sbFold') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function sbFolded_(g){ return sbFoldList_().indexOf(g) >= 0 && navGroupOf_(state.screen) !== g; }
+function sbGroupHead_(nav, g, items){
+  var n = items.filter(function(it){ return navGroupOf_(it[0]) === g; }).length;
+  var h = el('<button type="button" class="sb-sec sb-gh" aria-expanded="' + !sbFolded_(g) + '"><span>' + esc(navGroupLabel_(g)) + '</span><i class="sb-gn" aria-hidden="true">' + n + '</i><i class="sb-gc" aria-hidden="true"></i></button>');
+  h.addEventListener('click', function(){
+    var open = h.getAttribute('aria-expanded') === 'true', a = sbFoldList_().filter(function(x){ return x !== g; });
+    if (open) a.push(g);
+    try { localStorage.setItem('bgc_sbFold', JSON.stringify(a)); } catch (e) {}
+    h.setAttribute('aria-expanded', String(!open));
+    qsa('.sb-item[data-g="' + g + '"]', nav).forEach(function(b){ b.classList.toggle('sb-hid', open && !b.classList.contains('active')); });
+    sbIndPlace_(nav, false);
+  });
+  return h;
+}
 function renderShell(){
   // an area manager on several areas: the screens draw only once the meta is the area he is in
   if (!areaEnsure_()) return;
@@ -11305,11 +11484,13 @@ function renderShell(){
   sbNav.appendChild(el('<span class="sb-ind" aria-hidden="true"></span>'));
   var sbGroup = '', sbGrouped = navItems.length > 7;
   navItems.forEach(function(it){
-    if (sbGrouped && navGroupOf_(it[0]) !== sbGroup) { sbGroup = navGroupOf_(it[0]); sbNav.appendChild(el('<div class="sb-sec" role="presentation"><span>' + esc(navGroupLabel_(sbGroup)) + '</span></div>')); }
+    if (sbGrouped && navGroupOf_(it[0]) !== sbGroup) { sbGroup = navGroupOf_(it[0]); sbNav.appendChild(sbGroupHead_(sbNav, sbGroup, navItems)); }
     var b = el('<button type="button" class="sb-item'+(state.screen===it[0]?' active':'')+(sbInd_ && sbInd_.key===it[0] && state.screen!==it[0]?' was':'')+'" data-k="'+esc(it[0])+'" title="'+esc(t(it[1]))+'"'+(state.screen===it[0]?' aria-current="page"':'')+'>' +
       icon_(it[0]) + '<span class="lbl">'+esc(t(it[1]))+'</span>' + (it[0]==='handoffs' ? badge : '') + favStar_(it[0]) +
     '</button>');
     b.addEventListener('click', function(){ goScreen_(it[0]); });
+    b.setAttribute('data-g', navGroupOf_(it[0]));
+    if (sbGrouped && sbFolded_(sbGroup)) b.classList.add('sb-hid');
     sbNav.appendChild(b);
   });
   sbFavPaint_(sbNav, navItems, badge);
@@ -15948,13 +16129,13 @@ function reportTabs_(entries, res, note, filters, payload){
   }
   // the tabs in groups (2026-11-29): a label before each group's first tab
   var RP_GROUP_ = { pivot: 'rpg_summary', pbd: 'rpg_summary', breakdowns: 'rpg_summary', branches: 'rpg_places', branchDays: 'rpg_places', areas: 'rpg_places', sources: 'rpg_places', patterns: 'rpg_time', heat: 'rpg_time', days: 'rpg_time',
-    products: 'rpg_products', channels: 'rpg_products', customers: 'rpg_products', ledger: 'rpg_detail', tx: 'rpg_detail' }, lastG = '';
+    products: 'rpg_products', channels: 'rpg_products', customers: 'rpg_products', ledger: 'rpg_detail', tx: 'rpg_detail' }, lastG = '', gBox = null;
   tabs.forEach(function(tb){
     var g = RP_GROUP_[tb.key] || '';
-    if (g && g !== lastG) { bar.appendChild(el('<span class="rp-tg" aria-hidden="true">' + esc(t(g)) + '</span>')); lastG = g; }
+    if (g && g !== lastG) { gBox = el('<div class="rp-gb" role="presentation"><span class="rp-tg" aria-hidden="true">' + esc(t(g)) + '</span></div>'); bar.appendChild(gBox); lastG = g; }
     var b = el('<button type="button" class="rp-tab" role="tab" data-k="'+tb.key+'">'+esc(tb.label)+'</button>');
     b.addEventListener('click', function(){ show(tb.key); });
-    bar.appendChild(b);
+    (gBox || bar).appendChild(b);
   });
   // the sales summary above the tabs (2026-11-29): totals, how they were paid, the days, the leaders
   try { var shero = salesHero_(entries); if (shero) wrap.insertBefore(shero, wrap.firstChild); } catch (eH) { try { console.warn('sales hero', eH); } catch (e2) {} }
@@ -17258,12 +17439,17 @@ function dashSectionBar_(body){
   });
   var first = qs('.df-bar', body) || qs(':scope > .card.no-collapse:first-child', body);
   body.insertBefore(bar, first && first.parentNode === body ? first.nextSibling : body.firstChild);
-  if (window.IntersectionObserver) {
-    var btns = qsa('button', bar), io = new IntersectionObserver(function(es){
-      es.forEach(function(e){ if (!e.isIntersecting) return; var k = titles.indexOf(e.target); btns.forEach(function(b, j){ b.classList.toggle('on', j === k); }); });
-    }, { rootMargin: '-130px 0px -60% 0px' });
-    titles.forEach(function(ti){ io.observe(ti); });
+  // the section being read: the last title that has passed under the bar, the first one at the top (2026-12-27)
+  var btns = qsa('button', bar), wait = false;
+  function mark(){
+    wait = false;
+    if (!bar.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+    var k = titles[0].getBoundingClientRect().top < window.innerHeight * .45 ? 0 : -1; titles.forEach(function(ti, i){ if (ti.getBoundingClientRect().top < 170) k = i; });
+    if (window.pageYOffset > 40 && window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4) k = titles.length - 1;
+    btns.forEach(function(b, j){ b.classList.toggle('on', j === k); if (j === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   }
+  function onScroll(){ if (!wait) { wait = true; requestAnimationFrame(mark); } }
+  window.addEventListener('scroll', onScroll, { passive: true }); mark();
 }
 function secTitle_(text, note){
   return el('<div class="sec-title"><span class="dot"></span>'+esc(text)+(note?'<span class="note">'+esc(note)+'</span>':'')+'</div>');
@@ -17861,6 +18047,48 @@ function sdScopeBand_(m){
     '<div class="sd-sc-row"><span class="sd-sc-k">' + icon_('calendar') + esc(t('sc_period')) + '</span><b>' + esc(per) + '</b><span class="sd-sc-tag ' + (m.noDate ? 'warn' : 'ok') + '">' + esc(t(m.noDate ? 'sc_noDate' : 'sc_dateSet')) + '</span></div>' +
     '<div class="sd-sc-row"><span class="sd-sc-k">' + icon_('pin') + esc(t('sc_place')) + '</span><b>' + esc(w.txt) + '</b><span class="sd-sc-tag ' + (w.set ? 'ok' : 'warn') + '">' + esc(t(w.set ? 'sc_placeSet' : 'sc_noPlace')) + '</span></div></div>';
 }
+// The seven money figures as one statement (2026-12-27): on one side how the cash to deposit is reached, on the
+// other where it stands now. Same figures, same taps, same red flag on the remaining; each figure once.
+// Drawn only when the sums hold to the cent, else the plain cards.
+var DS_TXT_ = {
+  en: { how: 'How it is worked out', stands: 'Where it stands', banked: '{p} banked', all: 'Every line of the calculation', allSub: 'Each sale type, addition, deduction and deposit, line by line', where: 'Where the cash is', showAll: 'Show all {n}', showLess: 'Show fewer', stage: 'By stage, and how it adds up', stageSub: 'With the deputy, on the way, held by collectors, banked', holds: 'Who holds it', time: 'Over time', place: 'By place', reqs: 'Every request', ratios: 'Ratios and averages', ratiosSub: 'What share each part takes, and the daily average', filt: 'All handovers', invMove: 'Movement of the period', invDo: 'Record a movement', invLog: 'History', stock: 'Stock card: one item, every movement' },
+  ar: { how: 'كيف يُحسب', stands: 'أين وصل النقد', banked: 'أُودع {p}', all: 'كل بنود الحساب', allSub: 'كل نوع مبيعات وإضافة وخصم وإيداع، بندًا بندًا', where: 'أين النقد الآن', showAll: 'عرض الكل ({n})', showLess: 'عرض أقل', stage: 'حسب المرحلة وكيف يُجمع', stageSub: 'لدى النائب، في الطريق، لدى المحصّلين، مودَع', holds: 'لدى من النقد', time: 'عبر الأيام', place: 'حسب المكان', reqs: 'كل الطلبات', ratios: 'النسب والمتوسطات', ratiosSub: 'حصة كل بند والمتوسط اليومي', filt: 'كل التسليمات', invMove: 'حركة الفترة', invDo: 'تسجيل حركة', invLog: 'السجل', stock: 'بطاقة الصنف: كل حركاته' },
+  ur: { how: 'حساب کیسے بنتا ہے', stands: 'رقم کہاں تک پہنچی', banked: '{p} جمع ہو چکا', all: 'حساب کی ہر سطر', allSub: 'فروخت کی ہر قسم، اضافہ، کٹوتی اور جمع، سطر بہ سطر', where: 'رقم اب کہاں ہے', showAll: 'سب دکھائیں ({n})', showLess: 'کم دکھائیں', stage: 'مرحلے کے لحاظ سے، اور کل کیسے بنتا ہے', stageSub: 'نائب کے پاس، راستے میں، کلکٹرز کے پاس، بینک میں', holds: 'رقم کس کے پاس ہے', time: 'دنوں کے لحاظ سے', place: 'جگہ کے لحاظ سے', reqs: 'تمام درخواستیں', ratios: 'تناسب اور اوسط', ratiosSub: 'ہر حصے کا تناسب اور روزانہ اوسط', filt: 'تمام حوالگیاں', invMove: 'مدت کی نقل و حرکت', invDo: 'حرکت درج کریں', invLog: 'پچھلا ریکارڈ', stock: 'اسٹاک کارڈ: ایک آئٹم کی ہر حرکت' } };
+function dsT_(k){ return (DS_TXT_[state.lang] || DS_TXT_.ar)[k] || DS_TXT_.en[k]; }
+// a part one tap away: a plain row that opens in place
+function dsFold_(title, sub, nodes){
+  var d = el('<details class="ds-all"><summary><span><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></summary></details>');
+  (nodes || []).forEach(function(n){ if (n) d.appendChild(n); });
+  return d;
+}
+// a long list opens on its first n rows; one button shows the rest, and says how many there are
+function dsTop_(list, sel, n){
+  if (!list) return; var rows = qsa(sel, list); if (rows.length <= n + 2) return;
+  rows.slice(n).forEach(function(r){ r.classList.add('ds-rest'); }); list.classList.add('ds-cut');
+  var b = el('<button type="button" class="ds-more" aria-expanded="false"></button>');
+  function paint(){ var cut = list.classList.contains('ds-cut'); b.textContent = cut ? sdFill_(dsT_('showAll'), { n: rows.length }) : dsT_('showLess'); b.setAttribute('aria-expanded', cut ? 'false' : 'true'); }
+  b.addEventListener('click', function(){ list.classList.toggle('ds-cut'); paint(); }); paint();
+  if (list.tagName === 'SECTION') list.appendChild(b); else list.parentNode.insertBefore(b, list.nextSibling);
+}
+function dsMoney_(kpis, model){
+  var K = {}; (kpis || []).forEach(function(k){ K[k.k] = k; });
+  if (kpis.length !== 7 || SD_MONEY_.some(function(k){ return !K[k]; })) return null;
+  var c = function(k){ return Math.round(Number(K[k].v || 0) * 100); };
+  if (c('totColl') - c('totDed') !== c('netDeposit') || c('netDeposit') - c('totPos') !== c('net') || c('net') - c('deposited') !== c('remaining')) return null;
+  function line(k, op, cls){ var x = K[k], z = !c(k);
+    return '<button type="button" class="dsm-l' + (cls ? ' ' + cls : '') + (z ? ' zero' : '') + '" data-k="' + k + '"><span class="dsm-op" aria-hidden="true">' + op + '</span><span class="dsm-n">' + esc(x.label) + '</span>' + sdChg_(x) + '<b class="num">' + esc(money(x.v)) + '</b></button>'; }
+  var pct = c('net') > 0 ? Math.max(0, Math.min(100, c('deposited') / c('net') * 100)) : 0, R = K.remaining, D = K.deposited, N = K.net;
+  var box = el('<div class="dsm"><div class="dsm-how"><h3 data-noicon>' + esc(dsT_('how')) + '</h3>' + line('totColl', '') + line('totDed', '−') + line('netDeposit', '=', 'sum') + line('totPos', '−') + '</div>' +
+    '<div class="dsm-now"><button type="button" class="dsm-hero" data-k="net"><span class="dsm-hl">' + esc(N.label) + sdChg_(N) + '</span><span class="dsm-hv"><span class="num">' + esc(money(N.v)) + '</span><small>' + esc(t('ui_sar')) + '</small></span></button>' +
+      '<div class="dsm-bar" role="img" aria-label="' + esc(sdFill_(dsT_('banked'), { p: pct.toFixed(0) + '%' })) + '"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
+      '<div class="dsm-two"><button type="button" class="dsm-c dep" data-k="deposited"><span>' + esc(D.label) + '</span><b class="num">' + esc(money(D.v)) + '</b><small>' + esc(sdFill_(dsT_('banked'), { p: '\u2066' + pct.toFixed(1) + '%\u2069' })) + '</small></button>' +
+      '<button type="button" class="dsm-c rem' + (c('remaining') > 0 ? '' : ' none') + '" data-k="remaining"><span><i class="sd-flag" aria-hidden="true">⚑</i>' + esc(R.label) + '</span><b class="num">' + esc(money(R.v)) + '</b>' +
+        (R.hero ? '<small class="dsm-cta">' + esc(t('crc_cta')) + '</small>' : '') + (model.cohortRem && state.remaining ? '<small>' + esc(sdFill_(t('rem_periodVsAll'), { a: money(state.remaining.amount || 0) })) + '</small>' : '') + sdRemGap_(R, model) + '</button></div></div></div>');
+  qsa('[data-k]', box).forEach(function(b){ var x = K[b.getAttribute('data-k')];
+    b.setAttribute('aria-label', x.label + ': ' + sdFmt_(x.v, x.kind) + (x.prev != null ? '. ' + sdFill_(t('sd_prevWas'), { v: sdFmt_(x.prev, x.kind) }) : ''));
+    if (x.open) b.addEventListener('click', x.open); else b.classList.add('ro'); });
+  return box;
+}
 function sdMount_(host, model, before, quiet){
   if (!host || !model) return null;
   model.screen = state.screen;
@@ -17897,6 +18125,7 @@ function sdMount_(host, model, before, quiet){
       ul.appendChild(li);
     });
   }
+  var dsM = dsMoney_(model.kpis || [], model); if (dsM) { kbox.replaceWith(dsM); node.classList.add('ds-money'); }
   if (old) old.replaceWith(node); else if (before && before.parentNode === host) host.insertBefore(node, before); else host.insertBefore(node, host.firstChild);
   if (enter) countUp_(node);
   sdBalance_(kbox);
@@ -19076,6 +19305,7 @@ function renderDashboard(body, animate){
     try {
       var F0 = DASH_F_ || {}, prD = sdPrev_(F0.from, F0.to);
       var mkD = function(pr){ return sdEntriesModel_({ entries: entries, byEntry: ctx.cohort, prevEntries: pr ? pr.entries || [] : null, prevByEntry: pr && pr.cohort ? pr.cohort.byEntry : null, from: F0.from || null, to: F0.to || null, prev: pr ? prD : null, place: { city: F0.city, clusterId: F0.clusterId, locationId: F0.locationId } }); };
+      body.appendChild(secTitle_(t('dash_keyFigures')));
       var dsd = sdMount_(body, mkD(null)); if (dsd) body.appendChild(dsd);
       var seqD = sdSeq_('dashboard');
       if (prD) sdPrevReport_(Object.assign(dashPayload_(), { dateFrom: prD.from, dateTo: prD.to }), function(pr){
@@ -19087,8 +19317,10 @@ function renderDashboard(body, animate){
 
     // ---- the equation: sales + additions − deductions = net cash ----
     var st = salesAndCollectionStatements_(report, handoffs, open);
-    body.appendChild(eqForScreen_(entries, handoffs, report, open));
-    if (dChan) body.appendChild(dChan);
+    // the full calculation, line by line, one tap away: its totals are already in the summary above (2026-12-27)
+    var dsAll = el('<details class="ds-all"><summary><span><b>'+esc(dsT_('all'))+'</b><small>'+esc(dsT_('allSub'))+'</small></span></summary></details>');
+    dsAll.appendChild(eqForScreen_(entries, handoffs, report, open));
+    body.appendChild(dsAll);
 
     // ---- key figures ----
     var byStatus = { pending:0, confirmed:0, disputed:0, rejected:0 }, pendingAmt = 0, disputedAmt = 0;
@@ -19101,10 +19333,13 @@ function renderDashboard(body, animate){
     var locsReporting = {};
     entries.forEach(function(e){ if (e.locationId) locsReporting[e.locationId] = 1; });
     var locCount = Object.keys(locsReporting).length;
-    body.appendChild(secTitle_(t('dash_keyFigures')));
-    body.appendChild(keyMoneyTiles_(report, handoffs, st, open, forF));
-    body.appendChild(sfNote_('sf_dashDiff'));
-    body.appendChild(secTitle_(t('kf_status')));
+    dsAll.appendChild(keyMoneyTiles_(report, handoffs, st, open, forF));
+    dsAll.appendChild(sfNote_('sf_dashDiff'));
+    // ---- where the cash is: who holds it and how old it is, then the handovers' state ----
+    body.appendChild(secTitle_(dsT_('where')));
+    var dsW = whereIsCashPanel_(entries, dash, open, handoffs, all.handoffIds, st.remaining, report.cohort ? report.cohort.byEntry : null);
+    if (report.cohort) { var dsA = remAgingPanel_(entries, report.cohort.byEntry); dsA.classList.add('no-collapse'); dsA.setAttribute('data-noexport', '1'); var dsX = qs('.ag-box', dsA); if (dsX && dsX.nextSibling) dsA.insertBefore(dsA.lastChild, dsX); body.appendChild(dsA); }
+    dsW.classList.add('no-collapse', 'ds-wic'); dsTop_(qs('.rows', dsW), '.rrow', 8); body.appendChild(dsW);
     body.appendChild(tiles_([
       { label: t('report_outstanding'), value: money(report.cohort ? report.cohort.totals.stages.notHanded : report.outstanding.netCashOwed), icon: 'clock', color: 'var(--c-hold)', foot: esc(t('dash_notYetHandedOff')), onClick: open('outstanding') },
       (function(){
@@ -19121,10 +19356,6 @@ function renderDashboard(body, animate){
       { label: t('dash_locationsReporting'), value: locCount, icon: 'pin', color: 'var(--green)', foot: esc(t('dash_avgPerLocation'))+': <span class="num">'+esc(money(locCount ? st.gross/locCount : 0))+'</span>', onClick: function(){ cardDrawer_({ title: t('dash_locationsReporting'), sub: t('dash_grossSales'), items: eqPartItems_(entries, 'sales', report.cohort ? report.cohort.byEntry : null) }); } }
     ]));
 
-    // ---- where the cash is ----
-    body.appendChild(whereIsCashPanel_(entries, dash, open, handoffs, all.handoffIds, st.remaining, report.cohort ? report.cohort.byEntry : null));
-    if (report.cohort) body.appendChild(remAgingPanel_(entries, report.cohort.byEntry));
-
     // ---- branches: the league and the days each one reported ----
     body.appendChild(secTitle_(t('bh_section')));
     body.appendChild(branchBoard_(entries, {
@@ -19135,6 +19366,7 @@ function renderDashboard(body, animate){
 
     // ---- sales analysis ----
     body.appendChild(secTitle_(t('dash_salesAnalysis')));
+    if (dChan) body.appendChild(dChan);
     var g1 = el('<div class="g2" style="margin-bottom:18px;"></div>');
     if (report.byDate && report.byDate.length) g1.appendChild(trendPanel_(report.byDate, open));
     var sourceTotals = { store:0, car:0, pos:0 };
@@ -20169,6 +20401,8 @@ function redFlagsCard_(){
         sec.appendChild(el('<div class="rf-row '+p.level+'"><div class="rf-who"><b>'+esc(p.userId === '_deputy' ? t('rfg_deputy') : userName(p.userId))+'</b>'+lv(p.level)+'<span class="num rf-tot">'+money(p.total)+'</span></div><ul class="rf-parts">'+parts+'</ul></div>'));
       });
       b.appendChild(sec);
+      // the late ones come first in each group; the rest one tap away, counted
+      if (g !== 'collector') dsTop_(sec, '.rf-row', 4);
     });
     host.appendChild(card);
   });
@@ -20437,6 +20671,8 @@ function renderCollectorHome_(body){
     w.appendChild(more);
 
     body.innerHTML = '';
+    // what he must do now comes before the statement (2026-12-27)
+    var chIn = qs('.ch-info', w); if (chIn) w.insertBefore(chIn, hero.nextSibling); w.insertBefore(rc, hero.nextSibling);
     body.appendChild(w);
     if (enter) countUp_(hero);
   });
@@ -20795,6 +21031,8 @@ function renderHome(body){
     } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
     // the role card sits straight under the greeting, above the figures (the owner: "more highlighted")
     try { if (rgc && hero.parentNode === body) body.insertBefore(rgc, hero.nextSibling); } catch (eR) {}
+    // then the figures, yesterday's tiles with them, and after them who holds cash too long (2026-12-27)
+    var dsRf = qs('.rf-host', body); if (dsRf) body.appendChild(dsRf);
 
     // a day typed but not saved (an idle sign-out keeps it): one tap back to it
     var dft = null;
@@ -20896,7 +21134,8 @@ function renderHome(body){
     // ---- company-wide overview ----
     if (report){
       body.appendChild(secTitle_(t('dash_overview'), !homeO.from ? t('col_p_all') : homeO.from === homeO.to ? perDay_(homeO.to) : perWords_(homeO.from, homeO.to)));
-      body.appendChild(eqForScreen_(report.entries || [], handoffs || [], report, open));
+      // its totals are in the summary at the top: the lines behind them, one tap away (2026-12-27)
+      body.appendChild(dsFold_(dsT_('all'), dsT_('allSub'), [eqForScreen_(report.entries || [], handoffs || [], report, open)]));
       // the cash panel and sales by product side by side, so neither leaves half the row empty (2026-12-02)
       var g = el('<div class="g2" style="margin-bottom:18px;"></div>');
       g.appendChild(report.cohort ? whereIsCashPanel_(report.entries || [], res, open, handoffs, null, null, report.cohort.byEntry) : whereIsCashPanel_(entries, res, open, handoffs));
@@ -24771,16 +25010,17 @@ function renderEntries(body){
       { onClick: openC(t('eh_cancelled'), EC.cancelled), label: t('eh_cancelled'), value: String(by.voided.n), icon: 'ban', color: 'var(--muted)', foot: esc(t('eb_tapToSee')) }
     ]));
     var CS = entCohort ? cohortSum_(live, entCohort) : null;
-    dash.appendChild(netEquation_({ entries: live, byEntry: entCohort, collected: CS ? CS.deposited : null, net: CS ? CS.net : null, remaining: CS ? CS.remaining : null, onSpecial: function(w){
+    var dsEq = dsFold_(dsT_('all'), dsT_('allSub')); dash.appendChild(dsEq);
+    dsEq.appendChild(netEquation_({ entries: live, byEntry: entCohort, collected: CS ? CS.deposited : null, net: CS ? CS.net : null, remaining: CS ? CS.remaining : null, onSpecial: function(w){
       var A = cohortAlloc_(live, entCohort || {});
       cardDrawer_({ title: t(w === 'deposited' ? 'kf_dep' : 'kf_rem'), sub: t('kf_stageSub'), items: live.map(function(e){ var x = A.byId[e.id]; if (!x) return null; var v = w === 'deposited' ? (x.s === 'deposited' ? x.c : 0) : (x.s === 'deposited' || x.s === 'settled' ? 0 : x.c) + x.k; return v ? entryRowData_(e, v / 100) : null; }).filter(Boolean) });
     } }).node);
     if (CS) {
       var stBox = el('<div class="kfl card no-collapse" role="group" aria-label="'+esc(t('kf_remSplit'))+'"><p class="kfl-hint">'+esc(t('kf_remSplit'))+'</p>'+cohortStagesHtml_(CS)+(Math.abs(CS.settled) > 0.004 ? '<button type="button" class="kfl-row kfl-sub" data-st="settled"><span class="kfl-op" aria-hidden="true"></span><span class="kfl-l">'+esc(t('kf_settled'))+'</span><b class="num">'+esc(money(CS.settled))+'</b></button>' : '')+'</div>');
       qsa('.kfl-row', stBox).forEach(function(b){ b.addEventListener('click', function(){ var s = b.dataset.st, A = cohortAlloc_(live, entCohort); drawerOpen_(drillPivotView_({ title: s === 'settled' ? t('kf_settled') : t('kf_s_' + s), sub: t('kf_stageSub'), items: live.map(function(e){ var x = A.byId[e.id]; if (!x) return null; var v = s === 'short' ? x.k : x.s === s ? x.c : 0; return v ? entryRowData_(e, v / 100) : null; }).filter(Boolean) })); }); });
-      dash.appendChild(stBox);
+      dsEq.appendChild(stBox);
     }
-    dash.appendChild(sfNote_('sf_entDiff'));
+    dsEq.appendChild(sfNote_('sf_entDiff'));
     // ratios: what share each part takes, how much is closed, averages
     var sumK = function(k){ return live.reduce(function(a, e){ return a + Number(e[k] || 0); }, 0); };
     var dayTot = {};
@@ -24788,7 +25028,8 @@ function renderEntries(body){
     var dayKeys = Object.keys(dayTot), nDays = dayKeys.length;
     var best = dayKeys.sort(function(a, b){ return dayTot[b].s - dayTot[a].s; })[0];
     var liveGroups = groups.length - by.voided.n;
-    dash.appendChild(ratioGrid_(t('an_ratios'), [
+    var dsRt = dsFold_(dsT_('ratios'), dsT_('ratiosSub')); dash.appendChild(dsRt);
+    dsRt.appendChild(ratioGrid_(t('an_ratios'), [
       { label: t('an_netOfSales'), pct: anPct_(T.net, T.sales), sub: money(T.net), tone: 'good' },
       { label: t('an_dedOfSales'), pct: anPct_(T.deductions - T.dPos - T.dBanked, T.sales), sub: money(T.deductions - T.dPos - T.dBanked), tone: 'warn' },
       { label: t('an_posDepOfSales'), pct: anPct_(T.dPos + T.dBanked, T.sales), sub: money(T.dPos + T.dBanked) },
@@ -27248,7 +27489,9 @@ function depConfirmCard_(){
       if (!res || !res.ok) { list.textContent = errMsg_(res); return; }
       var pend = res.deposits.filter(function(d){ return d.acct && d.acct.status === 'pending'; }), done = res.deposits.filter(function(d){ return !(d.acct && d.acct.status === 'pending'); });
       if (!pend.length) list.appendChild(el(emptyOk_(t('dc_none'))));
-      pend.forEach(function(d){ list.appendChild(row(d)); });
+      var pendBox = el('<div></div>'); list.appendChild(pendBox);
+      pend.forEach(function(d){ pendBox.appendChild(row(d)); });
+      dsTop_(pendBox, '.dcf-row', 4);
       if (done.length) {
         var det = el('<details><summary>'+esc(t('dc_recent'))+' ('+done.length+')</summary></details>');
         done.forEach(function(d){ det.appendChild(row(d)); });
@@ -28117,14 +28360,15 @@ function renderCollections(body){
     var enter = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); COL_DRAWN_ = true;
     var locOf = function(id){ return byId(meta.locations, id) || {}; };
     // ---- head: title, what it counts, exports ----
-    var head = el('<div class="card col-head no-collapse"><div class="col-h1"><div><h2>'+esc(t('nav_collections'))+'</h2><p class="muted">'+esc(t('col_sub'))+'</p></div></div></div>');
-    body.appendChild(head);
+    // the page title already says Collections: the exports sit in the filter card (2026-12-27)
+    var head = el('<div class="col-fx"><p class="muted">'+esc(t('col_sub'))+'</p></div>');
     // ---- filters: presets, dates, levels ----
     var fc = el('<div class="card col-filters no-collapse"></div>');
     var PRE = ['today', 'yesterday', '7d', 'month', 'lastMonth', '30d', 'all', 'custom'];
     fc.innerHTML = '<div class="col-chips" role="group" aria-label="'+esc(t('col_period'))+'">' + PRE.map(function(p){ return '<button type="button" class="col-chip'+(S.preset === p ? ' on' : '')+'" data-p="'+p+'">'+esc(t('col_p_' + p))+'</button>'; }).join('') + '</div>' +
       '<div class="col-dates"'+(S.preset === 'custom' ? '' : ' hidden')+'><div class="field"><label>'+esc(t('inv_from'))+'</label><input type="date" class="cFrom" value="'+esc(S.from)+'"></div><div class="field"><label>'+esc(t('inv_to'))+'</label><input type="date" class="cTo" value="'+esc(S.to)+'"></div></div>' +
       '<div class="col-levels"></div>';
+    fc.insertBefore(head, fc.firstChild);
     body.appendChild(fc);
     var stick = el('<div class="col-stick no-collapse" role="status" aria-live="polite"></div>');
     body.appendChild(stick);
@@ -28192,8 +28436,10 @@ function renderCollections(body){
       sdMount_(body, sdWithScope_(sdReqModel_({ D: D, Dp: Pc ? colCompute_(reqs, { from: Pc.from, to: Pc.to, city: S.city, area: S.area, branch: S.branch, collector: S.collector, locOf: locOf }) : null,
         from: R.from, to: R.to, prev: Pc, openRows: function(title, rows){ drawerOpen_(colListView_(title, rows)); } }), cScope, D.rows.map(function(x){ return x.r.locationId; }), !R.from && !R.to), cards);
     } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
-    body.appendChild(el('<p class="col-formula num" role="status">'+esc(colFill_(t('col_formula'), { tc: t('col_card_total'), td: t('col_card_dep'), tr: t('col_card_rem'), total: money(vTot), dep: money(vDep), rem: money(vRem) }))+'</p>'));
-    body.appendChild(sfNote_('sf_colDiff'));
+    // the three cards say the same totals as the summary, split by stage: one tap away
+    var dsC = dsFold_(dsT_('stage'), dsT_('stageSub')); body.insertBefore(dsC, cards); dsC.appendChild(cards);
+    dsC.appendChild(el('<p class="col-formula num" role="status">'+esc(colFill_(t('col_formula'), { tc: t('col_card_total'), td: t('col_card_dep'), tr: t('col_card_rem'), total: money(vTot), dep: money(vDep), rem: money(vRem) }))+'</p>'));
+    dsC.appendChild(sfNote_('sf_colDiff'));
     if (enter) countUp_(cards);
     if (!T.n && !T.returned && !T.disputed) {
       body.appendChild(el('<div class="card no-collapse"><div class="muted rp-empty">'+esc(t(reqs.length ? 'col_noneHere' : 'col_none'))+'</div></div>'));
@@ -28209,10 +28455,12 @@ function renderCollections(body){
       { label: t('col_k_oldest'), value: String(oldD), icon: 'hourglass', color: oldD > 3 ? 'var(--c-danger)' : 'var(--green)', foot: esc(T.oldest ? t('col_since').replace('{d}', T.oldest) : t('col_nothingOpen')), onClick: tileList(t('col_k_oldest'), openRows, function(a, b){ return (b.age || 0) - (a.age || 0); }) }
     ]));
     // ---- by collector: always shown. A chart of what each still holds, then the full table ----
+    body.appendChild(secTitle_(dsT_('holds')));
     body.appendChild(colCollectors_(D, D0, S, enter, redraw));
     // ---- deposits that carry a request of this filter ----
     body.appendChild(colDeposits_(D, S, enter, redraw));
     // ---- daily: requested, and banked (two charts, one scale each) ----
+    body.appendChild(secTitle_(dsT_('time')));
     if (D.days.length) {
       var dc = el('<div class="card col-daily no-collapse"><h2>'+esc(t('col_daily'))+'</h2><h3 class="col-sh">'+esc(t('col_dailyReq'))+'</h3><div class="col-c1"></div><h3 class="col-sh">'+esc(t('col_dailyBank'))+'</h3><div class="col-c2"></div></div>');
       qs('.col-c1', dc).appendChild(trendChart(D.days, {}));
@@ -28231,9 +28479,13 @@ function renderCollections(body){
         onClick: key ? function(){ S[key] = g.key; if (key === 'area') S.branch = ''; S.more = 0; S.dmore = 0; redraw(); } : null }; })));
       return c;
     }
-    if (!S.area && D.areas.length > 1) body.appendChild(lvlCard(t('col_byArea'), D.areas, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, 'area'));
-    if (!S.branch) body.appendChild(lvlCard(t('col_byBranch'), D.branches, function(k){ return k === '_' ? t('cpv_wholeArea') : locationName(k); }, 'branch'));
+    var dsPl = !S.area && D.areas.length > 1 && !S.branch ? el('<div class="g2 ds-g2"></div>') : body;
+    if (!S.branch || (!S.area && D.areas.length > 1)) body.appendChild(secTitle_(dsT_('place')));
+    if (dsPl !== body) body.appendChild(dsPl);
+    if (!S.area && D.areas.length > 1) dsPl.appendChild(lvlCard(t('col_byArea'), D.areas, function(k){ return k === '_' ? t('report_unspecified') : clusterName(k); }, 'area'));
+    if (!S.branch) dsPl.appendChild(lvlCard(t('col_byBranch'), D.branches, function(k){ return k === '_' ? t('cpv_wholeArea') : locationName(k); }, 'branch'));
     // ---- every request ----
+    body.appendChild(secTitle_(dsT_('reqs')));
     var rc = el('<div class="card col-reqs no-collapse"><div class="col-rh"><h2>'+esc(t('col_requests'))+'</h2><select class="col-sort">' +
       ['new', 'old', 'high', 'late'].map(function(s){ return '<option value="'+s+'"'+(S.sort === s ? ' selected' : '')+'>'+esc(t('col_sort_' + s))+'</option>'; }).join('') + '</select></div><div class="col-list"></div></div>');
     var rows = D.rows.slice();
@@ -30569,7 +30821,8 @@ function renderHandoffs(body){
     if(!res.ok){ body.innerHTML='<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
     body.innerHTML = '';
     // where the cash is right now, from the car to the bank (2026-11-29)
-    try { var pipe = hoPipeline_(res.handoffs || []); if (pipe) { body.appendChild(pipe); setTimeout(function(){ if (pipe.isConnected && body.firstChild !== pipe) body.insertBefore(pipe, body.firstChild); }, 0); } } catch (eP) { try { console.warn('pipeline', eP); } catch (e2) {} }
+    var pipe = null;
+    try { pipe = hoPipeline_(res.handoffs || []); } catch (eP) { try { console.warn('pipeline', eP); } catch (e2) {} }
     var sendStart = body.childNodes.length;
 
     // action card: create outgoing handoff / record deposit
@@ -31016,6 +31269,10 @@ function renderHandoffs(body){
     // stays chosen and the search box keeps its focus.
     var waitBox = el('<div class="ho-dyn"></div>');
     body.insertBefore(waitBox, body.firstChild);
+    // the filter sits above what it filters (2026-12-27; it was under the figures it changed)
+    var hoNote = hFilter.node.nextSibling, hoTitle = secTitle_(dsT_('filt'));
+    body.insertBefore(hoTitle, waitBox); body.insertBefore(hFilter.node, waitBox); if (hoNote) body.insertBefore(hoNote, waitBox);
+    if (pipe) body.insertBefore(pipe, hoTitle);
     var anNode = null, pvNode = null, hc = null, cpNode = null, hoSending = false, hoReady = false;
     function put_(prev, nu){ if (prev && prev.parentNode) prev.parentNode.replaceChild(nu, prev); else body.appendChild(nu); return nu; }
     function draw_(){
@@ -31066,8 +31323,11 @@ function renderHandoffs(body){
         }
       }
 
+      // what waits for an answer comes before the figures (2026-12-27)
+      qsa('.ho-wait', waitBox).reverse().forEach(function(n){ waitBox.insertBefore(n, waitBox.firstChild); });
       // the analysis of what the filters show: figures, ratios, charts; the pivot by levels apart
       anNode = put_(anNode, hoAnalysis_(visible));
+      var dsRg = qs('.an-card', anNode); if (dsRg) { var dsRf = dsFold_(dsT_('ratios'), dsT_('ratiosSub')); dsRg.replaceWith(dsRf); dsRf.appendChild(dsRg); }
       pvNode = put_(pvNode, hoPivotCard_(visible));
       // its rows fold themselves, so the card is never clipped
       var hcn = el('<div class="card no-collapse"><div class="rp-head"><h2>'+esc(t('nav_handoffs'))+'</h2></div><div id="hList"></div></div>');
@@ -31134,7 +31394,7 @@ function renderHandoffs(body){
       var sending = hoSending, tab = hoTab;
       hub.hidden = sending; sendBack.hidden = !sending;
       sendNodes.forEach(function(n){ n.hidden = !sending; });
-      waitBox.hidden = sending;
+      waitBox.hidden = sending; hoTitle.hidden = sending; if (hoNote) hoNote.hidden = sending; if (pipe) pipe.hidden = sending; if (hoOlder) hoOlder.hidden = sending;
       if (acctCard) acctCard.hidden = sending;
       hFilter.node.hidden = sending;
       anNode.hidden = sending || tab !== 'analysis';
@@ -31670,7 +31930,7 @@ function renderReport(body){
       } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
       // the report reads as the equation, then the detail behind it, level
       // by level, with every table ready for Excel
-      out.appendChild(netEquation_({ entries: rEntries, byEntry: res.cohort ? res.cohort.byEntry : null, title: t('rp_eqTitle') }).node);
+      out.appendChild(dsFold_(dsT_('all'), dsT_('allSub'), [netEquation_({ entries: rEntries, byEntry: res.cohort ? res.cohort.byEntry : null, title: t('rp_eqTitle') }).node]));
       var chCard = channelsCard_(rEntries);
       if (chCard) out.appendChild(chCard);
       var rNote = t('rp_notePeriod').replace('{from}', payload.dateFrom || t('rp_fromStart')).replace('{to}', payload.dateTo || t('rp_toToday')) +
@@ -32494,7 +32754,7 @@ function invCylCards_(out, o){
   out.appendChild(rf);
 
   // 3. the stock card: one branch, one item, every movement with the balances after it
-  var sc = el('<section class="card inv-sc no-collapse"><h2>'+esc(t('sc_title'))+'</h2><p class="muted inv-eq-hint">'+esc(t('sc_hint'))+'</p><div class="grid sc-pick">' +
+  var sc = el('<section class="card inv-sc no-collapse"><h2>'+esc(dsT_('stock'))+'</h2><p class="muted inv-eq-hint">'+esc(t('sc_hint'))+'</p><div class="grid sc-pick">' +
     '<div class="field"><label>'+esc(t('admin_location'))+'</label><select class="scLoc">'+o.viewLocs.map(function(l){ return '<option value="'+esc(l.id)+'"'+(INV_.loc === l.id ? ' selected' : '')+'>'+esc(locationName(l.id))+'</option>'; }).join('')+'</select></div>' +
     '<div class="field"><label>'+esc(t('inv_item'))+'</label><select class="scItem">'+o.goods.map(function(g){ return '<option value="'+esc(g.id)+'"'+(INV_.scItem === g.id ? ' selected' : '')+'>'+esc(g.name)+'</option>'; }).join('')+'</select></div>' +
     '<div class="field sc-go-f"><label>&nbsp;</label><button type="button" class="btn scGo">'+esc(t('sc_show'))+'</button></div></div><div class="sc-out"></div></section>');
@@ -32532,8 +32792,8 @@ function invCylCards_(out, o){
         rows.push([t('sc_opening'), '', '', ''].concat(head.map(function(){ return ''; }), bv(r.opening)));
         r.lines.forEach(function(l){ rows.push([l.date, l.txNo || '', moveName(l), userName(l.by)].concat(cyl ? [l.d.full, l.d.empty, l.d.plant, l.d.cust || 0] : [l.d.unit], bv(l.bal))); });
         rows.push([t('sc_ending'), '', '', ''].concat(head.map(function(){ return ''; }), bv(r.ending)));
-        return [{ name: t('sc_title'), rows: rows, noBars: true }];
-      }, function(){ return t('sc_title') + ' ' + locationName(loc) + ' ' + (invRowName_(item, '') || ''); }, function(){ return { note: locationName(loc) + ' · ' + INV_.from + ' – ' + INV_.to }; });
+        return [{ name: dsT_('stock').split(':')[0], rows: rows, noBars: true }];
+      }, function(){ return dsT_('stock').split(':')[0] + ' ' + locationName(loc) + ' ' + (invRowName_(item, '') || ''); }, function(){ return { note: locationName(loc) + ' · ' + INV_.from + ' – ' + INV_.to }; });
       box.insertBefore(ex, box.firstChild);
     });
   }
@@ -32885,14 +33145,19 @@ function renderInventory(body){
     if (nsCard) out.appendChild(nsCard);
     if (live) out.appendChild(invItemMoveCard_(res, rows, sumOf)); else out.appendChild(eq);
     try { var invM = sdInvModel_(rows, showVal); if (live) invM.period = t('per_now'); else { invM.from = INV_.from; invM.to = INV_.to; } sdWithScope_(invM, { locationId: INV_.loc || '' }, rows.map(function(r){ return r.locationId; }), false); sdMount_(out, invM); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
+    // which cards say what happened and which ones record something: put together at the end (2026-12-27)
+    var dsN = function(){ return Array.prototype.slice.call(out.children); }, dsA0 = dsN(), dsCn, dsCy, dsMv;
     if (live && canEdit && editLocs.length) out.appendChild(invCountCard_(res, editLocs, today, load));
     // every physical count, its approvals and lines (2026-11-04)
     if (live) out.appendChild(invCountsCard_(load));
     // gas and cylinders, the refill cycle with the plant, the stock card (2026-10-06)
     var invO = { res: res, goods: goods, editLocs: editLocs, viewLocs: viewLocs, canEdit: canEdit, live: live, reload: load, today: today };
+    dsCn = dsN();
     invCylCards_(out, invO);
+    dsCy = dsN();
     // transfers in pairs, cylinders with customers, stock on the cars (2026-10-06)
     invMoveCards_(out, invO);
+    dsMv = dsN();
 
     // the tree: city › area › branch › item › who sold it
     function locOf(id){ return byId(meta.locations, id) || {}; }
@@ -33106,6 +33371,14 @@ function renderInventory(body){
       api('voidInventoryMove', { id: b.dataset.id, reason: reason.trim() }).then(function(r3){ if (!r3.ok) { toastRaw_(errMsg_(r3), 'err'); return; } load(); });
     }); });
     out.appendChild(mc);
+    var fresh = function(a, b){ return b.filter(function(n){ return a.indexOf(n) < 0; }); };
+    var cnt = fresh(dsA0, dsCn), cyl = fresh(dsCn, dsCy), mvs = fresh(dsCy, dsMv), rec = fresh(dsMv, dsN()), sc0 = qs('.inv-sc', out);
+    var formC = rec.filter(function(n){ return qs('.ivaGo', n); }), logC = rec.filter(function(n){ return n === mc; }), tree = rec.filter(function(n){ return formC.indexOf(n) < 0 && n !== mc; });
+    var moveC = dsA0.filter(function(n){ return n.classList.contains('inv-eq') || n.classList.contains('iim'); });
+    var put = function(title, list){ list = list.filter(Boolean); if (!list.length) return; out.appendChild(secTitle_(title)); list.forEach(function(n){ out.appendChild(n); }); };
+    put(dsT_('invMove'), moveC.concat(cyl.filter(function(n){ return n !== sc0; }), tree));
+    put(dsT_('invDo'), formC.concat(live && canEdit && editLocs.length ? cnt.slice(0, 1) : [], mvs));
+    put(dsT_('invLog'), [mc].concat(live && canEdit && editLocs.length ? cnt.slice(1) : cnt, [sc0]));
   }
   load();
 }
@@ -33550,7 +33823,7 @@ function renderCustomers(body){
     var head = el('<div class="card cus-hero"><div class="cus-hero-t"><h2>'+icon_('customers')+esc(t('cus_title'))+'</h2><p class="muted">'+esc(t('cus_lead'))+'</p></div></div>');
     qtListSwitch_(qs('.cus-hero-t', head), body);
     var tilesHost = el('<div class="cus-tiles"></div>');
-    head.appendChild(tilesHost);
+    // the summary under this card has the same four figures, each with its list (2026-12-27)
     function paintTiles(list){
       var T = cusTotals_(list);
       tilesHost.innerHTML = '';
@@ -37080,7 +37353,7 @@ function renderAdmin(body){
   });
   var content = el('<div id="adminContent"></div>');
   body.appendChild(content);
-  if (!adminProfile) try { sdMount_(body, usersScreen ? sdUsersModel_(function(k){ adminTab = 'users'; state.usFilter = k; render(); }) : sdAdminModel_(function(k){ adminTab = k; adminProfile = null; render(); })); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
+  if (!adminProfile && (usersScreen ? adminTab === 'users' : adminTab === 'chain')) try { sdMount_(body, usersScreen ? sdUsersModel_(function(k){ adminTab = 'users'; state.usFilter = k; render(); }) : sdAdminModel_(function(k){ adminTab = k; adminProfile = null; render(); }), content); } catch (eSd) { try { console.warn('smart dashboard', eSd); } catch (e2) {} }
 
   var renderers = {
     users: function(c){ if (adminProfile && adminProfile.kind === 'user') renderAdminProfile(c, 'user', adminProfile.id); else renderAdminUsers(c); },
