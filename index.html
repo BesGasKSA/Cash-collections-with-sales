@@ -14528,6 +14528,7 @@ function exportPdf_(title, sheets, opts){
   var body = sheets.map(function(sh){
     var rows = sh.rows || [], head = rows[0] || [], kinds = exColKinds_(rows), outline = sh.outline || null, data = rows.slice(1);
     (sh.intCols || []).forEach(function(i){ if (kinds[i] === 'money') kinds[i] = 'int'; });
+    head.forEach(function(h, i){ if (kinds[i] !== 'money') return; if (/%/.test(String(h))) kinds[i] = 'pct'; else if (exCountWord_(h) && data.every(function(r){ return typeof r[i] !== 'number' || Math.round(r[i]) === r[i]; })) kinds[i] = 'int'; });
     if (kinds.indexOf('money') >= 0) anySar = true;
     var grouped = !!(outline && outline.some(function(d){ return d > 0; })), barCol = exBarCol_(sh, kinds, grouped);
     var strongP = {}; (sh.strongCols || []).forEach(function(i){ strongP[i] = 1; });
@@ -14540,7 +14541,6 @@ function exportPdf_(title, sheets, opts){
       if (k !== 'text') return true; if (!i) return false;
       var f = data.filter(function(r){ return r[i] != null && r[i] !== ''; });
       return f.length > 0 && f.filter(function(r){ return typeof r[i] === 'number' || /^-?[\d,.]+ ?%$/.test(String(r[i])); }).length > f.length / 2; });
-    head.forEach(function(h, i){ if (kinds[i] !== 'money') return; if (/%/.test(String(h))) kinds[i] = 'pct'; else if (exCountWord_(h) && data.every(function(r){ return typeof r[i] !== 'number' || Math.round(r[i]) === r[i]; })) kinds[i] = 'int'; });
     if (!isDays) widest = Math.max(widest, head.length);
     var bands = sh.bands;
     if (isDays) { bands = []; Object.keys(day).map(Number).forEach(function(i){ var m = day[i].slice(0, 7), b = bands[bands.length - 1]; if (b && b.m === m && b.to === i - 1) b.to = i; else bands.push({ from: i, to: i, m: m, label: prMonth_(day[i]) }); }); }
