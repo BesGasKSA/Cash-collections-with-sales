@@ -14101,7 +14101,7 @@ function exHeaderOf_(h, tpl, ph){
   if (post) return h.length > post.length && h.slice(-post.length) === post;
   return false;
 }
-// a heading that names a count, not an amount (2026-12-27: "Requests 2.00" on paper and in Excel)
+// a heading that names a count, not an amount (2026-12-27: "Requests 2.00" on paper; print only, Excel keeps its own rule)
 function exCountWord_(h){ return /^(branches|requests|entries|days|transactions|collectors|customers|devices|(returned|disputed|rejected|open) requests|الفروع|الطلبات|الإدخالات|الأيام|المعاملات|العملاء|عدد .*|طلبات (مُ?عادة|مرفوضة|متنازع عليها|عليها اعتراض)|برانچز|شاخیں|درخواستیں|اندراجات|دن)$/i.test(String(h == null ? '' : h).trim()); }
 function exColKinds_(rows){
   var n = rows[0] ? rows[0].length : 0, kinds = [];
@@ -14115,7 +14115,7 @@ function exColKinds_(rows){
     }
     // whole numbers only for counts and quantities; every amount keeps its halalas
     var h = String(rows[0][c] == null ? '' : rows[0][c]);
-    var countish = [t('rp_count'), t('rp_qty'), t('pv_creditQty'), t('cq_noQty'), t('ch_qtyTotal'), t('ch_qtyNormal'), t('lv_count').replace('{n}', '').trim()].indexOf(h) >= 0 || exHeaderOf_(h, t('ch_qtyOf'), '{ch}') || exHeaderOf_(h, t('cq_qtyOf'), '{item}') || exCountWord_(h);
+    var countish = [t('rp_count'), t('rp_qty'), t('pv_creditQty'), t('cq_noQty'), t('ch_qtyTotal'), t('ch_qtyNormal'), t('lv_count').replace('{n}', '').trim()].indexOf(h) >= 0 || exHeaderOf_(h, t('ch_qtyOf'), '{ch}') || exHeaderOf_(h, t('cq_qtyOf'), '{item}');
     kinds.push(any && allNum ? (allInt && countish ? 'int' : 'money') : 'text');
   }
   return kinds;
@@ -14540,7 +14540,7 @@ function exportPdf_(title, sheets, opts){
       if (k !== 'text') return true; if (!i) return false;
       var f = data.filter(function(r){ return r[i] != null && r[i] !== ''; });
       return f.length > 0 && f.filter(function(r){ return typeof r[i] === 'number' || /^-?[\d,.]+ ?%$/.test(String(r[i])); }).length > f.length / 2; });
-    head.forEach(function(h, i){ if (kinds[i] === 'money' && /%/.test(String(h))) kinds[i] = 'pct'; });
+    head.forEach(function(h, i){ if (kinds[i] !== 'money') return; if (/%/.test(String(h))) kinds[i] = 'pct'; else if (exCountWord_(h) && data.every(function(r){ return typeof r[i] !== 'number' || Math.round(r[i]) === r[i]; })) kinds[i] = 'int'; });
     if (!isDays) widest = Math.max(widest, head.length);
     var bands = sh.bands;
     if (isDays) { bands = []; Object.keys(day).map(Number).forEach(function(i){ var m = day[i].slice(0, 7), b = bands[bands.length - 1]; if (b && b.m === m && b.to === i - 1) b.to = i; else bands.push({ from: i, to: i, m: m, label: prMonth_(day[i]) }); }); }
@@ -18347,6 +18347,7 @@ function exDashHtml_(dash, rtl){
   if (!dash) return '';
   var figs = dash.kpis.map(function(k){
     if (k.kind === 'money' && /%/.test(String(k.label))) k = Object.assign({}, k, { kind: 'pct' });
+    if (k.kind === 'money' && exCountWord_(k.label) && Math.round(k.v) === k.v) k = Object.assign({}, k, { kind: 'int' });
     var p = k.prev != null ? sdPct_(k.v, k.prev) : null, tone = p == null || Math.abs(p) < 0.05 ? '' : ((p > 0) !== !!k.down ? 'good' : 'bad');
     var sub = p == null ? '' : (Math.abs(p) < 0.05 ? t('sd_flat') : (p > 0 ? '▲ ' : '▼ ') + Math.abs(sdRound_(p, 1)).toFixed(1) + '% · ' + sdFill_(t('sd_prevWas'), { v: sdFmt_(k.prev, k.kind) }));
     return { label: trText_(k.label), html: k.v < 0 ? '<span class="neg">' + prNum_(k.v, k.kind || 'money') + '</span>' : prNum_(k.v, k.kind || 'money'), sub: sub, tone: tone };
