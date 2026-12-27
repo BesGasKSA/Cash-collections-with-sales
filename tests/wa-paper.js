@@ -102,6 +102,77 @@ var q0 = {}; (function () {
   try { c.waAnswer_(c.waAsLang_(U('npAdm'), 'en'), 'yday', q0, ''); } finally { c.waSalesRange_ = rr; }
   check(!q0.news.exB && !q0.news.otB && /No expenses recorded/.test(JSON.stringify(q0.news.lead)) && c.waPaperPage_(q0.page, q0.news, 'en').b.every(function (b) { return b.t !== c.WA_PAPER_.en.sSpend; }), 'no expenses: the paper says so and prints no empty section');
 })();
+// ---- the cars, from a made-up Odoo ----
+var carSpecs = {};
+(function () {
+  var D = c._debug, CF = [], INV = {}, REF = {}, AN = {}, calls = 0, mode = '';
+  c.writeRow(S.STOCK_ITEMS, { id: 'siC', name: 'Cyl', kind: 'cylinder' }); c.writeRow(S.STOCK_ITEMS, { id: 'siU', name: 'Reg', kind: 'unit' });
+  c.writeRow(S.PRODUCTS, { id: 'pEx', name: 'Ex', type: 'goods', stockEffect: 'exchange', stockItemId: 'siC' }); c.writeRow(S.PRODUCTS, { id: 'pEx2', name: 'Ex2', type: 'goods', stockEffect: 'exchange', stockItemId: 'siC' });
+  c.writeRow(S.PRODUCTS, { id: 'pEmp', name: 'Empty', type: 'goods', stockEffect: 'sell_empty', stockItemId: 'siC' }); c.writeRow(S.PRODUCTS, { id: 'pReg', name: 'Reg', type: 'goods', stockEffect: 'unit', stockItemId: 'siU' });
+  c.writeRow(S.PRODUCTS, { id: 'pSrv', name: 'Delivery', type: 'services' });
+  var conf = function (id, name, parent, an, x) { CF.push(Object.assign({ id: id, name: name, active: true, parent_pos_id: parent ? [parent, 'Odoo store ' + parent] : false, analytic_account_id: an ? [an, name] : false }, x || {})); };
+  for (var i = 0; i < 12; i++) { conf(100 + i, 'Store ' + i, null, 500 + i); AN[500 + i] = 'npL' + i; INV[500 + i] = 900; }   // stores: never a car
+  var want = [];
+  for (i = 0; i < 30; i++) { var q = 310 - i * 10, st = i % 12; conf(200 + i, i % 3 === 0 ? 'Branch/' + (1200 + i) + ' EXA' : i % 3 === 1 ? 'N X A ' + (1200 + i) + ' / Branch' : 'فرع - أ ص ع ' + (1200 + i), 100 + st, 600 + i); INV[600 + i] = q; want.push([1200 + i, q, st]); }
+  REF[600] = 25; want[0][1] -= 25;                       // the best car takes a return: 310 - 25 = 285, now third
+  conf(300, 'Branch/Restaurants', 100, 700); INV[700] = 400;            // a restaurant account under a store is no car
+  conf(301, 'Old/9999 AAA', 100, 501, { active: false });               // a closed car config on a store's account
+  conf(302, 'Branch/8888 IDL', 101, 702); conf(303, 'Branch/1205 EXA', 102, 703);   // idle; and an old config of a car that sold
+  conf(304, 'Festival/7777', null, 704); INV[704] = 105; AN[704] = 'npL13'; want.push([7777, 105, 13]);   // a car with no store above it
+  conf(305, 'Lost/6666 ZZZ', 399, 705); INV[705] = 55; want.push([6666, 55, null]);                        // its store is not matched
+  want.sort(function (a, b) { return b[1] - a[1]; });
+  var asked = [];
+  D.urlFetch.responder = function (url, o) {
+    var p = JSON.parse(o.payload).params, a = p.args, res; calls++;
+    if (mode === 'down') throw new Error('timeout');
+    if (p.method === 'authenticate') res = 7;
+    else if (a[3] === 'ideal.pos.config') res = mode === 'deny' ? null : CF;
+    else { asked.push(a[5][0]); var M = a[5][0][2][2] === 'out_invoice' ? INV : REF; res = Object.keys(M).map(function (k) { return { analytic_account_id_main: [Number(k), 'x'], quantity: M[k], __count: 1 }; }).concat([{ analytic_account_id_main: false, quantity: 5 }]); }
+    return { code: 200, body: JSON.stringify(res === null ? { error: { data: { message: 'Access denied' } } } : { result: res }) };
+  };
+  var base = { lang: 'en', paper: 1, title: 't', b: [{ k: 'lead', items: [['card', 'a', 'b'], ['sales', 'a', 'b'], ['store', 'a', 'b'], ['box', 'a', 'b']] }, { k: 'section', t: c.WA_PAPER_.en.sMoney, no: 1 }, { k: 'section', t: c.WA_PAPER_.en.sBranch, no: 2 }, { k: 'bars', t: 'x', items: [] }, { k: 'section', t: c.WA_PAPER_.en.sSpend, no: 3 }] };
+  var add = function (uid, x) { c.resetExecMemo_(); return c.waPaperAddCars_(Object.assign({ userId: uid, day: yday, spec: base }, x || {})); };
+  check(add('npAdm').spec.b.length === 5 && calls === 0, 'cars: nothing is asked and nothing printed before Odoo is set up');
+  c.setScriptProp_('ODOO_CONN', JSON.stringify({ url: 'https://odoo.test', db: 'd', login: 'l', key: 'k' }));
+  c.setScriptProp_('ODOO_MAP', JSON.stringify({ products: { 11: 'pEx', 12: 'pEx2', 13: 'pEmp', 14: 'pReg', 15: 'pSrv', 16: '' }, analytics: AN }));
+  var frozen = JSON.stringify(base), r = add('npAdm'), B = r.spec.b, at = B.findIndex(function (b) { return b.t === 'Cars'; }), top = B[at + 1], low = B[at + 2], un = B[at + 3], idle = B[at + 4];
+  check(r.ok && !r.error && JSON.stringify(base) === frozen, 'cars: the page passed in is never changed (a run can be replayed)');
+  check(asked.length === 2 && asked.every(function (d) { return JSON.stringify(d).indexOf('["date","=","' + yday + '"]') > 0 && JSON.stringify(d).indexOf('["product_id","in",[11,12]]') > 0 && JSON.stringify(d).indexOf('["parent_state","=","posted"]') > 0; }), 'cars: only that day, only posted, only products that exchange a cylinder');
+  check(B.filter(function (b) { return b.k === 'section'; }).map(function (b) { return b.no + b.t; }).join() === '1' + base.b[1].t + ',2' + base.b[2].t + ',3Cars,4' + base.b[4].t, 'cars: their section stands after the branches and the sections are numbered again');
+  var digits = function (b) { return b.items.map(function (x) { return Number(x[0].match(/\d{4}/)[0]) + ':' + x[1]; }).join(); }, exp = function (l) { return l.map(function (x) { return x[0] + ':' + x[1]; }).join(); };
+  check(want.length === 32 && digits(top) === exp(want.slice(0, 10)), 'cars: the top ten, returns taken off (' + digits(top) + ')');
+  check(low.low === 1 && digits(low) === exp(want.slice(-10).reverse()), 'cars: the last ten, lowest first (' + digits(low) + ')');
+  var U100 = want.filter(function (x) { return x[1] < 100; }).reverse();
+  check(un.k === 'cells' && digits(un) === exp(U100) && !/:100\b/.test(digits(un)), 'cars: every car under 100 and none at 100 (' + digits(un) + ')');
+  check(idle.items.length === 1 && /8888/.test(idle.items[0][0]), 'cars: the idle list leaves out a closed config and a car that sold under another branch');
+  var tq = want.reduce(function (s, x) { return s + x[1]; }, 0);
+  check(top.all === tq && top.n === '32 cars sold ' + tq.toLocaleString('en-US') + ' cylinders, ' + (tq / 32).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' per car on average', 'cars: the total and average (' + top.n + ')');
+  check(B[0].items.length === 5 && B[0].items[3][0] === 'truck' && B[0].items[3][2].indexOf(U100.length + ' of 32 cars sold fewer than 100') > 0, 'cars: the front page tells it (' + B[0].items[3][2] + ')');
+  check(JSON.stringify(B).indexOf('Restaurants') < 0 && JSON.stringify(B).indexOf('9999') < 0 && /^NXA 1201 - Al Narjis$/.test(top.items.filter(function (x) { return /1201/.test(x[0]); })[0][0]), 'cars: plate and branch, no store or restaurant account');
+  var pn = function (name, l) { var p = c.odooPlate_(name); return c.plateIn_({ plate: p.label, no: p.no, lt: p.lt }, l); };
+  check(pn('Store/1234 EXA', 'ar') === 'أ ص ع 1234' && pn('Store/ا ص ع 1235', 'en') === 'EXA 1235' && pn('T T B 1111 / X', 'ar') === 'ب ط ط 1111' && pn('X/ب ح ل 2222', 'en') === 'LJB 2222' && pn('X/ا ص ع ١٢٣٥', 'ur') === 'أ ص ع 1235', 'cars: a plate in the reader\'s own letters, both ways');
+  check(pn('QQA 1234', 'ar') === 'QQA 1234' && pn('Festival/3333', 'ar') === '3333' && c.odooPlate_('Store القدس') === null, 'cars: an unknown letter leaves the plate as it is; no plate, no car');
+  // an area manager: his nine branches only
+  var am = add('npAm').spec.b, aAt = am.findIndex(function (b) { return b.t === 'Cars'; }), mineW = want.filter(function (x) { return x[2] != null && x[2] < 9; });
+  check(digits(am[aAt + 1]) === exp(mineW.slice(0, 10)) && am[aAt + 1].n.indexOf(mineW.length + ' cars sold ' + mineW.reduce(function (s, x) { return s + x[1]; }, 0).toLocaleString('en-US')) === 0, 'cars: an area manager sees his branches\' cars and their total only (' + am[aAt + 1].n + ')');
+  check(JSON.stringify(am).indexOf('6666') < 0 && JSON.stringify(am).indexOf('7777') < 0, 'cars: a car with no matched branch never reaches an area manager');
+  c.writeRow(S.USERS, { id: 'npCol', name: 'Col', email: 'col@example.test', role: 'collector', active: true });
+  var n0 = calls; check(add('npCol').spec.b.length === 5 && calls === n0, 'cars: none for a collector');
+  var pl = add('npAdm', { place: { locationId: 'npL0' } }).spec.b; pl = pl[pl.findIndex(function (b) { return b.t === 'Cars'; }) + 1];
+  check(digits(pl) === exp(want.filter(function (x) { return x[2] === 0; })), 'cars: a paper asked for one branch holds that branch\'s cars');
+  var td = add('npAdm', { day: today }).spec.b.filter(function (b) { return b.k === 'cells'; });
+  check(!td.length, 'cars: a day still open names nobody as under 100');
+  // a branch day in English to look at, and the two failures
+  var card = {}; c.waAnswer_(c.waAsLang_(c.getById_(S.USERS, 'npAdm'), 'en'), 'yday', card, '');
+  ['ar', 'en', 'ur'].forEach(function (l) { var q0 = {}; c.waAnswer_(c.waAsLang_(c.getById_(S.USERS, 'npAdm'), l), 'yday', q0, ''); c.resetExecMemo_(); carSpecs[l] = c.waPaperAddCars_({ userId: 'npAdm', day: yday, spec: c.waPaperPage_(q0.page, q0.news, l) }).spec; });
+  check(card.news.carDay === yday && carSpecs.ar.b.some(function (b) { return b.t === 'السيارات'; }) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(carSpecs)), 'cars: in all three languages with nothing left unfilled');
+  ['down', 'deny'].forEach(function (m) { mode = m; var f = add('npAdm'); check(f.ok && f.error && f.spec.b.some(function (b) { return b.k === 'list' && /Odoo could not be reached/.test(b.items[0][0]); }) && f.spec.b.length === 7, 'cars: with Odoo ' + m + ' the paper still goes and says so'); });
+  // the webhook hands the job over without asking Odoo itself
+  mode = ''; n0 = calls; c.WA_PAGE_JOBS_ = null; c.waPdfQueue_('9665', 'en', 'yday', card.page, card.news, 'npAdm');
+  check(calls === n0 && c.WA_PAGE_JOBS_[0].cars.userId === 'npAdm' && c.WA_PAGE_JOBS_[0].cars.day === yday, 'cars: the chat reply never waits for Odoo, the PDF job asks later');
+  if (process.argv[2]) Object.keys(carSpecs).forEach(function (l) { fs.writeFileSync(process.argv[2] + '/np-cars-' + l + '.json', JSON.stringify(carSpecs[l])); });
+  c.setScriptProp_('ODOO_CONN', ''); D.urlFetch.responder = function () { return { code: 404, body: '{}' }; };
+})();
 // ---- every morning at nine ----
 (function () {
   var D = c._debug, mk = function (id, role, phone, lg, x) { c.writeRow(S.USERS, Object.assign({ id: id, name: id + ' Name', email: id + '@example.test', role: role, active: true, language: lg, languageChosen: true, phone: phone }, x || {})); };
@@ -120,6 +191,7 @@ var q0 = {}; (function () {
   var only = c.waPaperStart_({ force: true }).people;
   check(only.length === 1 && only[0].key === 'mCm|ar', 'morning paper: the roles can be narrowed, and an area manager gets a paper of his own');
   var w = c.waPaperFor_({ userId: 'mA' }), wm = c.waPaperFor_({ userId: 'mCm' });
+  check(w.cars && w.cars.userId === 'mA' && w.cars.day === yday, 'morning paper: it asks for the cars of the same day');
   check(w.ok && w.spec.paper === 1 && w.spec.b[0].k === 'lead' && w.filename === 'BestGas-newspaper-' + yday + '.pdf' && w.spec.b[0].date.indexOf(c.waDayShort_(yday)) >= 0, 'morning paper: it is yesterday\'s newspaper (' + w.filename + ')');
   check(wm.ok && JSON.stringify(wm.spec).indexOf('الياسمين') < 0 && JSON.stringify(wm.spec).indexOf('الصفا') >= 0, 'morning paper: the area manager\'s holds his own branches only');
   var mode = 'tpl', log = [];

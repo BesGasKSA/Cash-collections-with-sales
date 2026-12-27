@@ -302,6 +302,16 @@ async function waWork(text, sig, t0) {
 // its own process (wa-pdf.mjs), so nobody using the app waits for it. A failure only costs the PDF: the picture is
 // already in the chat. WA_PDF=off in .env stops them.
 let waPdfChain = Promise.resolve(), waPdfWaiting = 0;
+// the newspaper's cars come from Odoo (WhatsApp.gs waPaperAddCars_), asked here in the background just before drawing;
+// whatever goes wrong there, the paper still goes without them
+async function waPaperCars(job) {
+  if (!job.cars) return job.spec;
+  try {
+    const r = await runGs('waPaperAddCars_', { userId: job.cars.userId, day: job.cars.day, place: job.cars.place, spec: job.spec }, 'waPaperCars', 'read', 40);
+    if (r && r.error) console.error(new Date().toISOString(), 'wa-paper cars', r.error);
+    return r && r.ok && r.spec || job.spec;
+  } catch (err) { console.error(new Date().toISOString(), 'wa-paper cars', err && err.message || err); return job.spec; }
+}
 function waPdfQueue(job) {
   if (env.WA_PDF === 'off' || !job || !job.to || !job.spec) return;
   if (waPdfWaiting >= 20) { console.error(new Date().toISOString(), 'wa-pdf skipped, 20 waiting'); return; }
@@ -310,7 +320,7 @@ function waPdfQueue(job) {
     const t0 = Date.now();
     try {
       const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
-      await waFileOut(job, await pdfInOwnProcess(job.spec), 'pdf', t0);
+      await waFileOut(job, await pdfInOwnProcess(await waPaperCars(job)), 'pdf', t0);
     } catch (err) { console.error(new Date().toISOString(), 'wa-pdf', err && err.message || err); }
     waPdfWaiting--;
   });
@@ -339,7 +349,8 @@ async function waPaperMorning(opt) {
         let pdf = null;
         if (w && w.ok && w.spec) {
           const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
-          const turn = waPdfChain.then(() => pdfInOwnProcess(w.spec));   // in the same line as the chat's PDFs: one at a time
+          const spec = await waPaperCars(w);
+          const turn = waPdfChain.then(() => pdfInOwnProcess(spec));   // in the same line as the chat's PDFs: one at a time
           waPdfChain = turn.catch(() => {});
           pdf = waFileKeep(await turn, 'pdf');
         }

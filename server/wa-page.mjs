@@ -12,6 +12,7 @@
 //   { k:'list',  t, items:[[label, value, note?]] }
 // and for the newspaper PDF only (WhatsApp.gs waPaperPage_, spec.paper):
 //   { k:'lead',  name, date, h, kick, items:[[icon, kicker, text]] }   the front page: a headline and short stories
+//   { k:'cells', t, n?, items:[[label, value]] }            a long list in two columns, read down the first (the cars)
 //   { k:'section', t, no }                                  a section's banner; it never ends a page
 //   { k:'share', t, n?, pts, legend, kp:[[key, label, pct, amount, [[than what, points, was]]]], items:[[day, date, cash, pos, credit]] }
 //
@@ -93,6 +94,7 @@ const ICON = {
   swap: 'M4 8 H18 M14 4 L18 8 L14 12 M20 16 H6 M10 12 L6 16 L10 20',
   bars: 'M5 20 V13 M10 20 V7 M15 20 V10 M20 20 V4 M3 20 H22',
   ring: 'M12 3 A9 9 0 1 0 12.01 3 M12 7.5 A4.5 4.5 0 1 0 12.01 7.5',
+  truck: 'M2 6 H14 V17 H2 Z M14 10 H18 L22 14 V17 H14 M7 15 A2 2 0 1 0 7.01 15 M17.5 15 A2 2 0 1 0 17.51 15',
   medal: 'M8 3 L12 9 L16 3 M12 21 A6 6 0 1 0 12.01 9 M12 13 L13 15 H15 L13.5 16.5 L14 18.5 L12 17.3 L10 18.5 L10.5 16.5 L9 15 H11 Z',
 };
 const iconOf = (label) => {
@@ -151,7 +153,7 @@ export function pageSvg(spec, meta) {
   y = HH + 22;
 
   const head = (y0, t, n) => {
-    const KI = { pairs: 'swap', gbars: 'swap', periods: 'swap', heat: 'flame', cal: 'cal', cols: 'bars', stack: 'ring', eq: 'receipt', list: 'bell', bars: secRank ? 'medal' : iconOf(t) };
+    const KI = { pairs: 'swap', gbars: 'swap', periods: 'swap', heat: 'flame', cal: 'cal', cols: 'bars', stack: 'ring', eq: 'receipt', list: 'bell', cells: 'truck', bars: secRank ? 'medal' : iconOf(t) };
     const bx = rtl ? S - 44 : S, badge = rect(bx, y0 + 18, 44, 44, 'url(#gBadge)', 13) + icon(KI[secK] || 'cash', bx + 22, y0 + 40, 24, '#FFFFFF');
     const TS = rtl ? S - 58 : S + 58;
     let s = badge + tx(TS, y0 + 50, Array.from(clean(t)).length > 38 ? 23 : 27, INK, aS, cut(t, 56), 700), h = 74;
@@ -181,7 +183,7 @@ export function pageSvg(spec, meta) {
   for (const b of (spec.b || [])) {
     if (meta && !afterSection) { meta.cuts.push(y - 11); (meta.at = meta.at || []).push(out.length); }
     afterSection = b.k === 'section';
-    secK = b.k; secRank = b.k === 'bars'; if (['hero', 'tiles', 'lead', 'section'].indexOf(b.k) < 0) secN++;
+    secK = b.k; secRank = b.k === 'bars' && !b.car; if (b.car) secK = 'cells'; if (['hero', 'tiles', 'lead', 'section'].indexOf(b.k) < 0) secN++;
     if (b.k === 'section') {
       const cy = y + 34;
       out += rect(PM, y, PW - 2 * PM, 68, 'url(#gPanel)', 16);
@@ -452,7 +454,7 @@ export function pageSvg(spec, meta) {
         const cy = y + hh + 12 + RH * i + RH / 2, v = Number(it[1] || 0), w = Math.max(v > 0 ? 3 : 0, avail * v / max);
         const md = b.low ? null : [GOLD, SILVER, BRONZE][i], mx = fromS(16);
         out += `<circle cx="${mx}" cy="${cy}" r="15" fill="${md || BAND}"/>` + num(mx, cy + 6, 15, md ? '#FFFFFF' : MUTED, 'middle', String(i + 1), 800);
-        out += tx(fromS(42), cy + 7, 20, INK, aS, cut(it[0], 21), i === 0 ? 700 : 500);
+        out += tx(fromS(42), cy + 7, 20, INK, aS, b.car ? rl(cut(it[0], 27)) : cut(it[0], 21), i === 0 ? 700 : 500);
         const bs = fromS(LW);                       // the bar's start edge
         const bx = rtl ? bs - w : bs;
         out += rect(rtl ? bs - avail : bs, cy - 13, avail, 26, '#EEF5F2', 13);
@@ -684,6 +686,21 @@ export function pageSvg(spec, meta) {
       out += rect(X0, by, X1 - X0, 50, '#FFF4DC', 14);
       out += tx(rtl ? X1 - 24 : X0 + 24, by + 32, 18, '#A35F00', aS, cut((b.best || '') + ' ' + ((b.wd || [])[bj] || ''), 40), 800);
       out += num(rtl ? X0 + 24 : X1 - 24, by + 32, 18, '#A35F00', aE, fmtN(avg[bj]), 800);
+      y += h + 22;
+      continue;
+    }
+
+    if (b.k === 'cells') {
+      const items = b.items || []; if (!items.length) continue;
+      const [hh, hs] = head(y, b.t, b.n), RH = 44, gap = 44, cw = (X1 - X0 - gap) / 2, n1 = Math.ceil(items.length / 2), h = hh + 14 + RH * n1 + 18;
+      out += card(y, h) + hs + rect(PW / 2 - 0.5, y + hh + 18, 1, RH * n1 - 8, RULE);
+      items.forEach((it, i) => {
+        const c = i < n1 ? 0 : 1, r = c ? i - n1 : i, cy = y + hh + 14 + RH * r + RH / 2;
+        const s0 = rtl ? X1 - c * (cw + gap) : X0 + c * (cw + gap), e0 = rtl ? s0 - cw : s0 + cw;
+        out += tx(s0, cy + 7, 19, INK, aS, rl(cut(it[0], 32)), 500);
+        if (it[1] !== '' && it[1] != null) out += num(e0, cy + 7, 20, INK, aE, fmtN(it[1], 1), 700);
+        if (r < n1 - 1) out += rect(Math.min(s0, e0), cy + RH / 2, cw, 1, RULE);
+      });
       y += h + 22;
       continue;
     }

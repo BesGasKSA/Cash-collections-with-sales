@@ -119,6 +119,80 @@ function actionAdminTestOdoo_(req, user) {
   var out = odooAdminView_(); if (!st.testOk) out.detail = st.detail; return out;
 }
 
+// ---------- One day's cylinder refills per car (2026-12-27, the owner: "top 10 cars based on the POS config fetched from
+// Odoo, the last ten, and the cars which sold less than 100 cylinder refill for this day") ----------
+// The app's own days are typed per branch, so cars can only be read from Odoo. A car is an Odoo POS config
+// (ideal.pos.config) with a plate number in its name; a store, a restaurant account or a smart machine has none. Each
+// config posts its invoices on its own analytic account, which is how the lines are grouped (Odoo refuses to group lines
+// by a field of their invoice; checked live on 2026-12-26: both give the same figures).
+// A refill = an Odoo product matched (ODOO_MAP.products) to an app product that exchanges a cylinder. Delivery, dafoor,
+// regulators and cylinders sold outright are not refills. Posted invoices less refunds, on the invoice's day.
+// The branch is the store the config hangs under in Odoo, matched with the saved matches only, never by guessing a name.
+function odooPlate_(name) {
+  var n = String(name || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  var seg = n.split(/\/|\||\s-\s/).filter(function (s) { return /\d{3,}/.test(s); })[0];
+  if (!seg) return null;
+  var no = seg.match(/\d{3,}/)[0], lt = seg.replace(no, ' ').replace(/[^A-Za-z\u0621-\u064A]+/g, '');
+  if (lt.length > 4) return { no: no, lt: '', label: seg.trim() };
+  return { no: no, lt: lt, label: (lt ? (/[A-Za-z]/.test(lt) ? lt.toUpperCase() : lt.split('').join(' ')) + ' ' : '') + no };
+}
+// a plate in the reader's own letters: Odoo holds some in Latin (EXA 1234), some in Arabic (ا ص ع 1235). The official
+// Saudi pairs, the Latin ones reading from the other end; a letter outside them leaves the plate as Odoo has it
+var PLATE_AR_ = { A: 'أ', B: 'ب', J: 'ح', D: 'د', R: 'ر', S: 'س', X: 'ص', T: 'ط', E: 'ع', G: 'ق', K: 'ك', L: 'ل', Z: 'م', N: 'ن', H: 'ه', U: 'و', V: 'ى' };
+function plateIn_(x, lang) {
+  var lt = String(x.lt || ''); if (!lt) return x.plate;
+  var latin = /[A-Za-z]/.test(lt), out;
+  if (latin === (lang === 'en')) return latin ? x.plate : lt.replace(/[اإآ]/g, 'أ').split('').join(' ') + ' ' + x.no;
+  if (latin) out = lt.toUpperCase().split('').map(function (c) { return PLATE_AR_[c]; });
+  else {
+    var back = {}; Object.keys(PLATE_AR_).forEach(function (k) { back[PLATE_AR_[k]] = k; });
+    out = lt.replace(/[اإآ]/g, 'أ').replace(/ة/g, 'ه').replace(/ي/g, 'ى').split('').map(function (c) { return back[c]; });
+  }
+  for (var i = 0; i < out.length; i++) if (!out[i]) return x.plate;
+  return out.reverse().join(latin ? ' ' : '') + ' ' + x.no;
+}
+function odooById_(rows) { var m = Object.create(null); (rows || []).forEach(function (r) { if (r && r.id) m[r.id] = r; }); return m; }
+// {ok, cars: [{id, name, plate, no, lid, place, q}] largest first, idle: [...]}; {ok:false, off:true} when Odoo is not set up
+function odooCarDay_(day) {
+  var c = odooConn_(), map = odooJson_('ODOO_MAP') || {};
+  if (!c || !map.products) return { ok: false, off: true };
+  var prods = odooById_(readSheetRO_(SHEETS.PRODUCTS)), items = odooById_(readSheetRO_(SHEETS.STOCK_ITEMS));
+  var ids = Object.keys(map.products).filter(function (k) {
+    var p = prods[map.products[k]], si = p && items[p.stockItemId];
+    return p && p.stockEffect === 'exchange' && si && si.kind === 'cylinder';
+  }).map(Number);
+  if (!ids.length) return { ok: false, off: true };
+  var uid = odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]])[0];
+  if (!uid || !odooOk_(uid)) return { ok: false, error: 'odoo_login_failed' };
+  var ctx = { tz: ODOO_TZ_, lang: 'en_US', active_test: false };
+  function kw(model, method, args, kwargs) { return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args, kwargs]]; }
+  function g(mt) {
+    return kw('account.move.line', 'read_group', [[['parent_state', '=', 'posted'], ['display_type', '=', 'product'], ['move_id.move_type', '=', mt], ['date', '=', day], ['product_id', 'in', ids]],
+      ['quantity:sum'], ['analytic_account_id_main']], { lazy: false, context: ctx });
+  }
+  var r = odooBatch_(c, [kw('ideal.pos.config', 'search_read', [[]], { fields: ['name', 'active', 'parent_pos_id', 'analytic_account_id'], context: ctx }), g('out_invoice'), g('out_refund')]);
+  for (var i = 0; i < r.length; i++) if (!odooOk_(r[i]) || !Array.isArray(r[i])) return { ok: false, error: 'odoo_refused', detail: r[i] && r[i].__err || '' };
+  var qty = Object.create(null);
+  [[r[1], 1], [r[2], -1]].forEach(function (x) { x[0].forEach(function (g0) { var a = g0.analytic_account_id_main; if (a) qty[a[0]] = (qty[a[0]] || 0) + x[1] * Number(g0.quantity || 0); }); });
+  var conf = odooById_(r[0]), locs = odooById_(readSheetRO_(SHEETS.LOCATIONS)), AN = map.analytics || {};
+  // one account, one config: a closed config that kept its store's account must never take the store's sales
+  var owner = Object.create(null), twice = Object.create(null);
+  r[0].forEach(function (p) { var a = p.active && p.analytic_account_id && p.analytic_account_id[0]; if (a) { if (owner[a]) twice[a] = 1; owner[a] = p.id; } });
+  var sold = [], rest = [];
+  r[0].forEach(function (p) {
+    var pl = p.active ? odooPlate_(p.name) : null, a = p.analytic_account_id && p.analytic_account_id[0];
+    if (!pl || !a || twice[a]) return;
+    var par = p.parent_pos_id ? conf[p.parent_pos_id[0]] : null, pa = p.parent_pos_id ? par && par.analytic_account_id && par.analytic_account_id[0] : a;
+    var lid = pa && AN[pa] && locs[AN[pa]] ? AN[pa] : null;
+    var x = { id: p.id, name: p.name, plate: pl.label, no: pl.no, lt: pl.lt, lid: lid, place: lid ? locs[lid].name : p.parent_pos_id ? p.parent_pos_id[1] : '', q: Math.round((qty[a] || 0) * 100) / 100 };
+    (x.q > 0.004 ? sold : rest).push(x);
+  });
+  sold.sort(function (a, b) { return b.q - a.q || (a.plate < b.plate ? -1 : 1); });
+  // a car moved to another branch keeps its old config: it is not idle when its plate sold under the other one
+  var out = Object.create(null); sold.forEach(function (x) { out[x.no] = 1; });
+  return { ok: true, cars: sold, idle: rest.filter(function (x) { return !out[x.no]; }) };
+}
+
 // Several JSON-RPC calls in one round trip. On the server every outbound call replays the request once
 // (core.js, at most 12 times), so the calls go in batches: sign-in, then everything else together.
 // Each answer is the result, or {__err: message} for a call Odoo refused.

@@ -393,11 +393,11 @@ function waHandleMessage_(m, c) {
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'menu'; }
   else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
-  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page, card.news); }
+  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page, card.news, who.id); }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
     // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
     var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
-    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page, card.news); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
+    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page, card.news, who.id); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
     else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
@@ -516,10 +516,10 @@ function waSendPage_(to, lang, body, spec) {
 // the same report as a sharp PDF (2026-12-23, the owner: "if it can be pdf to keep the resolution high"): only noted
 // here; the server makes it after the reply and sends it with waSendDoc_. Not for the morning broadcast (one per user).
 var WA_PDF_T_ = { ar: '📄 نسخة PDF عالية الوضوح', en: '📄 Sharp PDF copy', ur: '📄 واضح پی ڈی ایف کاپی' };
-function waPdfQueue_(to, lang, intent, spec, news) {
+function waPdfQueue_(to, lang, intent, spec, news, userId) {
   if (!spec || !spec.page) return;
   if (news) { try { spec = waPaperPage_(spec, news, lang); } catch (eN) { /* the plain report still goes */ } }
-  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), spec: spec, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
+  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), spec: spec, cars: news && news.carDay && userId && spec.paper ? { userId: userId, day: news.carDay, place: news.place } : undefined, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
     caption: (WA_PDF_T_[lang] || WA_PDF_T_.en) + (spec.title ? '\n' + spec.title : '') });
 }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
@@ -1561,7 +1561,7 @@ function waPaperNews_(lang, o) {
   all.forEach(function (e) { var d = String(e.date).slice(0, 10); (byDay[d] = byDay[d] || []).push(e); });
   var on = function (d) { return byDay[d] || []; }, week = [];
   for (var i = 7; i >= 1; i--) week = week.concat(on(waAddDays_(day, -i)));
-  var out = { gross: sd.gross }, p0 = pay(cur), refs = rng ? [[rng.pLabel || '', pay(ents(o.prev))]] : [[P.vP, pay(on(waAddDays_(day, -1)))], [P.vA, pay(week)], [P.vW, pay(on(waAddDays_(day, -7)))]];
+  var out = { gross: sd.gross, carDay: rng ? null : day }, p0 = pay(cur), refs = rng ? [[rng.pLabel || '', pay(ents(o.prev))]] : [[P.vP, pay(on(waAddDays_(day, -1)))], [P.vA, pay(week)], [P.vW, pay(on(waAddDays_(day, -7)))]];
   var cols = [];
   for (var j = 7; j >= 0; j--) {
     var dj = waAddDays_(day, -j); if (rng && dj < rng.from) continue;
@@ -1642,6 +1642,56 @@ function waPaperPage_(page, news, lang) {
   sec(P.sSpend, [news.exB, news.exT, news.exL, news.otB, news.otT]);
   sec(P.sProd, S.prod); sec(P.sComp, S.comp); sec(P.sTrend, S.trend); sec(P.sCol, S.col);
   return { page: 1, paper: 1, lang: page.lang, title: page.title, sub: page.sub, unit: page.unit, foot: page.foot, b: B };
+}
+// ---- the cars (2026-12-27, the owner): the ten that refilled most, the ten that refilled least, and every car under 100 ----
+var WA_CARS_MIN_ = 100;
+var WA_CARS_T_ = {
+  ar: { s: 'السيارات', top: 'أعلى {n} سيارات في تبديل الأسطوانات', all: 'السيارات حسب تبديل الأسطوانات', low: 'أقل {n} سيارات في تبديل الأسطوانات', note: '{c} سيارة باعت {q} أسطوانة، بمتوسط {a} للسيارة', nLow: 'من السيارات التي باعت: {c}',
+    un: 'سيارات باعت أقل من {m} أسطوانة', nUn: '{k} من {c} سيارة باعت، من الأقل إلى الأكثر', idle: 'سيارات لم تبدل أي أسطوانة', nIdle: 'نشطة في أودو ولا يوجد لها تبديل في هذا اليوم: {k}', now: 'حتى الآن', k: 'السيارات',
+    st: '{b} في الصدارة بعدد {q} أسطوانة، و{k} من {c} سيارة باعت أقل من {m}.', st0: '{b} في الصدارة بعدد {q} أسطوانة.', err: 'تعذر الوصول إلى أودو وقت إعداد الصحيفة' },
+  en: { s: 'Cars', top: 'Top {n} cars by cylinder refills', all: 'Cars by cylinder refills', low: 'The {n} cars with the fewest refills', note: '{c} cars sold {q} cylinders, {a} per car on average', nLow: 'Of the cars that sold: {c}',
+    un: 'Cars that sold fewer than {m} cylinders', nUn: '{k} of the {c} cars that sold, lowest first', idle: 'Cars with no refills', nIdle: 'Active in Odoo with no refills this day: {k}', now: 'so far', k: 'Cars',
+    st: '{b} led with {q} cylinders. {k} of {c} cars sold fewer than {m}.', st0: '{b} led with {q} cylinders.', err: 'Odoo could not be reached' },
+  ur: { s: 'گاڑیاں', top: 'سلنڈر تبدیلی میں سرفہرست {n} گاڑیاں', all: 'گاڑیاں بلحاظ سلنڈر تبدیلی', low: 'سب سے کم تبدیلی والی {n} گاڑیاں', note: '{c} گاڑیوں نے {q} سلنڈر بیچے، اوسط {a} فی گاڑی', nLow: 'جن گاڑیوں نے فروخت کی: {c}',
+    un: '{m} سے کم سلنڈر بیچنے والی گاڑیاں', nUn: 'فروخت کرنے والی {c} میں سے {k} گاڑیاں، کم سے زیادہ', idle: 'بغیر تبدیلی والی گاڑیاں', nIdle: 'اوڈو میں فعال، اس دن کوئی تبدیلی نہیں: {k}', now: 'اب تک', k: 'گاڑیاں',
+    st: '{b} {q} سلنڈر کے ساتھ سرفہرست۔ {c} میں سے {k} گاڑیوں نے {m} سے کم بیچے۔', st0: '{b} {q} سلنڈر کے ساتھ سرفہرست۔', err: 'اوڈو تک رسائی نہیں ہو سکی' }
+};
+// Called by the server just before it draws the PDF, never inside a chat reply: Odoo may take seconds. e: {userId, day,
+// place?, spec}. Back: {ok, spec} with the section added; without it when Odoo is not set up or the reader has no cars.
+// Company-wide readers see every car, an area or branch manager the cars of his branches only, anyone else none.
+function waPaperAddCars_(e) {
+  var u = getById_(SHEETS.USERS, e && e.userId), spec = JSON.parse(JSON.stringify(e && e.spec || {}));   // a copy: this run can be replayed
+  if (!u || u.active === false || !spec.b || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.day || ''))) return { ok: false, error: 'invalid_input', spec: spec };
+  var wide = isCompanyWide_(u.role);
+  if (!wide && u.role !== 'cluster_manager' && u.role !== 'store_manager') return { ok: true, spec: spec };
+  var lang = spec.lang, C = WA_CARS_T_[lang] || WA_CARS_T_.en, P = WA_PAPER_[lang] || WA_PAPER_.en, blocks = [], now = e.day === todayRiyadh_(), d;
+  try { d = odooCarDay_(e.day); } catch (err) { if (err && err.replay) throw err; d = { ok: false, error: 'odoo_unreachable' }; }
+  if (d.off) return { ok: true, spec: spec };
+  if (!d.ok) blocks = [{ k: 'list', t: C.s, items: [[C.err, '']] }];
+  else {
+    var inS = entriesScope_(u), locs = odooById_(readSheetRO_(SHEETS.LOCATIONS)), pl = e.place || {}, nmC = Object.create(null);
+    var mine = function (x) {
+      var l = x.lid ? locs[x.lid] : null;
+      if (!wide && !(l && inS({ id: '', locationId: l.id }))) return false;
+      return !(pl.locationId && x.lid !== pl.locationId) && !(pl.city && !(l && l.city === pl.city)) && !(pl.clusterId && !(l && l.clusterId === pl.clusterId));
+    };
+    var nm = function (x) { if (!(x.place in nmC)) nmC[x.place] = waTrName_(x.place, lang) || x.place; return plateIn_(x, lang) + (nmC[x.place] ? ' - ' + nmC[x.place] : ''); };
+    var cars = d.cars.filter(mine), idle = d.idle.filter(mine), n = cars.length, tot = cars.reduce(function (s, x) { return s + x.q; }, 0), row = function (x) { return [nm(x), x.q]; };
+    var q = function (v) { return Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }); };
+    if (!n && !(idle.length && !now)) return { ok: true, spec: spec };
+    var under = now ? [] : cars.filter(function (x) { return x.q < WA_CARS_MIN_; }).reverse(), nT = Math.min(10, n), nL = Math.min(10, n - nT);
+    if (n) blocks.push({ k: 'bars', car: 1, q: 1, all: tot, t: n > 10 ? fill_(C.top, { n: nT }) : C.all, n: fill_(C.note, { c: n, q: q(tot), a: q(tot / n) }) + (now ? ' - ' + C.now : ''), items: cars.slice(0, nT).map(row) });
+    if (nL) blocks.push({ k: 'bars', car: 1, q: 1, low: 1, t: fill_(C.low, { n: nL }), n: fill_(C.nLow, { c: n }) + (now ? ' - ' + C.now : ''), items: cars.slice(-nL).reverse().map(row) });
+    if (under.length) blocks.push({ k: 'cells', t: fill_(C.un, { m: WA_CARS_MIN_ }), n: fill_(C.nUn, { k: under.length, c: n }), items: under.map(row) });
+    if (!now && idle.length) blocks.push({ k: 'cells', t: C.idle, n: fill_(C.nIdle, { k: idle.length }), items: idle.map(function (x) { return [nm(x), '']; }) });
+    var lead = spec.b[0];
+    if (n && lead && lead.k === 'lead' && lead.items) lead.items.splice(Math.min(3, lead.items.length), 0, ['truck', C.k, fill_(now ? C.st0 : C.st, { b: nm(cars[0]), q: q(cars[0].q), k: under.length, c: n, m: WA_CARS_MIN_ })]);
+  }
+  // after the branches, and the sections numbered again
+  var at = -1; spec.b.forEach(function (b, i) { if (at < 0 && b.k === 'section' && b.t !== P.sMoney && b.t !== P.sBranch) at = i; });
+  spec.b.splice.apply(spec.b, [at < 0 ? spec.b.length : at, 0, { k: 'section', t: C.s, no: 0 }].concat(blocks));
+  var no = 0; spec.b.forEach(function (b) { if (b.k === 'section') b.no = ++no; });
+  return { ok: true, spec: spec, error: d.ok ? undefined : d.error };
 }
 // the cash equation's heading names the day its figures are of (2026-12-23: today's picture said yesterday's);
 // a range has its period in the picture's own title
@@ -1726,6 +1776,7 @@ function waSalesDash_(user, T, lang, o) {
   waAddAnalysis_(B, vid, lang);
   // the PDF's extra pages, handed back apart: the picture's link must not carry them
   if (o.out) o.out.news = safe(function () { return waPaperNews_(lang, { sd: sd, tr: tr, prev: prev, day: day, rng: rng, missing: o.missingRows }); });
+  if (o.out && o.out.news && place) o.out.news.place = { city: place.city, locationId: place.locationId, clusterId: place.clusterId };
   return { page: 1, lang: lang, title: o.title, sub: o.sub, unit: T.sar, foot: fill_(T.fAsOf, { time: hm }), b: B, vid: vid };
 }
 // what the report video shows beyond the page: quantities by product, sales by city, the best and the worst ten branches
@@ -2618,7 +2669,7 @@ function waPaperFor_(e) {
   var lang = userLang_(u), card = {};
   waAnswer_(waAsLang_(u, lang), 'yday', card, '');
   if (!card.page) return { ok: true, none: true };
-  return { ok: true, spec: card.news ? waPaperPage_(card.page, card.news, lang) : card.page, filename: 'BestGas-newspaper-' + yesterdayRiyadh_() + '.pdf' };
+  return { ok: true, spec: card.news ? waPaperPage_(card.page, card.news, lang) : card.page, cars: card.news ? { userId: u.id, day: yesterdayRiyadh_() } : undefined, filename: 'BestGas-newspaper-' + yesterdayRiyadh_() + '.pdf' };
 }
 function waSendPaper_(e) {
   var u = getById_(SHEETS.USERS, e && e.userId), c = waProps_();
