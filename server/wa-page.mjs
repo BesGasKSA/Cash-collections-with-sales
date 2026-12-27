@@ -195,7 +195,7 @@ export function pageSvg(spec, meta) {
     }
     // the front page: masthead, headline, then the day's stories in two columns
     if (b.k === 'lead') {
-      const items = (b.items || []).slice(0, 8), gap = 44, cw = (X1 - X0 - gap) / 2, LH = 32;
+      const items = (b.items || []).slice(0, 10), gap = 44, cw = (X1 - X0 - gap) / 2, LH = 32;
       const hl = wrap(b.h, 50, X1 - X0, 3), st = items.map((it) => wrap(it[2], 21, cw, 5));
       const rowsN = Math.ceil(items.length / 2), rh = [];
       for (let r = 0; r < rowsN; r++) rh.push(66 + LH * Math.max(st[2 * r].length, (st[2 * r + 1] || []).length) + 22);

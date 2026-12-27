@@ -160,6 +160,14 @@ var carSpecs = {};
   var n0 = calls; check(add('npCol').spec.b.length === 5 && calls === n0, 'cars: none for a collector');
   var pl = add('npAdm', { place: { locationId: 'npL0' } }).spec.b; pl = pl[pl.findIndex(function (b) { return b.t === 'Cars'; }) + 1];
   check(digits(pl) === exp(want.filter(function (x) { return x[2] === 0; })), 'cars: a paper asked for one branch holds that branch\'s cars');
+  // the same through the chat: a report asked for one branch or one city carries its place to the cars
+  [['#loc:npL0', function (x) { return x[2] === 0; }], ['#city:جدة', function (x) { return x[2] != null && x[2] >= 11; }]].forEach(function (a) {
+    var k0 = {}; c.waAnswer_(c.waAsLang_(c.getById_(S.USERS, 'npAdm'), 'en'), 'yday', k0, a[0]);
+    c.WA_PAGE_JOBS_ = null; c.waPdfQueue_('9665', 'en', 'yday', k0.page, k0.news, 'npAdm'); var jb = c.WA_PAGE_JOBS_[0]; c.resetExecMemo_();
+    var bb = c.waPaperAddCars_({ userId: jb.cars.userId, day: jb.cars.day, place: jb.cars.place, spec: jb.spec }).spec.b, w0 = want.filter(a[1]);
+    check(w0.length > 1 && digits(bb[bb.findIndex(function (b) { return b.t === 'Cars'; }) + 1]) === exp(w0.slice(0, 10)), 'cars: through the chat, ' + a[0].slice(0, 5) + ' holds only its own');
+  });
+  c.WA_PAGE_JOBS_ = null; ['mtd'].forEach(function (it) { var k1 = {}; c.waAnswer_(c.waAsLang_(c.getById_(S.USERS, 'npAdm'), 'en'), it, k1, ''); c.waPdfQueue_('9665', 'en', it, k1.page, k1.news, 'npAdm'); check(!c.WA_PAGE_JOBS_[0].cars, 'cars: none in a paper of a whole month'); });
   var td = add('npAdm', { day: today }).spec.b.filter(function (b) { return b.k === 'cells'; });
   check(!td.length, 'cars: a day still open names nobody as under 100');
   // a branch day in English to look at, and the two failures

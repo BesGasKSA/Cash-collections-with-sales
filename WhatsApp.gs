@@ -1682,8 +1682,10 @@ function waPaperAddCars_(e) {
     var under = now ? [] : cars.filter(function (x) { return x.q < WA_CARS_MIN_; }).reverse(), nT = Math.min(10, n), nL = Math.min(10, n - nT);
     if (n) blocks.push({ k: 'bars', car: 1, q: 1, all: tot, t: n > 10 ? fill_(C.top, { n: nT }) : C.all, n: fill_(C.note, { c: n, q: q(tot), a: q(tot / n) }) + (now ? ' - ' + C.now : ''), items: cars.slice(0, nT).map(row) });
     if (nL) blocks.push({ k: 'bars', car: 1, q: 1, low: 1, t: fill_(C.low, { n: nL }), n: fill_(C.nLow, { c: n }) + (now ? ' - ' + C.now : ''), items: cars.slice(-nL).reverse().map(row) });
-    if (under.length) blocks.push({ k: 'cells', t: fill_(C.un, { m: WA_CARS_MIN_ }), n: fill_(C.nUn, { k: under.length, c: n }), items: under.map(row) });
-    if (!now && idle.length) blocks.push({ k: 'cells', t: C.idle, n: fill_(C.nIdle, { k: idle.length }), items: idle.map(function (x) { return [nm(x), '']; }) });
+    // a page is cut only between cards, so a long list goes in cards of sixty
+    var cells = function (t, note, list) { for (var i = 0; i < list.length; i += 60) blocks.push({ k: 'cells', t: t + (list.length > 60 ? ' - ' + (i / 60 + 1) : ''), n: note, items: list.slice(i, i + 60) }); };
+    cells(fill_(C.un, { m: WA_CARS_MIN_ }), fill_(C.nUn, { k: under.length, c: n }), under.map(row));
+    if (!now) cells(C.idle, fill_(C.nIdle, { k: idle.length }), idle.map(function (x) { return [nm(x), '']; }));
     var lead = spec.b[0];
     if (n && lead && lead.k === 'lead' && lead.items) lead.items.splice(Math.min(3, lead.items.length), 0, ['truck', C.k, fill_(now ? C.st0 : C.st, { b: nm(cars[0]), q: q(cars[0].q), k: under.length, c: n, m: WA_CARS_MIN_ })]);
   }
