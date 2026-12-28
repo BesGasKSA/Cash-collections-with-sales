@@ -324,8 +324,11 @@ async function waPaperCars(job) {
   } catch (err) { console.error(new Date().toISOString(), 'wa-paper cars', err && err.message || err); return job.spec; }
 }
 function waPdfQueue(job) {
-  if (env.WA_PDF === 'off' || !job || !job.to || !job.spec) return;
-  if (waPdfWaiting >= 20) { console.error(new Date().toISOString(), 'wa-pdf skipped, 20 waiting'); return; }
+  if (!job || !job.to || !job.spec) return;
+  // an answer (job.msg) always goes, with its file or without it
+  const words = () => runGs('waSendAnswerDoc_', { to: job.to, msg: job.msg }, 'waAnswer', 'read').catch((e) => console.error(new Date().toISOString(), 'wa-answer', e && e.message || e));
+  if (env.WA_PDF === 'off') { if (job.msg) words(); return; }
+  if (waPdfWaiting >= 20) { console.error(new Date().toISOString(), 'wa-pdf skipped, 20 waiting'); if (job.msg) words(); return; }
   waPdfWaiting++;
   waPdfChain = waPdfChain.then(async () => {
     const t0 = Date.now();
@@ -335,7 +338,8 @@ function waPdfQueue(job) {
     } catch (err) {
       console.error(new Date().toISOString(), 'wa-pdf', err && err.message || err);
       // somebody tapped for this file and got no other answer (2026-12-28)
-      await runGs('waPdfFail_', { to: job.to, lang: job.lang }, 'waPdfFail', 'read').catch(() => {});
+      if (job.msg) await words();
+      else await runGs('waPdfFail_', { to: job.to, lang: job.lang }, 'waPdfFail', 'read').catch(() => {});
     }
     waPdfWaiting--;
   });
@@ -455,7 +459,8 @@ function waFileKeep(buf, ext) {
     return envProps.WA_CARD_URL + '/f/' + id + '.' + ext;
 }
 async function waFileOut(f, buf, ext, t0) {
-    const r = await runGs('waSendDoc_', { to: f.to, link: waFileKeep(buf, ext), filename: f.filename, caption: f.caption }, 'waDoc', 'read');
+    const r = f.msg ? await runGs('waSendAnswerDoc_', { to: f.to, link: waFileKeep(buf, ext), filename: f.filename, msg: f.msg }, 'waAnswer', 'read')
+      : await runGs('waSendDoc_', { to: f.to, link: waFileKeep(buf, ext), filename: f.filename, caption: f.caption }, 'waDoc', 'read');
     console.log(new Date().toISOString(), 'wa-file', ext, buf.length, (Date.now() - t0) + 'ms', r && r.ok ? 'sent' : 'refused ' + (r && (r.code || r.error) || ''));
 }
 const waCards = new Map();   // data -> {png, at}
@@ -662,4 +667,9 @@ async function warmScreens() {
   }
   console.log('screens warm in ' + (Date.now() - t0) + 'ms');
 }
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); sql.end({ timeout: 5 }).finally(() => process.exit(0)); });
+// a restart lets the saves and the WhatsApp answers already running finish first, 25 seconds at most (2026-12-28)
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
+  const closed = new Promise((ok) => server.close(ok));
+  Promise.race([Promise.all([closed, waPdfChain]), new Promise((ok) => setTimeout(ok, 25000))])
+    .finally(() => sql.end({ timeout: 5 }).finally(() => process.exit(0)));
+});

@@ -421,11 +421,10 @@ function waHandleMessage_(m, c) {
   else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page && (waCardUrl_(card.page) || intent === 'full')) {
-    // one message an answer (2026-12-28, the owner: Meta gives 1,000 free ones a month and counts each): the full picture
-    // on top, the words under it, and the PDF only for who taps its button. The small card if Meta refuses the page.
-    rich = 'one';
-    r = waCardUrl_(card.page) ? waSendAnswer_(m.from, lang, intent, reply, card.page, asked) : null;
-    if (r && !r.ok && intent !== 'full') { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card page-refused'; }
+    // one message an answer (2026-12-28, the owner: Meta counts each one): the full report as a PDF with a few lines
+    // under it, and no picture (the owner, the same day)
+    rich = 'pdf';
+    r = waCardUrl_(card.page) ? waQueueAnswer_(m.from, lang, intent, reply, card, who.id, m.id) : null;
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
     r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons';
@@ -540,6 +539,93 @@ function waSendAnswer_(to, lang, intent, body, spec, asked) {
   var it = { type: 'button', body: { text: waCut_(full ? body : waStyle_(body), 1024) }, footer: { text: waCut_((full ? WA_FOOT_PIC_ : WA_FOOT_)[lang] || WA_FOOT_.en, 60) }, action: { buttons: btns } };
   if (url) it.header = { type: 'image', image: { link: url } };
   return waPost_({ laid: true, messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive', interactive: it });
+}
+// ---------- The short answer over its PDF (2026-12-28, the owner: "no need the pic if we can get the pdf") ----------
+// The PDF carries every figure, so the chat holds only what is read at a glance: the title, one headline figure,
+// a plain line per figure, the list, and one sentence of insight. s is already laid out (waStyle_).
+var WA_SAR_ = { ar: 'ريال', en: 'SAR', ur: 'ریال' };
+function waBrief_(s, lang, intent) {
+  var ltr = /^\u200E/m.test(String(s || '').replace(/^(> |- |\d+\. )/gm, ''));
+  var L = String(s || '').split('\n').map(function (x) { return x.replace(/[\u200E\u200F]/g, '').replace(/\s+$/, ''); });
+  L = L.map(function (x) { return x.replace(/^\uD83D\uDDBC\uFE0F? /, '\uD83D\uDCC4 '); });   // a file now, not a picture
+  var out = [], hero = false, items = 0, tip = '', act = '', mode = '', m, q;
+  var plain = function (t) { return String(t).replace(/[*_]/g, '').trim(); };
+  var gap = function () { if (out.length && out[out.length - 1] !== '') out.push(''); };
+  // a label without its icon and without the note in brackets
+  var lab = function (t) { return plain(t).replace(/^[^\w\u0600-\u06FF]+/, '').replace(/\s*\([^)]*\)\s*$/, ''); };
+  var row = function (name, fig, more) { out.push(lab(name) + ': *' + plain(fig).replace(/\s+(?:ريال|SAR|ریال)$/, '') + '*' + (more ? '  ' + more.trim() : '')); };
+  for (var i = 0; i < L.length; i++) {
+    var t = L[i].trim(), n1 = (L[i + 1] || '').trim(), n2 = (L[i + 2] || '').trim();
+    if (!t) { if (mode !== 'tip' && mode !== 'act') gap(); continue; }
+    if (/^https?:\/\//.test(t) || (/^_.*_$/.test(t) && /^https?:\/\//.test(n1))) continue;   // the app's address
+    if (/^\uD83D\uDD2D/.test(t)) { mode = 'tip'; continue; }                                   // the outlook
+    if (/^\uD83D\uDCA1\s*\*[^*]+\*$/.test(t)) { mode = 'act'; continue; }                      // the recommendations
+    if (/^\uD83D\uDCA1/.test(t)) continue;                                                      // how to ask for more
+    if (mode === 'tip' && /^- /.test(t)) { tip = tip || t.slice(2); continue; }
+    if (mode === 'act' && (m = /^\d+\. (.+)$/.exec(t))) { act = act || m[1]; continue; }
+    if (mode === 'tip' || mode === 'act') { mode = ''; gap(); }
+    // a key total in a block: the first is the headline, the others are rows
+    if ((m = /^> (\S+ \*[^*]+\*)$/.exec(t)) && (q = /^> \*([^*]+)\*(.*)$/.exec(n1))) {
+      var note = /^> _.+_$/.test(n2) ? plain(n2.slice(2)) : ''; i += note ? 2 : 1;
+      if (!hero) {
+        gap(); hero = true;
+        out.push('> *' + q[1].trim() + (/[A-Za-z\u0600-\u06FF]/.test(q[1]) ? '' : ' ' + (WA_SAR_[lang] || WA_SAR_.en)) + '*');
+        out.push('> ' + lab(m[1]) + (note ? ' · ' + note : '')); gap();
+      } else { if (out[out.length - 1] === '' && items) out.pop(); row(m[1], q[1], note && '(' + note + ')'); items++; }
+      continue;
+    }
+    // a comparison: now and the change; the figure before is in the PDF. Nothing then and nothing now: left out
+    if (/^\S+ \*[^*]+\*$/.test(t) && (q = /^> \*([^*]+)\*(.*)$/.exec(n1)) && /^> _/.test(n2)) {
+      i += 2; if (!q[2].trim() && !/[1-9]/.test(q[1]) && !/[1-9]/.test(n2)) continue;
+      if (out[out.length - 1] === '' && items) out.pop();
+      row(t, q[1], q[2]); items++; continue;
+    }
+    // a month (or the period) with its figures under it: one line
+    if (/^(\S+ )?\*[^*]+\*(\s+_[^_]*_)?$/.test(t) && (q = /^[^-\d>*:：][^:：*]*[:：]\s*\*([^*]*\d[^*]*)\*(.*)$/.exec(n1)) && n2.indexOf(' · ') >= 0) {
+      if (out[out.length - 1] === '' && items) out.pop();
+      if (!/^\*/.test(t)) gap();
+      row(/\*([^*]+)\*/.exec(t)[1], q[1], q[2].replace(/\s*_\([^)]*\)_\s*$/, '')); items++;
+      while (i + 1 < L.length && L[i + 1].trim()) i++;
+      continue;
+    }
+    // "🏦 POS sales:  *603.00*": a plain row; one that says "none" is left out
+    if (!/^[-*_>\d]/.test(t) && (m = /^([^\w\u0600-\u06FF]+)([^*:：]+)[:：]\s+(.+)$/.exec(t))) {
+      if (!/\d/.test(m[3])) { if (out[out.length - 1] === '') out.pop(); if (!items) gap(); continue; }
+      if (out[out.length - 1] === '' && items) out.pop();
+      out.push(lab(m[2]) + ': ' + (m[3].indexOf('*') < 0 ? '*' + m[3].trim() + '*' : m[3].trim())); items++; continue;
+    }
+    // the currency is said once, on the headline
+    if (/^_.*_$/.test(t)) { out.push(t.replace(/ · [^·]*(?:ريال|SAR|ریال)[^·]*(?=_$)/i, '')); continue; }
+    if (/^(\S+ )?\*[^*]+\*$/.test(t)) { gap(); items = 0; }
+    out.push(L[i]);
+  }
+  // one thing to do beats one thing to know; "all as usual" is neither
+  Object.keys(WA_V_).forEach(function (k) { if (act === WA_V_[k].rOk) act = ''; });
+  if (['pending', 'cash', 'collect'].indexOf(intent) >= 0) tip = '';   // a sales trend says nothing about these
+  var end = act || tip; if (end) { gap(); out.push('\uD83D\uDCA1 _' + plain(end) + '_'); }
+  var res = out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, '');
+  return ltr ? res.split('\n').map(function (x) { return waMark_(x, '\u200E'); }).join('\n') : res;
+}
+// The answer waits for its PDF (about 15 seconds, the chat shows "typing") and goes as one message with it. Only noted
+// here: the server makes the file and calls waSendAnswerDoc_.
+function waQueueAnswer_(to, lang, intent, body, card, userId, msgId) {
+  waPdfQueue_(to, lang, intent, card.page, card.news, userId);
+  var b = waBrief_(waStyle_(String(body || '')), lang, intent), job = WA_PAGE_JOBS_[WA_PAGE_JOBS_.length - 1];
+  job.msg = { body: waFit_(b, 1024 - b.split('\n').length - 4, ''), foot: WA_FOOT_[lang] || WA_FOOT_.en, buttons: waButtons_(lang, intent) };
+  if (msgId) waPost_({ messaging_product: 'whatsapp', status: 'read', message_id: String(msgId), typing_indicator: { type: 'text' } });
+  return { ok: true };
+}
+// with the file; without it when it could not be made or Meta refuses it; plain words at the last. Never silence.
+function waSendAnswerDoc_(e) {
+  if (!e || !e.to || !e.msg || !e.msg.body) return { ok: false, error: 'invalid_input' };
+  var send = function (doc) {
+    var it = { type: 'button', body: { text: waCut_(e.msg.body, 1024) }, footer: { text: waCut_(e.msg.foot, 60) }, action: { buttons: e.msg.buttons } };
+    if (doc) it.header = { type: 'document', document: doc };
+    return waPost_({ laid: true, messaging_product: 'whatsapp', recipient_type: 'individual', to: String(e.to), type: 'interactive', interactive: it });
+  };
+  var r = /^https:\/\//.test(String(e.link || '')) ? send({ link: String(e.link), filename: String(e.filename || 'BestGas.pdf').slice(0, 120) }) : null;
+  if (!r || !r.ok) r = send(null);
+  return r.ok ? r : waSendText_(e.to, e.msg.body);
 }
 // a report picture on its own, for the evening report (waRunDaily_): its words as the caption. No picture address (Apps Script, the
 // tests): null, and the summary goes as text.

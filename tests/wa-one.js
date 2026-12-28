@@ -23,6 +23,8 @@ function hook(from, text, tap) {
   c.doPost({ postData: { contents: body, type: 'application/json' }, parameter: { wa: '1' }, headers: { 'x-hub-signature-256': sign(body) } });
   return { sent: D.urlFetch.log.filter(function (l) { return String(l.url).indexOf('graph.facebook') >= 0; }).map(function (l) { return JSON.parse(l.options.payload); }), jobs: c.WA_PAGE_JOBS_ || [] };
 }
+// what a person reads: not the "typing" sign
+var answers = function (r) { return r.sent.filter(function (q) { return q.type; }); };
 var btns = function (m) { return (((m || {}).interactive || {}).action || {}).buttons || []; };
 
 // ---- every report, in every language: one message, with its full picture, within Meta's limits
@@ -30,27 +32,35 @@ var btns = function (m) { return (((m || {}).interactive || {}).action || {}).bu
   ['today', 'yday', 'mtd', 'lastm', 'monthly', 'full', 'report', 'collect', 'compare', 'cash', 'pending'].forEach(function (it) {
     if (c.waMenuFor_(c.getById_(S.USERS, L[0] === 'ar' ? 'oFin' : L[0] === 'en' ? 'oAdm' : 'oAm')).indexOf(it) < 0) return;
     var pickable = L[0] !== 'ur' && c.WA_PICK_INTENTS_.indexOf(it) >= 0, r = hook(L[1], null, pickable ? 'p:' + it + ':' + L[0] + ':all' : 'i:' + it + ':' + L[0]), m = r.sent[0] || {}, x = m.interactive || {}, b = btns(m), n = L[0] + ' ' + it;
-    check(r.sent.length === 1 && r.jobs.length === 0, 'one message: ' + n + ' (' + r.sent.map(function (q) { return q.type; }) + ', ' + r.jobs.length + ' files)');
-    if (m.type === 'text') { check(m.text.body.length <= 4096, 'text within the limit: ' + n); return; }
-    check(m.type === 'interactive' && x.body.text.length <= 1024 && b.length <= 3 && b.every(function (q) { return q.reply.title.length <= 20 && q.reply.id.length <= 256; }), 'within Meta\'s limits: ' + n + ' (' + (x.body || { text: '' }).text.length + ')');
-    if (x.header) check(/^https:\/\/cards\.example\//.test(x.header.image.link) && b.length === 3 && b[0].reply.id.indexOf('d:' + it + ':' + L[0] + ':') === 0 && b[2].reply.id === 'i:help:' + L[0], 'the picture on top, the PDF button first and the menu last: ' + n + ' (' + b.map(function (q) { return q.reply.id; }) + ')');
+    check(n && r.sent.every(function (q) { return q.type !== 'image' && !(q.interactive && q.interactive.header && q.interactive.header.type === 'image'); }), 'no picture: ' + n);
+    check(r.jobs.length === 1 ? answers(r).length === 0 : answers(r).length === 1, 'one answer, never two and never none: ' + n + ' (' + answers(r).length + ', ' + r.jobs.length + ')');
+    if (!r.jobs.length) return;
+    var j = r.jobs[0]; check(j.msg && j.msg.body.trim() && j.msg.body.length <= 1024 && j.msg.buttons.length === 3 && j.msg.buttons[2].reply.id === 'i:help:' + L[0], 'a few words and three buttons, the menu last: ' + n);
+    check(!/https?:|\uD83D\uDD2D|\n\n\n/.test(j.msg.body) && (j.msg.body.match(/\uD83D\uDCA1/g) || []).length <= 1 && (j.msg.body.match(/^> /gm) || []).length <= 2, 'one headline and one insight at most: ' + n);
+    D.urlFetch.log.length = 0; c.resetExecMemo_(); c.waSendAnswerDoc_({ to: j.to, link: 'https://cards.example/f/a.pdf', filename: j.filename, msg: JSON.parse(JSON.stringify(j.msg)) });
+    var o = D.urlFetch.log.map(function (l) { return JSON.parse(l.options.payload); });
+    check(o.length === 1 && o[0].type === 'interactive' && o[0].interactive.header.type === 'document' && /\.pdf$/.test(o[0].interactive.header.document.filename) && o[0].interactive.body.text.length <= 1024 && !('laid' in o[0]), 'the PDF, the words and the buttons in one message: ' + n);
   });
 });
 // ---- the PDF only for who taps: no words, the same report and place, once a minute
-var y = hook('966520000001', null, 'p:yday:en:#loc:oL1'), pdf = btns(y.sent[0])[0].reply.id;
-check(pdf === 'd:yday:en:#loc:oL1', 'the PDF button remembers the branch (' + pdf + ')');
+var y = hook('966520000001', null, 'p:yday:en:#loc:oL1'), pdf = 'd:yday:en:#loc:oL1';   // the button of messages sent before 2026-12-29
+check(y.jobs.length === 1 && JSON.stringify(y.jobs[0].spec).indexOf('الصفا') < 0 && y.jobs[0].cars && y.jobs[0].cars.place.locationId === 'oL1', 'the PDF of a branch holds that branch alone');
+check(y.sent.some(function (q) { return q.status === 'read' && q.message_id && q.typing_indicator; }), 'the chat shows typing while the file is made');
 var p1 = hook('966520000001', null, pdf);
 check(p1.sent.length === 0 && p1.jobs.length === 1 && p1.jobs[0].lang === 'en' && /yday/.test(p1.jobs[0].filename) && JSON.stringify(p1.jobs[0].spec).indexOf('الصفا') < 0, 'a tap sends only the file, for that branch alone');
 check(p1.jobs[0].cars && p1.jobs[0].cars.place && p1.jobs[0].cars.place.locationId === 'oL1', 'its cars are of that branch too');
 var p2 = hook('966520000001', null, pdf); check(!p2.sent.length && !p2.jobs.length, 'a second tap within a minute asks for nothing');
-var tp = hook('966520000001', 'yesterday sales in Riyadh'); check(tp.sent.length === 1 && /^d:yday:en:yesterday sales in Riyadh$/.test(btns(tp.sent[0])[0].reply.id), 'a typed place is kept by the button (' + (btns(tp.sent[0])[0] || { reply: {} }).reply.id + ')');
+var tp = hook('966520000001', 'yesterday sales in Riyadh'); check(tp.jobs.length === 1 && JSON.stringify(tp.jobs[0].spec).indexOf('الصفا') < 0, 'a typed place is kept');
 check(hook('966520000001', null, 'd:nonsense:en:').jobs.length === 0, 'an unknown report makes no file');
 // what the PDF of another role holds stays his own
 var am = hook('966520000003', null, 'd:yday:ur:'); check(am.sent.length === 0 && am.jobs.length === 1, 'an area manager gets his own file');
 D.urlFetch.log.length = 0; c.waPdfFail_({ to: '966520000001', lang: 'ar' }); check(/PDF/.test(D.urlFetch.log[0].options.payload), 'a file that could not be made is said in words');
-// Meta refuses the page: the small card, then plain words, never silence
-var tries = 0; D.urlFetch.responder = function (u, o) { if (u !== GRAPH) return { code: 404, body: '{}' }; tries++; return JSON.parse(o.payload).type === 'interactive' ? { code: 400, body: '{"error":{"message":"bad"}}' } : { code: 200, body: '{}' }; };
-var ref = hook('966520000001', null, 'p:yday:en:all'); check(ref.sent[ref.sent.length - 1].type === 'text' && /Sales/i.test(ref.sent[ref.sent.length - 1].text.body), 'when Meta refuses pictures and buttons the words still go');
+// the file was not made, or Meta refuses it: the words with their buttons, then plain words, never silence
+var one = function (e, no) { var s = []; D.urlFetch.responder = function (u, o) { var p = JSON.parse(o.payload); s.push(p); return no(p) ? { code: 400, body: '{"error":{"message":"bad"}}' } : { code: 200, body: '{}' }; }; c.resetExecMemo_(); c.waSendAnswerDoc_(e); return s; };
+var jm = y.jobs[0], ev = function (x) { return Object.assign({ to: jm.to, filename: jm.filename, msg: JSON.parse(JSON.stringify(jm.msg)) }, x || {}); };
+var s1 = one(ev(), function () { return false; }); check(s1.length === 1 && s1[0].type === 'interactive' && !s1[0].interactive.header, 'no file: the words and the buttons go');
+var s2 = one(ev({ link: 'https://cards.example/f/a.pdf' }), function (p) { return p.interactive && p.interactive.header; }); check(s2.length === 2 && !s2[1].interactive.header, 'Meta refuses the file: the words still go');
+var s3 = one(ev(), function (p) { return p.type === 'interactive'; }); check(s3[s3.length - 1].type === 'text' && /Sales/i.test(s3[s3.length - 1].text.body), 'Meta refuses the buttons: plain words');
 D.urlFetch.responder = okAll;
 // long words with no picture: one text, whole lines, with the way to the menu
 var long = []; for (var q = 0; q < 200; q++) long.push('Line ' + q + ' with a figure of 1,234.50'); D.urlFetch.log.length = 0;
