@@ -13827,6 +13827,7 @@ function openFromLink_(){
     try { sessionStorage.removeItem('bgc_open'); } catch (e) {}
     if (PEND_SCREEN_[what]) { pendGo_({ kind: what, refId: id }); return; }
     pendClose_();
+    if (what === 'screen') { if (qs('.sb-item[data-k="' + id.replace(/[^\w-]/g, '') + '"]')) goScreen_(id); return; }   // a screen of this person's own menu (the newspaper email)
     if (what === 'batch') { drawerOpen_(batchDocView_(id)); return; }
     drillEnsure_(true, true, function(){
       var h = (DRILL.handoffs || []).filter(function(x){ return x.id === id; })[0];
