@@ -447,6 +447,47 @@
   .inv-tag{font-style:normal;font-size:.75rem;font-weight:700;border-radius:5px;padding:0 6px;margin-inline-start:4px;}
   .inv-tag-add{background:var(--green-pale);color:var(--green-dark);}
   .inv-tag-ded{background:var(--warn-bg);color:var(--warn);}
+  /* The Best Gas Newspaper (2026-12-28): one sheet of paper, hairlines instead of boxes inside it */
+  .np{--np-a:#0F6E56;--np-b:#A8DCC8;--np-ink:#12281F;--np-rule:#DDD6C5;}
+  .np-bar{padding:16px 20px;margin:0 0 16px;} .np-bar .np-reps{margin:0 0 12px;}
+  .np-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;} .np-ctl .field{margin:0;flex:1 1 220px;max-width:360px;} .np-ctl>.np-n{flex:1 1 220px;margin:0;align-self:center;} .np-ctl .np-pdf{margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;} .np-pdf .ic2{width:18px;height:18px;}
+  .np-paper{background:#FFFDF8;border:1px solid var(--np-rule);border-radius:20px;padding:32px 36px 40px;color:var(--np-ink);box-shadow:0 1px 2px rgba(28,33,29,.05);}
+  .np-paper .n{font-variant-numeric:tabular-nums;}
+  .np-mast{text-align:center;border-bottom:3px double var(--np-ink);padding-bottom:14px;} .np-name{font-size:clamp(1.75rem,4.6vw,3.25rem);font-weight:800;line-height:1.25;color:#1F3B2B;}
+  .np-line{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--np-rule);font-size:.875rem;font-weight:600;color:#4B5B50;}
+  .np-h{font-size:clamp(1.5rem,3.2vw,2.35rem);line-height:1.35;font-weight:800;margin:22px 0 14px;color:var(--np-ink);text-wrap:balance;}
+  .np-st{columns:3 240px;column-gap:32px;column-rule:1px solid var(--np-rule);} .np-st article{break-inside:avoid;padding:0 0 16px;} .np-st h4{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:.9375rem;font-weight:700;color:#8A5A00;} .np-st .ic2{width:18px;height:18px;} .np-st p{margin:0;font-size:.9688rem;line-height:1.75;color:#2B3B31;}
+  .np-top .np-h{margin:0 0 8px;} .np-sub{margin:6px 0 14px;font-size:.8438rem;color:#5D675F;}
+  .np-toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;} .np-toc button{font:inherit;font-size:.8438rem;font-weight:600;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px 5px 8px;border:1px solid var(--np-rule);border-radius:999px;background:#fff;color:#1F3B2B;cursor:pointer;} [dir="rtl"] .np-toc button{padding:5px 8px 5px 14px;} .np-toc button:hover{border-color:#4D6D51;background:#F3F6F2;} .np-toc i,.np-sec i{font-style:normal;display:inline-grid;place-items:center;border-radius:50%;background:#E7EDE8;color:#1F3B2B;width:24px;height:24px;font-size:.8125rem;font-weight:700;}
+  .np-toc button:focus-visible,.np-sx:focus-visible{outline:3px solid #4D6D51;outline-offset:2px;}
+  .np-carw{font-size:.875rem;color:#4B5B50;display:flex;align-items:center;gap:9px;} .np-carw:not(:empty){margin:0 0 12px;} .np-spin{width:16px;height:16px;border:2px solid #C9D6CB;border-top-color:#4D6D51;border-radius:50%;animation:npSpin 1s linear infinite;} @keyframes npSpin{to{transform:rotate(360deg);}}
+  .np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;} .np-c{min-width:0;} .np-c.w{grid-column:1/-1;}
+  .np-b{padding:22px 0 26px;border-top:1px solid var(--np-rule);height:100%;box-sizing:border-box;min-width:0;} .np-b h3{margin:0 0 4px;font-size:1.0938rem;font-weight:700;line-height:1.5;color:var(--np-ink);} .np-n{margin:0 0 10px;font-size:.8438rem;line-height:1.6;color:#5D675F;}
+  .np-sec{display:flex;align-items:center;gap:12px;margin:26px 0 0;padding:12px 0;border-top:3px solid #1F3B2B;font-size:1.375rem;font-weight:800;color:#1F3B2B;scroll-margin-top:84px;outline:none;} .np-sec i{width:32px;height:32px;font-size:1rem;background:#1F3B2B;color:#fff;} .np-c:has(.np-sec)+.np-c .np-b,.np-c:has(.np-sec)+.np-c:not(.w)+.np-c:not(.w) .np-b{border-top:0;padding-top:8px;}
+  .np-hero{display:flex;gap:32px;align-items:end;justify-content:space-between;background:#1F3B2B;color:#fff;border-radius:16px;padding:24px 28px;margin:8px 0 16px;} .np-hv{display:grid;gap:7px;justify-items:start;min-width:0;} .np-hv .l{color:#CFE0D2;font-weight:600;} .np-hv strong{font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.15;font-weight:800;} .np-hv small{font-size:1rem;color:#CFE0D2;} .np-pill{border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.14);font-size:.875rem;font-weight:700;} .np-pill.up{background:#D9F2E3;color:#0E5A39;} .np-pill.down{background:#FBE1DD;color:#8E1D14;} .np-side{display:flex;gap:10px;font-weight:700;} .np-side em{font-style:normal;font-weight:500;color:#CFE0D2;}
+  .np-spark{margin:0;flex:0 1 420px;min-width:0;} .np-spark>div{display:flex;align-items:end;gap:3px;height:92px;} .np-spark i{flex:1;min-width:2px;background:#8FC7A6;border-radius:2px 2px 0 0;} .np-spark i:last-child{background:#F2C66D;} .np-spark figcaption{font-size:.8125rem;color:#CFE0D2;margin-top:7px;}
+  .np-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px;} .np-tile{border:1px solid var(--np-rule);border-radius:14px;padding:14px 16px;display:grid;gap:3px;align-content:start;background:#fff;min-width:0;} .np-tile span{font-size:.875rem;color:#4B5B50;font-weight:600;} .np-tile strong{font-size:1.4375rem;line-height:1.35;overflow-wrap:anywhere;} .np-tile em{font-style:normal;font-size:.8125rem;color:#5D675F;} .np-tile.up em,.np-tile.ok em{color:#0E6B43;} .np-tile.down em{color:#A3261C;} .np-tile.warn em{color:#8A5A00;}
+  .np-rows{list-style:none;margin:6px 0 0;padding:0;} .np-rows li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-bottom:1px solid #EEE9DC;font-size:.9375rem;} .np-rows li:last-child{border-bottom:0;} .np-rows span{min-width:0;} .np-rows b{font-weight:700;text-align:end;white-space:nowrap;} .np-rows small{display:block;font-size:.8125rem;font-weight:500;color:#5D675F;white-space:normal;} .np-rows b small{display:inline;margin-inline-start:9px;} .np-rows .sum{font-weight:700;background:#F5F2E8;padding-inline:10px;border-radius:8px;} .np-rows .last{background:#1F3B2B;color:#fff;font-weight:700;padding:13px 14px;border-radius:12px;margin-top:6px;} .np-rows .last b{font-size:1.1875rem;} .np-rows .op{font-style:normal;display:inline-block;width:20px;color:#5D675F;font-weight:700;} .np-rows .last .op{color:#CFE0D2;} .np-rows .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:9px;}
+  .np-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 12px;font-size:.8125rem;color:#4B5B50;} .np-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:7px;vertical-align:-1px;}
+  .np-one{display:flex;gap:2px;height:26px;border-radius:8px;overflow:hidden;margin:10px 0 4px;} .np-one i{min-width:3px;}
+  .np .tr{display:block;height:10px;border-radius:5px;background:#EFEBDF;overflow:hidden;} .np .tr i{display:block;height:100%;border-radius:5px;background:var(--np-a);} .np .tr i.b{background:var(--np-b);}
+  .np-bars ol{list-style:none;margin:8px 0 0;padding:0;} .np-bars li{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(92px,auto);gap:10px;align-items:center;padding:8px 0;} .np-bars .r{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#EFEBDF;font-size:.8125rem;font-weight:700;color:#3B463E;} .np-bars:not(.low) li:first-child .r{background:#F2C66D;color:#3d2c00;} .np-bars .nm{display:block;font-size:.9375rem;font-weight:600;margin-bottom:5px;line-height:1.4;} .np-bars b{text-align:end;font-size:.9688rem;} .np-bars b small{display:block;font-size:.8125rem;font-weight:500;color:#5D675F;} .np-bars.low .tr i{background:#E0983A;}
+  .np-ch{font-size:.8125rem;font-weight:700;color:#5D675F;white-space:nowrap;} .np-ch.up{color:#0E6B43;} .np-ch.down{color:#A3261C;}
+  .np-pairs ul{list-style:none;margin:0;padding:0;} .np-pairs li{padding:9px 0;border-bottom:1px solid #EEE9DC;} .np-pairs li:last-child{border:0;} .np-pairs .h{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:.9375rem;margin-bottom:5px;} .np-pairs .v{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:.9063rem;font-weight:700;} .np-pairs .v .n{text-align:end;} .np-pairs .q{color:#5D675F;font-weight:500;}
+  .np-cells ul{list-style:none;margin:8px 0 0;padding:0;columns:3 230px;column-gap:32px;} .np-cells li{break-inside:avoid;display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #EEE9DC;font-size:.9063rem;}
+  .np-sx{overflow-x:auto;max-width:100%;} .np-heat table{width:100%;border-collapse:separate;border-spacing:3px;font-size:.8125rem;min-width:720px;} .np-heat th{font-weight:600;background:none;color:#4B5B50;padding:4px;text-align:center;position:static;} .np-heat th small{display:block;font-weight:500;} .np-heat tbody th{text-align:start;color:var(--np-ink);white-space:nowrap;position:sticky;inset-inline-start:0;background:#FFFDF8;} .np .np-heat td{color:#0A2E25;text-align:center;padding:8px 3px;border:0;border-radius:6px;font-variant-numeric:tabular-nums;} .np-heat .z{color:#8c938c;background:#F6F3EA;} .np-heat .tt{font-weight:700;background:none;}
+  .np-cg{display:flex;gap:10px;align-items:start;padding-top:24px;} .np-cg.many{gap:4px;min-width:620px;} .np-cg .c{flex:1;min-width:0;text-align:center;} .np-cg .p{height:190px;display:flex;flex-direction:column;justify-content:end;align-items:center;border-bottom:2px solid #CFC8B6;} .np-cg .p i{display:block;width:100%;max-width:46px;background:#5BA88C;border-radius:5px 5px 0 0;} .np-cg .top .p i{background:var(--np-a);} .np-cg .part .p i{background:var(--np-b);} .np-cg em{font-style:normal;font-size:.8125rem;font-weight:700;margin-bottom:4px;white-space:nowrap;} .np-cg b{display:block;font-size:.7813rem;font-weight:600;margin-top:7px;white-space:nowrap;min-height:1.4em;} .np-cg small{display:block;font-size:.7813rem;color:#5D675F;}
+  .np-cg .two{flex-direction:row;align-items:end;justify-content:center;gap:3px;} .np-cg .two i{background:var(--np-a);max-width:22px;} .np-cg .two i.b{background:var(--np-b);} .np-cg.g{gap:6px;} .np-cg.g b{white-space:normal;line-height:1.35;} .np-cg.g .p{height:170px;}
+  .np-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid #EEE9DC;font-size:.875rem;color:#4B5B50;} .np-sum b{color:var(--np-ink);font-size:1rem;}
+  .np-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin:10px 0 14px;} .np-kp>div{border-inline-start:4px solid var(--c);padding-inline-start:14px;display:grid;gap:2px;} .np-kp strong{font-size:1.75rem;line-height:1.25;} .np-kp span{font-weight:600;color:#4B5B50;} .np-kp em{font-style:normal;font-size:.8125rem;color:#4B5B50;}
+  .np-stackc{display:flex;gap:12px;} .np-stackc .c{flex:1;min-width:0;text-align:center;} .np-stackc .on b{font-weight:800;} .np-stackc .p{height:200px;display:flex;flex-direction:column;justify-content:end;gap:2px;border-radius:8px;overflow:hidden;} .np-stackc i{display:grid;place-items:center;font-style:normal;font-size:.8125rem;font-weight:700;color:#10231A;} .np-stackc b{display:block;font-size:.8125rem;margin-top:7px;} .np-stackc small{font-size:.7813rem;color:#5D675F;}
+  .np-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px 36px;} .np-pg h4{margin:0;font-size:1rem;} .np-pg .d,.np-pg .pv{font-size:.8125rem;color:#5D675F;} .np-pg .d{display:block;} .np-pg strong{font-size:1.5rem;margin-inline-end:10px;} .np-pg .tr{margin:5px 0;}
+  .np-cw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;} .np-cw>b{text-align:center;font-size:.7813rem;color:#4B5B50;font-weight:600;overflow:hidden;} .np-cw>i{color:#0A2E25;font-style:normal;border-radius:7px;min-height:48px;display:grid;place-content:center;text-align:center;font-size:.8125rem;font-weight:700;} .np-cw .e{background:none;} .np-cw i small{color:inherit;font-size:.7188rem;font-weight:500;} .np-best{margin:12px 0 0;font-size:.9063rem;color:#8A5A00;}
+  .np-vis h3{display:flex;align-items:center;gap:9px;} .np-vis .ic2{width:20px;height:20px;color:#8A5A00;} .np-vis ol{margin:8px 0 0;padding-inline-start:22px;} .np-vis li{padding:5px 0;line-height:1.75;font-size:.9375rem;}
+  @media (max-width:980px){.np-grid{grid-template-columns:minmax(0,1fr);}}
+  @media (max-width:768px){.np-cg.g{min-width:560px;} .np-paper{padding:18px 16px 24px;border-radius:16px;} .np-bar{padding:12px 14px;} .np-bar .np-reps{flex-wrap:nowrap!important;overflow-x:auto!important;} .np-ctl .field{max-width:none;} .np-ctl .np-pdf{width:100%;justify-content:center;} .np-hero{flex-direction:column;align-items:stretch;padding:20px 18px;gap:18px;} .np-spark{flex:none;} .np-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} .np-tile{padding:12px;} .np-tile strong{font-size:1.125rem;} .np-stackc{gap:5px;} .np-stackc .p{height:160px;} .np-stackc i{font-size:.7188rem;} .np-sec{font-size:1.1875rem;}}
+  @media (prefers-reduced-motion:reduce){.np-spin{animation:none;}}
+  /* end of the newspaper */
   /* Collections screen (2026-10-11) */
   .col-head .col-h1{display:flex;gap:12px;align-items:center;margin-bottom:10px;}
   .col-head h2{margin:0;}
@@ -8906,7 +8947,7 @@ function stopLoading(){
 // Read-only actions. Anything NOT listed here changes data, so a successful
 // call to it wipes the screen cache below -- otherwise a screen re-rendered
 // right after "confirm" could briefly show the pre-confirm copy.
-var READ_ACTIONS = { getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
+var READ_ACTIONS = { getNewspaper:1, getNewspaperCars:1, newspaperPdf:1, getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
   getSalesReport:1, getShortfallByEntrant:1, getDashboardComparison:1, getHeldCashTrend:1, listAudit:1, getFile:1,
   getReconciliation:1, listRiskItems:1, listAreaBulkBatches:1, areaBulkBatchDetail:1, traceNumber:1, login:1, forgotPassword:1, setLanguage:1,
   listCosts:1, getCostReport:1, getProfitReport:1, getInventoryLive:1, getInventoryReport:1, areaBatchRows:1, myPendingActions:1, getJourney:1, globalSearch:1 };
@@ -10860,7 +10901,7 @@ function icon_(name){ return '<svg class="ic2" viewBox="0 0 24 24" aria-hidden="
 // The menu in groups (2026-11-11, the owner asked for a grouped sidebar): the day's work, the reports,
 // the business behind it, the system. Shown once a role has more than seven screens; a short menu stays plain.
 var SB_SCROLL_ = 0;
-var NAV_GROUPS_ = { home:'day', dashboard:'day', entries:'day', areaBulk:'day', deputyReview:'day', handoffs:'day', collections:'day',
+var NAV_GROUPS_ = { home:'day', dashboard:'day', newspaper:'day', entries:'day', areaBulk:'day', deputyReview:'day', handoffs:'day', collections:'day',
   colReports:'rep', odooVar:'rep', odooPvs:'rep', report:'rep', comparison:'rep', ifrs:'rep', reconciliation:'rep', inventory:'ops', profit:'ops', customers:'ops', orgChart:'ops', risk:'ops', admin:'sys', users:'sys' };
 var NAV_GROUP_T_ = { ar: { day:'عمل اليوم', rep:'التقارير', ops:'الأعمال', sys:'النظام' }, en: { day:'Daily work', rep:'Reports', ops:'Business', sys:'System' }, ur: { day:'روزانہ کام', rep:'رپورٹس', ops:'کاروبار', sys:'نظام' } };
 function navGroupOf_(k){ return NAV_GROUPS_[k] || 'day'; }
@@ -10871,6 +10912,8 @@ function navItemsForRole_(){
   var isCompanyWideRole = ['admin','finance','accountant','operations_manager','deputy_operations_manager'].indexOf(role)>=0;
   // the screens follow the admin's permissions table (meta.perms, 2026-12-11); permHas_ falls back to today's roles
   if (permHas_('scr_dashboard')) items.push(['dashboard','nav_dashboard']);
+  // the chatbot's reports and the whole of its PDF, for those who read the sales report (2026-12-28)
+  if (permHas_('scr_dashboard') || permHas_('scr_report') || permHas_('scr_comparison')) items.push(['newspaper','nav_newspaper']);
   if (permHas_('scr_entries')) items.push(['entries','nav_entries']);
   if ((role==='cluster_manager' || role==='admin') && state.meta && state.meta.config && state.meta.config.areaManagerBulkUploadEnabled) items.push(['areaBulk','nav_areaBulk']);
   // the Operations Manager checks area requests alongside the Deputy (2026-10-07)
@@ -11685,7 +11728,7 @@ function renderShell(){
 
   watchCollapsibles_(body);
   if (state.lastAnimatedScreen !== state.screen) { state.lastAnimatedScreen = state.screen; watchEntrance_(body); }
-  var renderers = { home: renderHome, dashboard: renderDashboard, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, orgChart: renderOrgChart, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
+  var renderers = { home: renderHome, dashboard: renderDashboard, newspaper: renderNewspaper, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, orgChart: renderOrgChart, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
   // a menu screen the admin's table takes from this role is not drawn, even from a link (2026-12-11)
   if (permTakenScreen_(state.screen)) { state.screen = 'home'; body.innerHTML = ''; }
   (renderers[state.screen] || renderHome)(body);
@@ -37574,7 +37617,7 @@ var PERM_ROWS = [
 ];
 var PM_DRAFT_ = {};   // 'key|role' -> true/false, not saved yet
 // the menu screens renderShell will not draw for a role whose menu leaves them out
-var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo_var'], odooPvs:['odoo_pvs'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
+var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], newspaper:['scr_dashboard','scr_report','scr_comparison'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo_var'], odooPvs:['odoo_pvs'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
 // only a screen the role has by default and the admin's table took away: nothing else changes how screens open
 function permTakenScreen_(screen){
   var keys = Object.prototype.hasOwnProperty.call(PERM_GATED_SCREENS_, screen) ? PERM_GATED_SCREENS_[screen] : null;
@@ -41544,6 +41587,223 @@ function checkBuild_(atStart){
     document.body.appendChild(bar);
   }
 }
+// ---------- The Best Gas Newspaper (2026-12-28, the owner: "create a screen, its Best Gas Newspaper, cover all data in
+// the whatsapp chatbot, especially all data in the sharp pdf") ----------
+// The server answers with the chatbot's own page (getNewspaper: blocks {k, t, n, items...}), the PDF draws the same
+// blocks (server/wa-page.mjs), so nothing is worked out here. A new block kind needs a drawer in NPB_; an unknown one
+// is named on the screen rather than dropped. The cars come second (getNewspaperCars), because Odoo may take seconds.
+(function(){
+  var X = {
+    en: { nav_newspaper:'Best Gas Newspaper', navs_newspaper:'Newspaper', np_yday:"Yesterday's newspaper", np_pdf:'Download the sharp PDF', np_pdfBusy:'Preparing the PDF…', np_pdfFail:'The PDF could not be made. Try again in a minute.', np_all:'All branches', np_place:'City, area or branch', np_cities:'Cities', np_areas:'Areas', np_branches:'Branches', np_period:'Period', np_p_yday:'Yesterday', np_p_today:'Today', np_p_week:'Last 7 days', np_p_month:'This month', np_p_lastm:'Last month', np_none:'No figures for this choice.', np_cars:'Reading the cars from Odoo…', np_carsFail:'The cars could not be read from Odoo.', np_retry:'Try again', np_jump:'Sections', np_outlook:'Outlook', np_recs:'Recommendations', np_scopeAll:'This report covers everything you may see.', np_total:'Total', np_low:'Lower is better' },
+    ar: { nav_newspaper:'صحيفة الناقل الأفضل', navs_newspaper:'الصحيفة', np_yday:'صحيفة أمس', np_pdf:'تنزيل ملف PDF عالي الدقة', np_pdfBusy:'جارٍ تجهيز ملف PDF…', np_pdfFail:'تعذّر إعداد ملف PDF. حاول بعد دقيقة.', np_all:'كل الفروع', np_place:'المدينة أو المنطقة أو الفرع', np_cities:'المدن', np_areas:'المناطق', np_branches:'الفروع', np_period:'الفترة', np_p_yday:'أمس', np_p_today:'اليوم', np_p_week:'آخر 7 أيام', np_p_month:'هذا الشهر', np_p_lastm:'الشهر الماضي', np_none:'لا أرقام لهذا الاختيار.', np_cars:'جارٍ قراءة السيارات من أودو…', np_carsFail:'تعذّرت قراءة السيارات من أودو.', np_retry:'إعادة المحاولة', np_jump:'الأقسام', np_outlook:'التوقعات', np_recs:'التوصيات', np_scopeAll:'يشمل هذا التقرير كل ما يحق لك رؤيته.', np_total:'الإجمالي', np_low:'الأقل أفضل' },
+    ur: { nav_newspaper:'بیسٹ گیس اخبار', navs_newspaper:'اخبار', np_yday:'کل کا اخبار', np_pdf:'واضح PDF ڈاؤن لوڈ کریں', np_pdfBusy:'PDF تیار ہو رہی ہے…', np_pdfFail:'PDF نہیں بن سکی۔ ایک منٹ بعد دوبارہ کوشش کریں۔', np_all:'تمام برانچیں', np_place:'شہر، علاقہ یا برانچ', np_cities:'شہر', np_areas:'علاقے', np_branches:'برانچیں', np_period:'مدت', np_p_yday:'کل', np_p_today:'آج', np_p_week:'پچھلے 7 دن', np_p_month:'یہ مہینہ', np_p_lastm:'پچھلا مہینہ', np_none:'اس انتخاب کے لیے کوئی اعداد نہیں۔', np_cars:'اوڈو سے گاڑیاں پڑھی جا رہی ہیں…', np_carsFail:'اوڈو سے گاڑیاں نہیں پڑھی جا سکیں۔', np_retry:'دوبارہ کوشش', np_jump:'حصے', np_outlook:'توقعات', np_recs:'سفارشات', np_scopeAll:'اس رپورٹ میں وہ سب شامل ہے جو آپ دیکھ سکتے ہیں۔', np_total:'کل', np_low:'کم بہتر ہے' }
+  };
+  ['ar', 'en', 'ur'].forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
+ICONS.newspaper = '<rect class="d" x="3" y="5" width="14" height="15" rx="2"/><path d="M17 8h2.5A1.5 1.5 0 0 1 21 9.500V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.500A1.500 1.500 0 0 1 4.500 5h11A1.500 1.500 0 0 1 17 6.500V18a2 2 0 0 0 2 2"/><path d="M6.500 9h7M6.500 12.500h3M6.500 16h3M12 12.500h1.500v3.500H12z"/>';
+var NP_C_ = { cash:'#1D9E75', pos:'#F4A11B', credit:'#257DE0', dep:'#1D9E75', deputy:'#F47230', pending:'#257DE0', moving:'#EE7FAC', held:'#6A4CE2', disputed:'#B3261E', returned:'#A35F00' };
+var NP_IC_ = { card:'card', sales:'trend', store:'home', truck:'truck', box:'box', receipt:'credit', wallet:'wallet', bell:'bell' };
+var NP_FULL_ = { lead:1, hero:1, tiles:1, section:1, share:1, heat:1, cols:1, gbars:1, periods:1, cells:1, note:1 };   // the rest sit two across
+function npN_(v, q){ v = Number(v || 0); return v.toLocaleString('en-US', { maximumFractionDigits: q ? 2 : 0 }); }
+function npK_(v){ v = Number(v || 0); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1000 ? (v / 1000).toFixed(v >= 1e4 ? 0 : 1) + 'K' : npN_(v); }
+function npMax_(a){ return a.reduce(function(m, v){ return Math.max(m, Number(v) || 0); }, 0); }
+function npNum_(s){ return '<bdi class="n" dir="ltr">' + esc(s) + '</bdi>'; }
+function npChg_(a, b, low){   // the change from b to a; a rise is good unless less is better
+  a = Number(a || 0); b = Number(b || 0); if (!(b > 0.5)) return '';
+  var p = (a - b) / b * 100, z = Math.abs(p) < 0.05, up = p > 0, good = low ? !up : up;
+  return '<span class="np-ch ' + (z ? '' : good ? 'up' : 'down') + '"' + (low ? ' title="' + esc(t('np_low')) + '"' : '') + '>' + (z ? '' : up ? '▲ ' : '▼ ') + npNum_(Math.abs(p).toFixed(1) + '%') + '</span>';
+}
+function npKey_(list){ return '<div class="np-key">' + list.map(function(x){ return '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + '</span>'; }).join('') + '</div>'; }
+function npCard_(b, cls, html){ return '<section class="np-b ' + cls + '"><h3>' + esc(b.t || '') + '</h3>' + (b.n ? '<p class="np-n">' + esc(b.n) + '</p>' : '') + html + '</section>'; }
+var NPB_ = {
+  lead: function(b){
+    return '<div class="np-lead"><div class="np-mast"><span class="np-name">' + esc(b.name) + '</span></div><div class="np-line"><span>' + esc(b.date) + '</span><span>' + esc(b.kick || '') + '</span></div>' +
+      '<h2 class="np-h">' + esc(b.h) + '</h2><div class="np-st">' + (b.items || []).map(npStory_).join('') + '</div></div>';
+  },
+  hero: function(b){
+    var sp = b.spark || [], mx = npMax_(sp), up = b.dir === 'up';
+    return '<section class="np-hero"><div class="np-hv"><span class="l">' + esc(b.label) + '</span><strong>' + npNum_(b.value) + (b.unit ? ' <small>' + esc(b.unit) + '</small>' : '') + '</strong>' +
+      (b.note ? '<span class="np-pill ' + (b.dir === 'up' ? 'up' : b.dir === 'down' ? 'down' : '') + '">' + (b.dir ? (up ? '▲ ' : '▼ ') : '') + esc(b.note) + '</span>' : '') +
+      (b.side || []).map(function(s){ return '<span class="np-side"><em>' + esc(s[0]) + '</em>' + npNum_(s[1]) + '</span>'; }).join('') + '</div>' +
+      (sp.length > 2 && mx > 0 ? '<figure class="np-spark" role="img" aria-label="' + esc(b.sparkLabel || '') + '"><div>' + sp.map(function(v){ return '<i style="height:' + Math.max(v > 0 ? 3 : 1, v / mx * 100).toFixed(1) + '%" title="' + npN_(v) + '"></i>'; }).join('') + '</div><figcaption>' + esc(b.sparkLabel || '') + '</figcaption></figure>' : '') + '</section>';
+  },
+  tiles: function(b){
+    return '<div class="np-tiles">' + (b.items || []).map(function(x){ return '<div class="np-tile ' + esc(x[3] || '') + '"><span>' + esc(x[0]) + '</span><strong>' + npNum_(x[1]) + '</strong>' + (x[2] ? '<em>' + esc(x[2]) + '</em>' : '') + '</div>'; }).join('') + '</div>';
+  },
+  section: function(b){ return '<h2 class="np-sec" id="np-s' + Number(b.no || 0) + '" tabindex="-1"><i>' + Number(b.no || 0) + '</i>' + esc(b.t) + '</h2>'; },
+  share: function(b){
+    var lg = b.legend || [], kp = b.kp || [];
+    return npCard_(b, 'np-share', '<div class="np-kp">' + kp.map(function(p){
+        return '<div style="--c:' + (NP_C_[p[0]] || '#4D6D51') + '"><span>' + esc(p[1]) + '</span><strong>' + npNum_(p[2]) + '</strong>' + '<b>' + npNum_(p[3] || '') + '</b>' + npKpNote_(p[4], b.pts) + '</div>'; }).join('') + '</div>' +
+      npKey_(lg.filter(function(l, i){ return b.items.some(function(x){ return x[2 + i] > 0; }); }).map(function(l){ return [l[1], NP_C_[l[0]] || '#999']; })) +
+      '<div class="np-stackc">' + b.items.map(function(x, j){
+        return '<div class="c' + (j === b.items.length - 1 ? ' on' : '') + '"><div class="p">' + [2, 1, 0].map(function(i){ var v = Number(x[2 + i] || 0); return v > 0 ? '<i style="height:' + v + '%;background:' + (NP_C_[(lg[i] || [])[0]] || '#999') + '" title="' + esc((lg[i] || [])[1] || '') + ' ' + v + '%">' + (v >= 9 ? v + '%' : '') + '</i>' : ''; }).join('') + '</div><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></div>'; }).join('') + '</div>');
+  },
+  stack: function(b){
+    var ps = (b.parts || []).filter(function(p){ return Number(p[2]) > 0; }), tot = ps.reduce(function(s, p){ return s + Number(p[2]); }, 0);
+    return npCard_(b, 'np-stk', (tot > 0 ? '<div class="np-one">' + ps.map(function(p){ return '<i style="flex:' + p[2] + ';background:' + (NP_C_[p[0]] || '#4D6D51') + '" title="' + esc(p[1]) + '"></i>'; }).join('') + '</div>' : '') +
+      '<ul class="np-rows">' + ps.map(function(p){ return '<li><span><i class="dot" style="background:' + (NP_C_[p[0]] || '#4D6D51') + '"></i>' + esc(p[1]) + '</span><b>' + npNum_(npN_(p[2])) + '<small>' + npNum_((p[2] / tot * 100).toFixed(1) + '%') + '</small></b></li>'; }).join('') +
+      (b.rows || []).map(function(r, i, a){ return '<li' + (i === a.length - 1 ? ' class="sum"' : '') + '><span>' + esc(r[0]) + '</span><b>' + npNum_(r[1]) + '</b></li>'; }).join('') + '</ul>');
+  },
+  eq: function(b){
+    return npCard_(b, 'np-eq', '<ul class="np-rows">' + (b.rows || []).map(function(r, i, a){
+      return '<li class="' + (i === a.length - 1 ? 'last' : r[0] === '=' ? 'sum' : '') + '"><span><i class="op">' + (r[0] === '-' ? '−' : esc(r[0] || '')) + '</i>' + esc(r[1]) + '</span><b>' + npNum_(r[2]) + '</b></li>'; }).join('') + '</ul>');
+  },
+  bars: function(b){
+    var it = b.items || [], mx = npMax_(it.map(function(x){ return x[1]; })) || 1, all = Number(b.all) || it.reduce(function(s, x){ return s + Number(x[1] || 0); }, 0);
+    return npCard_(b, 'np-bars' + (b.low ? ' low' : ''), '<ol>' + it.map(function(x, i){
+      var v = Number(x[1] || 0);
+      return '<li><span class="r">' + (i + 1) + '</span><div><span class="nm">' + esc(x[0]) + '</span><span class="tr"><i style="width:' + (v / mx * 100).toFixed(1) + '%"></i></span></div><b>' + npNum_(npN_(v, b.q)) + (!b.low && all > 0 && it.length > 1 ? '<small>' + npNum_((v / all * 100).toFixed(1) + '%') + '</small>' : '') + '</b></li>'; }).join('') + '</ol>');
+  },
+  pairs: function(b){
+    var it = b.items || [];
+    return npCard_(b, 'np-pairs', npKey_([[b.now || '', 'var(--np-a)'], [b.before || '', 'var(--np-b)']]) + '<ul>' + it.map(function(x){
+      var m = Math.max(Number(x[1] || 0), Number(x[2] || 0), 1);   // each row on its own scale: money and counts share a list
+      return '<li><div class="h"><span>' + esc(x[0]) + '</span>' + npChg_(x[1], x[2], x[3]) + '</div>' +
+        '<div class="v"><span class="tr"><i class="a" style="width:' + (x[1] / m * 100).toFixed(1) + '%"></i></span>' + npNum_(npN_(x[1], 1)) + '</div><div class="v q"><span class="tr"><i class="b" style="width:' + (x[2] / m * 100).toFixed(1) + '%"></i></span>' + npNum_(npN_(x[2], 1)) + '</div></li>'; }).join('') + '</ul>');
+  },
+  list: function(b){
+    return npCard_(b, 'np-list', '<ul class="np-rows">' + (b.items || []).map(function(x){ return '<li><span>' + esc(x[0]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[1] !== '' && x[1] != null ? '<b><bdi>' + esc(x[1]) + '</bdi></b>' : '') + '</li>'; }).join('') + '</ul>');
+  },
+  cells: function(b){
+    return npCard_(b, 'np-cells', '<ul>' + (b.items || []).map(function(x){ return '<li><span>' + esc(x[0]) + '</span>' + (x[1] !== '' && x[1] != null ? '<b>' + npNum_(npN_(x[1], 1)) + '</b>' : '') + '</li>'; }).join('') + '</ul>');
+  },
+  heat: function(b){
+    var rows = b.rows || [], mx = npMax_(rows.map(function(r){ return npMax_(r[1]); })) || 1;
+    return npCard_(b, 'np-heat', '<div class="np-sx" tabindex="0"><table data-nosort><thead><tr><th></th>' + (b.days || []).map(function(d){ return '<th>' + esc(d[0]) + '<small>' + esc(d[1]) + '</small></th>'; }).join('') + '<th>' + esc(b.tw || t('np_total')) + '</th></tr></thead><tbody>' +
+      rows.map(function(r){ return '<tr><th>' + esc(r[0]) + '</th>' + r[1].map(function(v){ var s = v / mx; return v > 0 ? '<td style="background:rgba(15,110,86,' + (0.06 + s * 0.5).toFixed(2) + ')" title="' + npN_(v) + '">' + npK_(v) + '</td>' : '<td class="z">·</td>'; }).join('') + '<td class="tt" title="' + npN_(r[2]) + '">' + npK_(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>');
+  },
+  cols: function(b){
+    var it = b.items || [], mx = npMax_(it.map(function(x){ return x[1]; })) || 1, n = it.length, step = Math.ceil(n / 10), top = -1;
+    it.forEach(function(x, i){ if (Number(x[1]) > 0 && (top < 0 || Number(x[1]) > Number(it[top][1]))) top = i; });
+    return npCard_(b, 'np-cols', '<div class="np-sx" tabindex="0"><div class="np-cg' + (n > 16 ? ' many' : '') + '">' + it.map(function(x, i){
+      var v = Number(x[1] || 0), lab = n <= 12 || i === top || i === n - 1;
+      return '<div class="c' + (i === top ? ' top' : '') + (x[2] ? ' part' : '') + '" title="' + esc(x[0]) + ': ' + npN_(v) + '"><div class="p">' + (lab && v > 0 ? '<em>' + npK_(v) + '</em>' : '') + '<i style="height:' + (v / mx * 100).toFixed(1) + '%"></i></div><b>' + (n <= 16 || i % step === 0 || i === n - 1 ? esc(x[0]) : '') + '</b>' + (x[3] && (i === 0 || it[i - 1][3] !== x[3]) ? '<small>' + esc(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div></div>' + (b.p ? npKey_([[b.p, 'var(--np-b)']]) : ''));
+  },
+  gbars: function(b){
+    var it = b.items || [], mx = npMax_([].concat.apply([], it.map(function(x){ return [x[1], x[2]]; }))) || 1;
+    return npCard_(b, 'np-gb', npKey_([[b.now || '', 'var(--np-a)'], [b.before || '', 'var(--np-b)']]) + '<div class="np-sx" tabindex="0"><div class="np-cg g">' + it.map(function(x){
+      return '<div class="c"><div class="p two">' + '<i style="height:' + (Number(x[1] || 0) / mx * 100).toFixed(1) + '%" title="' + esc(b.now) + ': ' + npN_(x[1]) + '"></i><i class="b" style="height:' + (Number(x[2] || 0) / mx * 100).toFixed(1) + '%" title="' + esc(b.before) + ': ' + npN_(x[2]) + '"></i></div><b>' + esc(x[0]) + '</b><small>' + (x[1] == null ? '—' : npNum_(npK_(x[1]))) + ' / ' + npNum_(npK_(x[2])) + '</small></div>'; }).join('') + '</div></div>' +
+      '<div class="np-sum"><span>' + esc(b.now) + (b.range ? ' (' + esc(b.range) + ')' : '') + ' <b>' + npNum_(npN_(b.sumNow)) + '</b></span><span>' + esc(b.before) + (b.range ? ' (' + esc(b.range) + ')' : '') + ' <b>' + npNum_(npN_(b.sumBefore)) + '</b></span>' + npChg_(b.sumNow, b.sumBefore) + '</div>');
+  },
+  periods: function(b){
+    return npCard_(b, 'np-per', npKey_([[b.cur || '', 'var(--np-a)'], [b.prev || '', 'var(--np-b)']]) + '<div class="np-pg">' + (b.items || []).map(function(x){
+      var m = Math.max(Number(x.v || 0), Number(x.pv || 0), 1);
+      return '<div><h4>' + esc(x.l) + '</h4><span class="d"><bdi>' + esc(x.d) + '</bdi></span><strong>' + npNum_(npN_(x.v)) + '</strong>' + (x.c == null ? '<span class="np-ch">' + esc(b.none || '') + '</span>' : npChg_(x.v, x.pv) || '') +
+        '<span class="tr"><i class="a" style="width:' + (x.v / m * 100).toFixed(1) + '%"></i></span><span class="tr"><i class="b" style="width:' + (Number(x.pv || 0) / m * 100).toFixed(1) + '%"></i></span><small class="pv">' + esc(b.prev || '') + ' ' + npNum_(npN_(x.pv)) + '</small>' +
+        '<ul class="np-rows">' + (x.rows || []).map(function(r){ return '<li><span>' + esc(r[0]) + '</span><b><bdi>' + esc(r[1]) + '</bdi></b></li>'; }).join('') + '</ul></div>'; }).join('') + '</div>');
+  },
+  cal: function(b){
+    var v = b.items || [], mx = npMax_(v) || 1, d0 = new Date(b.d0 + 'T12:00:00Z'), off = d0.getUTCDay(), sum = [0,0,0,0,0,0,0], cnt = [0,0,0,0,0,0,0], out = '';
+    for (var i = 0; i < off; i++) out += '<i class="e"></i>';
+    v.forEach(function(x, k){ var d = new Date(d0.getTime() + k * 864e5), w = d.getUTCDay(), s = x / mx; if (x > 0) { sum[w] += x; cnt[w]++; }
+      out += '<i style="background:' + (x > 0 ? 'rgba(15,110,86,' + (0.06 + s * 0.5).toFixed(2) + ')' : '#F1F0EA') + '" title="' + d.toISOString().slice(0, 10) + ': ' + npN_(x) + '"><small>' + d.getUTCDate() + '</small>' + (x > 0 ? npK_(x) : '·') + '</i>'; });
+    var best = -1; sum.forEach(function(s, w){ if (cnt[w] && (best < 0 || s / cnt[w] > sum[best] / cnt[best])) best = w; });
+    return npCard_(b, 'np-cal', '<div class="np-cw">' + (b.wd || []).map(function(w){ return '<b>' + esc(w) + '</b>'; }).join('') + out + '</div>' + (best >= 0 ? '<p class="np-best">' + esc(b.best || '') + ' <b>' + esc((b.wd || [])[best] || '') + '</b> ' + npNum_(npN_(sum[best] / cnt[best])) + '</p>' : ''));
+  }
+};
+function npStory_(s){ return '<article><h4>' + icon_(NP_IC_[s[0]] || 'doc') + esc(s[1]) + '</h4><p>' + esc(s[2]) + '</p></article>'; }
+// the notes beside a share: [words, points up or down, the share then], against the day before, the 7-day average, the same weekday
+function npKpNote_(list, pts){
+  return (list || []).map(function(d){ var v = Number(d[1] || 0); return '<em>' + (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + npNum_(Math.abs(v).toFixed(1)) + ' ' + esc(pts || '') + ' ' + esc(d[0] || '') + ' (' + npNum_(d[2]) + ')</em>'; }).join('');
+}
+function npVision_(v){
+  if (!v) return '';
+  var ul = function(h, a, ic){ return a && a.length ? '<section class="np-b np-vis"><h3>' + icon_(ic) + esc(t(h)) + '</h3><ol>' + a.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></section>' : ''; };
+  return ul('np_outlook', v.outlook, 'eye') + ul('np_recs', v.recommendations, 'checkBig');
+}
+// two cards to a row; one left alone before a full-width block takes the whole row
+function npGrid_(blocks, extra){
+  var h = blocks.map(function(b){ return { full: !!NP_FULL_[b.k], html: NPB_[b.k] ? NPB_[b.k](b) : npCard_(b, '', '<p class="np-n">' + esc(b.k) + '</p>') }; }), run = [], out = '';
+  var flush = function(){ run.forEach(function(x, i){ out += '<div class="np-c' + (run.length % 2 && i === run.length - 1 ? ' w' : '') + '">' + x.html + '</div>'; }); run = []; };
+  h.forEach(function(x){ if (x.full) { flush(); out += '<div class="np-c w">' + x.html + '</div>'; } else run.push(x); });
+  flush();
+  return out + (extra || '');
+}
+var NP_ = null;
+function npState_(){ if (!NP_) { try { NP_ = JSON.parse(sessionStorage.getItem('bgc_np') || 'null'); } catch (e) {} if (!NP_ || typeof NP_ !== 'object') NP_ = {}; NP_.report = NP_.report || 'yday'; NP_.period = NP_.period || 'yday'; NP_.place = NP_.place || ''; } return NP_; }
+function npSave_(){ try { sessionStorage.setItem('bgc_np', JSON.stringify(NP_)); } catch (e) {} }
+var NP_WHOLE_ = { full:1, report:1, cash:1 };   // these answer for everything the person may see, as in the chat
+function npReq_(){
+  var S = npState_(), i = S.place.indexOf(':'), k = S.place.slice(0, i), v = S.place.slice(i + 1), p = !NP_WHOLE_[S.report] && i > 0 ? (k === 'city' ? { city: v } : k === 'area' ? { areaId: v } : { locationId: v }) : null;
+  var q = { report: S.report, lang: state.lang }; if (p) q.place = p; if (S.report === 'collect' || S.report === 'compare') q.period = S.period;
+  return q;
+}
+function npPlaces_(){
+  var meta = state.meta || {}, mine = branchIdsForEntry_(), S = npState_();
+  var locs = (meta.locations || []).filter(function(l){ return !mine || mine.indexOf(l.id) >= 0; }).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }), seen = {}, ars = {};
+  locs.forEach(function(l){ if (l.city) seen[l.city] = 1; if (l.clusterId) ars[l.clusterId] = 1; });
+  var opt = function(v, s){ return '<option value="' + esc(v) + '"' + (S.place === v ? ' selected' : '') + '>' + esc(s) + '</option>'; }, grp = function(k, a){ return a.length > (k === 'np_branches' ? 0 : 1) ? '<optgroup label="' + esc(t(k)) + '">' + a.join('') + '</optgroup>' : ''; };
+  return opt('', t('np_all')) + grp('np_cities', Object.keys(seen).sort().map(function(c){ return opt('city:' + c, c); })) + grp('np_areas', Object.keys(ars).map(function(id){ return opt('area:' + id, clusterName(id)); })) + grp('np_branches', locs.map(function(l){ return opt('loc:' + l.id, l.name + (l.city ? ' — ' + l.city : '')); }));
+}
+function npNumber_(p){ var n = 0; p.b.forEach(function(b){ if (b.k === 'section') b.no = ++n; }); }
+function renderNewspaper(body){
+  var S = npState_(), q = npReq_(), run = renderNewspaper.run = (renderNewspaper.run || 0) + 1, stale = function(){ return run !== renderNewspaper.run || !body.isConnected; };
+  body.innerHTML = '';
+  var root = el('<div class="np" data-notr></div>'), bar = el('<div class="card np-bar no-collapse" data-noicon></div>'), out = el('<div class="np-out" aria-live="polite" aria-busy="true"></div>');
+  root.appendChild(bar); root.appendChild(out); body.appendChild(root);
+  function go(ch){ Object.keys(ch).forEach(function(k){ S[k] = ch[k]; }); npSave_(); renderNewspaper(body); }
+  function drawBar(menu){
+    var list = menu && menu.length ? menu : renderNewspaper.menu || [{ k: 'yday', t: t('np_yday') }], per = S.report === 'collect' || S.report === 'compare';
+    renderNewspaper.menu = list;
+    bar.innerHTML = '<div class="col-chips np-reps" role="group" aria-label="' + esc(t('nav_newspaper')) + '">' + list.map(function(m){ return '<button type="button" class="col-chip' + (m.k === S.report ? ' on' : '') + '" aria-pressed="' + (m.k === S.report) + '" data-r="' + esc(m.k) + '"' + (m.n ? ' title="' + esc(m.n) + '"' : '') + '>' + esc(m.k === 'yday' ? t('np_yday') : m.t) + '</button>'; }).join('') + '</div>' +
+      '<div class="np-ctl">' + (NP_WHOLE_[S.report] ? '<p class="np-n">' + esc(t('np_scopeAll')) + '</p>' : '<div class="field"><label for="npPlace">' + esc(t('np_place')) + '</label><select id="npPlace">' + npPlaces_() + '</select></div>') +
+      (per ? '<div class="field"><label for="npPeriod">' + esc(t('np_period')) + '</label><select id="npPeriod">' + ['yday', 'today', 'week', 'month', 'lastm'].map(function(p){ return '<option value="' + p + '"' + (S.period === p ? ' selected' : '') + '>' + esc(t('np_p_' + p)) + '</option>'; }).join('') + '</select></div>' : '') +
+      '<button type="button" class="btn np-pdf">' + icon_('doc') + '<span>' + esc(t('np_pdf')) + '</span></button></div>';
+    qsa('[data-r]', bar).forEach(function(b){ b.addEventListener('click', function(){ if (b.dataset.r !== S.report) go({ report: b.dataset.r }); }); });
+    var ps = qs('#npPlace', bar), pe = qs('#npPeriod', bar), pd = qs('.np-pdf', bar);
+    if (ps) ps.addEventListener('change', function(){ go({ place: ps.value }); });
+    if (pe) pe.addEventListener('change', function(){ go({ period: pe.value }); });
+    pd.addEventListener('click', function(){
+      if (pd.disabled) return; pd.disabled = true; qs('span', pd).textContent = t('np_pdfBusy');
+      api('newspaperPdf', npReq_(), { silent: true, timeoutMs: 150000 }).then(function(r){
+        if (r && r.ok && r.b64) { var s = atob(r.b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); offerDownload_(new Blob([a], { type: 'application/pdf' }), r.filename); }
+        else toast(r && r.error === 'no_data' ? 'np_none' : 'np_pdfFail', 'err');
+      }, function(){ toast('np_pdfFail', 'err'); }).then(function(){ pd.disabled = false; qs('span', pd).textContent = t('np_pdf'); });
+    });
+  }
+  drawBar(null);
+  out.innerHTML = skeleton_();
+  apiCached('getNewspaper', q, body, function(r){
+    if (stale()) return;
+    out.setAttribute('aria-busy', 'false');
+    if (!r.ok) {
+      if (r.error === 'invalid_input' && S.report !== 'yday') { go({ report: 'yday' }); return; }
+      out.innerHTML = '<div class="msg err">' + esc(errMsg_(r)) + '</div>'; return;
+    }
+    drawBar(r.menu);
+    var page = r.page ? JSON.parse(JSON.stringify(r.page)) : null;
+    if (!page) { out.innerHTML = '<div class="card rp-empty">' + esc(r.note || t('np_none')) + '</div>' + (r.vision ? '<div class="np-paper"><div class="np-grid">' + npVision_(r.vision) + '</div></div>' : ''); return; }
+    var cars = r.cars ? 'wait' : '';
+    function draw(){
+      var lead = page.b[0] && page.b[0].k === 'lead' ? page.b[0] : null, secs = page.b.filter(function(b){ return b.k === 'section'; });
+      out.innerHTML = '<div class="np-paper" data-noicon dir="' + (page.lang === 'en' ? 'ltr' : 'rtl') + '" lang="' + esc(page.lang) + '">' + (lead ? NPB_.lead(lead) : '<div class="np-top"><h2 class="np-h">' + esc(page.title) + '</h2></div>') +
+        '<p class="np-sub">' + esc(page.sub) + (page.foot ? ' · ' + esc(page.foot) : '') + '</p>' +
+        (secs.length > 1 ? '<div class="np-toc" role="navigation" aria-label="' + esc(t('np_jump')) + '">' + secs.map(function(s){ return '<button type="button" data-s="' + s.no + '"><i>' + s.no + '</i>' + esc(s.t) + '</button>'; }).join('') + '</div>' : '') +
+        '<div class="np-carw" role="status">' + (cars === 'wait' ? '<span class="np-spin" aria-hidden="true"></span>' + esc(t('np_cars')) : cars === 'fail' ? esc(t('np_carsFail')) + ' <button type="button" class="btn ghost np-again">' + esc(t('np_retry')) + '</button>' : '') + '</div>' +
+        '<div class="np-grid">' + npGrid_(lead ? page.b.slice(1) : page.b, npVision_(r.vision)) + '</div></div>';
+      qsa('.np-toc button', out).forEach(function(b){ b.addEventListener('click', function(){ var s = qs('#np-s' + b.dataset.s, out); if (!s) return; s.scrollIntoView({ block: 'start', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); }); });
+      // a long row of days opens on its newest end
+      qsa('.np-sx', out).forEach(function(x){ if (qs('.many', x)) x.scrollLeft = page.lang === 'en' ? x.scrollWidth : -x.scrollWidth; });
+      var ag = qs('.np-again', out); if (ag) ag.addEventListener('click', function(){ cars = 'wait'; draw(); getCars(); });
+    }
+    function getCars(){
+      api('getNewspaperCars', { day: r.cars.day, place: r.cars.place, lang: state.lang }, { silent: true, timeoutMs: 60000 }).then(function(c){
+        if (stale() || !qs('.np-paper', out)) return;
+        if (!c || !c.ok) { cars = 'fail'; draw(); return; }
+        cars = '';
+        if ((c.blocks || []).length) {
+          page.b.splice.apply(page.b, [r.cars.at, 0, { k: 'section', t: c.title, no: 0 }].concat(c.blocks));
+          if (c.story && page.b[0].k === 'lead') page.b[0].items.splice(3, 0, c.story);
+          npNumber_(page);
+        }
+        draw();
+      }, function(){ if (!stale()) { cars = 'fail'; draw(); } });
+    }
+    draw(); if (cars) getCars();
+  });
+}
+// ---------- end of the newspaper ----------
 checkBuild_(true);
 idleWatch_();
 setInterval(function(){ checkBuild_(false); }, 5 * 60000);

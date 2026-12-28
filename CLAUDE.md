@@ -2690,3 +2690,10 @@ The owner asked for "automate send reports to every user and send reminders to e
 - **Never set `background` or a text colour on `#app .card`**: some cards are dark (`cus-hero`, the report title bands) and their white text vanished. The card colour is the `--card` token.
 - The plate behind the open screen is placed sideways by CSS (`inset-inline:0`), script moves it up and down only. In Arabic `offsetLeft` counted the scrollbar and the plate stood 10px out and was cut.
 - A favourite is listed once, at the top (`sb-dup` hides it in its group; `sb-none` hides an emptied group's heading). The star is absolutely placed, so it takes no room from the name.
+
+## The Best Gas Newspaper screen (2026-12-28, the owner)
+
+- `renderNewspaper` (nav `newspaper`, state `bgc_np`): every chatbot report as chips, a city/area/branch picker, a period
+  for the collection and comparison reports, and "Download the sharp PDF". It draws the server's blocks `{k, t, n, items}`
+  with `NPB_[k]`, the same blocks as `server/wa-page.mjs`; a new kind needs a drawer in both. Cars come second.
+- Trap: the app styles bare `header` and `nav` globally, so the paper uses `div`. The server must be deployed first.
