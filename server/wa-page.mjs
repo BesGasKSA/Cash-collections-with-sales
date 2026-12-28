@@ -117,10 +117,14 @@ export function pageSvg(spec, meta) {
   const X0 = PM + PI, X1 = PW - PM - PI;            // inner edges of a card
   const S = rtl ? X1 : X0, E = rtl ? X0 : X1;       // reading start and end
   const aS = rtl ? 'end' : 'start', aE = rtl ? 'start' : 'end';
+  // SVG folds a run of spaces into one, so two figures side by side read as one number: kept apart. An Arabic line
+  // is held right to left, or its arrow, figure and full stop change places
+  const keep = (s) => String(s == null ? '' : s).replace(/ {2,}/g, (m) => '\u00A0'.repeat(m.length));
+  const held = (s) => rtl && /[\u0600-\u06FF]/.test(s) && !/^\u202B/.test(s) ? '\u202B' + s + '\u202C' : s;
   const tx = (x, y, size, fill, anchor, body, weight) =>
-    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}>${esc(body)}</text>`;
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="${dir}"${weight ? ` font-weight="${weight}"` : ''}>${esc(held(keep(body)))}</text>`;
   const num = (x, y, size, fill, anchor, body, weight) =>
-    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="ltr" font-weight="${weight || 700}">${esc(body)}</text>`;
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" direction="ltr" font-weight="${weight || 700}">${esc(keep(body))}</text>`;
   const rect = (x, y, w, h, fill, rx, extra) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}"${rx ? ` rx="${rx}"` : ''} fill="${fill}"${extra || ''}/>`;
   // x measured from the reading start: in Arabic the start is the right edge
   const fromS = (d) => rtl ? X1 - d : X0 + d;
@@ -310,7 +314,7 @@ export function pageSvg(spec, meta) {
         const x = rtl ? PW - PM - (c + 1) * tw - c * gap : PM + c * (tw + gap), ty = y + r * (th + gap);
         out += rect(x, ty, tw, th, 'url(#gTile)', 20, ' filter="url(#sh)"');
         const tcol = TONE[it[3]] || BAR;
-        out += `<path d="M${x + 20},${ty} H${x + tw - 20} A20,20 0 0 1 ${x + tw},${ty + 20} V${ty + 6} H${x} V${ty + 20} A20,20 0 0 1 ${x + 20},${ty} Z" fill="${tcol}"/>`;
+        out += `<clipPath id="tc${y.toFixed(0)}_${i}"><rect x="${x.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="6"/></clipPath>` + rect(x, ty, tw, th, tcol, 20, ` clip-path="url(#tc${y.toFixed(0)}_${i})"`);
         const ofm = /^\s*([\d,]+)\s+[^\d\s]+\s+([\d,]+)\s*$/.exec(String(it[1] || ''));
         const fr = ofm ? Number(ofm[1].replace(/,/g, '')) / Math.max(1, Number(ofm[2].replace(/,/g, ''))) : null;
         const bxc = rtl ? x + 52 : x + tw - 52, byc = ty + 62;
@@ -375,7 +379,7 @@ export function pageSvg(spec, meta) {
         if (sub) out += rect(PM + 14, ry + 6, PW - 2 * PM - 28, RH - 12, BAND, 10);
         else if (i < rows.length - 2 && rows[i + 1][0] !== '=') out += rect(X0, ry + RH, X1 - X0, 1, RULE);
         out += sign(op, cy, sub ? INK : (SIGN[op] || MUTED), '#FFFFFF');
-        out += tx(lx2, cy + 8, sub ? 22 : 21, sub ? INK : MUTED, aS, cut(label, 36), sub ? 700 : 500);
+        out += tx(lx2, cy + 8, sub ? 22 : 21, sub ? INK : MUTED, aS, cut(label, 48), sub ? 700 : 500);
         out += num(vx, cy + 9, sub ? 25 : 23, op === '-' ? '#B3261E' : INK, aE, cut(value, 18), sub ? 800 : 700);
         ry += RH;
       });
@@ -402,6 +406,7 @@ export function pageSvg(spec, meta) {
       const slot = pw / n, bw = Math.max(6, Math.min(56, slot * 0.66));
       let peak = 0; vals.forEach((v, i) => { if (v > vals[peak]) peak = i; });
       const showAll = n <= 12, every = n > 20 ? 5 : n > 12 ? 2 : 1;
+      let labs = '';
       items.forEach((it, i) => {
         const v = vals[i], bh = max > 0 ? CH * v / max : 0, part = !!it[2];
         // in reading order: Arabic starts at the plot's right edge
@@ -414,7 +419,7 @@ export function pageSvg(spec, meta) {
           if (bh > 4) out += rect(bx, base - Math.min(4, bh), bw, Math.min(4, bh), part ? BAR_LT : hi ? '#053A2E' : '#178A66');
           if (part) out += `<rect x="${(bx + 1).toFixed(1)}" y="${(base - bh + 1).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0, bh - 1).toFixed(1)}" rx="3" fill="none" stroke="${BAR}" stroke-width="2" stroke-dasharray="6 4"/>`;
         }
-        if (v > 0 && (showAll || hi || lastI)) out += num(cx, base - bh - 10, showAll ? 16 : 18, INK, 'middle', fmtK(v), hi || lastI ? 800 : 600);
+        if (v > 0 && (showAll || hi || lastI)) labs += num(cx, base - bh - 10, showAll ? 16 : 18, INK, 'middle', fmtK(v), hi || lastI ? 800 : 600).replace('<text ', '<text stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ');
         if (i % every === 0 || lastI) {
           out += tx(cx, base + 28, showAll ? 17 : 16, hi ? INK : MUTED, 'middle', cut(it[0], 10), hi ? 700 : 500);
           if (it[3] && (i === 0 || String(items[i - 1][3]) !== String(it[3]))) out += num(cx, base + 52, 15, MUTED, 'middle', String(it[3]), 500);
@@ -432,6 +437,7 @@ export function pageSvg(spec, meta) {
         out += num(vx, ly, 18, INK, aE, vtxt, 800);
         out += tx(rtl ? vx + numW(vtxt, 18) + 10 : vx - numW(vtxt, 18) - 10, ly, 18, MUTED, aE, { ar: 'المتوسط', ur: 'اوسط' }[spec.lang] || 'Average');
       }
+      out += labs;
       if (b.p) {
         const ly = base + LB + 24, sx0 = S;
         const bxL = rtl ? sx0 - 30 : sx0;
@@ -496,7 +502,7 @@ export function pageSvg(spec, meta) {
       parts.forEach((p) => {
         const cy = ly + LR / 2, sw = fromS(DON + 30);
         out += rect(rtl ? sw - 18 : sw, cy - 9, 18, 18, STAGE[p[0]] || BAR, 4);
-        out += tx(fromS(DON + 60), cy + 7, 20, INK, aS, cut(p[1], 22));
+        out += tx(fromS(DON + 60), cy + 7, 20, INK, aS, cut(p[1], 34));
         out += num(E, cy + 7, 20, INK, aE, fmtN(p[2]) + '   ' + (Number(p[2]) / tot * 100).toFixed(1) + '%', 700);
         ly += LR;
       });
@@ -582,14 +588,14 @@ export function pageSvg(spec, meta) {
         const cy = y + hh + 40 + RH * i, a = Number(it[1] || 0), p = Number(it[2] || 0), mx = Math.max(...items.map((x) => Math.max(Number(x[1] || 0), Number(x[2] || 0))), 1);
         const scale = Math.max(a, p, 1) > mx * 0.02 ? mx : Math.max(a, p, 1);
         if (i) out += rect(X0, cy - 4, X1 - X0, 1, RULE);
-        out += tx(S, cy + 36, 20, INK, aS, cut(it[0], 26), 700);
+        out += tx(S, cy + 36, Array.from(clean(it[0])).length > 26 ? 16 : 20, INK, aS, cut(it[0], 34), 700);
         const bs = fromS(lw), w0 = Math.max(a > 0 ? 3 : 0, bw * a / Math.max(a, p, 1)), w1b = Math.max(p > 0 ? 3 : 0, bw * p / Math.max(a, p, 1));
         void scale;
         out += rect(rtl ? bs - w0 : bs, cy + 14, w0, 14, 'url(#gHHi)', 7) + num(rtl ? bs - w0 - 8 : bs + w0 + 8, cy + 27, 16, INK, aS, fmtN(a), 700);
         out += rect(rtl ? bs - w1b : bs, cy + 34, w1b, 10, BAR_LT, 5) + num(rtl ? bs - w1b - 8 : bs + w1b + 8, cy + 45, 14, MUTED, aS, fmtN(p), 500);
         const ch = p > 0.5 ? (a - p) / p * 100 : null, up = a >= p, good = it[3] ? !up || a === p : up;
         const col = a === p || (ch == null && !(a > 0.5)) ? MUTED : good ? TONE.up : TONE.down;
-        const ct = ch == null ? (a > 0.5 ? '▲ ' + fmtK(a) : '—') : (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', cpw = numW(ct, 17) + 26;
+        const ct = ch == null ? (a > 0.5 ? '▲ ' + fmtK(a) : '—') : (a === p ? '' : up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%', cpw = numW(ct, 17) + 26;
         out += rect(rtl ? E : E - cpw, cy + 12, cpw, 32, col, 16, ' fill-opacity="0.12"') + num(rtl ? E + cpw / 2 : E - cpw / 2, cy + 34, 17, col, 'middle', ct, 700);
       });
       y += h + 22;
@@ -616,13 +622,14 @@ export function pageSvg(spec, meta) {
         if (a != null) {
           const ch = p > 0.5 ? (a - p) / p * 100 : null, up = ch == null || ch >= 0, col = ch == null ? MUTED : up ? TONE.up : TONE.down;
           const top = base - Math.max(ha, hb);
-          out += num(cx, top - 40, 15, INK, 'middle', fmtK(a), 700);
+          out += ch == null ? num(cx - d * (bw / 2 + 3), base - ha - 12, 15, INK, 'middle', fmtK(a), 700) : num(cx, top - 40, 15, INK, 'middle', fmtK(a), 700);
           if (ch != null) out += num(cx, top - 14, 16, col, 'middle', (up ? '▲' : '▼') + Math.abs(ch).toFixed(0) + '%', 800);
         }
       });
       const ty = base + 60, c = b.sumBefore > 0.5 ? (b.sumNow - b.sumBefore) / b.sumBefore * 100 : null, col = c == null ? MUTED : c >= 0 ? TONE.up : TONE.down;
       out += rect(X0, ty, X1 - X0, 70, '#F2F8F5', 14);
-      const piece = (x, lab, val, colr) => { out += tx(x, ty + 26, 16, MUTED, 'middle', cut(lab, 26), 700) + num(x, ty + 56, 22, colr, 'middle', fmtN(val), 800); if (b.range) out += num(x + (rtl ? -1 : 1) * (numW(fmtN(val), 22) / 2 + 30), ty + 56, 14, MUTED, 'middle', b.range, 600); };
+      const digits = /^[\d-]+$/.test(b.range || '');   // days of the month beside the figure, days of the week beside the name
+      const piece = (x, lab, val, colr) => { out += tx(x, ty + 26, 16, MUTED, 'middle', cut(b.range && !digits ? lab + ' - ' + b.range : lab, 40), 700) + num(x, ty + 56, 22, colr, 'middle', fmtN(val), 800); if (digits) out += num(x + (rtl ? -1 : 1) * (numW(fmtN(val), 22) / 2 + 30), ty + 56, 14, MUTED, 'middle', b.range, 600); };
       piece(rtl ? X1 - 160 : X0 + 160, b.now, b.sumNow, INK);
       piece(PW / 2, b.before, b.sumBefore, MUTED);
       if (c != null) { const ct = (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c).toFixed(1) + '%', cw = numW(ct, 22) + 34, cx = rtl ? X0 + 120 : X1 - 120;

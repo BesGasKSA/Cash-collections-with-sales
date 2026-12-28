@@ -153,13 +153,13 @@ function waMark_(l, mark) { var m = /^(> |- |\d+\. )/.exec(l); return m ? m[1] +
 function waRtl_(s, max) {
   if (typeof s !== 'string' || !/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s)) return s;
   // a quote line keeps its "> " first, or WhatsApp no longer draws it as a quote: the mark goes after it
-  var out = s.split('\n').map(function (l) { return l.indexOf(WA_RLM_) >= 0 && l.replace(/^(> |- |\d+\. )/, '').charAt(0) === WA_RLM_ ? l : waMark_(l, WA_RLM_); }).join('\n');
+  var out = s.split('\n').map(function (l) { return !l || /^[\u200E\u200F]/.test(l.replace(/^(> |- |\d+\. )/, '')) ? l : waMark_(l, WA_RLM_); }).join('\n');
   return max && out.length > max ? out.slice(0, max - 1) + '\u2026' : out;
 }
 function waRtlPayload_(p) {
   var laid = p && p.laid; if (laid) delete p.laid;   // already laid out (waSendAnswer_): once only
   try {
-    if (p.text && p.text.body) p.text.body = waRtl_(waStyle_(p.text.body), 4096);
+    if (p.text && p.text.body) p.text.body = waRtl_(laid ? p.text.body : waStyle_(p.text.body), 4096);
     if (p.image && p.image.caption) p.image.caption = waRtl_(waStyle_(p.image.caption), 1024);
     var it = p.interactive;
     if (it) {
@@ -356,7 +356,7 @@ function waHandleMessage_(m, c) {
     if (cache && cache.get(dk)) return false;
     if (cache) cache.put(dk, '1', 60);
     reply = waAnswer_(who, dl[1], card, dl[3]);
-    if (card.page) { waPdfQueue_(m.from, lang, dl[1], card.page, card.news, who.id); logAudit_('whatsapp_bot', user.id, 'pdf ' + dl[1] + ' ' + lang); return true; }
+    if (card.page) { waPdfQueue_(m.from, lang, dl[1], card.page, card.news, who.id, card.d); logAudit_('whatsapp_bot', user.id, 'pdf ' + dl[1] + ' ' + lang); return true; }
   } else if (grp) {
     intent = 'group';
     reply = waGroupText_(who, lang, Number(grp[1]));
@@ -427,7 +427,9 @@ function waHandleMessage_(m, c) {
     r = waCardUrl_(card.page) ? waQueueAnswer_(m.from, lang, intent, reply, card, who.id, m.id) : null;
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
-    r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons';
+    // no file to make (nothing entered yet): the same words, on their own
+    if (card.d) { r = waSendAnswerDoc_({ to: m.from, msg: waAnswerMsg_(lang, intent, reply, card) }); rich = 'words'; }
+    else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons'; }
     if (r && r.ok && card.vspec && waVideoQueue_(m.from, who, intent, { vspec: card.vspec })) rich += '+video';
   }
   if (!r || !r.ok) { if (r) rich += ' refused ' + (r.code || '') + ' ' + (r.error || ''); r = waSendText_(m.from, intent === 'full' ? waT_(lang).fNoPic + '\n\n' + reply : reply); }
@@ -606,12 +608,281 @@ function waBrief_(s, lang, intent) {
   var res = out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, '');
   return ltr ? res.split('\n').map(function (x) { return waMark_(x, '\u200E'); }).join('\n') : res;
 }
+// ---------- The answer's words (2026-12-28, the owner: "still bad"; chosen by a design review) ----------
+// waAnswer_ leaves its raw figures in out.d and this writes the message from them, so nothing is read back out of a
+// finished text (that is how the monthly change once lost the days it was compared with). A quoted band holds the title,
+// the date and the place; then one bold total; bold only on titles, totals and subtotals; "- " rows; one closing note.
+// WhatsApp has no fonts, sizes or colours: the layout is all there is.
+var WA_RD_ = {
+  ar: { today: 'مبيعات اليوم حتى الآن', yday: 'مبيعات أمس', mtd: 'مبيعات هذا الشهر حتى أمس', lastm: 'مبيعات الشهر الماضي', range: 'المبيعات', compare: 'مقارنة المبيعات', monthly: 'المبيعات شهراً بشهر',
+    cash: 'نقديتك', pending: 'ما ينتظرك الآن', collect: 'تقرير التحصيل', full: 'التقرير الكامل', report: 'تقريرك',
+    dToday: 'اليوم ', dYday: 'أمس ', vs: 'مقابل ', from: 'من ', to: ' إلى ', total: 'إجمالي المبيعات', totalY: 'إجمالي مبيعات أمس', totalN: 'إجمالي ', totalT: 'مبيعات اليوم حتى الآن',
+    up: 'أعلى {p} من {b}', down: 'أقل {p} من {b}', same: 'بلا تغيير عن {b}', up0: 'أعلى {p}', down0: 'أقل {p}', same0: 'بلا تغيير', none: 'لا رقم سابق للمقارنة',
+    bDay: 'اليوم السابق', bToday: 'أمس كاملاً', bWeek: 'الأيام السبعة قبلها', bLastm: 'الشهر الذي قبله', bW: 'الأسبوع الذي قبله', bM: 'الشهر الذي قبله', bQ: 'الربع الذي قبله', bMtd: 'مقابل نفس الأيام من الشهر الماضي',
+    entered: 'الفروع التي أدخلت: {n} من {m}', branches: 'الفروع: {n}', part: 'الإجمالي غير مكتمل بعد', pos: 'مبيعات الشبكة', top: 'الأعلى مبيعاً', topY: 'الأعلى مبيعاً أمس', byBranch: 'مبيعات الفروع',
+    months: 'الأشهر', mTo: ' حتى أمس', best: 'أعلى شهر', noSales: 'لا مبيعات مسجلة', held: 'معك الآن', heldS: 'مستلَم ولم يُسلَّم بعد', toRec: 'عمليات بانتظار استلامك', toRecA: 'مبلغها', got: 'استلمته اليوم', dep: 'أودعته اليوم',
+    disp: 'خلافات مفتوحة تخصك', notDep: 'غير مودَع في الشركة كلها', items: 'عدد البنود', count: 'العدد', amount: 'المبلغ', more: 'أنواع أخرى في الملف', nothing: 'لا شيء ينتظرك الآن',
+    cTotal: 'إجمالي طلبات التحصيل', cN: 'عدد الطلبات', cDep: 'أُودع في البنك', cRate: 'نسبة الإيداع', cRem: 'المتبقي', cShort: 'عجز عند الاستلام', cWhere: 'أين المتبقي الآن', cOpen: 'كل النقد غير المودَع حتى الآن', cBy: 'المتبقي حسب المحصل', cOth: 'محصلون آخرون', cNone: 'لا طلبات تحصيل في هذا اليوم', cNoneR: 'لا طلبات تحصيل في هذه الفترة',
+    nowH: 'الوضع الآن', out: 'نقد لم يُودَع بعد', wait: 'بنود تنتظرك', me: 'معك', colY: 'متبقي التحصيل من أمس', w: 'الأسبوع الماضي', m: 'الشهر الماضي', q: 'الربع الماضي', soFar: 'اليوم حتى الآن', tSales: 'مبيعات اليوم',
+    last7: 'آخر 7 أيام', sep: '، ',
+    rMissing: ['فروع لم تُدخل أمس: {n}', '{names}'], rHeld: ['نقدية معك: {v} ريال', 'سلّمها أو أودعها اليوم'], rPending: ['بنود تنتظرك: {n}', 'أقدمها: {what}'],
+    rDrop: ['{b}: المبيعات أقل {p}', 'آخر 7 أيام مقابل السبعة قبلها'], rRise: ['{b}: المبيعات أعلى {p}', 'آخر 7 أيام مقابل السبعة قبلها'], rOut: ['نقد غير مودَع: {v} ريال', 'يعادل مبيعات أيام عددها: {d}'],
+    rZero: ['أيام بلا مبيعات في آخر أسبوع: {n}', 'تأكد أن كل الأيام أُدخلت'], rHigh: ['غداً {wd}: من أقوى الأيام', 'أعلى {p} من المتوسط'], rLow: ['غداً {wd}: من أضعف الأيام', 'أقل {p} من المتوسط'],
+    footM: 'المبالغ بالريال السعودي · Best Gas', foot: 'تحصيل النقدية · Best Gas', wd: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
+  en: { today: 'Sales today so far', yday: 'Sales yesterday', mtd: 'Sales this month to yesterday', lastm: 'Sales last month', range: 'Sales', compare: 'Sales comparison', monthly: 'Sales month by month',
+    cash: 'Your cash', pending: 'Waiting for you now', collect: 'Collection report', full: 'Full report', report: 'Your report',
+    dToday: 'Today, ', dYday: 'Yesterday, ', vs: 'against ', from: '', to: ' to ', total: 'Total sales', totalY: 'Total sales yesterday', totalN: 'Total, ', totalT: 'Sales today so far',
+    up: 'Up {p} from {b}', down: 'Down {p} from {b}', same: 'No change from {b}', up0: 'Up {p}', down0: 'Down {p}', same0: 'No change', none: 'No earlier figure to compare',
+    bDay: 'the day before', bToday: 'all of yesterday', bWeek: 'the 7 days before', bLastm: 'the month before', bW: 'the week before', bM: 'the month before', bQ: 'the quarter before', bMtd: 'against the same days last month',
+    entered: 'Branches entered: {n} of {m}', branches: 'Branches: {n}', part: 'The total is not complete yet', pos: 'POS sales', top: 'Top branches', topY: 'Top branches yesterday', byBranch: 'Sales by branch',
+    months: 'Months', mTo: ' to yesterday', best: 'Best month', noSales: 'No sales recorded', held: 'Holding now', heldS: 'Received, not passed on yet', toRec: 'Waiting for you to receive', toRecA: 'Their amount', got: 'Received today', dep: 'Deposited today',
+    disp: 'Open disputes involving you', notDep: 'Not deposited, whole company', items: 'Items in total', count: 'Count', amount: 'Amount', more: 'Other kinds in the file', nothing: 'Nothing is waiting for you now',
+    cTotal: 'Total collection requests', cN: 'Requests', cDep: 'Banked', cRate: 'Share banked', cRem: 'Remaining', cShort: 'Short on receipt', cWhere: 'Where the rest is now', cOpen: 'All cash not yet banked', cBy: 'Not banked, by collector', cOth: 'Other collectors', cNone: 'No collection requests on this day', cNoneR: 'No collection requests in this period',
+    nowH: 'Right now', out: 'Cash not yet deposited', wait: 'Items waiting for you', me: 'You are holding', colY: 'Left to bank from yesterday', w: 'Last week', m: 'Last month', q: 'Last quarter', soFar: 'Today so far', tSales: 'Sales today',
+    last7: 'Last 7 days', sep: ', ',
+    rMissing: ['Branches with no entry yesterday: {n}', '{names}'], rHeld: ['Cash you are holding: {v} SAR', 'Hand it over or deposit it today'], rPending: ['Items waiting for you: {n}', 'Oldest: {what}'],
+    rDrop: ['{b}: sales down {p}', 'Last 7 days against the 7 before'], rRise: ['{b}: sales up {p}', 'Last 7 days against the 7 before'], rOut: ['Cash not deposited: {v} SAR', 'Equal to {d} days of sales'],
+    rZero: ['Days with no sales in the last 7 days: {n}', 'Check that every day was entered'], rHigh: ['Tomorrow, {wd}: a strong day', '{p} above the average'], rLow: ['Tomorrow, {wd}: a quiet day', '{p} below the average'],
+    footM: 'Best Gas · Amounts in Saudi riyals', foot: 'Best Gas · Cash Collection', wd: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+  ur: { today: 'آج اب تک کی فروخت', yday: 'گزشتہ کل کی فروخت', mtd: 'اس مہینے کل تک کی فروخت', lastm: 'پچھلے مہینے کی فروخت', range: 'فروخت', compare: 'فروخت کا موازنہ', monthly: 'مہینہ وار فروخت',
+    cash: 'آپ کی نقدی', pending: 'آپ کے لیے باقی کام', collect: 'وصولی رپورٹ', full: 'مکمل رپورٹ', report: 'آپ کی رپورٹ',
+    dToday: 'آج، ', dYday: 'گزشتہ کل، ', vs: 'بمقابلہ ', from: '', to: ' سے ', total: 'مجموعی فروخت', totalY: 'گزشتہ کل کی مجموعی فروخت', totalN: 'مجموعی فروخت، ', totalT: 'آج اب تک کی فروخت',
+    up: '{b} سے {p} زیادہ', down: '{b} سے {p} کم', same: '{b} کے برابر', up0: '{p} زیادہ', down0: '{p} کم', same0: 'کوئی تبدیلی نہیں', none: 'موازنے کے لیے پچھلا عدد نہیں',
+    bDay: 'پچھلے دن', bToday: 'گزشتہ پورے دن', bWeek: 'اس سے پہلے کے 7 دنوں', bLastm: 'اس سے پچھلے مہینے', bW: 'اس سے پچھلے ہفتے', bM: 'اس سے پچھلے مہینے', bQ: 'اس سے پچھلی سہ ماہی', bMtd: 'پچھلے مہینے کے انہی دنوں کے مقابلے',
+    entered: 'اندراج کرنے والی برانچیں: {m} میں سے {n}', branches: 'برانچیں: {n}', part: 'مجموعہ ابھی مکمل نہیں', pos: 'کارڈ سے فروخت', top: 'سب سے زیادہ فروخت', topY: 'گزشتہ کل سب سے زیادہ فروخت', byBranch: 'برانچ وار فروخت',
+    months: 'مہینے', mTo: ' کل تک', best: 'بہترین مہینہ', noSales: 'کوئی فروخت درج نہیں', held: 'اس وقت آپ کے پاس', heldS: 'وصول شدہ، ابھی آگے نہیں دی گئی', toRec: 'وصول کرنے کے لیے باقی', toRecA: 'ان کی رقم', got: 'آج وصول کی', dep: 'آج جمع کرائی',
+    disp: 'آپ سے متعلق کھلے تنازعات', notDep: 'پوری کمپنی میں جمع نہیں ہوئی', items: 'کل کام', count: 'تعداد', amount: 'رقم', more: 'فائل میں دیگر اقسام', nothing: 'اس وقت آپ کے لیے کچھ باقی نہیں',
+    cTotal: 'وصولی کی کل درخواستیں', cN: 'درخواستیں', cDep: 'بینک میں جمع', cRate: 'جمع کا تناسب', cRem: 'باقی', cShort: 'وصولی میں کمی', cWhere: 'باقی رقم اب کہاں ہے', cOpen: 'اب تک جمع نہ ہونے والی نقدی', cBy: 'محصل کے لحاظ سے باقی', cOth: 'دیگر محصل', cNone: 'اس دن وصولی کی کوئی درخواست نہیں', cNoneR: 'اس مدت میں وصولی کی کوئی درخواست نہیں',
+    nowH: 'اس وقت', out: 'ابھی جمع نہ ہونے والی نقدی', wait: 'آپ کے باقی کام', me: 'آپ کے پاس', colY: 'گزشتہ کل کی باقی وصولی', w: 'پچھلا ہفتہ', m: 'پچھلا مہینہ', q: 'پچھلی سہ ماہی', soFar: 'آج اب تک', tSales: 'آج کی فروخت',
+    last7: 'پچھلے 7 دن', sep: '، ',
+    rMissing: ['گزشتہ کل اندراج نہ کرنے والی برانچیں: {n}', '{names}'], rHeld: ['آپ کے پاس نقدی: {v} ریال', 'آج آگے دیں یا جمع کرائیں'], rPending: ['آپ کے باقی کام: {n}', 'سب سے پرانا: {what}'],
+    rDrop: ['{b}: فروخت {p} کم', 'پچھلے 7 دن، ان سے پہلے کے 7 دنوں کے مقابلے'], rRise: ['{b}: فروخت {p} زیادہ', 'پچھلے 7 دن، ان سے پہلے کے 7 دنوں کے مقابلے'], rOut: ['جمع نہ ہونے والی نقدی: {v} ریال', 'اتنے دنوں کی فروخت کے برابر: {d}'],
+    rZero: ['پچھلے 7 دنوں میں بغیر فروخت کے دن: {n}', 'یقینی بنائیں کہ ہر دن درج ہوا'], rHigh: ['آنے والا کل، {wd}: مضبوط دن', 'اوسط سے {p} زیادہ'], rLow: ['آنے والا کل، {wd}: کمزور دن', 'اوسط سے {p} کم'],
+    footM: 'رقوم سعودی ریال میں · Best Gas', foot: 'کیش کلیکشن · Best Gas', wd: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] }
+};
+var WA_RD_ICON_ = { today: '📊', yday: '📊', mtd: '📊', lastm: '📊', compare: '📈', monthly: '🗓️', cash: '💰', pending: '📋', collect: '💼', full: '📄', report: '🧾' };
+function waRdLang_(lang) { return WA_RD_[lang] ? lang : 'en'; }
+// "Sunday 27 Dec 2026"; a range "1 to 27 Dec 2026"; never slashes or dashes, which change places in Arabic
+function waRdDay_(d, lang, noWd, noYear) {
+  var R = WA_RD_[lang], mn = WA_MONTHS_[lang][Number(d.slice(5, 7)) - 1];
+  return (noWd ? '' : R.wd[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ') + Number(d.slice(8, 10)) + ' ' + mn + (noYear ? '' : ' ' + d.slice(0, 4));
+}
+function waRdRange_(a, b, lang, noYear) {
+  var R = WA_RD_[lang]; if (a === b) return waRdDay_(a, lang, noYear, noYear);
+  var sameM = a.slice(0, 7) === b.slice(0, 7), sameY = a.slice(0, 4) === b.slice(0, 4);
+  return R.from + (sameM ? String(Number(a.slice(8, 10))) : waRdDay_(a, lang, true, sameY || noYear)) + R.to + waRdDay_(b, lang, true, noYear);
+}
+function waRdNamedDay_(a, b, lang) {   // today and yesterday say so
+  var R = WA_RD_[lang];
+  return (a !== b ? '' : a === todayRiyadh_() ? R.dToday : a === yesterdayRiyadh_() ? R.dYday : '') + waRdRange_(a, b, lang);
+}
+// {w: words, dot}; null when there is nothing before to compare with
+function waRdChange_(now, before, R, basis) {
+  if (!(Math.abs(before) > 0.004)) return null;
+  var p = (now - before) / Math.abs(before) * 100, k = Math.abs(p) < 0.05 ? 'same' : p > 0 ? 'up' : 'down';
+  return { k: k, w: fill_(R[k + (basis ? '' : '0')], { p: Math.abs(p).toFixed(1) + '%', b: basis || '' }), dot: p >= 5 ? '🟢 ' : p <= -5 ? '🔴 ' : '' };
+}
+function waRdM_(n) { return (Number(n) < -0.004 ? WA_LRM_ + '-' : '') + waMoney_(n); }   // waMoney_ drops the sign; the mark keeps the minus before its figure
+function waRdNote_(d, lang) {
+  var R = WA_RD_[lang], v = d.vis, m = waRdM_, i, a;
+  if (!v) return null;
+  var skip = { cash: 'rHeld', pending: 'rPending' }[d.i];
+  for (i = 0; i < (v.acts || []).length; i++) {
+    a = v.acts[i]; if (a.k === skip) continue;
+    var x = { n: a.n, v: a.v == null ? '' : m(a.v), p: a.p == null ? '' : (Math.round(Math.abs(a.p) * 1000) / 10).toFixed(1) + '%', d: a.d, b: a.b ? waRdName_(a.b, lang) : '',
+      wd: a.wd == null ? '' : R.wd[a.wd], what: a.kind ? (waT_(lang).kinds[a.kind] || a.kind) : '',
+      names: (a.names || []).slice(0, 3).map(function (n) { return waRdName_(n, lang); }).join(R.sep) + ((a.names || []).length > 3 ? '…' : '') };
+    var two = R[a.k]; if (!two) continue;
+    var more = a.k === 'rPending' && !a.kind || a.k === 'rMissing' && !x.names ? '' : fill_(two[1], x);
+    return ['📌 *' + fill_(two[0], x) + '*'].concat(more ? [more] : []);
+  }
+  if (!v.trend || { cash: 1, pending: 1, collect: 1, mtd: 1, lastm: 1 }[d.i]) return null;
+  var t = v.trend, y = yesterdayRiyadh_(), c = waRdChange_(t.last7Days, t.previous7Days, R);
+  return ['💡 *' + R.last7 + (c ? ': ' + (lang === 'en' ? c.w.charAt(0).toLowerCase() + c.w.slice(1) : c.w) : '') + '*',
+    waRdRange_(waAddDays_(y, -6), y, lang, true) + ': ' + m(t.last7Days), waRdRange_(waAddDays_(y, -13), waAddDays_(y, -7), lang, true) + ': ' + m(t.previous7Days)];
+}
+function waRdName_(n, lang) {
+  var s = String(waTrName_(n || '', lang) || '—').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim();
+  return s + (lang === 'en' ? /[\u0600-\u06FF]/.test(s) ? WA_LRM_ : '' : /[A-Za-z]/.test(s) ? WA_RLM_ : '');
+}
+// the money of a sales answer, in the order it is worked out
+function waRdMoney_(sd, lang) {
+  var R = WA_RD_[lang], G = WA_LG_[lang], m = waRdM_, o = [];
+  if (sd.plusT > 0.004) o.push('*' + G.plusT + ': ' + m(sd.plusT) + '*', '*' + G.fullT + ': ' + m(sd.full) + '*');
+  if (sd.lessT > 0.004) o.push('*' + G.lessT + ': ' + m(sd.lessT) + '*');
+  o.push('*' + G.toCollect + ': ' + m(sd.toCollect) + '*', '- ' + R.pos + ': ' + m(sd.dep), '*' + G.cashLeft + ': ' + m(sd.net) + '*');
+  return o;
+}
+function waRender_(d, lang) {
+  lang = waRdLang_(lang);
+  var R = WA_RD_[lang], T = waT_(lang), G = WA_LG_[lang], m = waRdM_, B = [], sar = ' ' + T.sar;
+  var add = function (lines, drop) { lines = lines.filter(Boolean); if (lines.length) B.push({ l: lines, drop: drop || 0 }); };
+  var sec = function (h, rows) { rows = rows.filter(Boolean); if (rows.length) add([h].concat(rows)); };
+  var cap = function (s) { s = String(s || '').replace(/[*_~`]/g, '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+  var band = function (title, dates, icon, noPlace) {
+    add(['> ' + (icon || WA_RD_ICON_[d.i]) + ' *' + title + '*'].concat(dates.map(function (x) { return '> ' + x; }), !noPlace && d.scope ? ['> ' + cap(d.scope)] : []));
+  };
+  var branchesLine = function (sd, missing) {
+    if (missing == null) return [fill_(R.branches, { n: sd.branches.length })];
+    var s = fill_(R.entered, { n: sd.branches.length, m: sd.branches.length + missing });
+    return missing > 0 ? ['*' + s + '*', R.part] : [s];
+  };
+  var top = function (sd, h) {
+    var br = sd.branches.filter(function (b) { return b.v > 0.004; });
+    if (sd.branches.length > 1 && br.length) add(['*' + h + '*'].concat(br.slice(0, 3).map(function (b, i) { return (i + 1) + '. ' + waRdName_(b.name, lang) + ': ' + m(b.v); })), 2);
+  };
+  var qty = function (sd) {
+    if (!sd.products.length) return;
+    add(['*' + G.qtyT + ': ' + waQty_(sd.products.reduce(function (s, p) { return s + p.units; }, 0)) + '*']
+      .concat(sd.products.slice(0, 3).map(function (p) { return '- ' + waRdName_(p.name, lang) + ': ' + waQty_(p.units); })), 1);
+  };
+  var y = yesterdayRiyadh_(), today = todayRiyadh_(), c, sd;
+  var thisM = function (p) { return p.to.slice(0, 7) === today.slice(0, 7); };   // on the 1st, "this month to yesterday" is the whole month before
+  var late = !d.rng && (d.vis && d.vis.acts || []).some(function (a) { return a.k === 'rMissing'; });   // a branch has not entered yesterday yet
+  var basisOf = function (p) { return !p || p.label === T.pYday ? R.bDay : p.label === T.pToday ? R.bToday : p.label === T.pWeek ? R.bWeek : p.label === T.pLastM || p.label === T.pMonth && !thisM(p) ? R.bLastm : ''; };
+  var headChange = function (now, before, basis, open) {   // the change always names what it is against; no colour while branches are still missing
+    var c = waRdChange_(now, before, R, basis);
+    if (c && open) c.dot = ''; return !c ? [] : basis ? [c.dot + c.w] : [c.dot + c.w, R.bMtd];
+  };
+  var note = waRdNote_(d, lang), noteWait = !!note && note[0].indexOf(R.rPending[0].split('{')[0]) >= 0;
+  if (d.i === 'today' || d.i === 'yday' || d.i === 'mtd' || d.i === 'lastm') {
+    sd = d.sd;
+    band(d.rng ? (d.rng.label === T.pMonth ? thisM(d.rng) ? R.mtd : R.lastm : d.rng.label === T.pLastM ? R.lastm : R.range) : R[d.i], [d.rng ? waRdRange_(d.rng.from, d.rng.to, lang) : waRdDay_(d.day, lang)]);
+    if (!sd.branches.length) add(['*' + R.noSales + '*']);
+    else {
+      add(['*' + R.total + '*', '*' + m(sd.gross) + sar + '*'].concat(headChange(sd.gross, d.prev ? d.prev.gross : 0, d.rng ? basisOf(d.rng) : d.i === 'today' ? R.bToday : R.bDay, d.i === 'today' || d.missing > 0 || d.i === 'yday' && late), branchesLine(sd, d.missing)));
+      add(waRdMoney_(sd, lang)); qty(sd); top(sd, R.top);
+    }
+  } else if (d.i === 'compare') {
+    var a = d.cm.a, b = d.cm.b, p = d.p;
+    band(R.compare, [waRdNamedDay_(p.from, p.to, lang), R.vs + waRdRange_(p.pFrom, p.pTo, lang).slice(p.pFrom === p.pTo ? 0 : R.from.length)]);
+    if (!(a.gross > 0.004) && !(b.gross > 0.004)) add(['*' + R.noSales + '*']);
+    else {
+      add(['*' + R.total + '*', '*' + m(a.gross) + sar + '*'].concat(b.gross > 0.004 ? headChange(a.gross, b.gross, basisOf(p), p.to === today || p.to === y && late) : [R.none]));
+      var one = function (label, x, z, bold, f) {
+        if (!(Math.abs(x) > 0.004) && !(Math.abs(z) > 0.004)) return;
+        var ch = waRdChange_(x, z, R), s = label + ': ' + (f || m)(x);
+        add([bold ? '*' + s + '*' : s, ch ? ch.w : R.none]);
+      };
+      if (a.plusT > 0.004 || b.plusT > 0.004) one(G.fullT, a.full, b.full, true);
+      one(G.lessT, a.lessT, b.lessT, true); one(G.toCollect, a.toCollect, b.toCollect, true); one(R.pos, a.dep, b.dep); one(G.cashLeft, a.net, b.net, true);
+      var units = function (s) { return s.products.reduce(function (t, x) { return t + x.units; }, 0); };
+      one(G.qtyT, units(a), units(b), true, waQty_);
+      if (!d.oneBranch && a.branches.length > 1) {
+        var was = Object.create(null); b.branches.forEach(function (r) { was[r.name] = r.v; });
+        add(['*' + (a.branches.length > 5 ? R.top : R.byBranch) + '*'].concat(a.branches.slice(0, 5).map(function (r, i) {
+          var ch = waRdChange_(r.v, was[r.name] || 0, R), w = ch ? ch.w : R.none;
+          return (i + 1) + '. ' + waRdName_(r.name, lang) + ': ' + m(r.v) + ' · ' + (lang === 'en' ? w.charAt(0).toLowerCase() + w.slice(1) : w);
+        })), 2);
+      }
+    }
+  } else if (d.i === 'monthly') {
+    var ml = d.ml, rows = ml.rows, last = rows[rows.length - 1], full = rows.filter(function (r) { return !r.s.partial; }), mon = function (r) { return waMonthName_(r.s.ym, lang); };
+    var mOnly = function (r) { return WA_MONTHS_[lang][Number(r.s.ym.slice(5, 7)) - 1]; };
+    band(R.monthly, [waRdRange_(d.from, d.to, lang)]);
+    if (!rows.length) add(['*' + R.noSales + '*']);
+    else {
+      add(['*' + R.totalN + (d.n === 2 && lang === 'ar' ? 'آخر شهرين' : (d.n >= 11 ? T.mSpan : T.mSpanFew).replace('{n}', d.n)) + '*', '*' + m(ml.gross) + sar + '*']);
+      var show = rows.slice(-12);
+      add(['*' + R.months + '*'].concat(show.map(function (r) { return '- ' + mon(r) + (r.s.partial ? R.mTo : '') + ': ' + m(r.gross); })));
+      if (last.s.partial && (c = waRdChange_(last.gross, last.prev || 0, R))) add([c.dot + mOnly(last) + (lang === 'en' ? ' ' + c.w.charAt(0).toLowerCase() + c.w.slice(1) : ' ' + c.w), R.vs + waRdRange_(last.s.pFrom, last.s.pTo, lang, true).slice(last.s.pFrom === last.s.pTo ? 0 : R.from.length)]);
+      if (full.length > 1 && (c = waRdChange_(full[full.length - 1].gross, full[full.length - 2].gross, R)))
+        add([mOnly(full[full.length - 1]) + ' ' + (lang === 'en' ? c.w.charAt(0).toLowerCase() + c.w.slice(1) : c.w), R.vs + mon(full[full.length - 2])]);
+      add(['*' + R.best + ': ' + mon(ml.best) + '*', m(ml.best.gross) + sar + (ml.best.s.partial ? R.mTo : '')]);
+      if (full.length > 1) add(['- ' + T.mAvg + ': ' + m(full.reduce(function (t, r) { return t + r.gross; }, 0) / full.length)], 1);
+    }
+  } else if (d.i === 'cash') {
+    band(R.cash, [waRdNamedDay_(today, today, lang)], '', true);
+    add(['*' + R.held + '*', '*' + m(d.held) + sar + '*', R.heldS]);
+    add(['- ' + R.toRec + ': ' + d.toRecN, d.toRecN && !blindReceipt_() ? '- ' + R.toRecA + ': ' + m(d.toRecAmt) + sar : '', '- ' + R.got + ': ' + m(d.got) + sar, d.depShow ? '- ' + R.dep + ': ' + m(d.dep) + sar : '', d.disp ? '- ' + R.disp + ': ' + d.disp : '']);
+    if (d.out != null) add(['*' + R.notDep + ': ' + m(d.out) + '*']);
+  } else if (d.i === 'pending') {
+    band(d.order.length ? R.pending : R.nothing, [waRdNamedDay_(today, today, lang)], d.order.length ? '' : '✅');
+    if (d.order.length > 1) add(['*' + R.items + ': ' + d.order.reduce(function (s, k) { return s + d.by[k].count; }, 0) + '*']);
+    d.order.slice(0, 6).forEach(function (k) { var x = d.by[k]; add(['*' + (T.kinds[k] || k) + '*', '- ' + R.count + ': ' + x.count, x.amount > 0.004 ? '- ' + R.amount + ': ' + m(x.amount) + sar : '']); });
+    if (d.order.length > 6) add(['- ' + R.more + ': ' + (d.order.length - 6)]);
+  } else if (d.i === 'collect') {
+    var cl = d.cl;
+    band(R.collect, [waRdNamedDay_(d.p.from, d.p.to, lang)]);
+    if (!cl.n) add(['*' + (d.p.from === d.p.to ? R.cNone : R.cNoneR) + '*']);
+    else {
+      add(['*' + R.cTotal + '*', '*' + m(cl.total) + sar + '*', R.cN + ': ' + cl.n]);
+      add(['- ' + R.cDep + ': ' + m(cl.dep), '- ' + R.cRate + ': ' + (cl.total > 0.004 ? (cl.dep / cl.total * 100).toFixed(1) : '0.0') + '%', '*' + R.cRem + ': ' + m(cl.rem) + '*', cl.shortT > 0.004 ? '*' + R.cShort + ': ' + m(cl.shortT) + '*' : '']);
+      if (cl.stages.length) add(['*' + R.cWhere + '*'].concat(cl.stages.map(function (x) { return '- ' + x[0][1] + ': ' + m(x[2]); })));
+    }
+    if (cl.openN) {
+      add(['*' + R.cOpen + '*', '*' + m(cl.open) + sar + '*', R.cN + ': ' + cl.openN]);
+      if (cl.byCol.length) add(['*' + R.cBy + '*'].concat(cl.byCol.slice(0, 3).map(function (x, i) { return (i + 1) + '. ' + waRdName_(x[0], lang) + ': ' + m(x[1]); }), cl.byCol.length > 3 ? ['- ' + R.cOth + ' ' + (cl.byCol.length - 3) + ': ' + m(cl.byCol.slice(3).reduce(function (t, x) { return t + x[1]; }, 0))] : []), 2);
+    }
+  } else if (d.i === 'full') {
+    sd = d.sd;
+    band(R.full, [waRdNamedDay_(y, y, lang)]);
+    if (sd && sd.branches.length) {
+      add(['*' + R.totalY + '*', '*' + m(sd.gross) + sar + '*'].concat(headChange(sd.gross, d.prev ? d.prev.gross : 0, R.bDay, d.missing > 0 || late), branchesLine(sd, d.missing)));
+      add(['- ' + R.pos + ': ' + m(sd.dep), '*' + G.cashLeft + ': ' + m(sd.net) + '*', d.colRem > 0.004 ? '- ' + R.colY + ': ' + m(d.colRem) : '']);
+    } else if (sd) add(['*' + R.noSales + '*']);
+    sec('*' + R.nowH + '*', [d.out != null ? '- ' + R.out + ': ' + m(d.out) : d.held > 0.004 ? '- ' + R.me + ': ' + m(d.held) : '', noteWait ? '' : '- ' + R.wait + ': ' + d.pendN]);
+    d.per.forEach(function (x) {
+      if (!(x.g > 0.004) && !(x.pg > 0.004)) return;
+      var ch = waRdChange_(x.g, x.pg, R, { w: R.bW, m: R.bM, q: R.bQ }[x.k]);
+      // on the first day of a week, month or quarter the one that just ended is not the one shown: its dates speak then
+      var q = function (s) { return Number(s.slice(0, 4)) * 4 + Math.floor((Number(s.slice(5, 7)) - 1) / 3); }, nx = waAddDays_(x.to, 1);
+      var last = x.k === 'w' ? today < waAddDays_(nx, 7) : x.k === 'm' ? nx.slice(0, 7) === today.slice(0, 7) : q(nx) === q(today);
+      add(['*' + (last ? R[x.k] : R.total) + ': ' + m(x.g) + '*', x.k === 'm' ? waMonthName_(x.from.slice(0, 7), lang) : x.k === 'q' ? R.from + WA_MONTHS_[lang][Number(x.from.slice(5, 7)) - 1] + R.to + waMonthName_(x.to.slice(0, 7), lang) : waRdRange_(x.from, x.to, lang, true), ch ? ch.w : '']);
+    });
+  } else if (d.i === 'report') {
+    var f = d.f; sd = f.company && f.yd && f.salesY > 0.004 ? f.yd : null;
+    band(R.report, [waRdNamedDay_(today, today, lang)], '', !f.company);
+    if (sd) {
+      add(['*' + R.totalY + '*', '*' + m(sd.gross) + sar + '*', waRdDay_(y, lang)].concat(headChange(sd.gross, f.salesYPrev || 0, R.bDay, f.missingY > 0), branchesLine(sd, f.missingY)));
+      add(waRdMoney_(sd, lang)); qty(sd); top(sd, R.topY);
+      sec('*' + R.soFar + '*', [f.sales != null ? '- ' + R.tSales + ': ' + m(f.sales) : '', f.outstanding != null ? '- ' + R.out + ': ' + m(f.outstanding) : '', f.pendingN && !noteWait ? '- ' + R.wait + ': ' + f.pendingN : '', f.held > 0.004 ? '- ' + R.me + ': ' + m(f.held) : '']);
+    } else {
+      add(f.sales != null ? ['*' + R.totalT + '*', '*' + m(f.sales) + sar + '*'] : ['*' + R.held + '*', '*' + m(f.held) + sar + '*']);
+      add([f.sales != null && f.held > 0.004 ? '- ' + R.me + ': ' + m(f.held) : '', f.toRecN ? '- ' + R.toRec + ': ' + f.toRecN : '', f.toRecN && !blindReceipt_() ? '- ' + R.toRecA + ': ' + m(f.toRecAmt) : '', f.got > 0.004 ? '- ' + R.got + ': ' + m(f.got) : '',
+        f.dep > 0.004 ? '- ' + R.dep + ': ' + m(f.dep) : '', f.outstanding != null ? '- ' + R.out + ': ' + m(f.outstanding) : '', f.pendingN && !noteWait ? '- ' + R.wait + ': ' + f.pendingN : '']);
+    }
+  } else return null;
+  if (note) add(note, note[0].indexOf('💡') === 0 ? 3 : 0);
+  // the marks that keep each line in its own direction; a percentage needs its own or the sign jumps to the other side
+  var mark = lang === 'en' ? WA_LRM_ : WA_RLM_;
+  var text = function () {
+    return B.map(function (b) { return b.l.map(function (l) {
+      l = lang === 'en' ? l.replace(/([\u0600-\u06FF])(?=(?:: | · |$))/g, '$1' + WA_LRM_) : l.replace(/(\d[\d,.]*%)/g, WA_LRM_ + '$1');
+      return waMark_(l, mark);
+    }).join('\n'); }).join('\n\n');
+  };
+  // too long for one message: whole blocks go, the least needed first (they are all in the file); never a total or a task
+  var out = text();
+  for (var k = 1; k <= 3 && out.length > 1024; k++) { B = B.filter(function (b) { return b.drop !== k; }); out = text(); }
+  if (out.length > 1024 && d.i === 'monthly') { B[2].l = B[2].l.slice(0, 1).concat(B[2].l.slice(-6)); out = text(); }
+  while (out.length > 1024 && B.length > 2) { B.splice(B.length - (note ? 2 : 1), 1); out = text(); }
+  return { body: out, foot: /\d\.\d\d(?!\d|%)/.test(out) ? R.footM : R.foot };
+}
+function waRdButtons_(lang, intent) {   // the same three, as words
+  var T = waT_(lang);
+  return waButtons_(lang, intent).map(function (b) { b.reply.title = waCut_(T.btn[b.reply.id.split(':')[1]] || b.reply.title, 20); return b; });
+}
+// The file is named by the days its figures cover, in Latin letters (Arabic and digits change places in a file name)
+function waFileName_(intent, d) {
+  var t = todayRiyadh_(), y = yesterdayRiyadh_(), p = d && (d.rng || d.p), r = p ? (p.from === p.to ? p.to : p.from + '-to-' + p.to) : d && d.day || y;
+  var n = !d ? intent + '-' + t : intent === 'compare' ? 'Comparison-' + r + '-vs-' + (p.pFrom === p.pTo ? p.pTo : p.pFrom + '-to-' + p.pTo) : intent === 'monthly' ? 'Monthly-Sales-' + d.from.slice(0, 7) + '-to-' + d.to.slice(0, 7)
+    : intent === 'cash' ? 'My-Cash-' + t : intent === 'pending' ? 'Waiting-' + t : intent === 'collect' ? 'Collections-' + r : intent === 'full' ? 'Full-Report-' + y : intent === 'report' ? 'Daily-Report-' + t : 'Sales-' + r;
+  return 'BestGas-' + n + '.pdf';
+}
 // The answer waits for its PDF (about 15 seconds, the chat shows "typing") and goes as one message with it. Only noted
 // here: the server makes the file and calls waSendAnswerDoc_.
+// the message under the file; the older shortened text when the figures are not there or something in them failed
+function waAnswerMsg_(lang, intent, body, card) {
+  var r = null;
+  try { r = card.d ? waRender_(card.d, lang) : null; } catch (e) { if (e && e.replay) throw e; console.error('whatsapp words ' + intent + ': ' + e); }
+  if (r) return { body: r.body, foot: r.foot, buttons: waRdButtons_(waRdLang_(lang), intent) };
+  var b = waBrief_(waStyle_(String(body || '')), lang, intent);
+  return { body: waFit_(b, 1024 - b.split('\n').length - 4, ''), foot: WA_FOOT_[lang] || WA_FOOT_.en, buttons: waButtons_(lang, intent) };
+}
 function waQueueAnswer_(to, lang, intent, body, card, userId, msgId) {
-  waPdfQueue_(to, lang, intent, card.page, card.news, userId);
-  var b = waBrief_(waStyle_(String(body || '')), lang, intent), job = WA_PAGE_JOBS_[WA_PAGE_JOBS_.length - 1];
-  job.msg = { body: waFit_(b, 1024 - b.split('\n').length - 4, ''), foot: WA_FOOT_[lang] || WA_FOOT_.en, buttons: waButtons_(lang, intent) };
+  waPdfQueue_(to, lang, intent, card.page, card.news, userId, card.d);
+  WA_PAGE_JOBS_[WA_PAGE_JOBS_.length - 1].msg = waAnswerMsg_(lang, intent, body, card);
   if (msgId) waPost_({ messaging_product: 'whatsapp', status: 'read', message_id: String(msgId), typing_indicator: { type: 'text' } });
   return { ok: true };
 }
@@ -625,7 +896,7 @@ function waSendAnswerDoc_(e) {
   };
   var r = /^https:\/\//.test(String(e.link || '')) ? send({ link: String(e.link), filename: String(e.filename || 'BestGas.pdf').slice(0, 120) }) : null;
   if (!r || !r.ok) r = send(null);
-  return r.ok ? r : waSendText_(e.to, e.msg.body);
+  return r.ok ? r : waPost_({ laid: true, messaging_product: 'whatsapp', recipient_type: 'individual', to: String(e.to), type: 'text', text: { preview_url: false, body: String(e.msg.body).slice(0, 4000) } });
 }
 // a report picture on its own, for the evening report (waRunDaily_): its words as the caption. No picture address (Apps Script, the
 // tests): null, and the summary goes as text.
@@ -642,10 +913,10 @@ function waSendPage_(to, lang, body, spec) {
 // the same report as a sharp PDF (2026-12-23, the owner: "if it can be pdf to keep the resolution high"): only noted
 // here; the server makes it after the reply and sends it with waSendDoc_. Not for the morning broadcast (one per user).
 var WA_PDF_T_ = { ar: '📄 نسخة PDF عالية الوضوح', en: '📄 Sharp PDF copy', ur: '📄 واضح پی ڈی ایف کاپی' };
-function waPdfQueue_(to, lang, intent, spec, news, userId) {
+function waPdfQueue_(to, lang, intent, spec, news, userId, d) {
   if (!spec || !spec.page) return;
   if (news) { try { spec = waPaperPage_(spec, news, lang); } catch (eN) { /* the plain report still goes */ } }
-  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), lang: lang, spec: spec, cars: news && news.carDay && userId && spec.paper ? { userId: userId, day: news.carDay, place: news.place } : undefined, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
+  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), lang: lang, spec: spec, cars: news && news.carDay && userId && spec.paper ? { userId: userId, day: news.carDay, place: news.place } : undefined, filename: waFileName_(intent, d),
     caption: (WA_PDF_T_[lang] || WA_PDF_T_.en) + (spec.title ? '\n' + spec.title : '') });
 }
 // the file somebody tapped for could not be made: said in words, or they would wait for it (server.mjs waPdfQueue)
@@ -951,6 +1222,8 @@ function waIntent_(text) {
 }
 
 function waMoney_(n) { return nmMoney_(Number(n || 0)); }
+function waSgn_(n) { return (Number(n) < -0.004 ? '-' : '') + waMoney_(n); }   // for a net, which can fall below zero: nmMoney_ drops the sign
+function waToRec_(n) { return blindReceipt_() ? '—' : waMoney_(n); }   // the receiver counts it unseen (blindReceipt)
 // one day's sales as this user may read them, or null (a role without sales reports)
 function waSalesDay_(user, day, place) { return waSalesRange_(user, day, day, place); }
 function waSalesRange_(user, from, to, place) {
@@ -1040,7 +1313,7 @@ function waQty_(v) { v = Math.round(Number(v || 0) * 100) / 100; return v.toLoca
 function waEqRows_(sd, G, T) {
   var m = waMoney_, r = [['', T.gross, m(sd.gross)]];
   if (sd.plusT > 0.004) r.push(['+', G.plusT, m(sd.plusT)], ['=', G.fullT, m(sd.full)]);
-  r.push(['-', G.lessT, m(sd.lessT)], ['=', G.toCollect, m(sd.toCollect)], ['-', G.dep, m(sd.dep)], ['=', G.cashLeft, m(sd.net)]);
+  r.push(['-', G.lessT, m(sd.lessT)], ['=', G.toCollect, waSgn_(sd.toCollect)], ['-', G.dep, m(sd.dep)], ['=', G.cashLeft, waSgn_(sd.net)]);
   return r;
 }
 // The city or branch a message names ("مبيعات الرياض", "sales branch Al Naseem"), matched on the name as typed
@@ -1263,12 +1536,12 @@ function waCompareBlocks_(cm, T, lang, pp) {
   var pb = Object.create(null); (P.products || []).forEach(function (x) { pb[x.name] = x.units; });
   var pn = (A.products || []).map(function (x) { return x.name; }); (P.products || []).forEach(function (x) { if (pn.indexOf(x.name) < 0) pn.push(x.name); });
   var pa = Object.create(null); (A.products || []).forEach(function (x) { pa[x.name] = x.units; });
-  if (pn.length) B.push({ k: 'pairs', t: t0 + ' · ' + (WA_LG_[lang] || WA_LG_.en).qtyH, now: now, before: bef, items: pn.slice(0, 10).map(function (k) { return [k, R(pa[k] || 0), R(pb[k] || 0)]; }) });
+  if (pn.length) B.push({ k: 'pairs', t: (WA_LG_[lang] || WA_LG_.en).qtyH + ': ' + t0, now: now, before: bef, items: pn.slice(0, 10).map(function (k) { return [k, R(pa[k] || 0), R(pb[k] || 0)]; }) });
   var ba = Object.create(null), bb = Object.create(null), bn = [];
   (A.branches || []).forEach(function (x) { var k = waTrName_(x.name, lang); ba[k] = (ba[k] || 0) + x.v; if (bn.indexOf(k) < 0) bn.push(k); });
   (P.branches || []).forEach(function (x) { var k = waTrName_(x.name, lang); bb[k] = (bb[k] || 0) + x.v; if (bn.indexOf(k) < 0) bn.push(k); });
   bn.sort(function (x, y) { return (ba[y] || 0) - (ba[x] || 0); });
-  if (bn.length > 1) B.push({ k: 'pairs', t: t0 + ' · ' + M.br.split(/\s+/)[0], now: now, before: bef, items: bn.slice(0, 12).map(function (k) { return [k, R(ba[k] || 0), R(bb[k] || 0)]; }) });
+  if (bn.length > 1) B.push({ k: 'pairs', t: M.br.split(/\s+/)[0] + ': ' + t0, now: now, before: bef, items: bn.slice(0, 12).map(function (k) { return [k, R(ba[k] || 0), R(bb[k] || 0)]; }) });
   return B;
 }
 // yesterday's sales analysis (the day against the same day last week, the weeks, the branch heat map), the
@@ -1311,6 +1584,7 @@ function waMonthlyLines_(user, T, lang, n, place) {
     var chg = '', shr = allG > 0.004 ? (r.gross / allG * 100).toFixed(1) + '%' : '';
     if (r.s.partial) {
       var pd = waSalesRange_(user, r.s.pFrom, r.s.pTo, place);
+      r.prev = pd ? pd.gross : 0;
       chg = waPct_(r.gross, pd ? pd.gross : 0, T) + ' _(' + T.mSameDays + ')_';
     } else if (k > 0) chg = waPct_(r.gross, rows[k - 1].gross, T);
     out.push('', '▫️ *' + waMonthName_(r.s.ym, lang) + '*' + (r.s.partial ? '  _' + T.mToDate.replace('{day}', waDayShort_(r.s.to)) + '_' : ''),
@@ -1451,7 +1725,7 @@ function waCollectVideo_(live, dayOf, amt, day, locs, users, lang) {
   // this week, Sunday on, against the same days of last week
   var dw = new Date(day + 'T12:00:00Z').getUTCDay(), st = waAddDays_(day, -dw), ls = waAddDays_(st, -7), items = [], tn = 0, tb = 0;
   for (var i = 0; i < 7; i++) { var d1 = waAddDays_(st, i), d0 = waAddDays_(ls, i), has = i <= dw; if (has) { tn += g(d1).s; tb += g(d0).s; } items.push([X.days[i], has ? R(g(d1).s) : null, R(g(d0).s)]); }
-  if (tn || tb) out.week = { t: X.weekC, now: X.thisW, before: X.lastW, items: items, sumNow: R(tn), sumBefore: R(tb) };
+  if (tn || tb) out.week = { t: X.weekC, now: X.thisW, before: X.lastW, items: items, sumNow: R(tn), sumBefore: R(tb), range: X.days[0] + (dw ? ' - ' + X.days[dw] : '') };
   // this month against last month, week by week; the running week only against the same days
   var ms = day.slice(0, 8) + '01', lmEnd = waAddDays_(ms, -1), lms = lmEnd.slice(0, 8) + '01', dn = Number(day.slice(8, 10)), ldim = Number(lmEnd.slice(8, 10));
   var wks = [], sn = 0, sb = 0;
@@ -1548,12 +1822,13 @@ function waFullPage_(user, T, lang) {
   // yesterday's equation
   if (sd && sd.gross > 0.004) B.push({ k: 'eq', t: T.fEq, rows: waEqRows_(sd, G, T) });
   // last week, last month, last quarter, each against the one before it
-  var perL = [];
+  var perL = [], perD = [];
   if (sd) {
     var LBL = { w: T.fLW, m: T.fLM, q: T.fLQ };
     var per = waLastPeriods_(y, lang).map(function (p) {
       var a = safe(function () { return waSalesRange_(user, p.from, p.to); }), b = safe(function () { return waSalesRange_(user, p.pFrom, p.pTo); });
       if (!a) return null;
+      perD.push({ k: p.k, from: p.from, to: p.to, g: a.gross, pg: b ? b.gross : 0 });
       var units = a.products.reduce(function (t, x) { return t + x.units; }, 0), best = a.branches.filter(function (x) { return x.v > 0.004; }).sort(function (u, v) { return v.v - u.v; })[0];
       var pg = b ? b.gross : 0, pct = pg > 0.004 ? (a.gross - pg) / pg * 100 : null;
       perL.push('▫️ ' + LBL[p.k] + ' (' + p.name + '):  *' + m(a.gross) + '*' + (pct == null ? '' : '  _' + (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(1) + '%_'));
@@ -1605,7 +1880,7 @@ function waFullPage_(user, T, lang) {
   tiles.forEach(function (t) { sumL.push('▫️ ' + t[0] + ':  *' + t[1] + '*' + (t[2] ? '  _' + t[2] + '_' : '')); });
   if (col && col.total > 0.004) sumL.push('▫️ ' + T.cRem + ':  *' + m(col.rem) + '*');
   if (perL.length) sumL.push('') && perL.forEach(function (x) { sumL.push(x); });
-  return { spec: spec, lines: sumL, news: safe(function () { return waPaperNews_(lang, { sd: sd, tr: tr, prev: prev, day: y, rng: null, missing: missRows }); }) };
+  return { spec: spec, lines: sumL, d: { sd: sd, prev: prev, missing: missing, out: company && dash.companyOutstanding != null ? Number(dash.companyOutstanding || 0) : null, held: Number(dash.heldAmount || 0), pendN: pendN, per: perD, colRem: col && col.total > 0.004 ? col.rem : 0 }, news: safe(function () { return waPaperNews_(lang, { sd: sd, tr: tr, prev: prev, day: y, rng: null, missing: missRows }); }) };
 }
 // Every menu answer as a full tall picture (the owner, 2026-12-09: "all lists fully png, sales and collections and
 // all"): the answer's own key figures as tiles, its equation, then the charts its branch of waAnswer_ added
@@ -1951,7 +2226,7 @@ function waVideoWeek_(user, day, place, sd, lang) {
       if (has) { ta += ma[d1] || 0; tb += mb[d0] || 0; }
       items.push([X.days[i], has ? R(ma[d1]) : null, R(mb[d0])]);
     }
-    out.week = { t: X.week, now: X.thisW, before: X.lastW, items: items, sumNow: R(ta), sumBefore: R(tb), lastFull: R(b.gross) };
+    out.week = { t: X.week, now: X.thisW, before: X.lastW, items: items, sumNow: R(ta), sumBefore: R(tb), lastFull: R(b.gross), range: X.days[0] + (dw ? ' - ' + X.days[dw] : '') };
   }
   // this month against last month, week by week (days 1-7, 8-14, 15-21, 22-28, 29 on); the running week
   // is set against the same days of last month only, so a part week never meets a whole one
@@ -2126,6 +2401,12 @@ function waAnswer_(user, intent, out, text) {
   var link = DEFAULT_APP_URL;
   resetExecMemo_();
   setActiveArea_(user, null);
+  // the raw figures behind the words (waRender_), with the place they cover
+  var raw = function (o, pl) {
+    o.i = intent; o.oneBranch = !!(pl && pl.locationId);
+    o.scope = pl ? pl.name : isCompanyWide_(user.role) ? T.scopeAll : user.role === 'cluster_manager' ? T.scopeArea : user.role === 'store_manager' ? T.scopeBranch : '';
+    out.d = o;
+  };
   try {
     if (intent === 'pending') {
       var pa = actionMyPendingActions_({}, user), by = Object.create(null), order = [];
@@ -2147,6 +2428,7 @@ function waAnswer_(user, intent, out, text) {
         lines.push('*' + String(T.pendingH).replace(/[:：]\s*$/, '') + '*', '');
         order.forEach(function (k) { var x = by[k]; lines.push('• ' + (T.kinds[k] || k) + ': ' + x.count + (x.amount > 0.004 ? ' — ' + waMoney_(x.amount) + ' ' + T.sar : '')); });
       }
+      raw({ by: by, order: order }, pPlace); if (!pPlace) out.d.scope = '';
       var nAll = order.reduce(function (s2, k) { return s2 + by[k].count; }, 0);
       card(T.pendingH, todayRiyadh_(), String(nAll), '', order.length ? T.sPending : waHeadPlain_(T.pending0),
         order.slice(0, 4).map(function (k) { return [T.kinds[k] || k, String(by[k].count)]; }));
@@ -2170,8 +2452,9 @@ function waAnswer_(user, intent, out, text) {
       if ((d.disputedInvolvingMe || []).length) lines.push('• ' + T.disputes + ': ' + d.disputedInvolvingMe.length);
       if (d.companyOutstanding != null) lines.push('• ' + T.notDep + ': ' + waMoney_(d.companyOutstanding) + ' ' + T.sar);
       var toRecAmt = toRec.reduce(function (s2, h) { return s2 + Number(h.amount || 0); }, 0);
+      raw({ held: Number(d.heldAmount || 0), toRecN: toRec.length, toRecAmt: toRecAmt, got: gotToday, dep: depToday, depShow: user.role === 'collector' || depToday > 0.004, disp: (d.disputedInvolvingMe || []).length, out: d.companyOutstanding != null ? Number(d.companyOutstanding || 0) : null });
       card(T.cashH, today, waMoney_(d.heldAmount), T.sar, T.heldNow, [
-        [T.toReceive + (toRec.length ? ' (' + toRec.length + ')' : ''), waMoney_(toRecAmt)],
+        [T.toReceive + (toRec.length ? ' (' + toRec.length + ')' : ''), waToRec_(toRecAmt)],
         [T.gotToday, waMoney_(gotToday)],
         (user.role === 'collector' || depToday) ? [T.depToday, waMoney_(depToday)] : null,
         (d.disputedInvolvingMe || []).length ? [T.disputes, String(d.disputedInvolvingMe.length)] : null,
@@ -2180,8 +2463,8 @@ function waAnswer_(user, intent, out, text) {
       try {
         var CC = WA_CDASH_[lang] || WA_CDASH_.en, ndp = (d.disputedInvolvingMe || []).length;
         var cB = [{ k: 'hero', label: T.heldNow, value: waMoney_(d.heldAmount), unit: T.sar, note: '', dir: '',
-          side: [[CC.toRec + (toRec.length ? ' (' + toRec.length + ')' : ''), waMoney_(toRecAmt)], [CC.got, waMoney_(gotToday)]], spark: cashCol ? waCollectSpark_(cashCol) : [], sparkLabel: CC.spark }];
-        var cT = [[CC.toRec, waMoney_(toRecAmt), toRec.length + ' ' + CC.reqs, toRec.length ? 'warn' : 'ok'], [CC.got, waMoney_(gotToday), '', ''], [CC.depT, waMoney_(depToday), '', '']];
+          side: [[CC.toRec + (toRec.length ? ' (' + toRec.length + ')' : ''), waToRec_(toRecAmt)], [CC.got, waMoney_(gotToday)]], spark: cashCol ? waCollectSpark_(cashCol) : [], sparkLabel: CC.spark }];
+        var cT = [[CC.toRec, waToRec_(toRecAmt), toRec.length + ' ' + CC.reqs, toRec.length ? 'warn' : 'ok'], [CC.got, waMoney_(gotToday), '', ''], [CC.depT, waMoney_(depToday), '', '']];
         cT.push([CC.disp, String(ndp), '', ndp ? 'down' : 'ok']);
         if (cashCol) cT.push([CC.tOpen, waMoney_(cashCol.open), cashCol.openN + ' ' + CC.reqs, '']);
         if (d.companyOutstanding != null) cT.push([CC.notDep, waMoney_(d.companyOutstanding), '', '']);
@@ -2194,6 +2477,7 @@ function waAnswer_(user, intent, out, text) {
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'report') {
       var f = waFigures_(user, todayRiyadh_());
+      raw({ f: f });
       lines.push('*' + fill_(T.reportH, { day: todayRiyadh_() }).replace(/:$/, '') + '*', '');
       if (f.company && f.yd && f.salesY > 0.004) {
         // the CEO's report: yesterday's full ledger, then today's open items, each block apart
@@ -2207,16 +2491,16 @@ function waAnswer_(user, intent, out, text) {
         if (f.held > 0.004) lines.push('▫️ ' + T.sHeld + ': *' + waMoney_(f.held) + '*');
       } else waSummaryParts_(f, T).forEach(function (x) { lines.push('▫️ ' + x); });
       if (waEmpty_(f)) lines.push(T.reportNone);
-      if (f.company && f.yd && f.salesY > 0.004) card(T.btn.report + ' · ' + T.sSalesY, todayRiyadh_(), waMoney_(f.yd.net), T.sar, (WA_LG_[lang] || WA_LG_.en).cashLeft, [[(WA_LG_[lang] || WA_LG_.en).cashLeft, waMoney_(f.yd.net)]], null, waEqRows_(f.yd, WA_LG_[lang] || WA_LG_.en, T));
+      if (f.company && f.yd && f.salesY > 0.004) card(T.btn.report + ' · ' + T.sSalesY, todayRiyadh_(), waSgn_(f.yd.net), T.sar, (WA_LG_[lang] || WA_LG_.en).cashLeft, [[(WA_LG_[lang] || WA_LG_.en).cashLeft, waSgn_(f.yd.net)]], null, waEqRows_(f.yd, WA_LG_[lang] || WA_LG_.en, T));
       else if (f.company) card(T.btn.report, todayRiyadh_(), f.yd && f.salesY > 0.004 ? waMoney_(f.yd.full) : waMoney_(f.salesY || 0), T.sar, f.yd && f.salesY > 0.004 ? (WA_LG_[lang] || WA_LG_.en).fullT + ' (' + T.sSalesY + ')' : T.sSalesY, f.yd && f.salesY > 0.004 ? [
-        [(WA_LG_[lang] || WA_LG_.en).lessT, waMoney_(f.yd.lessT)], [(WA_LG_[lang] || WA_LG_.en).toCollect, waMoney_(f.yd.toCollect)],
-        [(WA_LG_[lang] || WA_LG_.en).dep, waMoney_(f.yd.dep)], [(WA_LG_[lang] || WA_LG_.en).cashLeft, waMoney_(f.yd.net)]] : [
+        [(WA_LG_[lang] || WA_LG_.en).lessT, waMoney_(f.yd.lessT)], [(WA_LG_[lang] || WA_LG_.en).toCollect, waSgn_(f.yd.toCollect)],
+        [(WA_LG_[lang] || WA_LG_.en).dep, waMoney_(f.yd.dep)], [(WA_LG_[lang] || WA_LG_.en).cashLeft, waSgn_(f.yd.net)]] : [
         f.sales != null ? [T.sSalesSoFar, waMoney_(f.sales)] : null,
         f.outstanding != null ? [T.sOut, waMoney_(f.outstanding)] : null,
         f.missingY != null ? [T.sMissing, String(f.missingY)] : null,
         f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
       else card(T.btn.report, todayRiyadh_(), waMoney_(f.held), T.sar, T.sHeld, [
-        f.toRecN ? [T.sToRec + ' (' + f.toRecN + ')', waMoney_(f.toRecAmt)] : null,
+        f.toRecN ? [T.sToRec + ' (' + f.toRecN + ')', waToRec_(f.toRecAmt)] : null,
         [T.sGot, waMoney_(f.got)], f.dep > 0.004 || user.role === 'collector' ? [T.sDep, waMoney_(f.dep)] : null,
         f.sales != null ? [T.sSales, waMoney_(f.sales)] : null,
         f.pendingN ? [T.sPending, String(f.pendingN)] : null]);
@@ -2227,6 +2511,7 @@ function waAnswer_(user, intent, out, text) {
     } else if (intent === 'collect') {
       var pc = waPeriod_(text, T), plc = waPlace_(user, text), cl = waCollectLines_(user, T, lang, pc, plc);
       if (!cl) return T.noSales;
+      raw({ cl: cl, p: pc }, plc);
       cl.lines.forEach(function (x) { lines.push(x); });
       card(T.colH + (plc ? ' · ' + plc.name : ''), pc.to, waMoney_(cl.rem), T.sar, T.cRem, [
         [T.cSent, waMoney_(cl.total)], [T.cDep, waMoney_(cl.dep)], [T.cRem, waMoney_(cl.rem)], [T.cAllOpen, waMoney_(cl.open)]],
@@ -2236,12 +2521,13 @@ function waAnswer_(user, intent, out, text) {
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'full') {
       var fp = waFullPage_(user, T, lang);
-      out.page = fp.spec; out.news = fp.news;
+      out.page = fp.spec; out.news = fp.news; raw(fp.d);
       fp.lines.forEach(function (x) { lines.push(x); });
       lines.push('', fill_(T.more, { link: link }));
     } else if (intent === 'monthly') {
       var mn = waMonthsAsked_(text), mpl = waPlace_(user, text), ml = waMonthlyLines_(user, T, lang, mn, mpl);
       if (!ml) return T.noSales;
+      var msp = waMonthSpans_(mn); raw({ ml: ml, n: mn, from: msp[0].from, to: msp[msp.length - 1].to }, mpl);
       ml.lines.forEach(function (x) { lines.push(x); });
       card(T.mH + (mpl ? ' · ' + mpl.name : ''), yesterdayRiyadh_(), waMoney_(ml.gross), T.sar, T.gross + ' · ' + T.mTotal,
         ml.rows.slice(-4).reverse().map(function (r) { return [waMonthName_(r.s.ym, lang), waMoney_(r.gross)]; }));
@@ -2253,16 +2539,25 @@ function waAnswer_(user, intent, out, text) {
     } else if (intent === 'compare') {
       var pp = waPeriod_(text, T), plp = waPlace_(user, text), cm = waCompareLines_(user, T, lang, pp, plp);
       if (!cm) return T.noSales;
+      raw({ cm: cm, p: pp }, plp);
       cm.lines.forEach(function (x) { lines.push(x); });
       var GC = WA_LG_[lang] || WA_LG_.en;
       card(T.cmpH + (plp ? ' · ' + plp.name : ''), pp.to, waPct_(cm.a.gross, cm.b.gross, T).replace(/^[^▲▼0-9—]+/, ''), '', T.gross + ' · ' + pp.label, [
         [T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross)], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross)],
-        [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net)],
+        [GC.cashLeft + ' · ' + T.xNow, waSgn_(cm.a.net)],
         [GC.qtyT + ' · ' + T.xNow, waQty_(cm.a.products.reduce(function (s, x) { return s + x.units; }, 0))]]);
       out.extra = [{ k: 'tiles', items: [[T.gross + ' · ' + T.xNow, waMoney_(cm.a.gross), '', ''], [T.gross + ' · ' + T.xBefore, waMoney_(cm.b.gross), '', ''],
-        [GC.cashLeft + ' · ' + T.xNow, waMoney_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waMoney_(cm.b.net), '', '']] }];
+        [GC.cashLeft + ' · ' + T.xNow, waSgn_(cm.a.net), '', ''], [GC.cashLeft + ' · ' + T.xBefore, waSgn_(cm.b.net), '', '']] }];
       try { waCompareBlocks_(cm, T, lang, pp).forEach(function (b) { out.extra.push(b); }); } catch (eCB) { /* the tiles alone */ }
       waSalesBlocks_(cm.a, T, lang).forEach(function (b) { out.extra.push(b); });
+      try {
+        var cg = cm.b.gross > 0.004 ? (cm.a.gross - cm.b.gross) / cm.b.gross * 100 : null, cq = cm.a.products.reduce(function (s, x) { return s + x.units; }, 0), RC = WA_RD_[waRdLang_(lang)];
+        out.page = { page: 1, lang: lang, title: T.cmpH + (plp ? ' · ' + plp.name : ''), sub: waPeriodText_(pp) + ' ' + T.xVs + ' ' + waPeriodText_({ label: pp.pLabel, from: pp.pFrom, to: pp.pTo }), unit: T.sar,
+          foot: fill_(T.fAsOf, { time: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'HH:mm') }),
+          b: [{ k: 'hero', label: T.gross + ' · ' + pp.label, value: waMoney_(cm.a.gross), unit: T.sar, note: cg == null ? '' : Math.abs(cg).toFixed(1) + '% ' + (pp.label === T.pYday ? T.vsPrev : '- ' + pp.pLabel), dir: cg == null ? '' : cg >= 0 ? 'up' : 'down',
+            side: [[pp.pLabel, waMoney_(cm.b.gross)], [GC.cashLeft, waSgn_(cm.a.net)]] },
+          { k: 'tiles', items: [[GC.toCollect, waSgn_(cm.a.toCollect), '', ''], [RC.pos, waMoney_(cm.a.dep), '', '']].concat(cq ? [[GC.qtyT, waQty_(cq), '', '']] : []) }].concat(out.extra.slice(1)) };
+      } catch (eCP) { out.page = null; }
       try { out.vspec = waCompareVideo_(cm, T, lang, pp, plp); } catch (eV) { out.vspec = null; }
       lines.push(fill_(T.more, { link: link }));
     } else if (intent === 'today' || intent === 'yday' || intent === 'mtd' || intent === 'lastm') {
@@ -2276,6 +2571,7 @@ function waAnswer_(user, intent, out, text) {
       if (!sd) return T.noSales;
       var scope = place ? '📍 ' + place.name : isCompanyWide_(user.role) ? T.scopeAll : user.role === 'cluster_manager' ? T.scopeArea : T.scopeBranch;
       var dayWord = rng ? waPeriodText_(rng) : intent === 'today' ? T.today : T.yday;
+      raw({ sd: sd, prev: null, day: day, rng: rng, missing: null }, place);
       if (!sd.branches.length) lines.push(fill_(T.salesNone, { day: dayWord, scope: scope }));
       else {
         // laid out as a short management report (the owner, 2026-12-08): the total and its change,
@@ -2284,10 +2580,11 @@ function waAnswer_(user, intent, out, text) {
         var chg = waChange_(sd.gross, prev && prev.gross, T, rng ? rng.pLabel : ''), G = WA_LG_[lang] || WA_LG_.en;
         var missing = null, missRows = null;
         if (isCompanyWide_(user.role) && !place && !rng) { try { missRows = missingEntryRows_(day); missing = missRows.length; } catch (eM) { missing = missRows = null; } }
+        out.d.prev = prev; out.d.missing = missing;
         var bl = missing != null ? sd.branches.length + ' ' + T.of + ' ' + (sd.branches.length + missing) + ' ' + G.entered : String(sd.branches.length);
         waLedgerLines_(sd, T, lang, fill_(T.salesH, { day: rng ? dayWord : dayWord + ' ' + day, scope: scope }).replace(/^📊\s*/, '📊 ').replace(/:$/, ''), chg, bl)
           .forEach(function (x) { lines.push(x); });
-        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waMoney_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waMoney_(sd.net)]], null, waEqRows_(sd, G, T));
+        card(fill_(T.salesH, { day: dayWord, scope: scope }), day, waSgn_(sd.net), T.sar, G.cashLeft, [[G.cashLeft, waSgn_(sd.net)]], null, waEqRows_(sd, G, T));
         out.spec.eqT = waEqTitle_(T, day, rng);
         out.extra = waSalesBlocks_(sd, T, lang);
         try {
@@ -2312,8 +2609,9 @@ function waAnswer_(user, intent, out, text) {
   // every answer but the menu ends with the outlook and recommendations, just above the app link
   if (WA_VISION_INTENTS_.indexOf(intent) >= 0 && lines.length) {
     try {
-      var vp = intent === 'report' || intent === 'cash' || intent === 'pending' ? null : waPlace_(user, text);
+      var vp = intent === 'report' || intent === 'full' || intent === 'cash' || intent === 'pending' ? null : waPlace_(user, text);
       var vis = waVision_(user, lang, vp, intent === 'report' ? f : null);
+      if (vis && out.d) out.d.vis = { acts: vis.acts, trend: vis.data.weekTrend };
       if (vis) out.vision = { h: String(vis.lines[0] || '').replace(/[*]/g, ''), outlook: vis.data.outlook, recommendations: vis.data.recommendations };
       if (vis && vis.lines.length) {
         var tail = lines.pop();
@@ -2442,7 +2740,7 @@ function waVision_(user, lang, place, f) {
   }
   if (trend) data.weekTrend = trend;
   // cash and what waits on the person
-  var held = f ? Number(f.held || 0) : null, pendingN = f ? Number(f.pendingN || 0) : null, oldest = f ? f.oldest || '' : '', outstanding = f ? f.outstanding : null;
+  var held = f ? Number(f.held || 0) : null, pendingN = f ? Number(f.pendingN || 0) : null, oldest = f ? f.oldest || '' : '', oldestK = f ? f.oldestKind || '' : '', outstanding = f ? f.outstanding : null;
   if (!f) {
     guard(function () { var d = actionDashboard_({}, user) || {}; held = Number(d.heldAmount || 0); outstanding = d.companyOutstanding != null ? Number(d.companyOutstanding || 0) : null; });
     guard(function () {
@@ -2450,7 +2748,7 @@ function waVision_(user, lang, place, f) {
       (pa.items || []).forEach(function (it) {
         pendingN += Number(it.count || 0);
         var at = it.since ? new Date(it.since).getTime() : NaN;
-        if (!oldest || (!isNaN(at) && (oldAt == null || at < oldAt))) { oldest = K[it.kind] || it.kind; if (!isNaN(at)) oldAt = at; }
+        if (!oldest || (!isNaN(at) && (oldAt == null || at < oldAt))) { oldest = K[it.kind] || it.kind; oldestK = it.kind; if (!isNaN(at)) oldAt = at; }
       });
     });
   }
@@ -2460,11 +2758,20 @@ function waVision_(user, lang, place, f) {
     missing = guard(function () { var r = actionMissingEntryBranches_({ date: y }, user); return r && r.ok ? r.branches || [] : null; });
   }
   // the recommendations, most urgent first, three at most
+  var acts = [];   // the same recommendations as raw figures, for waRender_
+  if (missing && missing.length) acts.push({ k: 'rMissing', n: missing.length, names: missing.map(function (b) { return b.name || ''; }) });
+  if (held > 0.004) acts.push({ k: 'rHeld', v: held });
+  if (pendingN > 0) acts.push({ k: 'rPending', n: pendingN, kind: oldestK });
+  if (branchMove && branchMove.drop) acts.push({ k: 'rDrop', b: branchMove.drop.n, p: branchMove.drop.c });
+  if (!place && outstanding != null && avgDay > 0.004 && outstanding / avgDay >= 2) acts.push({ k: 'rOut', v: outstanding, d: Math.round(outstanding / avgDay * 10) / 10 });
+  if (zeroDays > 0) acts.push({ k: 'rZero', n: zeroDays });
+  if (branchMove && branchMove.rise) acts.push({ k: 'rRise', b: branchMove.rise.n, p: branchMove.rise.c });
+  if (tomorrow && Math.abs(tomorrow.dev) > 0.15) acts.push({ k: tomorrow.dev > 0 ? 'rHigh' : 'rLow', wd: wdOf(waAddDays_(today, 1)), p: tomorrow.dev });
   if (missing && missing.length) recs.push(fill_(V.rMissing, { n: missing.length, names: missing.slice(0, 3).map(function (b) { return waTrName_(b.name || '', L); }).join(L === 'ar' ? '، ' : ', ') + (missing.length > 3 ? '…' : '') }));
   if (held > 0.004) recs.push(fill_(V.rHeld, { v: m(held) }));
   if (pendingN > 0) recs.push(fill_(V.rPending, { n: pendingN, what: oldest || '-' }));
   if (branchMove && branchMove.drop) recs.push(fill_(V.rDrop, { b: waTrName_(branchMove.drop.n, L), p: pctAbs(branchMove.drop.c) }));
-  if (outstanding != null && avgDay > 0.004 && outstanding / avgDay >= 2) recs.push(fill_(V.rOut, { v: m(outstanding), d: Math.round(outstanding / avgDay * 10) / 10 }));
+  if (!place && outstanding != null && avgDay > 0.004 && outstanding / avgDay >= 2) recs.push(fill_(V.rOut, { v: m(outstanding), d: Math.round(outstanding / avgDay * 10) / 10 }));
   if (zeroDays > 0) recs.push(fill_(V.rZero, { n: zeroDays }));
   if (branchMove && branchMove.rise) recs.push(fill_(V.rRise, { b: waTrName_(branchMove.rise.n, L), p: pctAbs(branchMove.rise.c) }));
   if (tomorrow && tomorrow.dev > 0.15) recs.push(fill_(V.rHigh, { wd: tomorrow.weekday, p: '+' + pctAbs(tomorrow.dev) }));
@@ -2481,7 +2788,7 @@ function waVision_(user, lang, place, f) {
   var lines = [];
   if (outl.length) { lines.push(V.h); outl.forEach(function (x) { lines.push('▫️ ' + x); }); lines.push(''); }
   lines.push(V.r); recs.forEach(function (x, k) { lines.push((k + 1) + '. ' + x); });
-  return { lines: lines, short: recs[0], data: data };
+  return { lines: lines, short: recs[0], data: data, acts: acts };
 }
 
 // ---------- Admin ----------
@@ -2605,7 +2912,7 @@ function waFigures_(user, day) {
   ((pa && pa.items) || []).forEach(function (it) {
     f.pendingN += Number(it.count || 0);
     var at = it.since ? new Date(it.since).getTime() : NaN;
-    if (!f.oldest || (!isNaN(at) && (oldestAt == null || at < oldestAt))) { f.oldest = T.kinds[it.kind] || it.kind; if (!isNaN(at)) oldestAt = at; }
+    if (!f.oldest || (!isNaN(at) && (oldestAt == null || at < oldestAt))) { f.oldest = T.kinds[it.kind] || it.kind; f.oldestKind = it.kind; if (!isNaN(at)) oldestAt = at; }
   });
   return f;
 }
@@ -2632,7 +2939,7 @@ function waSummaryParts_(f, T) {
     return out;
   }
   if (f.held > 0.004) out.push(T.sHeld + ' ' + m(f.held));
-  if (f.toRecN) out.push(T.sToRec + ' ' + f.toRecN + ' (' + m(f.toRecAmt) + ')');
+  if (f.toRecN) out.push(T.sToRec + ' ' + f.toRecN + ' (' + waToRec_(f.toRecAmt) + ')');
   if (f.got > 0.004) out.push(T.sGot + ' ' + m(f.got));
   if (f.dep > 0.004) out.push(T.sDep + ' ' + m(f.dep));
   if (f.sales > 0.004) out.push(T.sSales + ' ' + m(f.sales));
@@ -2676,7 +2983,7 @@ function waRunDaily_(kind, opt) {
         var n = f.pendingN, what = f.oldest || '-';
         if (!n && u.role === 'collector' && (f.held > 0.004 || f.toRecN)) {
           n = f.toRecN || 1;
-          what = f.toRecN ? T.sToRec + ' ' + waMoney_(f.toRecAmt) + ' ' + T.sar : T.sHeld + ' ' + waMoney_(f.held) + ' ' + T.sar;
+          what = f.toRecN ? T.sToRec + ' ' + waToRec_(f.toRecAmt) + ' ' + T.sar : T.sHeld + ' ' + waMoney_(f.held) + ' ' + T.sar;
         }
         if (!n && !opt.only) { res.skipped++; return; }
         r = waSendTemplate_(u.phone, c.remindTpl, c.lang, [firstName_(u.name), String(n), what, DEFAULT_APP_URL]);
