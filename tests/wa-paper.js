@@ -223,9 +223,14 @@ var carSpecs = {};
   var k = {}; c.paperMailStart_({}).people.forEach(function (p) { k[p.id] = p.key; });
   check(k.eA === k.eCeo && k.eA !== k.eE, 'paper mail: one PDF for each language');
   ['eA', 'eE'].forEach(function (id) {
-    var w = c.waPaperFor_({ userId: id }), lead = w.spec.b[0], m = c.paperMailMsg_({ userId: id, lead: lead });
+    var w = c.waPaperFor_({ userId: id }), lead = w.spec.b[0], m = c.paperMailMsg_({ userId: id, b: w.spec.b });
     check(m.ok && m.msg.to === id + '@example.test' && m.msg.html.indexOf(c.htmlEsc_(lead.h)) > 0 && m.msg.body.indexOf(lead.items[0][2]) > 0 && m.msg.subject.indexOf(c.waDayShort_(yday)) > 0, 'paper mail: the headline and the stories of the paper are in the message (' + id + ')');
     check(!/undefined|NaN|\{[a-z]+\}(?!<)/.test(m.msg.html.replace(/<style>[\s\S]*?<\/style>/, '')) && !/undefined|\{\w+\}/.test(m.msg.body + m.msg.subject), 'paper mail: nothing left unfilled (' + id + ')');
+    var hero = w.spec.b.filter(function (x) { return x.k === 'hero'; })[0], til = w.spec.b.filter(function (x) { return x.k === 'tiles'; })[0], eq = w.spec.b.filter(function (x) { return x.k === 'eq'; })[0], bs = w.spec.b.filter(function (x) { return x.k === 'bars' && !x.low; })[0], H = m.msg.html;
+    check(H.indexOf('>' + hero.value + '<') > 0 && til.items.every(function (x) { return H.indexOf('>' + x[1] + '<') > 0; }) && eq.rows.every(function (x) { return H.indexOf('>' + x[2] + '<') > 0; }) && bs.items.slice(0, 5).every(function (x) { return H.indexOf(c.htmlEsc_(x[0])) > 0; }), 'paper mail: the sales, the figures, the cash equation and the first branches of the paper are in the email (' + id + ')');
+    check(Buffer.byteLength(H) < 95000 && !/<svg|display:flex|display:grid/.test(H), 'paper mail: short enough for Gmail to show whole, and nothing Outlook cannot draw (' + id + ', ' + Buffer.byteLength(H) + ')');
+    check(H.split('<table').length === H.split('</table>').length && H.split('<td').length === H.split('</td>').length && H.split('<tr').length === H.split('</tr>').length, 'paper mail: every table is closed (' + id + ')');
+    var bare = c.paperMailMsg_({ userId: id, b: [lead] }); check(bare.ok && !/undefined|NaN/.test(bare.msg.html) && c.paperMailMsg_({ userId: id }).ok, 'paper mail: a paper without charts still makes an email (' + id + ')');
     if (process.argv[2]) fs.writeFileSync(process.argv[2] + '/mail-' + id + '.html', m.msg.html);
   });
   check(/dir="rtl"/.test(c.paperMailMsg_({ userId: 'eCeo' }).msg.html) && !c.paperMailMsg_({ userId: 'eFin' }).ok && !c.paperMailMsg_({ userId: 'eAm' }).ok, 'paper mail: made for its own readers only');

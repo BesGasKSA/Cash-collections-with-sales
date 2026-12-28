@@ -2746,9 +2746,9 @@ function actionGetNewspaperCars_(req, user) {
 // three times a day at most (a send that timed out may have arrived after all).
 var PAPER_MAIL_USERS_ = 'a7a20b38-3969-4f56-80e3-923c3425ef51';
 var PAPER_MAIL_T_ = {
-  ar: { dir: 'rtl', org: 'شركة الناقل الأفضل للغاز', app: 'تحصيل النقدية', sub: 'صحيفة بست غاز اليومية: {day}', hi: 'صباح الخير {name}،', tag: 'الصحيفة اليومية', att: 'الصحيفة كاملة في ملف PDF المرفق مع هذه الرسالة.', btn: 'افتح النظام', why: 'تصلك هذه الصحيفة كل يوم الساعة 8 صباحًا، وفيها أرقام اليوم السابق.', foot: 'أرقام خاصة بالشركة. لا تعد توجيه هذه الرسالة خارجها.' },
-  en: { dir: 'ltr', org: 'Best Gas Carrier Co.', app: 'Cash Collection', sub: 'Best Gas daily newspaper: {day}', hi: 'Good morning {name},', tag: 'Daily newspaper', att: 'The full newspaper is in the PDF attached to this email.', btn: 'Open the system', why: 'You get this newspaper every day at 8 am with the figures of the day before.', foot: 'Company figures. Please do not forward this email outside the company.' },
-  ur: { dir: 'rtl', org: 'بیسٹ گیس کیریئر کمپنی', app: 'کیش کلیکشن', sub: 'بیسٹ گیس کا روزانہ اخبار: {day}', hi: 'صبح بخیر {name}،', tag: 'روزانہ اخبار', att: 'مکمل اخبار اس ای میل کے ساتھ منسلک PDF میں ہے۔', btn: 'سسٹم کھولیں', why: 'یہ اخبار آپ کو ہر روز صبح 8 بجے پچھلے دن کے اعداد کے ساتھ ملتا ہے۔', foot: 'کمپنی کے اعداد و شمار۔ براہ کرم یہ ای میل کمپنی سے باہر نہ بھیجیں۔' }
+  ar: { dir: 'rtl', org: 'شركة الناقل الأفضل للغاز', app: 'تحصيل النقدية', sub: 'صحيفة بست غاز اليومية: {day}', hi: 'صباح الخير {name}،', tag: 'الصحيفة اليومية', att: 'الصحيفة كاملة في ملف PDF المرفق مع هذه الرسالة.', btn: 'افتح الصحيفة في النظام', top: 'أعلى الفروع مبيعاً', low: 'أقل الفروع مبيعاً', vs: '{a} مقابل {b}', why: 'تصلك هذه الصحيفة كل يوم الساعة 8 صباحًا، وفيها أرقام اليوم السابق.', foot: 'أرقام خاصة بالشركة. لا تعد توجيه هذه الرسالة خارجها.' },
+  en: { dir: 'ltr', org: 'Best Gas Carrier Co.', app: 'Cash Collection', sub: 'Best Gas daily newspaper: {day}', hi: 'Good morning {name},', tag: 'Daily newspaper', att: 'The full newspaper is in the PDF attached to this email.', btn: 'Open the newspaper in the app', top: 'Top branches', low: 'Lowest branches', vs: '{a} against {b}', why: 'You get this newspaper every day at 8 am with the figures of the day before.', foot: 'Company figures. Please do not forward this email outside the company.' },
+  ur: { dir: 'rtl', org: 'بیسٹ گیس کیریئر کمپنی', app: 'کیش کلیکشن', sub: 'بیسٹ گیس کا روزانہ اخبار: {day}', hi: 'صبح بخیر {name}،', tag: 'روزانہ اخبار', att: 'مکمل اخبار اس ای میل کے ساتھ منسلک PDF میں ہے۔', btn: 'سسٹم میں اخبار کھولیں', top: 'سب سے زیادہ فروخت والی برانچیں', low: 'سب سے کم فروخت والی برانچیں', vs: '{a} بمقابلہ {b}', why: 'یہ اخبار آپ کو ہر روز صبح 8 بجے پچھلے دن کے اعداد کے ساتھ ملتا ہے۔', foot: 'کمپنی کے اعداد و شمار۔ براہ کرم یہ ای میل کمپنی سے باہر نہ بھیجیں۔' }
 };
 function paperMailState_() {
   var o = null; try { o = JSON.parse(scriptProps_().PAPER_MAIL_SENT || 'null'); } catch (e) { o = null; }
@@ -2770,20 +2770,101 @@ function paperMailStart_() {
   if (all.length && !res.people.length) res.already = true;
   return res;
 }
-// one person's email; the server adds the PDF. e: {userId, lead} (lead: the front page's headline block)
+// The email's front page (2026-12-28, the owner: "very bad design in the mail body itself"): the newspaper's own blocks
+// drawn with tables, solid colours and px heights only, because Outlook draws with Word (no SVG, no flex, no div height).
+// Nothing is worked out here except a bar's length and a percentage of two figures already on the page.
+var PM_C_ = { cash: '#1D9E75', pos: '#F4A11B', credit: '#257DE0' };
+function pmTab_(D, inner, st) { return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"' + D + ' style="width:100%;border-collapse:separate;' + (st || '') + '">' + inner + '</table>'; }
+function pmN_(v) { return '<span dir="ltr" style="white-space:nowrap;">' + htmlEsc_(v) + '</span>'; }
+function pmInt_(v) { return Math.round(Number(v || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function pmBar_(pct, color, h) {   // a bar drawn from the reading side
+  var p = Math.max(1, Math.min(100, Math.round(pct))), c = function (w, bg, cls) { return '<td' + (cls || '') + ' width="' + w + '%" height="' + h + '" bgcolor="' + bg + '" style="width:' + w + '%;height:' + h + 'px;background:' + bg + ';font-size:1px;line-height:' + h + 'px;mso-line-height-rule:exactly;">&nbsp;</td>'; };
+  return '<tr>' + c(p, color) + (p < 100 ? c(100 - p, '#ECE7DA', ' class="m-chip"') : '') + '</tr>';
+}
+function paperMailBody_(b, x) {   // b: the paper's blocks. x: {T, rtl, hi, head, date}
+  var T = x.T, rtl = x.rtl, M = MAIL_, h = htmlEsc_, F = mailFont_(rtl), D = ' dir="' + T.dir + '"', A = rtl ? 'right' : 'left', Z = rtl ? 'left' : 'right';
+  var DK = '#1F3B2B', LN = '#E5E0D3', fs = function (px, c, more) { return 'font-family:' + F + ';font-size:' + px + 'px;color:' + c + ';' + (more || ''); };
+  var first = function (k, list) { return (list || b).filter(function (y) { return y && y.k === k; })[0]; };
+  var row = function (inner, top) { return '<tr><td class="m-px"' + D + ' style="padding:' + (top == null ? 26 : top) + 'px 32px 0;text-align:' + A + ';">' + inner + '</td></tr>'; };
+  var title = function (t, n) { return '<div class="m-ink" style="' + fs(18, M.INK, 'font-weight:bold;line-height:1.5;') + '">' + h(t) + '</div>' + (n ? '<div class="m-muted" style="' + fs(13, M.MUTED, 'line-height:1.6;') + '">' + h(n) + '</div>' : ''); };
+  var rule = '<tr><td class="m-px" style="padding:26px 32px 0;"><div class="m-line" style="border-top:1px solid ' + LN + ';font-size:1px;line-height:1px;">&nbsp;</div></td></tr>';
+  var two = function (p, q) {   // side by side on a computer, one under the other on a phone
+    if (!p || !q) return p || q || '';
+    return pmTab_(D, '<tr><td class="m-col" width="48%" valign="top" style="width:48%;">' + p + '</td><td class="m-gap" width="4%" style="width:4%;font-size:1px;">&nbsp;</td><td class="m-col m-col2" width="48%" valign="top" style="width:48%;">' + q + '</td></tr>');
+  };
+  var chg = function (a, c) { a = Number(a || 0); c = Number(c || 0); if (!(c > 0.5)) return ''; var p = (a - c) / c * 100, up = p >= 0; return '<span class="' + (up ? 'm-up' : 'm-red') + '" style="color:' + (up ? '#0E6B43' : '#A3261C') + ';font-weight:bold;">' + pmN_((up ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1) + '%') + '</span>'; };
+  // the blocks between one section heading and the next
+  var secOf = function (blk) { var i = b.indexOf(blk), s = i, e = i; while (s > 0 && b[s - 1].k !== 'section') s--; while (e < b.length - 1 && b[e + 1].k !== 'section') e++; return b.slice(s, e + 1); };
+  var L = first('lead') || {}, H = first('hero'), out = [];
+
+  // the masthead
+  out.push('<tr><td class="m-px" bgcolor="' + M.G + '"' + D + ' style="background:' + M.G + ';padding:22px 32px 18px;">' + pmTab_(D,
+    '<tr><td width="58" valign="middle" style="width:58px;"><img src="' + h(DEFAULT_APP_URL + 'assets/mail-logo.png') + '" width="58" height="58" alt="' + h(T.org) + '" style="display:block;border:0;width:58px;height:58px;"></td>' +
+    '<td valign="middle" style="padding-' + A + ':16px;text-align:' + A + ';"><div class="m-name" style="' + fs(27, '#ffffff', 'font-weight:bold;line-height:1.35;') + '">' + h(L.name || T.tag) + '</div>' +
+    '<div style="' + fs(14, '#DCE6D8', 'line-height:1.6;') + '">' + h(x.date) + '</div></td></tr>') + '</td></tr>' +
+    '<tr><td height="4" bgcolor="' + M.GOLD + '" style="height:4px;background:' + M.GOLD + ';font-size:1px;line-height:4px;mso-line-height-rule:exactly;">&nbsp;</td></tr>');
+  // the headline
+  out.push(row('<div class="m-muted" style="' + fs(15, M.MUTED, 'line-height:1.6;') + '">' + h(x.hi) + '</div><div class="m-ink m-h1" style="' + fs(27, M.INK, 'font-weight:bold;line-height:1.4;margin-top:4px;') + '">' + h(x.head) + '</div>'));
+  // the day's sales, large, with the 30 days
+  if (H) {
+    var sp = (H.spark || []).map(Number);
+    var mx = Math.max.apply(null, sp.concat([1])), up = H.dir === 'up', dn = H.dir === 'down';
+    out.push(row(pmTab_(D, '<tr><td class="m-box" bgcolor="' + DK + '" style="background:' + DK + ';border-radius:16px;padding:22px 24px 18px;text-align:' + A + ';">' +
+      '<div style="' + fs(15, '#E7EFE5', 'line-height:1.5;') + '">' + h(H.label) + '</div>' +
+      '<div class="m-amt" style="' + fs(42, '#ffffff', 'font-weight:bold;line-height:1.3;') + '">' + pmN_(H.value) + ' <span style="font-size:17px;">' + h(H.unit || '') + '</span></div>' +
+      (H.note ? '<table role="presentation" cellpadding="0" cellspacing="0" border="0"' + D + ' style="margin-top:6px;"><tr><td bgcolor="' + (dn ? '#FBE1DD' : up ? '#D9F2E3' : '#E7EFE5') + '" style="background:' + (dn ? '#FBE1DD' : up ? '#D9F2E3' : '#E7EFE5') + ';border-radius:20px;padding:4px 13px;' + fs(14, dn ? '#8E1D14' : up ? '#0E5A39' : '#26382B', 'font-weight:bold;line-height:1.6;') + '">' + (dn ? '▼ ' : up ? '▲ ' : '') + h(H.note) + '</td></tr></table>' : '') +
+      (H.side || []).map(function (s) { return '<div style="' + fs(16, '#ffffff', 'line-height:1.6;margin-top:10px;') + '">' + h(s[0]) + ': <b>' + pmN_(s[1]) + '</b></div>'; }).join('') +
+      (sp.length > 2 ? pmTab_(D, '<tr>' + sp.map(function (v, i) { var z = Math.max(2, Math.round(v / mx * 64)), c = i === sp.length - 1 ? '#F2C66D' : '#A9CDB2'; return '<td valign="bottom" height="66" style="height:66px;padding:0 1px;vertical-align:bottom;">' + pmTab_('', '<tr><td height="' + z + '" bgcolor="' + c + '" style="height:' + z + 'px;background:' + c + ';font-size:1px;line-height:' + z + 'px;mso-line-height-rule:exactly;">&nbsp;</td></tr>') + '</td>'; }).join('') + '</tr>', 'table-layout:fixed;margin-top:16px;') +
+        '<div style="' + fs(13, '#E7EFE5', 'line-height:1.6;margin-top:6px;') + '">' + h(H.sparkLabel || '') + '</div>' : '') + '</td></tr>'), 18));
+  }
+  // six figures, two to a row
+  var ti = (first('tiles') || {}).items || [], tr = '';
+  for (var i = 0; i < ti.length; i += 2) {
+    tr += '<tr>' + [ti[i], ti[i + 1]].map(function (t, j) {
+      var tone = t && t[3] === 'down' ? ['#A3261C', 'm-red'] : t && t[3] === 'warn' ? ['#8A5A00', 'm-warn'] : [M.MUTED, 'm-muted'];
+      return (j ? '<td width="2%" style="width:2%;font-size:1px;">&nbsp;</td>' : '') + (t ? '<td class="m-paper" width="49%" valign="top" bgcolor="' + M.PAPER + '" style="width:49%;background:' + M.PAPER + ';border:1px solid ' + LN + ';border-radius:14px;padding:13px 16px;text-align:' + A + ';">' +
+        '<div class="m-body" style="' + fs(14, M.BODY, 'line-height:1.5;') + '">' + h(t[0]) + '</div><div class="m-ink m-fig" style="' + fs(22, M.INK, 'font-weight:bold;line-height:1.45;') + '">' + pmN_(t[1]) + '</div>' +
+        (t[2] ? '<div class="' + tone[1] + '" style="' + fs(13, tone[0], 'line-height:1.5;') + '">' + h(String(t[2]).replace(/\s{2,}/g, ' · ')) + '</div>' : '') + '</td>' : '<td width="49%" style="width:49%;">&nbsp;</td>');
+    }).join('') + '</tr><tr><td height="12" colspan="3" style="height:12px;font-size:1px;line-height:12px;">&nbsp;</td></tr>';
+  }
+  if (tr) out.push(row(pmTab_(D, tr, 'table-layout:fixed;'), 14));
+  // branches with no entry: the one thing to act on, so it comes before the detail
+  var br = b.filter(function (y) { return y.k === 'bars' && !y.low; })[0], sec = br ? secOf(br) : [], miss = first('list', sec);
+  if (miss && (miss.items || []).length) out.push(row(pmTab_(D, '<tr><td class="m-paper" bgcolor="#FCF3DE" style="background:#FCF3DE;border:1px solid #E6C98B;border-radius:14px;padding:14px 18px;text-align:' + A + ';"><div class="m-warn" style="' + fs(15, '#7A5000', 'font-weight:bold;line-height:1.6;') + '">' + h(miss.t) + ' (' + pmN_(miss.items.length) + ')</div><div class="m-body" style="' + fs(15, M.BODY, 'line-height:1.8;') + '">' + miss.items.map(function (y) { return h(y[0]); }).join(rtl ? '، ' : ', ') + '</div></td></tr>'), 10));
+  // how the sales were paid
+  var st = b.filter(function (y) { return y.k === 'stack' && y.pay; })[0], ps = st ? st.parts.filter(function (p) { return Number(p[2]) > 0; }) : [], tot = ps.reduce(function (s, p) { return s + Number(p[2]); }, 0);
+  if (tot > 0) out.push(rule, row(title(st.t) + pmTab_(D, '<tr>' + ps.map(function (p) { var w = Math.max(1, Math.round(p[2] / tot * 100)); return '<td width="' + w + '%" height="26" bgcolor="' + PM_C_[p[0]] + '" style="width:' + w + '%;height:26px;background:' + PM_C_[p[0]] + ';font-size:1px;line-height:26px;mso-line-height-rule:exactly;">&nbsp;</td>'; }).join('') + '</tr>', 'margin:10px 0 6px;') +
+    pmTab_(D, ps.map(function (p) { return '<tr><td width="22" style="width:22px;padding:7px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="13" height="13" bgcolor="' + PM_C_[p[0]] + '" style="width:13px;height:13px;background:' + PM_C_[p[0]] + ';font-size:1px;line-height:13px;">&nbsp;</td></tr></table></td><td class="m-body" style="' + fs(15, M.BODY, 'line-height:1.6;text-align:' + A + ';padding:5px 0;') + '">' + h(p[1]) + '</td><td class="m-ink" style="' + fs(16, M.INK, 'font-weight:bold;text-align:' + Z + ';padding:5px 8px;') + '">' + pmN_(pmInt_(p[2])) + '</td><td class="m-muted" width="62" style="' + fs(15, M.MUTED, 'width:62px;text-align:' + Z + ';padding:5px 0;') + '">' + pmN_((p[2] / tot * 100).toFixed(1) + '%') + '</td></tr>'; }).join('')), 22));
+  // the day's cash equation
+  var eq = first('eq');
+  if (eq) out.push(rule, row(title(eq.t) + pmTab_(D, eq.rows.map(function (r, i, all) {
+    var last = i === all.length - 1, sum = r[0] === '=', bg = last ? DK : sum ? M.PAPER : '', c = last ? '#ffffff' : M.INK, pd = (last ? '13px ' : '9px ') + '12px', ln = bg ? '' : 'border-bottom:1px solid ' + LN + ';';
+    var td = function (inner, more, ra) { return '<td class="' + (last ? '' : 'm-ink') + (sum && !last ? ' m-paper' : '') + (bg ? '' : ' m-line') + '"' + (bg ? ' bgcolor="' + bg + '"' : '') + ' style="' + (bg ? 'background:' + bg + ';' : '') + ln + 'padding:' + pd + ';' + fs(last ? 17 : 15, c, 'line-height:1.5;' + (last || sum ? 'font-weight:bold;' : '') + more) + '">' + inner + '</td>'; };
+    return '<tr>' + td((r[0] ? '<span dir="ltr">' + (r[0] === '-' ? '−' : h(r[0])) + '</span>&nbsp; ' : '') + h(r[1]), 'text-align:' + A + ';') + td(pmN_(r[2]), 'text-align:' + Z + ';') + '</tr>'; }).join(''), 'margin-top:8px;'), 22));
+  // the branches: first and last, then who moved most
+  var bars = function (y, color, name) { var it = (y.items || []).slice(0, 5), top = Math.max.apply(null, it.map(function (z) { return Number(z[1]) || 0; }).concat([1]));
+    return title(name) + it.map(function (z, i) { return pmTab_(D, '<tr><td class="m-ink" style="' + fs(15, M.INK, 'line-height:1.5;text-align:' + A + ';padding:9px 0 4px;') + '">' + (i + 1) + '. ' + h(z[0]) + '</td><td class="m-ink" style="' + fs(15, M.INK, 'font-weight:bold;text-align:' + Z + ';padding:9px 0 4px;') + '">' + pmN_(pmInt_(z[1])) + '</td></tr>') + pmTab_(D, pmBar_(Number(z[1]) / top * 100, color, 9), 'table-layout:fixed;'); }).join(''); };
+  var low = sec.filter(function (y) { return y.k === 'bars' && y.low; })[0], mv = sec.filter(function (y) { return y.k === 'pairs'; });
+  if (br) out.push(rule, row(two(bars(br, '#0F6E56', T.top), low && bars(low, '#D98E2B', T.low)), 22));
+  var pairs = function (y) { return title(y.t, y.now && y.before ? T.vs.replace('{a}', y.now).replace('{b}', y.before) : '') + pmTab_(D, (y.items || []).slice(0, 5).map(function (z) { return '<tr><td class="m-ink m-line" style="border-bottom:1px solid ' + LN + ';' + fs(15, M.INK, 'line-height:1.5;text-align:' + A + ';padding:8px 0;') + '">' + h(z[0]) + '<div class="m-muted" style="' + fs(13, M.MUTED, '') + '">' + pmN_(pmInt_(z[2])) + (rtl ? ' ← ' : ' → ') + pmN_(pmInt_(z[1])) + '</div></td><td class="m-line" style="border-bottom:1px solid ' + LN + ';' + fs(15, M.INK, 'text-align:' + Z + ';padding:8px 0;') + '">' + chg(z[1], z[2]) + '</td></tr>'; }).join(''), 'margin-top:4px;'); };
+  if (mv.length) out.push(rule, row(two(pairs(mv[0]), mv[1] && pairs(mv[1])), 22));
+  // the stories the charts above do not already tell
+  var more = (L.items || []).filter(function (s) { return Array.isArray(s) && s[2] && ['card', 'sales', 'store', 'bell'].indexOf(s[0]) < 0; });
+  if (more.length) out.push(rule, row(more.map(function (s) { return '<div class="m-body" style="' + fs(15, M.BODY, 'line-height:1.8;padding:0 0 12px;') + '"><b class="m-ink" style="font-size:16px;color:' + M.INK + ';">' + h(s[1]) + '</b><br>' + h(s[2]) + '</div>'; }).join(''), 22));
+  // the attached paper, and the way in
+  out.push(row(pmTab_(D, '<tr><td class="m-paper" bgcolor="' + M.PAPER + '" style="background:' + M.PAPER + ';border:1px solid ' + LN + ';border-radius:14px;padding:16px 18px;">' + pmTab_(D, '<tr><td width="52" valign="middle" style="width:52px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="50" height="50" align="center" valign="middle" bgcolor="#A3322A" style="width:50px;height:50px;background:#A3322A;border-radius:10px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-align:center;">PDF</td></tr></table></td><td class="m-ink" valign="middle" style="padding-' + A + ':14px;' + fs(16, M.INK, 'font-weight:bold;line-height:1.6;text-align:' + A + ';') + '">' + h(T.att) + '</td></tr>') + '</td></tr>'), 18));
+  out.push('<tr><td class="m-px" style="padding:20px 32px 0;">' + mailButton_(T.btn, DEFAULT_APP_URL + '?open=screen:newspaper', rtl) + '</td></tr>');
+  return out.join('');
+}
+// one person's email; the server adds the PDF. e: {userId, b} (b: the blocks of the paper the PDF was drawn from)
 function paperMailMsg_(e) {
   var u = paperMailReaders_().filter(function (x) { return x.id === (e && e.userId); })[0]; if (!u) return { ok: false, error: 'not_found' };
-  var lang = userLang_(u), T = PAPER_MAIL_T_[lang] || PAPER_MAIL_T_.en, rtl = T.dir === 'rtl', M = MAIL_, F = mailFont_(rtl), h = htmlEsc_, D = ' dir="' + T.dir + '"', A = rtl ? 'right' : 'left';
-  var L = e.lead || {}, day = waDayShort_(yesterdayRiyadh_()), sub = fill_(T.sub, { day: day }), hi = fill_(T.hi, { name: firstName_(u.name) }), head = String(L.h || sub);
+  var lang = userLang_(u), T = PAPER_MAIL_T_[lang] || PAPER_MAIL_T_.en, rtl = T.dir === 'rtl', b = (e && Array.isArray(e.b) ? e.b : []).filter(function (x) { return x && x.k; });
+  var L = b.filter(function (x) { return x.k === 'lead'; })[0] || {}, day = waDayShort_(yesterdayRiyadh_()), sub = fill_(T.sub, { day: day }), hi = fill_(T.hi, { name: firstName_(u.name) }), head = String(L.h || sub);
   var pts = (Array.isArray(L.items) ? L.items : []).filter(function (s) { return Array.isArray(s) && s[2]; });   // [icon, title, sentence]
-  var html = [mailOpen_(lang, T.dir, sub, head, 600), mailBrand_(T.org, T.app, DEFAULT_APP_URL, rtl), mailStatus_('info', T.tag + '  ·  ' + String(L.date || day), rtl),
-    '<tr><td class="m-px"' + D + ' style="padding:16px 30px 0;text-align:' + A + ';font-family:' + F + ';">' +
-      '<div class="m-muted" style="font-size:14px;color:' + M.MUTED + ';">' + h(hi) + '</div>' +
-      '<div class="m-ink m-h1" style="font-size:24px;line-height:1.45;font-weight:bold;color:' + M.INK + ';margin-top:6px;">' + h(head) + '</div>' +
-      pts.map(function (s) { return '<div class="m-body" style="font-size:15px;line-height:1.8;color:' + M.BODY + ';margin-top:12px;"><b class="m-ink" style="color:' + M.INK + ';">' + h(s[1]) + '</b><br>' + h(s[2]) + '</div>'; }).join('') + '</td></tr>',
-    '<tr><td class="m-px" style="padding:24px 30px 0;"><div class="m-paper m-ink"' + D + ' style="background:' + M.PAPER + ';border:1px solid ' + M.LINE + ';border-radius:16px;padding:15px 17px;font-family:' + F + ';font-size:15px;font-weight:bold;line-height:1.7;color:' + M.INK + ';text-align:' + A + ';">' + h(T.att) + '</div></td></tr>',
-    '<tr><td class="m-px" style="padding:24px 30px 0;">' + mailButton_(T.btn, DEFAULT_APP_URL, rtl) + '</td></tr>',
-    mailClose_({ rtl: rtl, why: T.why, foot: T.foot, width: 600 })].join('');
+  var open = mailOpen_(lang, T.dir, sub, head, 660).replace('</style>', '@media (max-width:520px){.m-col{display:block!important;width:100%!important}.m-gap{display:none!important}.m-col2{padding-top:26px!important}.m-name{font-size:22px!important}.m-fig{font-size:18px!important}.m-box{padding:18px 16px 14px!important}}' +
+    '@media (prefers-color-scheme:dark){.m-up{color:#7FD1A3!important}.m-warn{color:#E7B255!important}}</style>');
+  var html = open + paperMailBody_(b, { T: T, rtl: rtl, hi: hi, head: head, date: String(L.date || day) }) + mailClose_({ rtl: rtl, why: T.why, foot: T.foot, width: 660 });
   return { ok: true, msg: { to: u.email, subject: sub, body: [hi, '', head, ''].concat(pts.map(function (s) { return s[1] + ': ' + s[2]; }), ['', T.att, '', DEFAULT_APP_URL, '', T.why]).join('\n'), html: html, name: config_().senderName || 'Best Gas Collections' } };
 }
 // after the send: noted once it left, or the reason kept in the mail check

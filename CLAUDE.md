@@ -2650,3 +2650,7 @@ The owner asked for "automate send reports to every user and send reminders to e
   Nothing is worked out twice, so screen, picture and PDF agree. Readers: scr_dashboard, scr_report or scr_comparison;
   figures scoped by the actions underneath. `newspaperPdf` is a route of server.mjs (not a .gs action): it asks both
   with the person's own token, then draws the sharp PDF. `waPlace_` reads `#area:` and `#loc:<id> | week`.
+
+- **The newspaper email's body** (`paperMailBody_`, 2026-12-28): drawn from the PDF's own blocks (`paperMailMsg_({userId, b})`) with
+  tables, solid colours and px heights only, since Outlook draws with Word. Keep it under 95 KB (Gmail cuts at 102). Its button
+  opens `?open=screen:newspaper`, which the client follows only for a screen in that person's own menu.

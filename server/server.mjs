@@ -403,19 +403,19 @@ async function paperMailMorning() {
       try {
         if (!papers.has(p.key)) {
           const w = await runGs('waPaperFor_', { userId: p.id }, 'paperMail', 'read', 40);
-          let buf = null, lead = null;
+          let buf = null, b = null;
           if (w && w.ok && w.spec) {
             const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
             const spec = await waPaperCars(w);
             const turn = waPdfChain.then(() => pdfInOwnProcess(spec));
             waPdfChain = turn.catch(() => {});
-            buf = await turn; lead = (spec.b || []).find((b) => b && b.k === 'lead') || null;
+            buf = await turn; b = spec.b || [];
           }
-          papers.set(p.key, { b64: buf && buf.toString('base64'), lead, filename: w && w.filename });
+          papers.set(p.key, { b64: buf && buf.toString('base64'), b, filename: w && w.filename });
         }
         const f = papers.get(p.key);
         if (!f.b64) { res.none++; continue; }   // no sales yesterday: nothing to print, asked again until noon
-        const m = await runGs('paperMailMsg_', { userId: p.id, lead: f.lead }, 'paperMail', 'read');
+        const m = await runGs('paperMailMsg_', { userId: p.id, b: f.b }, 'paperMail', 'read');
         if (!m || !m.ok) throw new Error(m && m.error || 'no_message');
         const msg = Object.assign({}, m.msg, { attachments: [{ name: f.filename, mime: 'application/pdf', b64: f.b64 }] });
         if (MAIL_OFF) console.log('[mail off] newspaper');
