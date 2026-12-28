@@ -38,7 +38,7 @@ function sameSecret_(a, b) {
   return d === 0;
 }
 
-function doGet() { return out_({ ok: true, service: 'bestgas-bridge' }); }
+function doGet() { return out_({ ok: true, service: 'bestgas-bridge', files: 1 }); }   // files: this version attaches files to an email
 
 function doPost(e) {
   var req;
