@@ -298,6 +298,13 @@ function waHandleMessage_(m, c) {
   var text = m.type === 'text' && m.text ? m.text.body
     : m.type === 'interactive' && m.interactive ? ((m.interactive.button_reply || m.interactive.list_reply || {}).id || '')
     : m.type === 'button' && m.button ? (m.button.payload || m.button.text || '') : '';
+  // only the people the admin chose (2026-12-28): the others get no answer at all, since an answer is what Meta counts.
+  // Their STOP and START still work, silently.
+  if (!waBotAllowed_(user.id)) {
+    var op = waOptChange_(user, text, c); if (op) waSetOptOut_(user.id, waIntent_(text) === 'stop');
+    var bk = 'wabl_' + user.id; if (!cache || !cache.get(bk)) { if (cache) cache.put(bk, '1', 21600); logAudit_('whatsapp_not_chosen', user.id, op ? 'choice kept' : null); }
+    return false;
+  }
   if (cache) {
     var rk = 'war_' + user.id, n = Number(cache.get(rk) || 0) + 1;
     cache.put(rk, String(n), WA_RATE_SEC_);
@@ -322,6 +329,10 @@ function waHandleMessage_(m, c) {
   var pick = /^([cp]):([a-z]+):(ar|en|ur):([\s\S]{1,180})$/.exec(String(text || ''));
   if (pick && WA_PICK_INTENTS_.indexOf(pick[2]) < 0) pick = null;
   if (pick) { lang = pick[3]; intent = pick[2]; }
+  // the PDF button of an answer: d:<intent>:<lang>:<what was asked>, the same report again as a file
+  var dl = /^d:([a-z]+):(ar|en|ur):([\s\S]{0,200})$/.exec(String(text || '')), asked = null;
+  if (dl && WA_MENU_ALL_.indexOf(dl[1]) < 0) dl = null;
+  if (dl) lang = dl[2];
   var pickFor = '', pickCities = null;
   var who = waAsLang_(user, lang);
   if (c.pairing && !waIsPaired_(user)) {
@@ -332,6 +343,14 @@ function waHandleMessage_(m, c) {
   } else if (intent === 'stop' || intent === 'start') {
     waSetOptOut_(user.id, intent === 'stop');
     reply = waT_(lang)[intent === 'stop' ? 'stopped' : 'started'];
+  } else if (dl) {
+    // nothing is said while it is drawn: the file is the one message. A second tap within a minute asks for nothing.
+    intent = 'pdf';
+    var dk = 'wapdf_' + user.id + '_' + dl[1] + dl[2] + encodeURIComponent(dl[3]).slice(-160);
+    if (cache && cache.get(dk)) return false;
+    if (cache) cache.put(dk, '1', 60);
+    reply = waAnswer_(who, dl[1], card, dl[3]);
+    if (card.page) { waPdfQueue_(m.from, lang, dl[1], card.page, card.news, who.id); logAudit_('whatsapp_bot', user.id, 'pdf ' + dl[1] + ' ' + lang); return true; }
   } else if (grp) {
     intent = 'group';
     reply = waGroupText_(who, lang, Number(grp[1]));
@@ -344,7 +363,8 @@ function waHandleMessage_(m, c) {
     reply = waPickText_(who, lang, pickFor, pickCities);
   } else if (pick) {
     if (intent === 'cash' && pick[4] !== 'all') intent = 'collect';
-    reply = waAnswer_(who, intent, card, pick[4] === 'all' ? '' : pick[4]);
+    asked = pick[4] === 'all' ? '' : pick[4];
+    reply = waAnswer_(who, intent, card, asked);
   } else if ((tap || /^\s*[0-9٠-٩۰-۹]+\s*$/.test(String(text || ''))) && WA_PICK_INTENTS_.indexOf(intent) >= 0 && waPickCities_(who).length > 1) {
     // a sales question tapped from the menu, by someone who sees more than one city: whole company or which city
     pickFor = intent; intent = 'pick';
@@ -371,6 +391,7 @@ function waHandleMessage_(m, c) {
     // a city, area or branch alone ("الرياض", "فرع النسيم"), or a report or cash asked for one: the report and
     // the cash answers are about the person, so a place turns them into that place's sales or collections
     intent = intent === 'cash' ? 'collect' : 'yday';
+    asked = String(text);
     reply = waAnswer_(who, intent, card, text);
   } else if (!WA_WALL_RE_.test(String(text || '')) && waAiWanted_(c, intent, text, tap)) {
     // a free question: answered by the assistant right after this run (waAiAnswer_), this only says "one moment"
@@ -381,7 +402,7 @@ function waHandleMessage_(m, c) {
     // a free question while the assistant is off: say so, then the menu (it used to be the menu alone)
     reply = waAiT_(lang).off + '\n\n' + waAnswer_(who, intent, card, '');
     offNote = ' ai_off';
-  } else reply = waAnswer_(who, intent, card, tap ? '' : text);
+  } else { asked = tap ? '' : String(text || ''); reply = waAnswer_(who, intent, card, asked); }
   // the designed reply: the menu as a tap list, an answer as its picture card with three buttons;
   // plain text when Meta refuses it (or pairing/stop/start, which have nothing to tap)
   var r = null, rich = '';
@@ -393,12 +414,12 @@ function waHandleMessage_(m, c) {
   if (intent === 'help') { r = waSendMenu_(m.from, who, reply, !tap && !pick); rich = 'menu'; }
   else if (intent === 'group') { r = waSendGroup_(m.from, who, Number(grp[1])); rich = 'group'; }
   else if (intent === 'pick') { r = waSendPick_(m.from, who, lang, pickFor, pickCities); rich = 'pick' + (pickCities ? '-branch' : '-city'); }
-  else if (intent === 'full' && card.page) { r = waSendPage_(m.from, lang, reply, card.page); rich = 'page'; if (r && r.ok) waPdfQueue_(m.from, lang, intent, card.page, card.news, who.id); }
-  else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page) {
-    // every answer: its full picture first, then the text with its buttons; the small picture card if the page fails
-    var pg = waSendPage_(m.from, lang, waCut_(String(reply).split('\n')[0].replace(/\*/g, ''), 200), card.page);
-    if (pg && pg.ok) { r = waSendAnswer_(m.from, lang, intent, reply, null); rich = 'page+buttons'; waPdfQueue_(m.from, lang, intent, card.page, card.news, who.id); if (r && r.ok && waVideoQueue_(m.from, who, intent, card.page)) rich += '+video'; }
-    else { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card' + (pg ? ' page-refused' : ''); }
+  else if (WA_MENU_ALL_.indexOf(intent) >= 0 && card.page && (waCardUrl_(card.page) || intent === 'full')) {
+    // one message an answer (2026-12-28, the owner: Meta gives 1,000 free ones a month and counts each): the full picture
+    // on top, the words under it, and the PDF only for who taps its button. The small card if Meta refuses the page.
+    rich = 'one';
+    r = waCardUrl_(card.page) ? waSendAnswer_(m.from, lang, intent, reply, card.page, asked) : null;
+    if (r && !r.ok && intent !== 'full') { r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = 'card page-refused'; }
   }
   else if (WA_MENU_ALL_.indexOf(intent) >= 0) {
     r = waSendAnswer_(m.from, lang, intent, reply, card.spec); rich = card.spec ? 'card' : 'buttons';
@@ -489,19 +510,28 @@ function waButtons_(lang, intent) {
   var T = waT_(lang), ks = WA_NEXT_.filter(function (k) { return k !== intent; }).slice(0, 2).concat(['help']);
   return ks.map(function (k) { return { type: 'reply', reply: { id: waBtnId_(k, lang), title: waIconTitle_(k, T.btn[k], 20) } }; });
 }
-function waSendAnswer_(to, lang, intent, body, spec) {
-  var url = spec ? waCardUrl_(spec) : '';
+// One message, always. spec: its picture (a full page holds every figure, so the words under it may be shortened to
+// Meta's 1,024); asked: what the question was, for the PDF button. Longer words with no full picture go as plain text.
+var WA_PDF_BTN_ = { ar: '📄 ملف PDF', en: '📄 Get the PDF', ur: '📄 PDF فائل' };
+var WA_MENU_WORD_ = { ar: '↩️ أرسل *القائمة* لبقية التقارير.', en: '↩️ Send *menu* for the other reports.', ur: '↩️ باقی رپورٹوں کے لیے *menu* بھیجیں۔' };
+function waFit_(body, max, tail) {   // whole lines only, with the tail
+  var out = '', end = tail ? '\n\n' + tail : '';
+  String(body || '').split('\n').every(function (l) { var n = out ? out + '\n' + l : l; if ((n + end).length > max) return false; out = n; return true; });
+  return (out || waCut_(body, max - end.length)).replace(/\s+$/, '') + end;
+}
+function waSendAnswer_(to, lang, intent, body, spec, asked) {
+  var url = spec ? waCardUrl_(spec) : '', full = !!(url && spec.page), btns = waButtons_(lang, intent);
   body = String(body || '');
-  if (body.length > 1024) {
-    var tx = waSendText_(to, waCut_(body, 4096));
-    if (!tx || !tx.ok) return tx;
-    body = '👆 ' + waCut_(body.split('\n')[0].replace(/\*/g, ''), 200);
-  }
-  var it = { type: 'button', body: { text: waCut_(body, 1024) }, action: { buttons: waButtons_(lang, intent) } };
+  // the direction marks added on the way out count too, so a little room is kept for them
+  if (full) body = waFit_(body, 1024 - body.split('\n').length - 4, waT_(lang).fCap);
+  else if (body.length > 1000) return waSendText_(to, waFit_(body, 3900, WA_MENU_WORD_[lang] || WA_MENU_WORD_.en));
+  if (full && asked != null && String(asked).length <= 200)
+    btns = [{ type: 'reply', reply: { id: 'd:' + intent + ':' + lang + ':' + asked, title: waCut_(WA_PDF_BTN_[lang] || WA_PDF_BTN_.en, 20) } }, btns[0], btns[btns.length - 1]];
+  var it = { type: 'button', body: { text: waCut_(body, 1024) }, action: { buttons: btns } };
   if (url) it.header = { type: 'image', image: { link: url } };
   return waPost_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'interactive', interactive: it });
 }
-// the full report: one tall picture with its summary as the caption. No picture address (Apps Script, the
+// a report picture on its own, for the evening report (waRunDaily_): its words as the caption. No picture address (Apps Script, the
 // tests): null, and the summary goes as text.
 function waSendPage_(to, lang, body, spec) {
   var url = waCardUrl_(spec);
@@ -519,9 +549,12 @@ var WA_PDF_T_ = { ar: '📄 نسخة PDF عالية الوضوح', en: '📄 Sha
 function waPdfQueue_(to, lang, intent, spec, news, userId) {
   if (!spec || !spec.page) return;
   if (news) { try { spec = waPaperPage_(spec, news, lang); } catch (eN) { /* the plain report still goes */ } }
-  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), spec: spec, cars: news && news.carDay && userId && spec.paper ? { userId: userId, day: news.carDay, place: news.place } : undefined, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
+  (WA_PAGE_JOBS_ = WA_PAGE_JOBS_ || []).push({ to: String(to), lang: lang, spec: spec, cars: news && news.carDay && userId && spec.paper ? { userId: userId, day: news.carDay, place: news.place } : undefined, filename: 'BestGas-' + intent + '-' + todayRiyadh_() + '.pdf',
     caption: (WA_PDF_T_[lang] || WA_PDF_T_.en) + (spec.title ? '\n' + spec.title : '') });
 }
+// the file somebody tapped for could not be made: said in words, or they would wait for it (server.mjs waPdfQueue)
+var WA_PDF_FAIL_ = { ar: 'تعذّر إعداد ملف PDF الآن. حاول بعد دقيقة.', en: 'The PDF could not be made just now. Try again in a minute.', ur: 'PDF ابھی نہیں بن سکی۔ ایک منٹ بعد دوبارہ کوشش کریں۔' };
+function waPdfFail_(e) { return e && e.to ? waSendText_(e.to, WA_PDF_FAIL_[e.lang] || WA_PDF_FAIL_.en) : { ok: false }; }
 // an icon before each menu row and reply button; the title stays within Meta's limit with it, and a
 // right-to-left mark keeps an Arabic or Urdu title reading from the right after the icon
 var WA_ICONS_ = { mtd: '\uD83D\uDCC6', lastm: '\uD83D\uDDC2\uFE0F', pending: '\u23F3', cash: '\uD83D\uDCB5', today: '\uD83D\uDCC8', yday: '\uD83D\uDCC5', report: '\uD83D\uDCCA',
@@ -2652,7 +2685,7 @@ function waAlertsDaily_() { try { return waAlertsRun_(); } catch (e) { console.e
 // 09:00 Riyadh. The server (server.mjs waPaper job) asks who gets it, has each paper written here, draws the PDF and
 // sends it through waSendPaper_. Company-wide readers of one language share one paper; an area manager gets his own.
 // Roles: script property WA_PAPER_ROLES (default every manager, the owner 2026-12-27: the company-wide roles and the
-// area managers); WA_PAPER=off stops it; STOP in the chat stops it for a person.
+// area managers); off since 2026-12-28 (it took about 360 of the 1,000 free messages; the 8 am email and the Newspaper screen replace it), WA_PAPER=on brings it back; STOP in the chat stops it for a person.
 // Meta's rule: outside 24 hours from a person's last message only an approved template arrives. So the template
 // WA_PAPER_TEMPLATE (bgc_newspaper: a document header, {{1}} first name, {{2}} the day) is tried first; while Meta
 // refuses it (not made yet, payment problem) the PDF goes as an ordinary document, which arrives inside the window only.
@@ -2661,7 +2694,7 @@ var WA_PAPER_CAP_ = { ar: '☀️ صباح الخير {name}\n📰 صحيفة ي
 // who gets today's paper; claimed before sending, so a second run the same day sends nothing
 function waPaperStart_(e) {
   var p = scriptProps_(), c = waProps_(), today = todayRiyadh_(), res = { ok: true, day: yesterdayRiyadh_(), people: [] };
-  if (p.WA_PAPER === 'off' || !waCanSend_(c)) { res.off = true; return res; }
+  if (p.WA_PAPER !== 'on' || !waCanSend_(c)) { res.off = true; return res; }
   if (!(e && e.force) && p.WA_PAPER_DAY === today) { res.already = true; return res; }
   setScriptProp_('WA_PAPER_DAY', today);
   var roles = String(p.WA_PAPER_ROLES || COMPANY_WIDE_ROLES.concat('cluster_manager').join(',')).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -3068,6 +3101,74 @@ function waIsQuestion_(intent, text, tap) {
 }
 function waAiWanted_(c, intent, text, tap) {
   return waAiOn_(c) && waIsQuestion_(intent, text, tap);
+}
+// ---------- Meta's 1,000 free messages a month, and who may use the bot (2026-12-28, the owner) ----------
+// Since 1 Oct 2026 Meta delivers 1,000 service messages a month free and, with no payment method, nothing after them.
+// The server hands over Meta's own delivery reports, a minute's worth at a time (server.mjs waCountLater); each is
+// checked against its signature here, then counted. WA_USED = {m: 'yyyy-mm', n, by: {userId: n}, since, warned}.
+var WA_FREE_ = 1000, WA_WARN_AT_ = [800, 950];
+function waUsed_() {
+  var o = null; try { o = JSON.parse(scriptProps_().WA_USED || 'null'); } catch (e) { o = null; }
+  var m = todayRiyadh_().slice(0, 7);
+  return o && o.m === m ? o : { m: m, n: 0, by: {}, since: o ? m + '-01' : todayRiyadh_(), warned: 0 };
+}
+function waCountHooks_(e) {
+  var c = waProps_(), u = waUsed_(), add = 0, phones = null;
+  (e && Array.isArray(e.calls) ? e.calls : []).forEach(function (k) {
+    try {
+      if (!waSignatureOk_(String(k.text || ''), String(k.sig || ''), c.appSecret)) return;
+      (JSON.parse(k.text).entry || []).forEach(function (en) { (en.changes || []).forEach(function (ch) {
+        var v = ch && ch.value; if (!v || !Array.isArray(v.statuses)) return;
+        if (c.phoneId && v.metadata && v.metadata.phone_number_id && String(v.metadata.phone_number_id) !== String(c.phoneId)) return;
+        v.statuses.forEach(function (st) {
+          // Meta prices a message once, on its "delivered" report, or on "read" when it skips that one
+          var pr = st && st.pricing;
+          if (!st || !(st.status === 'delivered' || (st.status === 'read' && pr)) || (pr && pr.category && pr.category !== 'service')) return;
+          add++;
+          if (!phones) { phones = Object.create(null); readSheetRO_(SHEETS.USERS).forEach(function (x) { if (x && x.active !== false && x.phone) phones[waNumber_(x.phone)] = x.id; }); }
+          var id = phones[waNumber_(st.recipient_id)] || 'other'; u.by[id] = Number(u.by[id] || 0) + 1;
+        });
+      }); });
+    } catch (err) { /* one bad report never loses the others */ }
+  });
+  if (!add) return { ok: true, added: 0, n: u.n };
+  u.n += add;
+  var lv = WA_WARN_AT_.filter(function (x) { return u.n >= x && Number(u.warned || 0) < x; }).pop();
+  if (lv) u.warned = lv;
+  setScriptProp_('WA_USED', JSON.stringify(u));
+  if (lv) try { waUsedMail_(u); } catch (eM) { console.error('whatsapp use mail: ' + eM); }
+  return { ok: true, added: add, n: u.n, warned: lv || undefined };
+}
+var WA_USED_T_ = {
+  ar: { s: 'واتساب: استُخدمت {n} من 1000 رسالة مجانية هذا الشهر', b: 'بعد 1000 رسالة تتوقف ميتا عن توصيل ردود المساعد حتى أول الشهر القادم. يمكنك اختيار من يستخدم المساعد من: الإدارة ← الإعدادات ← واتساب.', btn: 'افتح النظام' },
+  en: { s: 'WhatsApp: {n} of the 1,000 free messages used this month', b: 'After 1,000, Meta stops delivering the chatbot\'s answers until the first of next month. You can choose who uses the chatbot in Admin, Settings, WhatsApp.', btn: 'Open the system' },
+  ur: { s: 'واٹس ایپ: اس مہینے 1000 مفت پیغامات میں سے {n} استعمال ہو گئے', b: '1000 کے بعد میٹا اگلے مہینے کی پہلی تاریخ تک جواب پہنچانا بند کر دیتا ہے۔ ایڈمن، سیٹنگز، واٹس ایپ میں منتخب کریں کہ کون استعمال کرے۔', btn: 'سسٹم کھولیں' } };
+function waUsedMail_(u) {
+  readSheetRO_(SHEETS.USERS).filter(function (x) { return x && x.role === 'admin' && x.active !== false && x.email; }).forEach(function (x) {
+    var lang = userLang_(x), T = WA_USED_T_[lang] || WA_USED_T_.en, rtl = lang !== 'en', P = PAPER_MAIL_T_[lang] || PAPER_MAIL_T_.en, sub = fill_(T.s, { n: u.n }), F = mailFont_(rtl), D = ' dir="' + P.dir + '"';
+    var html = mailOpen_(lang, P.dir, sub, T.b, 600) + mailBrand_(P.org, P.app, DEFAULT_APP_URL, rtl) + '<tr><td class="m-px"' + D + ' style="padding:26px 30px 0;text-align:' + (rtl ? 'right' : 'left') + ';font-family:' + F + ';"><div class="m-ink m-h1" style="font-size:23px;line-height:1.45;font-weight:bold;color:' + MAIL_.INK + ';">' + htmlEsc_(sub) + '</div><div class="m-body" style="font-size:15px;line-height:1.8;color:' + MAIL_.BODY + ';margin-top:12px;">' + htmlEsc_(T.b) + '</div></td></tr><tr><td class="m-px" style="padding:24px 30px 0;">' + mailButton_(T.btn, DEFAULT_APP_URL, rtl) + '</td></tr>' + mailClose_({ rtl: rtl, why: '', foot: P.foot, width: 600 });
+    sendMail_(x.email, sub, sub + '\n\n' + T.b + '\n\n' + DEFAULT_APP_URL, html);
+  });
+}
+// null: everyone with a phone on their account. A list: those people only.
+function waBotUsers_() { var v = scriptProps_().WA_BOT_USERS; if (!v) return null; try { var a = JSON.parse(v); return Array.isArray(a) ? a.map(String) : null; } catch (e) { return null; } }
+function waBotAllowed_(id) { var l = waBotUsers_(); return !l || l.indexOf(String(id)) >= 0; }
+// Admin > Settings: this month's use, and who may use the bot. data.users: null (everyone) or a list of ids.
+function actionAdminWhatsAppUse_(req, user) {
+  if (user.role !== 'admin') return { ok: false, error: 'forbidden' };
+  var d = req.data || {}, all = readSheetRO_(SHEETS.USERS).filter(function (x) { return x && x.active !== false && waNumber_(x.phone); });
+  if (hasOwn_(d, 'users')) {
+    if (d.users !== null && !Array.isArray(d.users)) return { ok: false, error: 'invalid_input' };
+    var was = waBotUsers_(), ok = all.map(function (x) { return String(x.id); }), now = d.users === null ? null : d.users.map(String).filter(function (id, i, a) { return ok.indexOf(id) >= 0 && a.indexOf(id) === i; });
+    if (JSON.stringify(was) !== JSON.stringify(now)) {
+      setScriptProp_('WA_BOT_USERS', now ? JSON.stringify(now) : '');
+      logAudit_('whatsapp_bot_people', user.id, now ? now.length + ' chosen: ' + now.join(',').slice(0, 1500) : 'everyone');
+    }
+  }
+  var u = waUsed_(), from = new Date(todayRiyadh_().slice(0, 7) + '-01T00:00:00+03:00').getTime(), asks = Object.create(null), pick = waBotUsers_();
+  readSheetRO_(SHEETS.AUDIT).forEach(function (a) { if (a && a.action === 'whatsapp_bot' && a.userId && new Date(a.at || a.createdAt || 0).getTime() >= from) asks[a.userId] = (asks[a.userId] || 0) + 1; });
+  return { ok: true, month: u.m, used: u.n, free: WA_FREE_, since: u.since, users: pick, other: Number(u.by.other || 0),
+    people: all.map(function (x) { return { id: x.id, name: x.name, role: x.role, sent: Number(u.by[x.id] || 0), asked: asks[x.id] || 0 }; }) };
 }
 // What the server logs at start: booleans only, never a key
 function waStatus_() {

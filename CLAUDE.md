@@ -2654,3 +2654,11 @@ The owner asked for "automate send reports to every user and send reminders to e
 - **The newspaper email's body** (`paperMailBody_`, 2026-12-28): drawn from the PDF's own blocks (`paperMailMsg_({userId, b})`) with
   tables, solid colours and px heights only, since Outlook draws with Word. Keep it under 95 KB (Gmail cuts at 102). Its button
   opens `?open=screen:newspaper`, which the client follows only for a screen in that person's own menu.
+
+- **WhatsApp: one message an answer (2026-12-28, the owner).** Meta gives a number 1,000 free service messages a month and,
+  with no payment method, delivers nothing after them. `waSendAnswer_` sends picture, words and buttons as one interactive
+  message; the PDF only on its button (`d:<intent>:<lang>:<asked>`, drawn after, nothing said meanwhile). The 9 am paper is
+  off (`WA_PAPER=on` brings it back). Do not add a second message to an answer.
+- **The count.** server.mjs hands Meta's delivery reports to `waCountHooks_` once a minute (signature checked there);
+  `WA_USED` {m, n, by, since, warned}; admins are mailed at 800 and 950. **Who may use the bot:** `WA_BOT_USERS` (empty =
+  everyone), Admin > Settings (`adminWhatsAppUse`, admin only, never sends a phone number back). Others get silence.

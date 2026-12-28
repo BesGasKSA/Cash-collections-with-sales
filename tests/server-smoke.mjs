@@ -76,7 +76,7 @@ await new Promise((r) => bridge.listen(BPORT, '127.0.0.1', r));
 const PORT = 8900 + Math.floor(Math.random() * 90);
 const srv = spawn(process.execPath, [path.join(ROOT, 'server', 'server.mjs')], {
   env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${PGPORT}/postgres`, APP_SECRET: SECRET, PORT: String(PORT),
-    MAIL_OFF: '0', CRON_OFF: '1', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' },
+    MAIL_OFF: '0', CRON_OFF: '1', WA_COUNT_MS: '400', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let srvLog = '';
@@ -183,6 +183,14 @@ try {
   const yd = new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
   const sale = u(await call(T({ action: 'createDailyEntry', date: yd, sourceType: 'store', sourceId: st.entity.id, cashSales: 1234 }), 'a sale yesterday'));
   check(sale.ok, 'a sale yesterday (' + (sale.error || 'ok') + ')');
+  // Meta's delivery reports, counted in the background from signed calls only (2026-12-28)
+  const { createHmac: hm } = await import('node:crypto');
+  await call(T({ action: 'adminSetWhatsApp', data: { token: 'tok', phoneId: 'P9', appSecret: 'sec9' } }), 'adminSetWhatsApp');
+  const report = async (id, secret) => { const b = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ changes: [{ value: { metadata: { phone_number_id: 'P9' }, statuses: [{ id, status: 'delivered', recipient_id: '966500000001', pricing: { category: 'service' } }] } }] }] });
+    return (await fetch(BASE + '/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': 'sha256=' + hm('sha256', secret).update(b).digest('hex') }, body: b })).status; };
+  await report('m1', 'sec9'); await report('m2', 'sec9'); await report('m3', 'wrong'); await new Promise((r) => setTimeout(r, 1800));
+  const wu = u(await call(T({ action: 'adminWhatsAppUse' }), 'adminWhatsAppUse'));
+  check(wu.ok && wu.used === 2 && wu.free === 1000, 'whatsapp: two signed delivery reports counted, a forged one not (' + JSON.stringify([wu.used, wu.error]) + ')');
   // the newspaper screen, and its sharp PDF
   const np = u(await call(T({ action: 'getNewspaper', report: 'yday', lang: 'en' }), 'getNewspaper'));
   check(np.ok && np.page && np.page.b[0].k === 'lead' && np.menu.length === 12, 'the newspaper screen (' + (np.error || np.note || 'ok') + ')');

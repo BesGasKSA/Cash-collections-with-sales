@@ -298,6 +298,17 @@ async function waWork(text, sig, t0) {
   if (how === 'timeout') console.error(new Date().toISOString(), 'whatsapp still running after 100 s');
   if (env.LOG_REQUESTS) console.log(new Date().toISOString(), 'whatsapp', how, (Date.now() - t0) + 'ms');
 }
+// Meta's delivery reports, counted once a minute against the 1,000 free messages of the month (WhatsApp.gs
+// waCountHooks_, which checks each signature). Never one by one: each run holds the company-wide write lock.
+let waReports = [];
+function waCountLater(text, sig) { if (/"status"\s*:\s*"(delivered|read)"/.test(text) && waReports.length < 3000) waReports.push({ text, sig }); }
+async function waCountFlush() {
+  if (!waReports.length) return;
+  const calls = waReports.splice(0, 300);
+  try { const r = await runGs('waCountHooks_', { calls }, 'waCount', 'write'); if (r && r.warned) console.log('whatsapp free messages: ' + r.n + ' used, admins told'); }
+  catch (err) { waReports.unshift(...calls); console.error(new Date().toISOString(), 'wa-count', err && err.message || err); }
+}
+setInterval(waCountFlush, Number(env.WA_COUNT_MS) || 60000);
 // the report picture again as a sharp PDF (WhatsApp.gs waPdfQueue_): made after the reply has gone, one at a time, in
 // its own process (wa-pdf.mjs), so nobody using the app waits for it. A failure only costs the PDF: the picture is
 // already in the chat. WA_PDF=off in .env stops them.
@@ -321,7 +332,11 @@ function waPdfQueue(job) {
     try {
       const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
       await waFileOut(job, await pdfInOwnProcess(await waPaperCars(job)), 'pdf', t0);
-    } catch (err) { console.error(new Date().toISOString(), 'wa-pdf', err && err.message || err); }
+    } catch (err) {
+      console.error(new Date().toISOString(), 'wa-pdf', err && err.message || err);
+      // somebody tapped for this file and got no other answer (2026-12-28)
+      await runGs('waPdfFail_', { to: job.to, lang: job.lang }, 'waPdfFail', 'read').catch(() => {});
+    }
     waPdfWaiting--;
   });
 }
@@ -535,6 +550,7 @@ const server = http.createServer(async (req, res) => {
         // times per reply and timed out behind a report being built (2026-12-16)
         let hasMsg = true;
         try { hasMsg = (JSON.parse(text).entry || []).some((en) => (en.changes || []).some((ch) => ch.value && Array.isArray(ch.value.messages) && ch.value.messages.length)); } catch (eM) { hasMsg = true; }
+        waCountLater(text, sig);
         if (!hasMsg) return send(req, res, 200, '{"ok":true}');
         // Answer Meta at once, then do the work (2026-12-16 outage): a call that waited on a slow report or a
         // database timeout (121 s) made Meta give up and hold back later messages for hours. The answer to the

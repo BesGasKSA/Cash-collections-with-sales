@@ -1229,6 +1229,7 @@ function route_(req) {
     mailHealth: function () { return actionMailHealth_(req, user); },
     adminSendTestMail: function () { return actionAdminSendTestMail_(req, user); },
     adminSetWhatsApp: function () { return actionAdminSetWhatsApp_(req, user); },
+    adminWhatsAppUse: function () { return actionAdminWhatsAppUse_(req, user); },
     adminTestWhatsApp: function () { return actionAdminTestWhatsApp_(req, user); },
     // daily report / reminder sent to the admin now, and a person's WhatsApp pairing code (2026-12-07)
     adminTestWhatsAppDaily: function () { return actionAdminTestWhatsAppDaily_(req, user); },
