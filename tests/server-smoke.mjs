@@ -183,6 +183,13 @@ try {
   const yd = new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
   const sale = u(await call(T({ action: 'createDailyEntry', date: yd, sourceType: 'store', sourceId: st.entity.id, cashSales: 1234 }), 'a sale yesterday'));
   check(sale.ok, 'a sale yesterday (' + (sale.error || 'ok') + ')');
+  // the newspaper screen, and its sharp PDF
+  const np = u(await call(T({ action: 'getNewspaper', report: 'yday', lang: 'en' }), 'getNewspaper'));
+  check(np.ok && np.page && np.page.b[0].k === 'lead' && np.menu.length === 12, 'the newspaper screen (' + (np.error || np.note || 'ok') + ')');
+  const npf = u(await call(T({ action: 'newspaperPdf', report: 'yday', lang: 'en' }), 'newspaperPdf'));
+  check(npf.ok && Buffer.from(npf.b64, 'base64').subarray(0, 5).toString() === '%PDF-' && /\.pdf$/.test(npf.filename), 'the screen\'s sharp PDF (' + (npf.error || 'ok') + ')');
+  const npx = await call({ action: 'newspaperPdf', token: 'x', report: 'yday' }, 'newspaperPdf, no session');
+  check(!npx.ok && !npx.b64, 'no PDF without a session (' + npx.error + ')');
   srv.kill(); await new Promise((r) => setTimeout(r, 500));
   const papers = () => bridgeLog.filter((b) => b.op === 'mail' && b.files && b.files.length);
   for (let n = 1; n <= 2; n++) {

@@ -1221,6 +1221,8 @@ function route_(req) {
     // the command palette: read-only, the screens' own scope (2026-10-19)
     globalSearch: function () { return actionGlobalSearch_(req, user); },
     collectionsData: function () { return actionCollectionsData_(req, user); },
+    getNewspaper: function () { return actionGetNewspaper_(req, user); },
+    getNewspaperCars: function () { return actionGetNewspaperCars_(req, user); },
     collectorLedger: function () { return actionCollectorLedger_(req, user); },
     collectionReports: function () { return actionCollectionReports_(req, user); },
     dataHealthCheck: function () { return actionDataHealthCheck_(req, user); },

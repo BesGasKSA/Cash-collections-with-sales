@@ -653,7 +653,7 @@ var WA_T_ = {
     today: 'اليوم', yday: 'أمس', scopeAll: 'كل الفروع', scopeArea: 'فروع منطقتك', scopeBranch: 'فرعك',
     noSales: 'تقارير المبيعات ليست ضمن صلاحيات دورك. يمكنك سؤالي عمّا ينتظرك أو عن نقديتك.',
     sar: 'ريال', more: '\nللتفاصيل افتح التطبيق: {link}', slow: 'رسائل كثيرة خلال وقت قصير. حاول بعد دقائق.',
-    kinds: { confirm_receipt: 'استلام نقدية مُرسلة إليك', deputy_validate: 'طلبات تحصيل بانتظار اعتمادك', deputy_batch: 'رفعات مناطق بانتظار اعتمادك', returned_fix: 'طلبات أُعيدت إليك للتصحيح', batch_rejected: 'رفعة رُفضت', send_ready: 'نقدية جاهزة لترسلها', car_handover: 'تسليم سيارة', dispute_open: 'خلافات مفتوحة', second_approval: 'موافقات ثانية', deposit_due: 'نقدية يجب إيداعها في البنك', purchases_due: 'مشتريات اليوم بانتظارك', count_approve: 'جرد بانتظار موافقتك', count_recount: 'جرد مطلوب إعادته', stock_short: 'مبيعات بلا مخزون', risk_high: 'بلاغات عالية الخطورة' }
+    kinds: { confirm_receipt: 'استلام نقدية مُرسلة إليك', deputy_validate: 'طلبات تحصيل بانتظار اعتمادك', deputy_batch: 'رفعات مناطق بانتظار اعتمادك', returned_fix: 'طلبات أُعيدت إليك للتصحيح', batch_rejected: 'رفعة رُفضت', send_ready: 'نقدية جاهزة لترسلها', car_handover: 'تسليم سيارة', dispute_open: 'خلافات مفتوحة', second_approval: 'موافقات ثانية', deposit_due: 'نقدية يجب إيداعها في البنك', purchases_due: 'مشتريات اليوم بانتظارك', count_approve: 'جرد بانتظار موافقتك', count_recount: 'جرد مطلوب إعادته', stock_short: 'مبيعات بلا مخزون', risk_high: 'بلاغات عالية الخطورة', diff_approve: 'فروقات استلام بانتظار موافقتك', deposit_confirm: 'إيداعات بانتظار تأكيدك', quote_approve: 'عروض أسعار بانتظار موافقتك', contract_approve: 'عقود بانتظار موافقتك', quote_returned: 'عروض أسعار أُعيدت إليك', contract_returned: 'عقود أُعيدت إليك', contract_renewal: 'عقود قاربت على الانتهاء', credit_over_limit: 'عملاء تجاوزوا حد الائتمان' }
   },
   en: {
     btn: { pending: 'Waiting for me', cash: 'My cash', today: 'Sales today', yday: 'Sales yesterday', report: "Today's report", help: 'Menu' }, listBtn: 'Choose', listTitle: 'Menu', cardSub: 'Best Gas',
@@ -668,7 +668,7 @@ var WA_T_ = {
     today: 'today', yday: 'yesterday', scopeAll: 'all branches', scopeArea: 'your area', scopeBranch: 'your branch',
     noSales: 'Sales reports are not part of your role. You can ask me what is waiting for you or about your cash.',
     sar: 'SAR', more: '\nDetails in the app: {link}', slow: 'Too many messages in a short time. Please try again in a few minutes.',
-    kinds: { confirm_receipt: 'Cash sent to you to receive', deputy_validate: 'Collection requests to approve', deputy_batch: 'Area uploads to approve', returned_fix: 'Requests returned to you to fix', batch_rejected: 'Upload rejected', send_ready: 'Cash ready for you to send', car_handover: 'Car handover', dispute_open: 'Open disputes', second_approval: 'Second approvals', deposit_due: 'Cash to deposit at the bank', purchases_due: 'Today\'s purchases', count_approve: 'Stock counts to approve', count_recount: 'Counts to redo', stock_short: 'Sales without stock', risk_high: 'High-risk reports' }
+    kinds: { confirm_receipt: 'Cash sent to you to receive', deputy_validate: 'Collection requests to approve', deputy_batch: 'Area uploads to approve', returned_fix: 'Requests returned to you to fix', batch_rejected: 'Upload rejected', send_ready: 'Cash ready for you to send', car_handover: 'Car handover', dispute_open: 'Open disputes', second_approval: 'Second approvals', deposit_due: 'Cash to deposit at the bank', purchases_due: 'Today\'s purchases', count_approve: 'Stock counts to approve', count_recount: 'Counts to redo', stock_short: 'Sales without stock', risk_high: 'High-risk reports', diff_approve: 'Receipt differences to approve', deposit_confirm: 'Deposits to confirm', quote_approve: 'Quotations to approve', contract_approve: 'Contracts to approve', quote_returned: 'Quotations returned to you', contract_returned: 'Contracts returned to you', contract_renewal: 'Contracts due for renewal', credit_over_limit: 'Customers over their credit limit' }
   },
   ur: {
     btn: { pending: 'میرے باقی کام', cash: 'میری نقدی', today: 'آج کی فروخت', yday: 'کل کی فروخت', report: 'آج کی رپورٹ', help: 'فہرست' }, listBtn: 'منتخب کریں', listTitle: 'فہرست', cardSub: 'بیسٹ گیس',
@@ -683,7 +683,7 @@ var WA_T_ = {
     today: 'آج', yday: 'کل', scopeAll: 'تمام برانچیں', scopeArea: 'آپ کا علاقہ', scopeBranch: 'آپ کی برانچ',
     noSales: 'فروخت کی رپورٹ آپ کے کردار میں شامل نہیں۔ آپ باقی کام یا اپنی نقدی کے بارے میں پوچھ سکتے ہیں۔',
     sar: 'ریال', more: '\nتفصیل ایپ میں: {link}', slow: 'کم وقت میں بہت پیغامات۔ چند منٹ بعد کوشش کریں۔',
-    kinds: { confirm_receipt: 'آپ کو بھیجی گئی نقدی وصول کریں', deputy_validate: 'منظوری کے لیے درخواستیں', deputy_batch: 'منظوری کے لیے اپ لوڈ', returned_fix: 'درستی کے لیے واپس', batch_rejected: 'اپ لوڈ مسترد', send_ready: 'بھیجنے کے لیے تیار نقدی', car_handover: 'گاڑی کی حوالگی', dispute_open: 'کھلے تنازعات', second_approval: 'دوسری منظوری', deposit_due: 'بینک میں جمع کرانی ہے', purchases_due: 'آج کی خریداری', count_approve: 'گنتی کی منظوری', count_recount: 'دوبارہ گنتی', stock_short: 'اسٹاک کے بغیر فروخت', risk_high: 'زیادہ خطرے کی رپورٹیں' }
+    kinds: { confirm_receipt: 'آپ کو بھیجی گئی نقدی وصول کریں', deputy_validate: 'منظوری کے لیے درخواستیں', deputy_batch: 'منظوری کے لیے اپ لوڈ', returned_fix: 'درستی کے لیے واپس', batch_rejected: 'اپ لوڈ مسترد', send_ready: 'بھیجنے کے لیے تیار نقدی', car_handover: 'گاڑی کی حوالگی', dispute_open: 'کھلے تنازعات', second_approval: 'دوسری منظوری', deposit_due: 'بینک میں جمع کرانی ہے', purchases_due: 'آج کی خریداری', count_approve: 'گنتی کی منظوری', count_recount: 'دوبارہ گنتی', stock_short: 'اسٹاک کے بغیر فروخت', risk_high: 'زیادہ خطرے کی رپورٹیں', diff_approve: 'وصولی کے فرق کی منظوری', deposit_confirm: 'جمع کی تصدیق', quote_approve: 'کوٹیشن کی منظوری', contract_approve: 'معاہدوں کی منظوری', quote_returned: 'واپس کی گئی کوٹیشن', contract_returned: 'واپس کیے گئے معاہدے', contract_renewal: 'تجدید کے قریب معاہدے', credit_over_limit: 'ادھار کی حد سے زیادہ گاہک' }
   }
 };
 // the greeting follows the clock in Riyadh (the owner, 2026-12-16): morning to noon, afternoon to five, then evening
@@ -919,8 +919,11 @@ function waEqRows_(sd, G, T) {
 // null. The report scopes it anyway, so naming another area's branch only gives an empty answer.
 function waPlace_(user, text) {
   var raw = String(text || '');
-  var byId = /^\s*#(city|loc):(.+?)\s*$/.exec(raw);
+  // "#loc:<id>", or "#loc:<id> | week": the period after the bar is waPeriod_'s
+  var byId = /^\s*#(city|loc|area):([^|]+?)\s*(?:\|.*)?$/.exec(raw);
+  if (/^\s*\|/.test(raw)) return null;
   if (byId) {
+    if (byId[1] === 'area') { var ar = readSheetRO_(SHEETS.CLUSTERS).filter(function (a) { return a && a.id === byId[2]; })[0]; return ar ? { city: null, locationId: null, clusterId: ar.id, name: waTrName_(ar.name, userLang_(user)) } : null; }
     if (byId[1] === 'city') return { city: byId[2], locationId: null, clusterId: null, name: waTrName_(byId[2], userLang_(user)) };
     var hit = readSheetRO_(SHEETS.LOCATIONS).filter(function (l) { return l && l.id === byId[2]; })[0];
     return hit ? { city: null, locationId: hit.id, clusterId: null, name: waTrName_(hit.name, userLang_(user)) } : null;
@@ -2182,6 +2185,7 @@ function waAnswer_(user, intent, out, text) {
     try {
       var vp = intent === 'report' || intent === 'cash' || intent === 'pending' ? null : waPlace_(user, text);
       var vis = waVision_(user, lang, vp, intent === 'report' ? f : null);
+      if (vis) out.vision = { h: String(vis.lines[0] || '').replace(/[*]/g, ''), outlook: vis.data.outlook, recommendations: vis.data.recommendations };
       if (vis && vis.lines.length) {
         var tail = lines.pop();
         if (lines.length && lines[lines.length - 1] !== '') lines.push('');
@@ -2684,6 +2688,53 @@ function waSendPaper_(e) {
   r = waSendDoc_({ to: waNumber_(u.phone), link: doc.link, filename: doc.filename, caption: fill_(WA_PAPER_CAP_[userLang_(u)] || WA_PAPER_CAP_.en, { name: name, day: day }) });
   return { ok: !!(r && r.ok), via: 'document', template: String(why).slice(0, 60), error: r && !r.ok ? String(r.error || r.code || '').slice(0, 60) : undefined };
 }
+// ---------- The Best Gas Newspaper screen (2026-12-28, the owner: "create a screen, its Best Gas Newspaper, cover all
+// data in the whatsapp chatbot, especially all data in the sharp pdf") ----------
+// Read-only. The answer is the chatbot's own page for the report asked (waAnswer_, the newspaper's extra pages included),
+// so the screen, the picture and the PDF can never disagree. Who: the people who read the sales report or the dashboard;
+// every figure is scoped by the actions waAnswer_ calls. req: {report, place: {city|areaId|locationId}, period, lang}.
+var NP_PERIOD_ = { yday: 'yesterday', today: 'today', week: 'week', month: 'this month', lastm: 'last month' };
+function npAllowed_(user) { return permAnyScreen_(user, ['scr_dashboard', 'scr_report', 'scr_comparison']); }
+function npPlaceText_(p) {
+  p = p || {};
+  var kind = p.locationId ? ['loc', p.locationId] : p.areaId ? ['area', p.areaId] : p.city ? ['city', p.city] : null;
+  return kind ? '#' + kind[0] + ':' + String(kind[1]).replace(/[|\r\n]/g, ' ').slice(0, 80) : '';
+}
+function npUser_(req, user) { return waAsLang_(user, ['ar', 'en', 'ur'].indexOf(req.lang) >= 0 ? req.lang : userLang_(user)); }
+// where the cars' section goes: after the branches, as waPaperAddCars_ puts it in the PDF
+function npCarsAt_(page, lang) {
+  var P = WA_PAPER_[lang] || WA_PAPER_.en, at = -1;
+  page.b.forEach(function (b, i) { if (at < 0 && b.k === 'section' && b.t !== P.sMoney && b.t !== P.sBranch) at = i; });
+  return at < 0 ? page.b.length : at;
+}
+function actionGetNewspaper_(req, user) {
+  if (!npAllowed_(user)) return { ok: false, error: 'forbidden' };
+  var u = npUser_(req, user), lang = userLang_(u), T = waT_(lang), keys = waMenuFor_(user), menu = [];
+  ['yday', 'today', 'week', 'mtd', 'lastm', 'full', 'report', 'monthly', 'collect', 'compare', 'cash', 'pending'].forEach(function (k) {
+    if (k === 'week') menu.push({ k: k, t: T.pWeek, n: '' });
+    else if (keys.indexOf(k) >= 0) menu.push({ k: k, t: T.btn[k] || k, n: T.menu[k] || '' });
+  });
+  var rep = String(req.report || 'yday');
+  if (!menu.some(function (m) { return m.k === rep; })) return { ok: false, error: 'invalid_input' };
+  var place = rep === 'full' || rep === 'cash' || rep === 'report' ? '' : npPlaceText_(req.place), pl = place ? waPlace_(u, place) : null;
+  var period = rep === 'week' ? 'week' : (rep === 'collect' || rep === 'compare') && hasOwn_(NP_PERIOD_, String(req.period || '')) ? NP_PERIOD_[req.period] : '';
+  var card = {}, text = place + (period ? ' | ' + period : '');
+  var said = waAnswer_(u, rep === 'week' ? 'yday' : rep, card, text);
+  var page = card.page && card.news ? waPaperPage_(card.page, card.news, lang) : card.page || null;
+  var day = card.news && card.news.carDay || null;
+  return { ok: true, report: rep, menu: menu, page: page, vision: card.vision || null, note: page ? '' : String(said || '').split('\n').map(function (x) { return x.replace(/[*\u200e\u200f]/g, '').trim(); }).filter(function (x) { return x && x.indexOf('http') < 0; })[0] || '',
+    cars: page && day ? { day: day, at: npCarsAt_(page, lang), place: pl ? { city: pl.city, clusterId: pl.clusterId, locationId: pl.locationId } : null } : null,
+    filename: 'BestGas-newspaper-' + rep + '-' + todayRiyadh_() + '.pdf' };
+}
+// the cars, asked apart because Odoo may take seconds: the section's blocks and its line for the front page
+function actionGetNewspaperCars_(req, user) {
+  if (!npAllowed_(user)) return { ok: false, error: 'forbidden' };
+  var p = req.place || {}, r = waPaperAddCars_({ userId: user.id, day: req.day, place: { city: p.city || null, clusterId: p.clusterId || null, locationId: p.locationId || null },
+    spec: { lang: userLang_(npUser_(req, user)), b: [{ k: 'lead', items: [] }] } });
+  if (!r.ok) return { ok: false, error: r.error || 'invalid_input' };
+  return { ok: true, blocks: r.spec.b.filter(function (b) { return b.k !== 'lead' && b.k !== 'section'; }), title: (r.spec.b.filter(function (b) { return b.k === 'section'; })[0] || {}).t || '', story: r.spec.b[0].items[0] || null };
+}
+
 // ---------- The same newspaper by email (2026-12-28, the owner: "daily mail at 8 am with the same news paper in
 // whatsapp with the sharp pdf for the admin and ceo") ----------
 // Meta refuses the WhatsApp paper until the account has a payment method, so it also goes by email, whatever the state

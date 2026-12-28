@@ -364,6 +364,29 @@ async function waPaperMorning(opt) {
   }
   return res;
 }
+// the newspaper screen's sharp PDF: the signed-in person's own getNewspaper (session, permission and scope checked there),
+// its cars, then the same drawing as the chat's, in the same line of one at a time
+async function newspaperPdf(text) {
+  const ask = async (action, more) => JSON.parse(contentOf(await runGs('doPost', { postData: { contents: JSON.stringify(Object.assign(JSON.parse(text), { action }, more)), type: 'text/plain' }, parameter: {} }, action, 'read', 40)));
+  const w = await ask('getNewspaper');
+  if (!w || !w.ok) return w || { ok: false, error: 'server_error' };
+  if (!w.page) return { ok: false, error: 'no_data', token: w.token };
+  if (waPdfWaiting >= 20) return { ok: false, error: 'busy', token: w.token };
+  if (w.cars) {
+    const c = await ask('getNewspaperCars', w.cars).catch(() => null);
+    if (c && c.ok && c.blocks.length) {
+      w.page.b.splice(w.cars.at, 0, { k: 'section', t: c.title, no: 0 }, ...c.blocks);
+      if (c.story && w.page.b[0].k === 'lead') w.page.b[0].items.splice(3, 0, c.story);
+      let no = 0; for (const b of w.page.b) if (b.k === 'section') b.no = ++no;
+    }
+  }
+  waPdfWaiting++;
+  try {
+    const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
+    const turn = waPdfChain.then(() => pdfInOwnProcess(w.page)); waPdfChain = turn.catch(() => {});
+    return { ok: true, b64: (await turn).toString('base64'), filename: w.filename, token: w.token };
+  } finally { waPdfWaiting--; }
+}
 // the same newspaper by email at 8 (WhatsApp.gs paperMailStart_): one PDF per language, drawn as the chat's is, sent
 // through the bridge as an attachment. Asked every quarter hour from 8 to noon and once after a start, and it sends only
 // to those who have not had today's: a failed send or a server that was down at 8 is made good, nobody gets it twice.
@@ -524,6 +547,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && (url.pathname === '/' || url.pathname === '/exec')) {
       const text = await readBody(req);
       let action = null; try { const p = JSON.parse(text); action = p && typeof p.action === 'string' ? p.action : null; } catch (e) { /* doPost answers bad_request */ }
+      if (action === 'newspaperPdf') return send(req, res, 200, JSON.stringify(await newspaperPdf(text)));
       const r = await runGs('doPost', { postData: { contents: text, type: 'text/plain' }, parameter: {} }, action, isRead(action) ? 'read' : 'write');
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), action, (Date.now() - t0) + 'ms');
       return send(req, res, 200, contentOf(r));

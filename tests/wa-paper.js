@@ -245,5 +245,39 @@ var carSpecs = {};
   check(r1.ok && r1.attached === 1 && got.attachments[0].n === 'n.pdf' && got.attachments[0].b.toString() === '%PDF-1', 'paper mail: the bridge attaches the PDF');
   var r2 = ctx.mail_({ to: 'a@example.test', subject: 's', body: 'b' }); check(r2.ok && r2.attached === 0 && !('attachments' in got), 'paper mail: other emails go as before');
 })();
+// ---- the Best Gas Newspaper screen: the chatbot's own pages, over the app ----
+(function () {
+  var mk = function (id, role, x) { c.writeRow(S.USERS, Object.assign({ id: id, name: id + ' Name', email: id + '@example.test', role: role, active: true, language: 'en', languageChosen: true }, x)); };
+  mk('nA', 'admin'); mk('nAm', 'cluster_manager'); mk('nCol', 'collector'); mk('nDr', 'driver'); mk('nSm', 'store_manager');
+  c.writeRow(S.CLUSTERS, { id: 'npC2', name: 'South', clusterManagerUserId: 'nAm' });
+  var st = c.readSheet(S.STORES).filter(function (x) { return x.id === 'npS12'; })[0]; st.storeManagerUserId = 'nSm'; c.writeRow(S.STORES, st); c.resetExecMemo_();
+  var get = function (id, q) { c.resetExecMemo_(); return c.actionGetNewspaper_(q || {}, U(id)); };
+  var a = get('nA'), card = {}; c.waAnswer_(U('nA'), 'yday', card, '');
+  var pdf = c.waPaperPage_(card.page, card.news, 'en'), strip = function (p) { var o = JSON.parse(JSON.stringify(p)); delete o.foot; return JSON.stringify(o); };
+  check(a.ok && strip(a.page) === strip(pdf), 'screen: every block of the PDF, figure for figure');
+  check(a.vision && a.vision.outlook.length && a.vision.recommendations.length, 'screen: the outlook and the recommendations of the chat come too');
+  check(a.cars && a.cars.day === yday && a.page.b[a.cars.at].k === 'section' && a.page.b[a.cars.at].t !== 'Branches', 'screen: the cars go after the branches');
+  check(a.menu.map(function (m) { return m.k; }).join() === 'yday,today,week,mtd,lastm,full,report,monthly,collect,compare,cash,pending' && a.menu.every(function (m) { return m.t; }), 'screen: every chatbot report is on it');
+  ['en', 'ar', 'ur'].forEach(function (lg) {
+    a.menu.forEach(function (m) {
+      var r = get('nA', { report: m.k, lang: lg, period: 'week' });
+      check(r.ok && (m.k === 'lastm' && !r.page ? !!r.note : r.page && r.page.lang === lg && r.page.b.length) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(r)), 'screen: ' + m.k + ' in ' + lg + ' (' + (r.error || r.note || 'ok') + ')');
+      if (process.argv[2]) fs.writeFileSync(process.argv[2] + '/scr-' + m.k + '-' + lg + '.json', JSON.stringify(r));
+    });
+  });
+  ['ar', 'en', 'ur'].forEach(function (lg) { check(c.PENDING_KINDS_.every(function (k) { return c.waT_(lg).kinds[k]; }), 'chatbot: every kind of waiting item has its name (' + lg + ')'); });
+  var hero = function (r) { var h = r.page.b.filter(function (b) { return b.k === 'hero'; })[0]; return Number(String(h.value).replace(/,/g, '')); };
+  var of = function (f, d) { return sum(live(function (e) { return e.date === d && f(Number(e.locationId.slice(3))); }), gross); };
+  check(near(hero(a), of(function () { return true; }, yday)) && near(hero(get('nA', { place: { locationId: 'npL3' } })), of(function (i) { return i === 3; }, yday)), 'screen: the total, and one branch alone, match the entries');
+  check(near(hero(get('nA', { place: { city: 'جدة' } })), of(function (i) { return i >= 11; }, yday)) && near(hero(get('nA', { place: { areaId: 'npC1' } })), of(function (i) { return i < 9; }, yday)), 'screen: one city, one area');
+  var wk = 0; for (var d = 1; d <= 7; d++) wk += of(function (i) { return i === 3; }, c.waAddDays_(today, -d));
+  check(near(hero(get('nA', { report: 'week', place: { locationId: 'npL3' } })), wk), 'screen: a branch and a period together');
+  var am = get('nAm'), amO = get('nAm', { place: { locationId: 'npL0' } });
+  check(near(hero(am), of(function (i) { return i >= 9; }, yday)) && JSON.stringify(am.page).indexOf('Al Yasmin') < 0, 'screen: an area manager sees his own branches only');
+  check(amO.ok && !(amO.page && hero(amO) > 0), 'screen: and nothing of another area when he asks for it');
+  check(get('nAm', { report: 'compare' }).error === 'invalid_input' && get('nA', { report: '__proto__' }).error === 'invalid_input' && get('nA', { report: 'constructor', period: 'constructor' }).error === 'invalid_input', 'screen: only the reports of his own chatbot menu');
+  check(get('nCol').error === 'forbidden' && get('nDr').error === 'forbidden' && c.actionGetNewspaperCars_({ day: yday }, U('nDr')).error === 'forbidden', 'screen: closed to those who do not read the sales reports');
+  check(!c.actionGetNewspaperCars_({ day: 'x' }, U('nA')).ok && c.actionGetNewspaperCars_({ day: yday }, U('nA')).ok, 'screen: the cars answer on their own');
+})();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

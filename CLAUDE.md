@@ -2642,3 +2642,11 @@ The owner asked for "automate send reports to every user and send reminders to e
   bridge as `msg.attachments [{name, mime, b64}]`; the bridge must answer `attached: 1`. `PAPER_MAIL=off` stops it.
 - **Order when deploying:** the bridge first (`bridge-deploy`, clasp), then the server: an old bridge would send the
   email without its file. Tests: `tests/wa-paper.js`, and `tests/server-smoke.mjs` end to end.
+
+## The Best Gas Newspaper screen, server side (2026-12-28, the owner)
+
+- `getNewspaper {report, place:{city|areaId|locationId}, period, lang}` returns the chatbot's own page (`waAnswer_` +
+  `waPaperPage_`), its menu, the outlook and recommendations, and where the cars go; `getNewspaperCars` the Odoo cars.
+  Nothing is worked out twice, so screen, picture and PDF agree. Readers: scr_dashboard, scr_report or scr_comparison;
+  figures scoped by the actions underneath. `newspaperPdf` is a route of server.mjs (not a .gs action): it asks both
+  with the person's own token, then draws the sharp PDF. `waPlace_` reads `#area:` and `#loc:<id> | week`.
