@@ -2699,3 +2699,17 @@ The owner asked for "automate send reports to every user and send reminders to e
 - Trap: the app styles bare `header` and `nav` globally, so the paper uses `div`. The server must be deployed first.
 - **WhatsApp use and people** (`waUseCard_`, Admin > Settings, admin only, 2026-12-28): the month's free messages and who may use
   the chatbot (`adminWhatsAppUse`; `data.users` null = everyone).
+
+## Route: the phone's look (2026-12-28)
+
+Phones only (`max-width:768px`, `msPhone_()`); a computer keeps its own look. The CSS is the last block before
+`</style>` (`rt-*`, tokens `--rt-*`, font Alexandria); keep it last. The functions sit just above `renderHome`
+(`RT_TXT_`, `rtCard_`, `rtHomePaint_`, `rtMyRoute_`, `rtHomeTidy_`, `rtSections_`, `rtFold_`, `rtFilter_`,
+`rtCollect_`, `rtTicket_`). They draw only: every amount comes from what the screen already had
+(`state.remaining`, `listDashboard`, `listHandoffs`, the Collections totals).
+
+- Order on a screen: the figure, what waits on you, the work, then one-line sections that open.
+- Amber (`--rt-amber`) means "it waits on you" and nothing else.
+- Filters sit behind one button (`rtFilter_`); the open state survives a redraw (`RT_FILT_`, `RT_OPEN_`).
+- A summary card can sit inside a fold, so a late `sdMount_` must use the present card's parent as its host.
+- `.me` steps carry ids in the rail's CSS: a state rule needs the same `:is(#eBasicWrap,…)` part to win.

@@ -39,6 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="(max-width:768px)">
 <style>
   /* Fold and navigate arrows (2026-10-05), one rule set: a closed row's arrow points the way
      the content reads from (en right, ar/ur left) = scaleX(var(--fx)); an open row's points down. */
@@ -7373,6 +7374,194 @@
     #app .rf-grp .ds-more{margin:2px auto 0;justify-self:center;}
   }
   @media print{ #app .card{box-shadow:none;} }
+  /* ==========================================================================================
+     ROUTE (2026-12-28, the owner: "start the mobile app redesign", "choose the better by u")
+     The phone only (768px and down); a computer keeps its own look. The screen follows the cash:
+     branch > you > collector > bank. Three rules everywhere: the figure first, filters behind one
+     button, one main button under the thumb. Amber (#F2A900) means one thing: it waits on you.
+     Keep this block after every other phone rule.
+     ========================================================================================== */
+  .rt-logo,.rt-host,.rt-wait,.rt-filt,.rt-tk,.rt-tk-b{display:none;}
+  @media (max-width:768px){
+    :root{--fb-font:'Alexandria',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Geeza Pro",Tahoma,sans-serif;--font-en:var(--fb-font);--font-ar:var(--fb-font);
+      --rt-page:#F5F7F3;--rt-ink:#1F2720;--rt-mute:#56615A;--rt-deep:#23372A;--rt-green:#4D6D51;--rt-amber:#F2A900;--rt-amber-soft:#FFF3D6;--rt-soft:#E4EBE2;--rt-line:#E1E7DE;--rt-line2:#B9C4B6;--rt-mid:#8DA88F;
+      --bg:#F5F7F3;--card:#FFFFFF;--text:#1F2720;--ink:#1F2720;--muted:#56615A;--border:#D5DDD2;--border-soft:#E1E7DE;--ms-bg:#F5F7F3;--ms-ink:#1F2720;--ms-mute:#56615A;--ms-e1:none;--ms-e2:0 6px 20px rgba(31,39,32,.10);--ms-r-lg:18px;--ms-r-md:16px;}
+    html:root body{background:var(--rt-page);background-image:none;color:var(--rt-ink);font-family:var(--fb-font);font-variant-numeric:tabular-nums;}
+    html[dir="rtl"]:root body{font-family:var(--fb-font);line-height:1.5;}
+    :root body .bgfx,:root body .city-wm{display:none !important;}
+    .num,.amt,.v,.vl{font-variant-numeric:tabular-nums;}
+
+    /* ---- top bar and title: plain ground, no line, no gloss ---- */
+    :root body .tb{background:rgba(245,247,243,.94);border:0;box-shadow:none;} :root body .tb::after{display:none;}
+    :root body .tb.ms-c{box-shadow:0 1px 0 var(--rt-line);}
+    :root body .tb .icon-btn,:root body .tb .icon-btn.notif-bell{background:#fff;border:0;box-shadow:inset 0 0 0 1px var(--rt-line);color:var(--rt-deep);}
+    :root body .notif-badge,:root body .ms-tb-ic .pill{background:var(--rt-amber);color:var(--rt-ink);}
+    .ms-lt{padding-block:10px 12px;} .ms-lt-h,html[dir="rtl"] .ms-lt-h{font-size:1.5rem;font-weight:700;line-height:1.35;letter-spacing:0;color:var(--rt-ink);} .ms-lt-d{color:var(--rt-mute);font-size:.875rem;font-weight:500;} .ms-lt-cal{display:none;}
+    :root body .ms-on .ms-stories-host{display:none;}
+
+    /* ---- tab bar: flat white, the open screen in deep green ---- */
+    :root body .ms-tab{background:#fff;border:0 !important;border-radius:0 !important;box-shadow:0 -1px 0 var(--rt-line) !important;-webkit-backdrop-filter:none;backdrop-filter:none;}
+    :root body .ms-tab::before,:root body .ms-tab::after{display:none;}
+    :root body .ms-tb{color:var(--rt-mute);} :root body .ms-tb.on{color:var(--rt-deep);} :root body .ms-tb-l{font-weight:500;font-size:.75rem;} :root body .ms-tb.on .ms-tb-l{font-weight:700;}
+    :root body .ms-tb.on .ms-tb-ic{background:none;box-shadow:none;} :root body .ms-tb.on::before{content:"";position:absolute;top:-6px;inset-inline:22%;height:3px;border-radius:0 0 3px 3px;background:var(--rt-deep);} :root body .ms-tb.on::after{display:none;}
+    :root body .ms-plus{margin-top:0;width:56px;height:52px;border-radius:16px;background:var(--rt-deep);box-shadow:none;border:0;} :root body .ms-plus-in{background:none;} :root body .ms-plus::before,:root body .ms-plus::after{display:none;}
+
+    :root body .ms-tb.on .ms-tb-ic::before{display:none;} :root body .ms-tab-in{align-items:stretch;padding-top:6px;} :root body .ms-tb{justify-content:flex-start;padding-top:7px;min-height:62px;} :root body .ms-tb-l{line-height:1.25;} :root body .ms-plus{align-self:center;}
+
+    /* ---- cards, titles, buttons, fields ---- */
+    :root body .ms-on #screenBody .card,:root body .ms-on #screenBody .card.no-collapse{border:0;border-radius:18px;box-shadow:none;margin:0 16px 12px;}
+    :root body .ms-on #screenBody .card .card{margin-inline:0;}
+    :root body .ms-on #screenBody .card > h2{font-size:1.0625rem;font-weight:700;border:0;padding-bottom:0;}
+    :root body .ms-on .sec-title{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:22px 0 8px;padding:0 20px;font-size:1.125rem;font-weight:700;color:var(--rt-ink);}
+    :root body .ms-on #screenBody > .tiles,:root body .ms-on #screenBody > .home-chips,:root body #screenBody > .col-stick,:root body #screenBody > .dsb,:root body #screenBody > .draft-bar,:root body #screenBody > .g2,:root body #screenBody > .el-older{margin-inline:16px;}
+    :root body .ms-on #screenBody .tile,:root body .ms-on #screenBody > .tiles .tile:not(.is-zero){background:#fff;border:0;box-shadow:none;border-radius:16px;}
+    :root body .ms-on #screenBody .list-item{border:1px solid var(--rt-line);box-shadow:none;}
+    :root body .ms-on #screenBody .btn,:root body .ms-sheet .btn,:root body .dr .btn{min-height:52px;border-radius:14px;font-weight:600;font-size:1rem;background-image:none;box-shadow:none;}
+    :root body .ms-on #screenBody .btn:not(.secondary):not(.ghost):not(.danger){background-color:var(--rt-deep);color:#fff;border:0;}
+    :root body .ms-on #screenBody .btn.secondary{background-color:var(--rt-soft);color:var(--rt-deep);border:0;}
+    :root body .ms-on #screenBody .btn{justify-content:center;text-align:center;} :root body .ms-on #screenBody .btn:active{transform:scale(.985);}
+    :root body .ms-on #screenBody .field label{font-size:.875rem;font-weight:600;color:var(--rt-ink);}
+    :root body .ms-on #screenBody .field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea,.dd-btn,.dp-btn){min-height:54px;border-radius:14px;border:1.5px solid var(--rt-line2);background-color:#fff;font-size:1.0625rem;color:var(--rt-ink);}
+    :root body .ms-on #screenBody .field :is(input,select,textarea,.dd-btn,.dp-btn):focus-visible{outline:3px solid rgba(35,55,42,.28);outline-offset:1px;border-color:var(--rt-deep);}
+    :root body .ms-on #screenBody .seg{background:var(--rt-soft);border:0;border-radius:14px;padding:4px;} :root body .ms-on #screenBody .seg button{border-radius:11px;border:0;background:none;color:var(--rt-mute);font-weight:600;} :root body .ms-on #screenBody .seg button.on{background:#fff;color:var(--rt-deep);box-shadow:none;}
+    :root body .ms-on #screenBody :is(.col-chip,.rp-periods button,.cus-chip){background:#fff;border:1px solid var(--rt-line);color:var(--rt-ink);font-weight:500;border-radius:12px;}
+    :root body #app .ms-on :is(.col-chip.on,.rp-periods button.on,.cus-chip.on),:root body #app.ms-on :is(.col-chip.on,.rp-periods button.on,.cus-chip.on){background:var(--rt-deep);color:#fff;border-color:var(--rt-deep);}
+
+    /* ---- the money summary: where it stands first, how it is reached under it; one quiet scope line ---- */
+    :root body .ms-on #screenBody .dsm-now{order:-1;background:var(--rt-deep);border-radius:18px;} :root body .ms-on #screenBody .dsm-how{border:1px solid var(--rt-line);} :root body .ms-on #screenBody .dsm-l{height:auto;min-height:48px;padding-block:8px;flex:none;} :root body .ms-on #screenBody .dsm-l .dsm-n{min-width:0;line-height:1.35;}
+    :root body .ms-on #screenBody .sd-scope,:root body .ms-on #screenBody .sd-scope.wide{padding:0;margin:0 0 12px;border:0;background:none;gap:0 14px;} :root body .ms-on .sd-sc-row{gap:6px;font-size:.875rem;color:var(--rt-mute);} :root body .ms-on .sd-sc-row b{font-weight:500;} :root body .ms-on .sd-sc-k{font-size:0;} :root body .ms-on .sd-sc-k .ic2{width:16px;height:16px;} :root body .ms-on .sd-sc-tag{display:none;}
+    :root body .ms-on .sd-per{display:none;}
+    :root body .ms-on.rt-at-home .rem-pill{display:none !important;} :root body .ms-on .rem-pill{margin-inline-start:8px;min-width:0;background:var(--rt-amber-soft);border:0;box-shadow:none;color:var(--rt-ink);} :root body .ms-on .rem-pill .rem-v{color:var(--rt-ink);} :root body .ms-on .rem-pill .rem-dot{display:none;} @media (max-width:389px){ :root body .ms-on .rem-pill{padding:0 10px;gap:5px;flex-shrink:1;overflow:hidden;} :root body .ms-on .rem-pill .rem-sh{font-size:.6875rem;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} :root body .ms-on .tb .tb-actions{gap:6px;} }
+
+    /* ---- the list filter: one row; its order and chips show once it is open or in use ---- */
+    :root body .ms-on #screenBody .card.lf{padding:0;} :root body .ms-on #screenBody .el-hub-lf{border:0;background:var(--rt-page);border-radius:14px;margin:12px 0;}
+    :root body .ms-on .lf-head{padding:0 14px;gap:8px;} :root body .ms-on .lf-toggle{min-height:52px;font-size:1rem;font-weight:600;} :root body .ms-on .lf:not(.open) .lf-sort,:root body .ms-on .lf:not(.open) .lf-clear,:root body .ms-on .lf-count{display:none;}
+    :root body .ms-on .lf-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 14px 12px;} :root body .ms-on .lf-chips[hidden]{display:none;} :root body .ms-on .lf-chip{flex:none;background:var(--rt-soft);color:var(--rt-deep);font-weight:500;}
+    :root body .ms-on .lf-body{padding:0 14px 14px;} :root body .ms-on .lf-results{background:none;color:var(--rt-mute);font-weight:500;padding:0;}
+
+    /* ---- folded sections: one line each, the figure screens stay short ---- */
+    :root body .ms-on .ds-all{margin:0 16px 10px;} :root body .ms-on #screenBody .card .ds-all{margin-inline:0;}
+    :root body .ms-on .ds-all > summary{border:0;border-radius:16px;min-height:60px;padding:12px 16px;background:#fff;} :root body .ms-on .ds-all > summary::before{order:2;margin-inline-start:auto;border-color:var(--rt-mute);}
+    :root body .ms-on .ds-all summary b{font-size:1rem;font-weight:600;color:var(--rt-ink);} :root body .ms-on .ds-all summary small{color:var(--rt-mute);}
+    :root body .ms-on #screenBody .ds-all > :is(.card,.tiles,.g2,.home-chips){margin-inline:0;} :root body .ms-on #screenBody .ds-all .g2 > .card{margin-inline:0;}
+    .ds-all > summary:focus-visible{outline:3px solid var(--rt-deep);outline-offset:2px;}
+
+    /* ---- the filter button ---- */
+    .rt-filt{all:unset;box-sizing:border-box;width:calc(100% - 32px);display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:0 16px;min-height:52px;border-radius:14px;background:#fff;color:var(--rt-ink);font-weight:600;font-size:1rem;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .rt-filt .ic2{flex:none;width:20px;height:20px;stroke:var(--rt-deep);fill:none;stroke-width:2;} .rt-filt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .rt-filt i{flex:none;width:8px;height:8px;border:solid var(--rt-mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s ease;} .rt-filt[aria-expanded="true"] i{transform:translateY(2px) rotate(225deg);}
+    .rt-filt:focus-visible,.rt-wait:focus-visible,.rt-go:focus-visible,.rt-lg button:focus-visible,.rt-tk-b:focus-visible{outline:3px solid var(--rt-deep);outline-offset:2px;}
+
+    /* ---- the route card ---- */
+    .rt-host{display:block;}
+    :root body .ms-on #screenBody .card.rt-card{background:none;padding:4px 4px 0;margin-bottom:14px;}
+    .rt-k{margin:0;font-size:1rem;font-weight:600;color:var(--rt-mute);line-height:1.5;}
+    .rt-v{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-weight:800;font-size:clamp(2.125rem,10.6vw,3rem);line-height:1.2;color:var(--rt-deep);} .rt-v small{font-size:1rem;font-weight:600;color:var(--rt-mute);}
+    .rt-sub{margin:4px 0 0;font-size:.9375rem;line-height:1.55;color:var(--rt-mute);}
+    .rt-rail{list-style:none;margin:16px 0 0;padding:6px 0 0;background:#fff;border-radius:22px;overflow:hidden;}
+    .rt-st{position:relative;padding:0 16px 0 0;padding-inline:58px 16px;}
+    .rt-st::before{content:"";position:absolute;inset-block:0;inset-inline-start:calc(30px - var(--w,3px) / 2);width:var(--w,3px);background:var(--rt-mid);} .rt-st:first-child::before{top:28px;}
+    .rt-st.zero::before{background:var(--rt-line2);}
+    .rt-nd{position:absolute;top:18px;inset-inline-start:18px;width:24px;height:24px;border-radius:50%;box-sizing:border-box;background:#fff;border:5px solid var(--rt-green);} .rt-st.zero .rt-nd{border-width:3px;border-color:var(--rt-line2);} .rt-st.wait .rt-nd{background:var(--rt-amber);border:4px solid #fff;box-shadow:0 0 0 3px var(--rt-amber);}
+    .rt-go{all:unset;box-sizing:border-box;width:100%;min-height:60px;padding:12px 0;display:flex;align-items:center;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;} .rt-go:disabled{cursor:default;}
+    .rt-t{flex:1;min-width:0;} .rt-t b{display:block;font-size:1rem;font-weight:600;line-height:1.4;color:var(--rt-ink);} .rt-t small{display:block;font-size:.8125rem;line-height:1.5;color:var(--rt-mute);}
+    .rt-a{flex:none;font-size:1.125rem;font-weight:700;color:var(--rt-ink);} .zero .rt-a{font-weight:500;font-size:.9375rem;color:var(--rt-mute);}
+    :root body .ms-on #screenBody .rt-st .btn.rt-act:not(.secondary):not(.ghost):not(.danger){width:100%;margin:0 0 14px;background-color:var(--rt-amber);color:var(--rt-ink);font-weight:700;min-height:48px;}
+    .rt-bank{margin-top:4px;background:var(--rt-deep);color:#fff;} .rt-bank .rt-go{padding:14px 16px;min-height:68px;} .rt-bank .rt-t b{color:#fff;} .rt-bank .rt-t small{color:#D3DED1;}
+    .rt-bank .rt-bi{flex:none;width:28px;height:28px;display:grid;place-items:center;} .rt-bank .ic2{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;}
+    .rt-sk{height:320px;border-radius:22px;background:#fff;margin:0 16px 14px;}
+
+    /* what waits on this person: the only amber strip on the page */
+    .rt-wait{all:unset;box-sizing:border-box;width:calc(100% - 32px);display:flex;align-items:center;gap:12px;margin:0 16px 14px;padding:0 16px;min-height:56px;border-radius:16px;background:var(--rt-amber-soft);color:var(--rt-ink);font-weight:600;font-size:1rem;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .rt-wait b{flex:none;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:15px;display:grid;place-items:center;background:var(--rt-amber);font-weight:800;} .rt-wait span{flex:1;} .rt-wait em{font-style:normal;font-size:.875rem;text-decoration:underline;text-underline-offset:4px;}
+    .rt-wait[hidden]{display:none;}
+
+    /* ---- Home: the greeting card's content now lives in the route card and the strip ---- */
+    :root body .ms-on #screenBody .hero.hero-compact{display:none;}
+    :root body .ms-on #screenBody .card.rg-card{padding:0;overflow:hidden;border-radius:16px;} :root body #app .rg-head{padding:12px 16px;min-height:60px;background:#fff;border:0;} :root body #app .rg-t,:root body #app .rg-t b{font-size:1rem;font-weight:600;color:var(--rt-ink);} :root body #app .rg-chev{border-color:var(--rt-mute);} html[dir="rtl"]:root body #app .rg-head[aria-expanded="false"] .rg-chev{transform:rotate(45deg);} html[dir="rtl"]:root body #app .rg-head[aria-expanded="true"] .rg-chev{transform:rotate(-45deg);} :root body #app .rg-body{padding:4px 16px 16px;} :root body #app .rg-k{background:var(--rt-page);border:0;} :root body #app .rg-k span{font-weight:600;}
+    :root body #app .rg-now.rg-busy{background:var(--rt-amber-soft);color:var(--rt-ink);} :root body #app .rg-now button{background:var(--rt-amber);color:var(--rt-ink);min-height:44px;}
+
+    /* ---- Collections: the four-part bar ---- */
+    .rt-bar{display:flex;gap:3px;height:22px;margin:14px 0 6px;border-radius:11px;overflow:hidden;background:var(--rt-soft);} .rt-bar i{display:block;min-width:4px;}
+    .rt-lg{list-style:none;margin:10px 0 0;padding:4px 16px;background:#fff;border-radius:18px;} .rt-lg li + li{border-top:1px solid var(--rt-line);}
+    .rt-lg button{all:unset;box-sizing:border-box;width:100%;min-height:54px;display:flex;align-items:center;gap:12px;cursor:pointer;} .rt-lg i{flex:none;width:14px;height:14px;border-radius:5px;} .rt-lg span{flex:1;font-weight:500;} .rt-lg b{font-size:1.0625rem;font-weight:700;}
+
+    /* ---- Handovers: a ticket shows its amount, its place on the route, one button ---- */
+    .rt-tk{display:grid;grid-template-columns:repeat(4,1fr);margin:2px 12px 12px;padding:0;list-style:none;}
+    .rt-tk li{position:relative;padding-top:20px;text-align:center;font-size:.75rem;line-height:1.35;color:var(--rt-mute);} .rt-tk li::before{content:"";position:absolute;top:6px;inset-inline:-50% 50%;height:3px;background:var(--rt-line2);} .rt-tk li:first-child::before{display:none;}
+    .rt-tk li::after{content:"";position:absolute;top:1px;left:50%;width:13px;height:13px;margin-left:-6.5px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid var(--rt-line2);z-index:1;}
+    .rt-tk li.done::before,.rt-tk li.at::before{background:var(--rt-green);} .rt-tk li.done::after{background:var(--rt-green);border-color:var(--rt-green);} .rt-tk li.at::after{top:-1px;width:17px;height:17px;margin-left:-8.5px;background:var(--rt-deep);border-color:var(--rt-deep);} .rt-tk li.at{color:var(--rt-ink);font-weight:700;} .rt-tk.mine li.at::after{background:var(--rt-amber);border-color:var(--rt-amber);}
+    :root body .ms-on #screenBody .btn.rt-tk-b{display:block;width:calc(100% - 24px);margin:0 12px 12px;} :root body .ms-on #screenBody .ho-item.open > .rt-tk-b{display:none;}
+    :root body .ms-on #screenBody .list-item.ho-item{background:#fff;border-radius:18px;} :root body .ms-on #screenBody .ho-item .ho-ic{display:none;}
+    :root body .ms-on #screenBody .ho-sum{grid-template-columns:minmax(0,1fr) 16px;padding:14px 14px 10px;} :root body .ms-on #screenBody .ho-what{grid-template-columns:minmax(0,1fr);row-gap:4px;}
+    :root body .ms-on #screenBody .ho-item .ho-k{font-size:.9375rem;font-weight:600;} :root body .ms-on #screenBody .ho-item .ho-k .tx-no{display:block;width:max-content;margin:0 0 4px;border:0;padding:0;background:none;}
+    :root body .ms-on #screenBody .ho-item .ho-amt{order:-1;text-align:start;font-size:1.75rem;font-weight:800;line-height:1.25;color:var(--rt-deep);} :root body .ms-on #screenBody .ho-item .ho-who{font-size:.875rem;color:var(--rt-mute);}
+    :root body .ms-on .ho-hub :is(.eh-last,.eh-none){display:none;}
+    :root body .ms-on #screenBody .card.ho-wait{background:none;padding:0;} :root body .ms-on #screenBody .card.ho-wait > h2{margin:0 4px 10px;padding:0;background:none;}
+    :root body .ms-on #screenBody .ho-hub .hh-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;} :root body .ms-on #screenBody .hh-k{flex-direction:column;align-items:flex-start;gap:2px;padding:12px 10px;border:0;border-radius:14px;background:var(--rt-page);} :root body .ms-on #screenBody .hh-k.warn{background:var(--rt-amber-soft);} :root body .ms-on #screenBody .hh-k.bad{background:#FBE7E5;}
+    :root body .ms-on #screenBody .hh-k b{order:-1;font-size:1.5rem;line-height:1.2;} :root body .ms-on #screenBody .hh-k span{flex:none;font-size:.8125rem;line-height:1.35;} :root body .ms-on #screenBody .hh-k i{margin-top:auto;font-size:.75rem;}
+    :root body .ms-on #screenBody .el-hub-head h2{display:none;} :root body .ms-on #screenBody .el-hub-acts,:root body .ms-on #screenBody .el-hub-acts .btn{width:100%;} :root body .ms-on #screenBody .el-hub-acts{display:grid;gap:8px;}
+    :root body .ms-on .ho-hub .hh-tabs{display:flex;} :root body .ms-on .ho-hub .hh-tabs button{flex:1;padding-inline:4px;justify-content:center;} :root body .ms-on .ho-hub .hh-tabs .ic2{display:none;} :root body .ms-on .ho-hub .hh-tabs [data-v="list"]{order:-1;}
+    :root body .ms-on #screenBody .ho-item > .ho-sum{background:none;} :root body .ms-on .ho-item .ho-foot{flex-direction:column;align-items:flex-start;} :root body .ms-on .ho-item .ho-when{text-align:start;color:var(--rt-mute);}
+    :root body .ms-on #screenBody > .sf-note{margin:0 20px 12px;padding:0;border:0;background:none;color:var(--rt-mute);font-size:.8125rem;}
+    :root body .ms-on #screenBody .rp-head{display:flex;flex-direction:column;align-items:stretch;gap:10px;} :root body .ms-on #screenBody .rp-head > h2{margin:0;} :root body .ms-on #screenBody .rp-head .ex-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0;} :root body .ms-on #screenBody .rp-head :is(.ex-btn,.chip,.btn){min-height:44px;border-radius:12px;max-width:100%;}
+    :root body .ms-on #screenBody .dp-has > .ho-sum{padding-inline-start:48px;}
+    :root body .el-fab{display:none !important;}
+
+    /* ---- the report's views: one strip that slides, its groups named in it ---- */
+    :root body .ms-on .rp-tabs{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 10px;margin:0 -16px;} :root body .ms-on .rp-gb{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;width:auto;} :root body .ms-on .rp-gb + .rp-gb{border-inline-start:1px solid var(--rt-line2);padding-inline-start:12px;margin-inline-start:4px;} :root body .ms-on .rp-tg{flex:none;width:auto;margin:0;font-size:.8125rem;font-weight:500;color:var(--rt-mute);}
+    :root body .ms-on #screenBody .rp-tab{flex:none;min-height:44px;border-radius:12px;background:#fff;border:1px solid var(--rt-line);color:var(--rt-ink);font-weight:500;} :root body .ms-on #screenBody .rp-tab.on{background:var(--rt-deep);border-color:var(--rt-deep);color:#fff;font-weight:600;}
+
+    /* ---- the entry form: steps as stations on the same rail ---- */
+    :root body .ms-on #screenBody .rt-form{padding:16px;}
+    .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,#eSalesWrap,.me){position:relative;}
+    :root body .ms-on #screenBody .rt-form :is(#eBasicWrap,#eLinesWrap,#ePurchStep,.me){margin:0;padding-block:12px;padding-inline:34px 0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;opacity:1;}
+    .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,.me)::before{content:"";position:absolute;inset-block:-24px 0;inset-inline-start:9px;width:4px;background:var(--rt-line2);}
+    .rt-form #eBasicWrap::before{top:22px;}
+    .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,.me)::after{content:"";position:absolute;top:22px;inset-inline-start:0;width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid var(--rt-line2);}
+    .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,.me).rt-ok::before{background:var(--rt-green);} .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,.me).rt-ok::after{border:0;background:var(--rt-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;}
+    .rt-form :is(#eBasicWrap,#ePurchStep,#eLinesWrap,.me).flow-now::after{border:4px solid #fff;background:var(--rt-amber);box-shadow:0 0 0 3px var(--rt-amber);}
+    :root body .ms-on #screenBody .rt-form [data-locked]{opacity:.62;}
+    :root body .ms-on .rt-form .e-dock{border:0;border-radius:18px;background:var(--rt-deep);color:#fff;box-shadow:0 8px 24px rgba(31,39,32,.22);} :root body .ms-on .rt-form .e-dock :is(span,small){color:#D3DED1;} :root body .ms-on .rt-form .e-dock-net b{color:#fff;font-size:1.375rem;} :root body .ms-on #screenBody .rt-form .e-dock #eSubmit{background-color:#fff;color:var(--rt-deep);} :root body .ms-on #screenBody .rt-form .e-dock #eDraft{background-color:rgba(255,255,255,.14);color:#fff;}
+    :root body .ms-on #screenBody .rt-form .e-dock .e-dock-net *{opacity:1;} :root body .ms-on #screenBody .rt-form .e-dock .e-dock-net :not(b){color:#D3DED1;}
+    :root body .ms-on .rt-form .e-dock{padding:10px 12px;gap:8px;} :root body .ms-on #screenBody .rt-form .e-dock .btn{padding-inline:14px;flex:none;} :root body .ms-on .rt-form .e-dock :is(span,small){font-size:.75rem;line-height:1.3;}
+    .rt-form .e-dock .ic2{stroke:currentColor;}
+
+    .rt-form .me .me-toggle{padding:4px 0;min-height:48px;} .rt-form .me[data-state="closed"] .me-t span{display:none;} .rt-form .me .me-body{padding-inline:0;} .rt-form .me .me-t b{font-size:1rem;font-weight:600;}
+
+    /* ---- the collector's own Home ---- */
+    html body.body-x #screenBody > .ch-wrap,html:root body #screenBody > .ch-wrap{padding:0 16px;} :root body .ms-on #screenBody .ch-wrap > :is(.card,section,div){margin-inline:0;} :root body .ms-on .ch-hello{color:var(--rt-mute);font-weight:500;}
+    :root body .ms-on .soa-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;} :root body .ms-on .soa-bar .chip{min-height:44px;justify-content:center;border-radius:12px;background:var(--rt-soft);color:var(--rt-deep);font-weight:500;} :root body .ms-on .soa-bar .chip::before{display:none;} :root body .ms-on .soa-bar .chip.on{background:var(--rt-deep);color:#fff;} :root body .ms-on .soa-bar .field{margin:0;min-width:0;} :root body .ms-on #screenBody .soa-bar .field :is(input,.dp-btn){font-size:.875rem;padding-inline:10px;}
+    :root body .ms-on .soa-head > *{background:var(--rt-page);} :root body .ms-on .soa-head .soa-close{background:var(--rt-deep);}
+    :root body .ms-on .ch-hero{background:var(--rt-deep);border-radius:22px;box-shadow:none;} :root body .ms-on .ch-cta{background:var(--rt-amber);color:var(--rt-ink);border-radius:14px;box-shadow:none;}
+    :root body .ms-on .ch-card{border:0;border-radius:18px;box-shadow:none;background:#fff;}
+
+    :root body .ms-on #screenBody .tabs > button{min-height:44px;border-radius:12px;background:#fff;border:1px solid var(--rt-line);color:var(--rt-ink);font-weight:500;} :root body .ms-on #screenBody .tabs > button.active{background:var(--rt-deep);border-color:var(--rt-deep);color:#fff;font-weight:600;}
+    :root body .ms-on #screenBody .us-invite-bar{margin:0 16px 12px;} :root body .ms-on #screenBody .us-invite-open{width:100%;margin:0;} :root body .ms-on #screenBody :is(.dd-btn,select){background-color:#fff;}
+    :root body .ms-on #screenBody .chip:not(.on){background:var(--rt-soft);color:var(--rt-deep);}
+
+    :root body .ms-on #screenBody :is(.cus-search,.pv-q,.crp-find){min-height:52px;border:1.5px solid var(--rt-line2);border-radius:14px;background:#fff;} :root body .ms-on #screenBody :is(.cus-search,.pv-q,.crp-find) input[type="search"]{min-height:48px;border:0 !important;background:none !important;box-shadow:none !important;outline:0;}
+
+    :root body .btn.secondary{background:var(--rt-soft);color:var(--rt-deep);} :root body .btn:not(.secondary):not(.ghost):not(.danger){background-color:var(--rt-deep);background-image:none;color:#fff;}
+
+    :root body .ms-on #screenBody .card:is(.cus-hero,.crp-hero) > h2,:root body .ms-on #screenBody .card:is(.cus-hero,.crp-hero) h2{color:#fff;}
+
+    /* ---- sheets ---- */
+    :root body :is(.ms-sheet-p,.act-panel){border-radius:24px 24px 0 0;} .msn-it{border-radius:16px;}
+
+    /* ---- sign in ---- */
+    .brand-page.si:not(.si-code){background:var(--rt-page);} .brand-page.si:not(.si-code) .si-stage{background:var(--rt-deep);border-radius:0 0 30px 30px;padding-bottom:26px;}
+    .brand-page.si:not(.si-code) :is(.si-emblem,.lg3d-word,.si-reach,.si-tag,.si-name){display:none !important;}
+    .rt-logo{display:block;width:min(196px,50vw);height:auto;margin:10px auto 18px;}
+    .brand-page.si:not(.si-code) .si-chain{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:360px;}
+    .si:not(.si-code) .si-copy{width:100%;display:flex;justify-content:center;} .si-chain li{position:relative;flex-direction:column;gap:8px;font-size:.875rem;font-weight:500;line-height:1.35;color:#E9EFE6;text-align:center;} .si-chain li .ic2{position:relative;z-index:1;box-sizing:border-box;width:44px;height:44px;padding:10px;border-radius:50%;background:#35503D;stroke:#fff;} .si-chain li:last-child .ic2{background:#F2EEE4;stroke:var(--rt-deep);}
+    .si-chain li + li::before{position:absolute;top:20px;inset-inline:-50% 50%;width:auto;margin:0;height:4px;background:#6F8E73;border-radius:0;}
+    .brand-page.si:not(.si-code) .si-sheet{background:none;box-shadow:none;border-radius:0;padding-top:24px;}
+    .brand-page.si:not(.si-code) .login-lang{order:9;margin:14px 0 0;background:var(--rt-soft);} .si .si-h,html[dir="rtl"] .si .si-h{font-size:1.5rem;font-weight:700;color:var(--rt-ink);} .si .si-sub{color:var(--rt-mute);}
+    .si .login-card .field input{height:56px;border-color:var(--rt-line2);} :root body .si .login-card button.btn::after{display:none;} :root body .si .login-card button.btn,:root body .si .login-card button.btn:hover{background:var(--rt-deep);border-radius:14px;box-shadow:none;font-weight:700;} .si .login-card button.btn .si-bf{display:none;}
+  }
+  @media (max-width:768px) and (max-height:720px){ .rt-logo{width:130px;margin:0 auto 10px;} .brand-page.si:not(.si-code) .si-stage{padding-bottom:16px;} .si-chain li .ic2{width:36px;height:36px;padding:8px;} .si-chain li + li::before{top:16px;} }
+  @media (prefers-reduced-motion:reduce){ .rt-filt i{transition:none;} :root body .ms-on #screenBody .btn:active{transform:none;} }
 </style>
 </head>
 <body>
@@ -9685,7 +9874,7 @@ function renderLogin(still){
   var steps = [['cash', 'in_s1'], ['handoffs', 'in_s2'], ['bank', 'in_s3']];
   var box = el('<div class="brand-page si si-still' + (still === true ? ' si-cityoff' : '') + '" lang="' + esc(state.lang) + '">' +
     '<div class="si-stage">' +
-      siEmblem_() + lg3dWords_() + siHero_() +   // the flying cylinder, sounds, city bubbles and the date are off (2026-12-03, the owner); the cities are one line under the tagline (siReach_)
+      '<img class="rt-logo" src="' + LOGO_SRC + '" alt="Best Gas Carrier Co.">' + siEmblem_() + lg3dWords_() + siHero_() +   // the flying cylinder, sounds, city bubbles and the date are off (2026-12-03, the owner); the cities are one line under the tagline (siReach_)
       '<div class="si-copy"><h1 class="si-name brand-title">'+esc(t('appName'))+'</h1>' +
       '<p class="si-tag brand-tagline" lang="' + esc(state.lang) + '">'+esc(t('appTagline'))+'</p>' + siReach_() +
       '<ol class="si-chain">' + steps.map(function(st){ return '<li>' + icon_(st[0]) + '<span>' + esc(t(st[1])) + '</span></li>'; }).join('') + '</ol></div>' +
@@ -11731,7 +11920,7 @@ function renderShell(){
 
   // ---- phone bottom switcher: every screen for this role ----
   root.appendChild(msPhone_() ? msTabBar_(navItems, badge, justNavigated) : buildBottomSwitcher_(navItems, badge, justNavigated));
-  if (msPhone_()) { root.classList.add('ms-on'); msStoriesPaint_(); }
+  if (msPhone_()) { root.classList.add('ms-on'); root.classList.toggle('rt-at-home', state.screen === 'home'); msStoriesPaint_(); }
   // one guard entry, on every device, so the first Back closes a sheet instead of leaving the app
   if (!MS_HIST_INIT_) { MS_HIST_INIT_ = true; try { history.replaceState({ msScreen: state.screen, msRoot: 1 }, ''); history.pushState({ msScreen: state.screen }, ''); } catch (e) {} }
 
@@ -12924,7 +13113,7 @@ function refreshPending_(opts){
       return;
     }
     state.pend = { items: res.items || [], total: res.total != null ? res.total : (res.items || []).length };
-    state.remaining = res.remaining || null; remPaint_();
+    state.remaining = res.remaining || null; remPaint_(); rtHomePaint_();
     setNotifCount(state.pend.total);
     pendHeroPaint_();
     try { rgNowPaint_(); } catch (eR) {}
@@ -12943,7 +13132,7 @@ function refreshPending_(opts){
 // 2026-12-03: "auto collapse"); one tap shows them, for the rest of the visit.
 var PEND_HERO_OPEN_ = false;
 function pendHeroPaint_(){
-  try { msStoriesPaint_(); } catch (e) {}
+  try { msStoriesPaint_(); rtWaitPaint_(); } catch (e) {}
   var hero = qs('.hero');
   if (!hero || !state.pend) return;
   var p = state.pend, items = p.items || [], total = p.total || 0;
@@ -19458,9 +19647,11 @@ function renderDashboard(body, animate){
     function open(key, extra){ return function(){ openMetric_(key, ctx, extra); }; }
     body.innerHTML = '';
     var T = report.totals;
-    body.appendChild(dashFilterBar_(function(){ renderDashboard(body, true); }));
+    var rtDf = dashFilterBar_(function(){ renderDashboard(body, true); });
+    body.appendChild(rtDf);
+    rtFilter_(rtDf, 'dashboard', DASH_F_ && DASH_F_.from && DASH_F_.to ? perWords_(DASH_F_.from, DASH_F_.to) : t('col_p_all'));
     // the section bar is built once the whole page is drawn (2026-11-29)
-    setTimeout(function(){ try { if (body.isConnected) dashSectionBar_(body); } catch (eS) {} }, 0);
+    setTimeout(function(){ try { if (body.isConnected) { if (msPhone_()) rtSections_(body, 1); else dashSectionBar_(body); } } catch (eS) {} }, 0);
     // the smart dashboard (2026-10-26): the filter's entries; the period before arrives a moment later
     try {
       var F0 = DASH_F_ || {}, prD = sdPrev_(F0.from, F0.to);
@@ -21061,7 +21252,8 @@ function roleGuideCard_(){
   var can = {}; navItemsForRole_().forEach(function(it){ can[it[0]] = 1; });
   var kpis = g.kpi.filter(function(k){ return can[k[0]]; });
   var key = 'bgc_roleGuide_' + state.user.id, open = true;
-  try { open = localStorage.getItem(key) !== '0'; } catch (e) {}
+  // on a phone it starts as one line; what the person chose is kept (2026-12-28)
+  try { var rgV = localStorage.getItem(key); open = rgV == null ? !msPhone_() : rgV !== '0'; } catch (e) {}
   var card = el('<section class="card rg-card no-collapse" aria-labelledby="rgTitle">' +
     '<button type="button" class="rg-head" aria-expanded="' + open + '" aria-controls="rgBody">' +
       '<span class="rg-t" id="rgTitle">' + esc(t('rg_title')) + '<b>' + esc(roleLabel(state.user.role)) + '</b></span>' +
@@ -21095,6 +21287,149 @@ function rgNowPaint_(card){
     : '<span>' + esc(t('rg_none')) + '</span>';
   var b = qs('button', host); if (b) b.addEventListener('click', function(){ pendOpen_(); });
 }
+// ---------- Route: the phone's look (2026-12-28) ----------
+// Draws only. Every amount here is one the screen or the server already gives (state.remaining, listDashboard,
+// listHandoffs, colCompute_); nothing is asked, saved or worked out in a new way.
+var RT_TXT_ = {
+  en: { way:'Cash on its way to the bank', waySub:'The steps below add up to this figure', clear:'Nothing is on its way now', confirm:'To confirm', held:'With you', sent:'Sent, not received yet', bConfirm:'Confirm', bHand:'Hand over', bReview:'Review', bOpen:'Check and confirm', filt:'Filters', banked:'{p}% of {a} is already in the bank', more:'Yesterday at a glance', st:['Branch','Area','Collector','Bank'], route:'Where this cash is' },
+  ar: { way:'نقدية في الطريق إلى البنك', waySub:'مجموع المراحل أدناه يساوي هذا الرقم', clear:'لا توجد نقدية في الطريق الآن', confirm:'بانتظار تأكيدك', held:'لديك', sent:'أُرسلت ولم تُستلم بعد', bConfirm:'تأكيد', bHand:'تسليم', bReview:'مراجعة', bOpen:'راجع وأكّد', filt:'التصفية', banked:'{p}% من {a} وصلت إلى البنك', more:'أمس في لمحة', st:['الفرع','المنطقة','المحصّل','البنك'], route:'أين هذه النقدية' },
+  ur: { way:'بینک کے راستے میں نقد', waySub:'نیچے کے مراحل کا مجموعہ یہی رقم ہے', clear:'اس وقت کوئی نقد راستے میں نہیں', confirm:'آپ کی تصدیق باقی', held:'آپ کے پاس', sent:'بھیجی گئی، ابھی وصول نہیں ہوئی', bConfirm:'تصدیق', bHand:'حوالے کریں', bReview:'جائزہ', bOpen:'دیکھ کر تصدیق کریں', filt:'فلٹر', banked:'{a} میں سے {p}% بینک پہنچ چکا', more:'گزشتہ کل ایک نظر میں', st:['برانچ','ایریا','وصول کنندہ','بینک'], route:'یہ نقد کہاں ہے' }
+};
+function rtT_(k){ return (RT_TXT_[state.lang] || RT_TXT_.ar)[k]; }
+function rtNum_(v){ return '<bdi dir="ltr">' + esc(money(v)) + '</bdi>'; }
+// the card: one figure, then the stations in order; the line is as thick as the cash standing there
+function rtCard_(o){
+  var mx = Math.max.apply(null, o.steps.map(function(s){ return Math.abs(Number(s.v || 0)); }).concat([1]));
+  var c = el('<section class="card rt-card no-collapse"><p class="rt-k">' + esc(o.label) + '</p><p class="rt-v num">' + rtNum_(o.total) + '<small>' + esc(t('ui_sar')) + '</small></p>' +
+    (o.sub ? '<p class="rt-sub">' + esc(o.sub) + '</p>' : '') + '<ol class="rt-rail"></ol></section>');
+  var ol = qs('.rt-rail', c);
+  o.steps.forEach(function(s){
+    var on = s.v != null && Math.abs(s.v) > 0.004, w = on ? Math.round(3 + 13 * Math.abs(s.v) / mx) : 3;
+    var li = el('<li class="rt-st' + (on ? '' : ' zero') + (on && s.wait ? ' wait' : '') + '" style="--w:' + w + 'px"><span class="rt-nd" aria-hidden="true"></span><button type="button" class="rt-go"' + (on && s.open ? '' : ' disabled') + '>' +
+      '<span class="rt-t"><b>' + esc(s.label) + '</b>' + (s.sub ? '<small>' + esc(s.sub) + '</small>' : '') + '</span><span class="rt-a num">' + (s.v == null ? '…' : on ? rtNum_(s.v) : esc(t('rem_none'))) + '</span></button></li>');
+    if (on && s.open) qs('.rt-go', li).addEventListener('click', s.open);
+    if (on && s.act) { var b = el('<button type="button" class="btn rt-act">' + esc(s.actLabel) + '</button>'); b.addEventListener('click', s.act); li.appendChild(b); }
+    ol.appendChild(li);
+  });
+  var bk = el('<li class="rt-bank"><button type="button" class="rt-go"' + (o.bank ? '' : ' disabled') + '><span class="rt-bi" aria-hidden="true">' + icon_('bank') + '</span><span class="rt-t"><b>' + esc(t('rem_s6')) + '</b><small>' + esc(t('rem_s6d')) + '</small></span></button></li>');
+  if (o.bank) qs('button', bk).addEventListener('click', o.bank);
+  ol.appendChild(bk);
+  return c;
+}
+function rtCan_(k){ return navItemsForRole_().some(function(it){ return it[0] === k; }); }
+// Home for the company-wide roles: the same chain and the same figure as the header's drawer (remChain_)
+function rtHomePaint_(){
+  var host = qs('.rt-host[data-rt="co"]'); if (!host) return;
+  var r = state.remaining;
+  if (!r || !r.stages) { if (state.pend) host.innerHTML = ''; return; }
+  var s = r.stages, n = function(v){ return Number(v || 0); }, sh = n(s.short), dep = permHas_('deputy_validate') && rtCan_('deputyReview');
+  function st(k, v, go, stages, x){ var p = Object.assign({ t: k, d: t(k + 'd'), v: v, go: go, st: stages }, x || {}); return { label: t(k), v: v, open: rtCan_(go) || rtCan_('handoffs') || rtCan_('dashboard') ? function(){ remStepDrawer_(p); } : null }; }
+  var steps = [st('rem_s1', n(s.entered), 'entries', ['notHanded']), st('rem_s2', n(s.branch), 'handoffs', ['carBranch']), st('rem_s3', n(s.area), 'handoffs', ['branchArea']), st('rem_s4', n(s.deputy), 'deputyReview', ['deputy']),
+    st('rem_s5', n(s.collector) + n(s.collectorWay), 'collections', ['onway', 'held'])];
+  if (dep) { steps[3].wait = true; steps[3].actLabel = rtT_('bReview'); steps[3].act = function(){ goScreen_('deputyReview'); }; }
+  if (Math.abs(sh) > 0.004) steps.push(Object.assign(st('rem_s7', sh, 'handoffs', [], { short: true }), { sub: t(sh > 0 ? 'rem_s7d' : 'rem_s7o') }));
+  host.innerHTML = '';
+  host.appendChild(rtCard_({ label: t('rem_label'), total: n(r.amount), sub: r.oldestHeld ? t('rem_old').replace('{t}', relTime_(r.oldestHeld)) : '', steps: steps, bank: rtCan_('collections') ? function(){ goScreen_('collections'); } : null }));
+}
+// Home for everyone else: what I must confirm, what I hold, what I sent; the three add up to the figure
+function rtMyRoute_(host, res, pendCard){
+  var sum = function(l){ return (l || []).reduce(function(a, h){ return a + Number(h.amount || 0); }, 0); };
+  var pend = res.pendingForMe || [], held = res.heldByMe || [], hv = Number(res.heldAmount || 0), blind = pend.some(function(h){ return h.blind; });
+  function list(title, l){ return function(){ cardDrawer_({ title: title, items: hoItems_(l) }); }; }
+  function cnt(l){ return l && l.length ? t('pq_count').replace('{n}', l.length) : ''; }
+  function draw(sent){
+    var pv = sum(pend), sv = sent ? sum(sent) : null, tot = Math.round((pv + hv + Number(sv || 0)) * 100) / 100;
+    var canSend = ['driver', 'store_manager', 'cluster_manager'].indexOf(state.user.role) >= 0;
+    host.innerHTML = '';
+    host.appendChild(rtCard_({ label: rtT_('way'), total: tot, sub: blind ? '' : rtT_(tot > 0.004 ? 'waySub' : 'clear'), bank: rtCan_('collections') ? function(){ goScreen_('collections'); } : null, steps: [
+      { label: rtT_('confirm'), sub: cnt(pend), v: pv, wait: true, open: list(rtT_('confirm'), pend), actLabel: rtT_('bConfirm'), act: pendCard ? function(){ pendCard.scrollIntoView({ block: 'start', behavior: msStill_() ? 'auto' : 'smooth' }); var f = qs('.ho-item', pendCard); if (f && pend.length === 1 && f._hoSet) f._hoSet(true); } : null },
+      { label: rtT_('held'), sub: cnt(held), v: hv, wait: canSend, open: list(rtT_('held'), held), actLabel: rtT_('bHand'), act: canSend ? function(){ state.rtSend = true; goScreen_('handoffs'); } : null },
+      { label: rtT_('sent'), sub: cnt(sent), v: sv, open: list(rtT_('sent'), sent) } ] }));
+  }
+  draw(null);
+  // the very question the feed below asks: one trip for both
+  api('listHandoffs', { recentDays: 5, feed: true }, { silent: true }).then(function(r){
+    if (!host.isConnected) return;
+    draw(((r && r.ok && r.handoffs) || []).filter(function(h){ return h.fromUserId === state.user.id && (h.status === 'pending' || h.status === 'pending_deputy'); }));
+  });
+}
+// what waits on this person: the count, one tap to the list the bell opens
+function rtWaitPaint_(){
+  var b = qs('.rt-wait'), n = state.pend ? state.pend.total || 0 : 0; if (!b) return;
+  b.hidden = !n; b.innerHTML = '<b class="num">' + n + '</b><span>' + esc(t('pa_bell')) + '</span><em>' + esc(t('pa_all')) + '</em>';
+}
+// A section title and what follows it become one line that opens. What a person opened stays open on a redraw.
+var RT_OPEN_ = {};
+function rtFold_(title, sub, nodes, before, host){
+  var k = state.screen + '|' + title, d = dsFold_(title, sub || '', null);
+  d.classList.add('rt-fold');
+  if (!sub) { var sm = qs('small', d); if (sm) sm.remove(); }
+  host.insertBefore(d, before || null);
+  nodes.forEach(function(n){ d.appendChild(n); });
+  d.open = !!RT_OPEN_[k];
+  d.addEventListener('toggle', function(){ RT_OPEN_[k] = d.open; if (d.open) try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
+  return d;
+}
+function rtSections_(body, keep){
+  if (!msPhone_()) return;
+  qsa(':scope > .sec-title', body).slice(keep || 0).forEach(function(h){
+    var note = qs('.note', h), sub = note ? note.textContent : '', nodes = [], n = h.nextSibling;
+    var title = Array.prototype.filter.call(h.childNodes, function(x){ return x.nodeType === 3; }).map(function(x){ return x.textContent; }).join('').trim();
+    while (n && !(n.nodeType === 1 && (n.classList.contains('sec-title') || n.classList.contains('rt-stop') || n.classList.contains('ms-feed')))) { nodes.push(n); n = n.nextSibling; }
+    if (!nodes.length || !title) return;
+    rtFold_(title, sub, nodes, h, body); h.remove();
+  });
+}
+// Home in order: the route, what waits, the work, the day's figures; the rest is one line each
+function rtHomeTidy_(body, o){
+  if (!msPhone_()) return;
+  var top = [o.route, el('<button type="button" class="rt-wait" hidden></button>'), o.draft, o.pend, o.disp, o.miss, qs(':scope > .home-chips', body), qs(':scope > .card.sd', body)].filter(Boolean);
+  top[1].addEventListener('click', function(){ pendOpen_(); });
+  var ref = body.firstChild; top.forEach(function(n){ if (n === ref) ref = ref.nextSibling; body.insertBefore(n, ref); });
+  rtWaitPaint_();
+  rtSections_(body);
+  var stop = qs(':scope > .rt-fold', body) || qs(':scope > .ms-feed', body);
+  var sd = qs(':scope > .card.sd', body); if (sd && !o.wide) rtFold_(t('sd_title'), '', [sd], stop, body);   // the route already says it
+  if (o.flags) { if (o.co) rtFold_(t('rfg_title'), '', [o.flags], stop, body); else body.insertBefore(o.flags, top[2] || null); }
+  if (o.glance) rtFold_(rtT_('more'), '', [o.glance], stop, body);
+  var inv = qs(':scope > .inv-live', body); if (inv) rtFold_(t('inv_live'), '', [inv], stop, body);
+  var feed = qs(':scope > .ms-feed', body); if (feed) { var fh = qs('.ms-feed-h', feed); if (fh) fh.hidden = true; rtFold_(t('msf_title'), '', [feed], null, body); }
+  if (o.guide) body.appendChild(o.guide);
+}
+// Filters behind one button that says what is chosen; open or closed is kept while the screen redraws
+var RT_FILT_ = {};
+function rtFilter_(node, key, text){
+  if (!msPhone_() || !node || !node.parentNode) return null;
+  var b = el('<button type="button" class="rt-filt">' + icon_('filter') + '<span></span><i aria-hidden="true"></i></button>');
+  if (!qs('.ic2', b).childNodes.length) qs('.ic2', b).innerHTML = '<path d="M4 7h16M7 12h10M10 17h4"/>';
+  function put(){ var o = !!RT_FILT_[key]; node.hidden = !o; b.setAttribute('aria-expanded', String(o)); }
+  b._set = function(x){ qs('span', b).textContent = x || rtT_('filt'); }; b._set(text);
+  b.addEventListener('click', function(){ RT_FILT_[key] = !RT_FILT_[key]; put(); });
+  node.parentNode.insertBefore(b, node); put();
+  return b;
+}
+// Collections: what is not in the bank yet, and the four places the cash stands
+function rtCollect_(T, total, dep, rem, openStage){
+  var C = { deputy:'#C6D3C3', onway:'#8DA88F', held:'#C98500', deposited:'#23372A' }, ks = ['deputy', 'onway', 'held', 'deposited'];
+  var c = el('<section class="card rt-card no-collapse"><p class="rt-k">' + esc(t('col_card_rem')) + '</p><p class="rt-v num">' + rtNum_(rem) + '<small>' + esc(t('ui_sar')) + '</small></p>' +
+    '<p class="rt-sub">' + esc(rtT_('banked').replace('{p}', '\u2066' + colPct_(dep, total)).replace('%', '%\u2069').replace('{a}', '\u2066' + money(total) + '\u2069')) + '</p>' +
+    '<div class="rt-bar" aria-hidden="true">' + ks.map(function(k){ return T[k] > 0 ? '<i style="flex:' + T[k] + ' 1 0;background:' + C[k] + '"></i>' : ''; }).join('') + '</div>' +
+    '<ul class="rt-lg">' + ks.map(function(k){ return '<li><button type="button" data-k="' + k + '"><i style="background:' + C[k] + '"></i><span>' + esc(t('col_st_' + k)) + '</span><b class="num">' + rtNum_(T[k] || 0) + '</b></button></li>'; }).join('') + '</ul></section>');
+  qsa('[data-k]', c).forEach(function(b){ b.addEventListener('click', function(){ openStage(b.getAttribute('data-k'), t('col_st_' + b.getAttribute('data-k'))); }); });
+  return c;
+}
+// a handover as a ticket: where the cash stands on the four stations, and one button
+function rtTicket_(div, h, act, setOpen){
+  if (!msPhone_()) return;
+  var to = { car_to_location: 0, location_to_cluster: 1, cluster_to_collector: 2, collector_to_collector: 2, deposit: 3 }[h.kind];
+  if (to == null || h.status === 'voided' || h.status === 'rejected') return;
+  var there = h.kind === 'deposit' || h.status === 'confirmed' || h.status === 'completed', at = there ? to : Math.max(0, h.kind === 'collector_to_collector' ? 2 : to - 1), st = rtT_('st');
+  var mine = act && (h.status === 'pending' || h.status === 'pending_deputy');
+  var ol = el('<ol class="rt-tk' + (mine ? ' mine' : '') + '" aria-label="' + esc(rtT_('route') + ': ' + st[at]) + '">' + st.map(function(x, i){ return '<li class="' + (i < at ? 'done' : i === at ? 'at' : '') + '">' + esc(x) + '</li>'; }).join('') + '</ol>');
+  var after = qs('.ho-sum', div).nextSibling; div.insertBefore(ol, after);
+  if (mine) { var b = el('<button type="button" class="btn rt-tk-b">' + esc(rtT_('bOpen')) + '</button>'); b.addEventListener('click', function(){ setOpen(true); }); div.insertBefore(b, after); }
+}
+
 function renderHome(body){
   // a collector gets one simple screen: receive, hold, bank (2026-10-12)
   if (state.user && state.user.role === 'collector') { renderCollectorHome_(body); return; }
@@ -21179,7 +21514,7 @@ function renderHome(body){
         if (sdNode && sdNode.parentNode) sdNode.parentNode.insertBefore(homePeriodChips_(homePk), sdNode);
         sdNode = null;
         var seqH = sdSeq_('home');
-        if (homePrev) sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(pr){ if (sdSeqLive_('home', seqH) && body.isConnected) sdMount_(body, mkH(pr), null, true); });
+        if (homePrev) sdPrevReport_({ dateFrom: homePrev.from, dateTo: homePrev.to }, function(pr){ if (sdSeqLive_('home', seqH) && body.isConnected) { var sdNow = qs('.card.sd', body); sdMount_(sdNow ? sdNow.parentNode : body, mkH(pr), null, true); } });
       } else {
         var pend = res.pendingForMe || [], pendAmt = pend.reduce(function(s, h){ return s + Number(h.amount || 0); }, 0), disp = res.disputedInvolvingMe || [];
         var hk = [{ k: 'pendingAmt', label: t('sd_k_waiting'), v: pendAmt, kind: 'money', down: true, open: openList(t('home_pendingForMe'), pend) },
@@ -21308,6 +21643,12 @@ function renderHome(body){
     if (splash) setTimeout(function(){ hero.classList.remove('splash'); }, 1000);
     // phone: the feed of recent handovers closes Home (2026-10-17)
     msFeed_(body, null);
+    // phone: the cash's route opens Home, the rest is tidied under it (2026-12-28)
+    if (msPhone_()) try {
+      var rtH = el('<div class="rt-host" data-rt="' + (isCompanyWide ? 'co' : 'me') + '"></div>');
+      rtHomeTidy_(body, { route: rtH, wide: isCompanyWide, co: isCompanyWide || state.user.role === 'cluster_manager', draft: dCard, pend: pendingCard, disp: disputeCard, miss: mxHost, flags: dsRf, glance: gl, guide: rgc });
+      if (isCompanyWide) { if (!state.remaining) rtH.innerHTML = '<div class="rt-sk"></div>'; rtHomePaint_(); } else rtMyRoute_(rtH, res, pendingCard);
+    } catch (eRt) { try { console.warn('route', eRt); } catch (e2) {} }
   }
 }
 
@@ -23283,7 +23624,7 @@ function renderEntries(body){
   var purch = { required: false, done: true, seq: 0 };
   state.entryView = null;
 
-  var form = el('<div class="card">' +
+  var form = el('<div class="card rt-form">' +
     '<h2>'+esc(t('entry_new'))+'</h2>' +
     '<div id="entryMsg"></div>' +
     '<section class="ec" id="eBasicWrap">' +
@@ -24525,7 +24866,7 @@ function renderEntries(body){
     flowSteps_().forEach(function(st){
       var ok = st.ok();
       if (reached) st.el.removeAttribute('data-locked'); else st.el.setAttribute('data-locked', '1');
-      st.el.classList.toggle('flow-now', reached && !ok);
+      st.el.classList.toggle('flow-now', reached && !ok); st.el.classList.toggle('rt-ok', reached && ok);
       if (!reached && st.el.classList.contains('me')) st.el.dataset.state = 'closed';
       var skip = qs('.me-skip', st.el);
       if (skip) { var tot = qs('input[type="hidden"]', st.el); skip.textContent = t(tot && numFromInput_(tot) > 0 ? 'flow_confirm' : 'flow_skip'); }
@@ -27714,6 +28055,7 @@ function handoffItem(h, showConfirm, showResolve){
     } else if (HO_OPEN_ === h.id) HO_OPEN_ = null;
   }
   div._hoSet = setOpen;
+  rtTicket_(div, h, showConfirm, setOpen);
   hoSum.addEventListener('click', function(){
     var open = !div.classList.contains('open');
     setOpen(open);
@@ -28589,6 +28931,11 @@ function renderCollections(body){
       esc(colFill_(t('col_remLine'), { a: money(T.deputy), b: money(T.onway), c: money(T.held) })),
       colStack_(T, enter, 1, remStages), tileList(t('col_card_rem'), openRows, function(a, b){ return (b.age || 0) - (a.age || 0); })));
     body.appendChild(cards);
+    if (msPhone_()) {
+      rtFilter_(fc, 'collections', fchips.length ? sentence : periodTxt); if (!fchips.length) stick.hidden = true;
+      body.insertBefore(rtCollect_(T, vTot, vDep, vRem, function(k, title){ drawerOpen_(colListView_(title, D.rows.filter(function(x){ return x.st === k; }))); }), cards);
+      setTimeout(function(){ if (!body.isConnected || !dsC.isConnected) return; var rtS = qs(':scope > .card.sd', body); if (rtS) rtFold_(t('sd_title'), '', [rtS], dsC, body); rtSections_(body); }, 0);
+    }
     // the smart dashboard (2026-10-26): the requests of this filter in the money block, against the period before
     try {
       var Pc = sdPrev_(R.from, R.to);
@@ -31524,7 +31871,8 @@ function renderHandoffs(body){
     var lastH = allH.filter(function(h){ return wideH || h.fromUserId === me || h.toUserId === me; })
       .sort(function(a, b){ return String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)); })[0];
     var sendNodes = sendForms.slice(); if (typeof tabsRow !== 'undefined' && tabsRow) sendNodes.unshift(tabsRow);
-    var hoTab = 'analysis'; try { hoTab = sessionStorage.getItem('bgc_hoView') || 'analysis'; } catch (e) {}
+    // a phone opens on the handovers themselves; the analysis is one tap away (2026-12-28)
+    var hoTab = msPhone_() ? 'list' : 'analysis'; try { hoTab = sessionStorage.getItem('bgc_hoView') || hoTab; } catch (e) {}
     function chip(label, xs, cls, act){
       var tag = act && xs.length ? 'button type="button" data-act="'+act+'"' : 'div';
       return '<'+tag+' class="hh-k'+(xs.length ? ' '+cls : '')+(act && xs.length ? ' hh-go' : '')+'"><span>'+esc(label)+'</span><b class="num">'+xs.length+'</b><i class="num"><bdi dir="ltr">'+money(sumH(xs))+'</bdi></i></'+(tag === 'div' ? 'div' : 'button')+'>';
@@ -31546,6 +31894,8 @@ function renderHandoffs(body){
     // the city accountant's deposits to confirm sit right under the hub, outside the sending view (2026-12-09)
     var acctCard = (role==='accountant' || role==='finance' || role==='admin') ? depConfirmCard_() : null;
     if (acctCard) body.insertBefore(acctCard, hub.nextSibling);
+    // phone: what waits for me comes straight under the header, before the filter
+    if (msPhone_()) body.insertBefore(waitBox, hub.nextSibling);
     var lastBtn = qs('.hh-last', hub); if (lastBtn) lastBtn.addEventListener('click', function(){ drawerOpen_(handoffDocView_(lastH)); });
     var sendBack = el('<div class="draft-bar el-backbar" role="navigation">'+icon_('back')+'<span>'+esc(t('hh_backHint'))+'</span><button type="button" class="btn secondary">'+esc(t('hh_back'))+'</button></div>');
     if (sendNodes.length) body.insertBefore(sendBack, sendNodes[0]);
@@ -31561,6 +31911,7 @@ function renderHandoffs(body){
       if (cpNode) cpNode.hidden = sending || tab !== 'analysis';
       pvNode.hidden = sending || tab !== 'pivot';
       hc.hidden = sending || tab !== 'list';
+      if (msPhone_()) { var rtAn = !sending && tab === 'analysis'; if (pipe) pipe.hidden = !rtAn; hoTitle.hidden = true; var rtSd = qs(':scope > .card.sd', waitBox); if (rtSd) rtSd.hidden = !rtAn; }
       qsa('.hh-tabs button', hub).forEach(function(b){ var o = b.getAttribute('data-v') === tab; b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); });
     }
     function showHo_(sending){
@@ -31587,7 +31938,8 @@ function renderHandoffs(body){
     });
     // a correction asked for (from Home, the bell or the counter) opens on the sending view
     hoReady = true;
-    showHo_(!!FIX_OPEN_ && sendNodes.length > 0);
+    var rtSend = !!state.rtSend; state.rtSend = false;   // Home's "Hand over" opens the sending view
+    showHo_((!!FIX_OPEN_ || rtSend) && sendNodes.length > 0);
     if (FIX_OPEN_) setTimeout(function(){ var fx = qs('#hoFix'); if (fx) fx.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 900);
   });
 }
@@ -31942,6 +32294,9 @@ function renderReport(body){
 
   var filterBody = qs('#rFilterBody');
   var filterToggle = qs('#rFilterToggle');
+  var rtRf = rtFilter_(body.firstElementChild, 'report', '');
+  function rtRfSay_(){ if (!rtRf) return; var a = qs('#rFrom'), b = qs('#rTo'); if (a && b) rtRf._set(a.value && b.value ? perWords_(a.value, b.value) : t('rp_p_all')); }
+  if (rtRf && window.MutationObserver) new MutationObserver(rtRfSay_).observe(qs('#rFilterSummary'), { childList: true, characterData: true, subtree: true });
   // the main filters stay in view (2026-10-12): dates, city, area, branch; the rest under the button
   (function(){
     var main = el('<div class="grid rp-main"></div>');
