@@ -2697,3 +2697,5 @@ The owner asked for "automate send reports to every user and send reminders to e
   for the collection and comparison reports, and "Download the sharp PDF". It draws the server's blocks `{k, t, n, items}`
   with `NPB_[k]`, the same blocks as `server/wa-page.mjs`; a new kind needs a drawer in both. Cars come second.
 - Trap: the app styles bare `header` and `nav` globally, so the paper uses `div`. The server must be deployed first.
+- **WhatsApp use and people** (`waUseCard_`, Admin > Settings, admin only, 2026-12-28): the month's free messages and who may use
+  the chatbot (`adminWhatsAppUse`; `data.users` null = everyone).

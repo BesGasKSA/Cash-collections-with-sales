@@ -488,6 +488,15 @@
   @media (max-width:768px){.np-cg.g{min-width:560px;} .np-paper{padding:18px 16px 24px;border-radius:16px;} .np-bar{padding:12px 14px;} .np-bar .np-reps{flex-wrap:nowrap!important;overflow-x:auto!important;} .np-ctl .field{max-width:none;} .np-ctl .np-pdf{width:100%;justify-content:center;} .np-hero{flex-direction:column;align-items:stretch;padding:20px 18px;gap:18px;} .np-spark{flex:none;} .np-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} .np-tile{padding:12px;} .np-tile strong{font-size:1.125rem;} .np-stackc{gap:5px;} .np-stackc .p{height:160px;} .np-stackc i{font-size:.7188rem;} .np-sec{font-size:1.1875rem;}}
   @media (prefers-reduced-motion:reduce){.np-spin{animation:none;}}
   /* end of the newspaper */
+  /* who may use the WhatsApp chatbot, and the month's free messages (2026-12-28) */
+  .wu-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:4px 0 8px;} .wu-top strong{font-size:1.875rem;line-height:1.2;font-variant-numeric:tabular-nums;} .wu-top span,.wu-n{color:#4B5B50;font-size:.875rem;} .wu-n{margin:8px 0 14px;line-height:1.7;}
+  .card.wu label{text-transform:none;letter-spacing:0;font-size:.9688rem;font-weight:400;color:#12281F;}
+  .wu-bar{height:12px;border-radius:6px;background:#E7EDE8;overflow:hidden;} .wu-bar i{display:block;height:100%;border-radius:6px;background:#4D6D51;} .wu-bar i.warn{background:#C9851B;} .wu-bar i.over{background:#B3261E;}
+  .wu-who{border:0;padding:0;margin:0 0 12px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));} .wu-who legend{font-weight:700;margin-bottom:8px;} .wu-who label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:14px;padding:12px 14px;cursor:pointer;margin:0;min-height:44px;} .wu-who label:has(input:checked){border-color:#4D6D51;background:#F1F5F0;box-shadow:inset 0 0 0 1px #4D6D51;} .wu-who small,.wu-nm small{display:block;color:#5D675F;font-size:.8125rem;font-weight:400;} .wu input[type=radio],.wu input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:#4D6D51;}
+  .wu-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;} .wu-tools .wu-q{flex:1 1 220px;} .wu-c{font-size:.875rem;font-weight:600;color:#1F3B2B;}
+  .wu-hd,.wu-list li{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:10px;align-items:center;} .wu-hd{font-size:.8125rem;font-weight:700;color:#4B5B50;padding:8px 12px;border-bottom:2px solid #DDE5DD;} .wu-hd span:not(:first-child),.wu-list bdi{text-align:center;font-variant-numeric:tabular-nums;}
+  .wu-list{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;} .wu-list li{padding:4px 12px;border-bottom:1px solid #EEF1ED;} .wu-list li[hidden]{display:none;} .wu-list label{display:flex;gap:12px;align-items:center;margin:0;min-height:44px;cursor:pointer;min-width:0;} .wu-everyone .wu-list label{cursor:default;} .wu-everyone .wu-list input{visibility:hidden;width:0;margin-inline-end:-12px;} .wu-nm{min-width:0;} .wu-nm b{font-weight:600;}
+  @media (max-width:600px){.wu-hd,.wu-list li{grid-template-columns:minmax(0,1fr) 62px 62px;gap:6px;padding-inline:4px;} .wu .wu-save{width:100%;}}
   /* Collections screen (2026-10-11) */
   .col-head .col-h1{display:flex;gap:12px;align-items:center;margin-bottom:10px;}
   .col-head h2{margin:0;}
@@ -41222,6 +41231,53 @@ function pushSettingsCard_(){
   return c;
 }
 // ---------- end push notifications ----------
+// Admin > Settings: Meta's 1,000 free messages of the month, and who may use the chatbot (2026-12-28, the owner: "i need
+// to be able to choose who can use the whatsapp bot to save the messages for specific users")
+(function(){
+  var X = {
+    en: { wu_h:'WhatsApp chatbot: messages and people', wu_used:'free messages used this month', wu_left:'{n} left. Meta stops delivering answers after {f}, until the first of next month.', wu_over:'The free messages are finished. Answers start again on the first of next month.', wu_since:'Counted since {d}: messages sent earlier this month are not included. The full count starts on the first of next month.', wu_who:'Who can use the chatbot', wu_all:'Everyone with a phone number', wu_some:'Only the people I choose', wu_someH:'Anyone else gets no answer, so they use no messages.', wu_find:'Search by name or role', wu_person:'Person', wu_sent:'Messages', wu_asked:'Questions', wu_n:'{n} of {t} chosen', wu_every:'Choose all', wu_none:'Clear', wu_save:'Save', wu_noOne:'Choose at least one person, or pick "Everyone".', wu_month:'This month', wu_empty:'Nobody matches.', wu_phone:'Only people with a phone number on their account are listed.' },
+    ar: { wu_h:'مساعد واتساب: الرسائل والمستخدمون', wu_used:'رسالة مجانية مستخدمة هذا الشهر', wu_left:'بقي {n}. تتوقف ميتا عن توصيل الردود بعد {f} حتى أول الشهر القادم.', wu_over:'انتهت الرسائل المجانية. تعود الردود في أول الشهر القادم.', wu_since:'العدّ منذ {d}، ولا يشمل ما أُرسل قبله هذا الشهر. يبدأ العدّ الكامل في أول الشهر القادم.', wu_who:'من يستخدم المساعد', wu_all:'كل من له رقم جوال', wu_some:'من أختارهم فقط', wu_someH:'غيرهم لا يصله رد، فلا يستهلك رسائل.', wu_find:'ابحث بالاسم أو الدور', wu_person:'الشخص', wu_sent:'الرسائل', wu_asked:'الأسئلة', wu_n:'تم اختيار {n} من {t}', wu_every:'اختيار الكل', wu_none:'إلغاء الاختيار', wu_save:'حفظ', wu_noOne:'اختر شخصاً واحداً على الأقل، أو اختر «كل من له رقم جوال».', wu_month:'هذا الشهر', wu_empty:'لا أحد يطابق البحث.', wu_phone:'تظهر هنا الحسابات التي لها رقم جوال فقط.' },
+    ur: { wu_h:'واٹس ایپ اسسٹنٹ: پیغامات اور لوگ', wu_used:'مفت پیغامات اس مہینے استعمال ہوئے', wu_left:'{n} باقی ہیں۔ {f} کے بعد میٹا اگلے مہینے کی پہلی تاریخ تک جواب نہیں پہنچاتا۔', wu_over:'مفت پیغامات ختم ہو گئے۔ جواب اگلے مہینے کی پہلی تاریخ سے دوبارہ آئیں گے۔', wu_since:'گنتی {d} سے ہے، اس سے پہلے کے پیغامات شامل نہیں۔ پوری گنتی اگلے مہینے کی پہلی تاریخ سے شروع ہوگی۔', wu_who:'اسسٹنٹ کون استعمال کر سکتا ہے', wu_all:'ہر وہ شخص جس کا فون نمبر ہے', wu_some:'صرف وہ جنہیں میں چنوں', wu_someH:'باقی لوگوں کو جواب نہیں ملتا، اس لیے پیغامات خرچ نہیں ہوتے۔', wu_find:'نام یا کردار سے تلاش کریں', wu_person:'شخص', wu_sent:'پیغامات', wu_asked:'سوالات', wu_n:'{t} میں سے {n} منتخب', wu_every:'سب منتخب کریں', wu_none:'صاف کریں', wu_save:'محفوظ کریں', wu_noOne:'کم از کم ایک شخص چنیں، یا «ہر وہ شخص» چنیں۔', wu_month:'اس مہینے', wu_empty:'کوئی نہیں ملا۔', wu_phone:'یہاں صرف وہ اکاؤنٹ ہیں جن پر فون نمبر ہے۔' }
+  };
+  ['ar', 'en', 'ur'].forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
+function waUseCard_(){
+  var c = el('<div class="card wu no-collapse"><h2>'+esc(t('wu_h'))+'</h2><div class="wu-in">'+skeleton_()+'</div></div>'), box = qs('.wu-in', c), S = null;
+  function paint(r, saved){
+    if (!r || !r.ok) { box.innerHTML = '<div class="msg err">'+esc(errMsg_(r || {}))+'</div>'; return; }
+    var pct = Math.min(100, r.used / r.free * 100), left = Math.max(0, r.free - r.used), ppl = r.people.slice().sort(function(a, b){ return b.sent - a.sent || b.asked - a.asked || String(a.name).localeCompare(String(b.name)); });
+    S = { some: !!r.users, on: {} }; (r.users || []).forEach(function(id){ S.on[id] = 1; });
+    var partial = r.since && r.since.slice(8) !== '01';
+    box.innerHTML = '<div class="wu-top"><strong><bdi dir="ltr">'+r.used.toLocaleString('en-US')+' / '+r.free.toLocaleString('en-US')+'</bdi></strong><span>'+esc(t('wu_used'))+'</span></div>' +
+      '<div class="wu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+r.free+'" aria-valuenow="'+Math.min(r.used, r.free)+'" aria-label="'+esc(t('wu_used'))+'"><i class="'+(pct >= 100 ? 'over' : pct >= 80 ? 'warn' : '')+'" style="width:'+(r.used ? Math.max(1, pct) : 0).toFixed(1)+'%"></i></div>' +
+      '<p class="wu-n">'+esc(partial ? t('wu_since').replace('{d}', r.since) : left ? colFill_(t('wu_left'), { n: left.toLocaleString('en-US'), f: r.free.toLocaleString('en-US') }) : t('wu_over'))+'</p>' +
+      '<fieldset class="wu-who"><legend>'+esc(t('wu_who'))+'</legend>' +
+        '<label><input type="radio" name="wuWho" value="all"'+(S.some ? '' : ' checked')+'><span><b>'+esc(t('wu_all'))+'</b></span></label>' +
+        '<label><input type="radio" name="wuWho" value="some"'+(S.some ? ' checked' : '')+'><span><b>'+esc(t('wu_some'))+'</b><small>'+esc(t('wu_someH'))+'</small></span></label></fieldset>' +
+      '<div class="wu-pick"><div class="wu-tools"><input type="search" class="wu-q" autocomplete="off" aria-label="'+esc(t('wu_find'))+'" placeholder="'+esc(t('wu_find'))+'"><span class="wu-c" role="status"></span><button type="button" class="btn secondary wu-every">'+esc(t('wu_every'))+'</button><button type="button" class="btn secondary wu-none">'+esc(t('wu_none'))+'</button></div></div>' +
+      '<div class="wu-hd" aria-hidden="true"><span>'+esc(t('wu_person'))+'</span><span>'+esc(t('wu_sent'))+'</span><span>'+esc(t('wu_asked'))+'</span></div>' +
+      '<ul class="wu-list">'+ppl.map(function(p){ return '<li data-id="'+esc(p.id)+'" data-s="'+esc(normName_(p.name + ' ' + t('role_' + p.role)))+'"><label><input type="checkbox"'+(S.on[p.id] ? ' checked' : '')+'><span class="wu-nm"><b>'+esc(p.name)+'</b><small>'+esc(t('role_' + p.role))+'</small></span></label><bdi dir="ltr">'+p.sent+'</bdi><bdi dir="ltr">'+p.asked+'</bdi></li>'; }).join('')+'</ul><p class="wu-e muted" hidden>'+esc(t('wu_empty'))+'</p>' +
+      '<p class="wu-n">'+esc(t('wu_phone'))+'</p><button type="button" class="btn wu-save">'+esc(t('wu_save'))+'</button><div class="wu-msg" role="status">'+(saved ? '<div class="msg ok">'+esc(t('ok_saved'))+'</div>' : '')+'</div>';
+    function sync(){
+      qs('.wu-pick', box).hidden = !S.some; box.classList.toggle('wu-everyone', !S.some);
+      qsa('.wu-list input', box).forEach(function(i){ i.disabled = !S.some; i.checked = !S.some || !!S.on[i.closest('li').dataset.id]; });
+      qs('.wu-c', box).textContent = colFill_(t('wu_n'), { n: String(Object.keys(S.on).length), t: String(ppl.length) });
+    }
+    qsa('[name=wuWho]', box).forEach(function(r0){ r0.addEventListener('change', function(){ S.some = r0.value === 'some'; sync(); }); });
+    qs('.wu-list', box).addEventListener('change', function(ev){ var li = ev.target.closest('li'); if (!li) return; if (ev.target.checked) S.on[li.dataset.id] = 1; else delete S.on[li.dataset.id]; sync(); });
+    qs('.wu-q', box).addEventListener('input', function(ev){ var q = normName_(ev.target.value), n = 0; qsa('.wu-list li', box).forEach(function(li){ var ok = !q || li.dataset.s.indexOf(q) >= 0; li.hidden = !ok; if (ok) n++; }); qs('.wu-e', box).hidden = n > 0; });
+    qs('.wu-every', box).addEventListener('click', function(){ qsa('.wu-list li', box).forEach(function(li){ if (!li.hidden) S.on[li.dataset.id] = 1; }); sync(); });
+    qs('.wu-none', box).addEventListener('click', function(){ qsa('.wu-list li', box).forEach(function(li){ if (!li.hidden) delete S.on[li.dataset.id]; }); sync(); });
+    qs('.wu-save', box).addEventListener('click', function(){
+      var ids = Object.keys(S.on);
+      if (S.some && !ids.length) { qs('.wu-msg', box).innerHTML = '<div class="msg err">'+esc(t('wu_noOne'))+'</div>'; return; }
+      api('adminWhatsAppUse', { data: { users: S.some ? ids : null } }).then(function(r2){ if (r2 && r2.ok) paint(r2, true); else qs('.wu-msg', box).innerHTML = '<div class="msg err">'+esc(errMsg_(r2 || {}))+'</div>'; });
+    });
+    sync();
+  }
+  api('adminWhatsAppUse', {}, { silent: true }).then(function(r){ paint(r); });
+  return c;
+}
 function waSettingsCard_(){
   // Admin › Settings › WhatsApp (2026-12-06): the Meta Cloud API values, who gets alerts, the chatbot and its webhook.
   // The token and app secret are write-only: typed here, never shown again.
@@ -41366,7 +41422,7 @@ function renderAdminConfig(content){
     '</label><small class="hint">'+esc(t('admin_costIncludeVatHint'))+'</small></div>' +
     '<button class="btn" id="cSave">'+esc(t('save'))+'</button><div id="cMsg"></div></div>');
   content.appendChild(form);
-  if (state.user && state.user.role === 'admin') content.appendChild(waSettingsCard_());
+  if (state.user && state.user.role === 'admin') { content.appendChild(waUseCard_()); content.appendChild(waSettingsCard_()); }
   if (state.user && state.user.role === 'admin') content.appendChild(pushSettingsCard_());
   if (state.user && (state.user.role === 'admin' || state.user.role === 'finance')) content.appendChild(mailStatusCard_());
   // cut-over card waits for its server side (branch cutover)
