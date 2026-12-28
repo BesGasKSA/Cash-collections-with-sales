@@ -364,6 +364,50 @@ async function waPaperMorning(opt) {
   }
   return res;
 }
+// the same newspaper by email at 8 (WhatsApp.gs paperMailStart_): one PDF per language, drawn as the chat's is, sent
+// through the bridge as an attachment. Asked every quarter hour from 8 to noon and once after a start, and it sends only
+// to those who have not had today's: a failed send or a server that was down at 8 is made good, nobody gets it twice.
+let paperMailBusy = false;
+async function paperMailMorning() {
+  const res = { sent: 0, failed: 0, none: 0 };
+  if (paperMailBusy) return Object.assign(res, { busy: true });
+  paperMailBusy = true;
+  try {
+    const papers = new Map(), start = await runGs('paperMailStart_', {}, 'cron:paperMail', 'read');
+    if (!start || start.off || start.already) return Object.assign(res, start && { off: start.off, already: start.already });
+    for (const p of start.people) {
+      let err = null;
+      try {
+        if (!papers.has(p.key)) {
+          const w = await runGs('waPaperFor_', { userId: p.id }, 'paperMail', 'read', 40);
+          let buf = null, lead = null;
+          if (w && w.ok && w.spec) {
+            const { pdfInOwnProcess } = await import('./wa-pdf.mjs');
+            const spec = await waPaperCars(w);
+            const turn = waPdfChain.then(() => pdfInOwnProcess(spec));
+            waPdfChain = turn.catch(() => {});
+            buf = await turn; lead = (spec.b || []).find((b) => b && b.k === 'lead') || null;
+          }
+          papers.set(p.key, { b64: buf && buf.toString('base64'), lead, filename: w && w.filename });
+        }
+        const f = papers.get(p.key);
+        if (!f.b64) { res.none++; continue; }   // no sales yesterday: nothing to print, asked again until noon
+        const m = await runGs('paperMailMsg_', { userId: p.id, lead: f.lead }, 'paperMail', 'read');
+        if (!m || !m.ok) throw new Error(m && m.error || 'no_message');
+        const msg = Object.assign({}, m.msg, { attachments: [{ name: f.filename, mime: 'application/pdf', b64: f.b64 }] });
+        if (MAIL_OFF) console.log('[mail off] newspaper');
+        else {
+          const r = await bridgeCall({ op: 'mail', msg }, 180000);
+          if (r.attached !== 1) throw new Error('bridge_without_attachment');
+        }
+        res.sent++;
+      } catch (e) { err = String(e && e.message || e).slice(0, 160); res.failed++; res.why = err; console.error(new Date().toISOString(), 'paper-mail', err); }
+      await runGs('paperMailDone_', { userId: p.id, ok: !err, error: err }, 'paperMail', 'write').catch((e) => console.error('paper-mail note', e && e.message || e));
+    }
+    return res;
+  } finally { paperMailBusy = false; }
+}
+const riyadhHour = () => new Date(Date.now() + 3 * 3600e3).getUTCHours();
 // a file kept for Meta to fetch; back: its link
 function waFileKeep(buf, ext) {
     for (const [k, v] of waFiles) if (Date.now() - v.at > 1800000) waFiles.delete(k);
@@ -524,6 +568,7 @@ const JOBS = {
   depConfirm: () => runGs('depositConfirmDaily_', {}, 'cron:depConfirm', 'write'),
   waAlert: () => runGs('waAlertsDaily_', {}, 'cron:waAlert', 'write'),
   waPaper: () => waPaperMorning(),
+  paperMail: () => paperMailMorning(),
   hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
 };
 const SCHEDULE = [   // [Riyadh hour, minute, job]
@@ -539,8 +584,9 @@ function tick() {
   const h = now.getUTCHours(), m = now.getUTCMinutes();
   const due = SCHEDULE.filter(([H, M]) => H === h && M === m).map((x) => x[2]);
   if (m === 5) due.push('hourly');
+  if (h >= 8 && h < 12 && m % 15 === 0) due.push('paperMail');
   // the WhatsApp runs answer {sent, skipped, failed, off, already}: counts only, no names or numbers
-  for (const j of due) JOBS[j]().then((r) => console.log('job ' + j + ' done' + (/^wa/.test(j) && r ? ' ' + JSON.stringify(r).slice(0, 200) : ''))).catch((e) => console.error('job ' + j + ' failed', e));
+  for (const j of due) JOBS[j]().then((r) => console.log('job ' + j + ' done' + (/^(wa|paper)/.test(j) && r ? ' ' + JSON.stringify(r).slice(0, 200) : ''))).catch((e) => console.error('job ' + j + ' failed', e));
 }
 setInterval(tick, 20000);
 
@@ -551,7 +597,8 @@ server.listen(PORT, env.HOST || '127.0.0.1', () => {
   // warm: load every table once, so the first person waits for nothing
   runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm'))
     .then(() => runGs('waStatus_', null, 'waStatus', 'read').then((s) => console.log('waStatus ' + JSON.stringify(s)), (e) => console.error('waStatus failed', e && e.message)))
-    .then(warmScreens).catch((e) => console.error('warm-up failed', e));
+    .then(warmScreens).catch((e) => console.error('warm-up failed', e))
+    .then(() => { if (env.PAPER_MAIL_NOW === '1' || (env.CRON_OFF !== '1' && riyadhHour() >= 8 && riyadhHour() < 20)) return paperMailMorning().then((r) => console.log('job paperMail done ' + JSON.stringify(r))); }).catch((e) => console.error('job paperMail failed', e));
 });
 
 // After a restart the first people waited 3-12 s while every report ran cold (2026-12-03). The server now

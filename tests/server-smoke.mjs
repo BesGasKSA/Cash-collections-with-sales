@@ -60,12 +60,12 @@ const bridge = http.createServer((rq, rs) => {
   let b = ''; rq.on('data', (c) => { b += c; }); rq.on('end', () => {
     const j = JSON.parse(b); let out;
     if (j.secret !== 'bridge-test') out = { ok: false, error: 'forbidden' };
-    else if (j.op === 'mail') out = { ok: true };
+    else if (j.op === 'mail') out = { ok: true, attached: (j.msg.attachments || []).length };
     else if (j.op === 'filePut') { driveFiles.set(j.path, { b64: j.b64, name: j.path, mime: j.mime }); out = { ok: true }; }
     else if (j.op === 'fileGet') { const f = driveFiles.get(j.path); out = f ? { ok: true, ...f } : { ok: false, error: 'not_found' }; }
     else if (j.op === 'translate') out = { ok: true, text: j.to.toUpperCase() + ':' + j.text };
     else out = { ok: false, error: 'unknown_op' };
-    bridgeLog.push({ op: j.op, path: j.path, to: j.msg && j.msg.to, subject: j.msg && j.msg.subject });
+    bridgeLog.push({ op: j.op, path: j.path, to: j.msg && j.msg.to, subject: j.msg && j.msg.subject, files: j.msg && j.msg.attachments });
     rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end(JSON.stringify(out));
   });
 });
@@ -108,6 +108,16 @@ try {
   const T = (o) => Object.assign({ token: tok }, o);
   const u = (r) => { if (r && r.token) tok = r.token; return r; };
 
+  // an admin sets up two-step sign-in before anything else (2026-12-12): done here with a code worked out as a phone does
+  const gate = u(await call(T({ action: 'listMeta' }), 'before 2FA'));
+  check(!gate.ok && gate.error === 'twofa_setup_required', 'an admin without 2FA reaches nothing but its setup');
+  const tfa = u(await call(T({ action: 'twofaSetupStart', currentPassword: 'Bootstrap#1' })));
+  const bits = String(tfa.secret || tfa.key || '').replace(/[^A-Z2-7]/g, '').split('').map((x) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(x).toString(2).padStart(5, '0')).join('');
+  const { createHmac } = await import('node:crypto');
+  const ctr = Buffer.alloc(8); ctr.writeUInt32BE(Math.floor(Date.now() / 30000), 4);
+  const mac = createHmac('sha1', Buffer.from((bits.match(/.{8}/g) || []).map((x) => parseInt(x, 2)))).update(ctr).digest();
+  const conf = u(await call(T({ action: 'twofaSetupConfirm', code: String((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0') })));
+  check(conf.ok, '2FA set up over HTTP (' + (tfa.error || conf.error || 'ok') + ')');
   check(u(await call(T({ action: 'bootstrap' }))).ok, 'bootstrap');
   check(u(await call(T({ action: 'listMeta' }), 'listMeta (cold)')).ok, 'listMeta');
   u(await call(T({ action: 'listMeta' }), 'listMeta (warm)'));
@@ -169,6 +179,23 @@ try {
   check(wv.status === 200 && (await wv.text()) === 'forbidden', 'whatsapp: the webhook check refuses a wrong verify token');
   const wp = await fetch(BASE + '/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': 'sha256=' + '0'.repeat(64) }, body: JSON.stringify({ object: 'whatsapp_business_account', entry: [] }) });
   check(wp.status === 200 && (await wp.json()).ok === true, 'whatsapp: an unsigned message gets 200 and nothing else');
+  // the daily newspaper by email: a second server started with "send it now" draws the PDF and attaches it, once
+  const yd = new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+  const sale = u(await call(T({ action: 'createDailyEntry', date: yd, sourceType: 'store', sourceId: st.entity.id, cashSales: 1234 }), 'a sale yesterday'));
+  check(sale.ok, 'a sale yesterday (' + (sale.error || 'ok') + ')');
+  srv.kill(); await new Promise((r) => setTimeout(r, 500));
+  const papers = () => bridgeLog.filter((b) => b.op === 'mail' && b.files && b.files.length);
+  for (let n = 1; n <= 2; n++) {
+    let log = '';
+    const s2 = spawn(process.execPath, [path.join(ROOT, 'server', 'server.mjs')], { env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${PGPORT}/postgres`, APP_SECRET: SECRET, PORT: String(PORT + 100 + n),
+      MAIL_OFF: '0', CRON_OFF: '1', PAPER_MAIL_NOW: '1', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    s2.stdout.on('data', (d) => { log += d; }); s2.stderr.on('data', (d) => { log += d; });
+    for (let i = 0; i < 300 && !/job paperMail (done|failed)/.test(log); i++) await new Promise((r) => setTimeout(r, 200));
+    s2.kill(); await new Promise((r) => setTimeout(r, 500));
+    const p = papers()[0], pdf = p && Buffer.from(p.files[0].b64, 'base64');
+    if (n === 1) check(papers().length === 1 && p.to === 'admin@bestgas.sa' && pdf.subarray(0, 5).toString() === '%PDF-' && p.files[0].name === 'BestGas-newspaper-' + yd + '.pdf', 'the newspaper left by email with its PDF: ' + (pdf && pdf.length) + ' ' + log.slice(-600));
+    else check(papers().length === 1 && /"already":true/.test(log), 'a restart does not send it twice: ' + log.slice(-300));
+  }
 } catch (e) {
   fail++; console.log('FAIL: threw ' + (e && e.stack || e));
 } finally {

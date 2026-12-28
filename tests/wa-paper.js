@@ -211,5 +211,39 @@ var carSpecs = {};
   log.length = 0; check(!c.waSendPaper_({ userId: 'mStop', link: 'https://x/f/1.pdf' }).ok && !c.waSendPaper_({ userId: 'mA', link: 'http://x' }).ok && !log.length, 'morning paper: never to a person who sent STOP');
   c.setScriptProp_('WA_PAPER', 'off'); c.resetExecMemo_(); check(c.waPaperStart_({ force: true }).off === true, 'morning paper: it can be switched off');
 })();
+// ---- the same newspaper by email at eight ----
+(function () {
+  var mk = function (id, role, lg, x) { c.writeRow(S.USERS, Object.assign({ id: id, name: id + ' Name', email: id + '@example.test', role: role, active: true, language: lg, languageChosen: true }, x)); };
+  c.readSheet(S.USERS).forEach(function (u) { if (u.role === 'admin') { u.active = false; c.writeRow(S.USERS, u); } });
+  mk('eA', 'admin', 'ar'); mk('eE', 'admin', 'en'); mk('eOff', 'admin', 'en', { active: false }); mk('eNo', 'admin', 'en', { email: '' });
+  mk('eCeo', 'finance', 'ar', { noEmail: true }); mk('eFin', 'finance', 'ar'); mk('eAm', 'cluster_manager', 'ar'); mk('eDr', 'driver', 'ur');
+  c.setScriptProp_('PAPER_MAIL_USERS', 'eCeo, eAm,eDr'); c.resetExecMemo_();
+  var ids = function () { c.resetExecMemo_(); return c.paperMailStart_({}).people.map(function (p) { return p.id; }).sort().join(); };
+  check(ids() === 'eA,eCeo,eE', 'paper mail: active admins and the CEO only, though WhatsApp is off and never a scoped role (' + ids() + ')');
+  var k = {}; c.paperMailStart_({}).people.forEach(function (p) { k[p.id] = p.key; });
+  check(k.eA === k.eCeo && k.eA !== k.eE, 'paper mail: one PDF for each language');
+  ['eA', 'eE'].forEach(function (id) {
+    var w = c.waPaperFor_({ userId: id }), lead = w.spec.b[0], m = c.paperMailMsg_({ userId: id, lead: lead });
+    check(m.ok && m.msg.to === id + '@example.test' && m.msg.html.indexOf(c.htmlEsc_(lead.h)) > 0 && m.msg.body.indexOf(lead.items[0][2]) > 0 && m.msg.subject.indexOf(c.waDayShort_(yday)) > 0, 'paper mail: the headline and the stories of the paper are in the message (' + id + ')');
+    check(!/undefined|NaN|\{[a-z]+\}(?!<)/.test(m.msg.html.replace(/<style>[\s\S]*?<\/style>/, '')) && !/undefined|\{\w+\}/.test(m.msg.body + m.msg.subject), 'paper mail: nothing left unfilled (' + id + ')');
+    if (process.argv[2]) fs.writeFileSync(process.argv[2] + '/mail-' + id + '.html', m.msg.html);
+  });
+  check(/dir="rtl"/.test(c.paperMailMsg_({ userId: 'eCeo' }).msg.html) && !c.paperMailMsg_({ userId: 'eFin' }).ok && !c.paperMailMsg_({ userId: 'eAm' }).ok, 'paper mail: made for its own readers only');
+  c.paperMailDone_({ userId: 'eA', ok: true }); c.paperMailDone_({ userId: 'eCeo', ok: false, error: 'x' });
+  check(ids() === 'eCeo,eE', 'paper mail: sent once, and a failed one is still to go');
+  c.paperMailDone_({ userId: 'eCeo', ok: false }); c.paperMailDone_({ userId: 'eCeo', ok: false });
+  check(ids() === 'eE', 'paper mail: no more than three tries a day');
+  c.paperMailDone_({ userId: 'eE', ok: true }); c.resetExecMemo_();
+  check(c.paperMailStart_({}).already === true, 'paper mail: finished for the day');
+  var st = JSON.parse(c.scriptProps_().PAPER_MAIL_SENT); st.day = yday; c.setScriptProp_('PAPER_MAIL_SENT', JSON.stringify(st));
+  check(ids() === 'eA,eCeo,eE', 'paper mail: the next day starts again');
+  c.setScriptProp_('PAPER_MAIL', 'off'); c.resetExecMemo_(); check(c.paperMailStart_({}).off === true, 'paper mail: it can be switched off');
+  // the bridge puts the file on the email and says so
+  var got = null, vm = require('vm'), ctx = { MailApp: { sendEmail: function (o) { got = o; } }, Utilities: { base64Decode: function (b) { return Buffer.from(b, 'base64'); }, newBlob: function (b, t, n) { return { b: b, t: t, n: n }; } }, PropertiesService: {}, ContentService: {} };
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(__dirname + '/../bridge/Bridge.gs', 'utf8'), ctx);
+  var r1 = ctx.mail_({ to: 'a@example.test', subject: 's', body: 'b', attachments: [{ name: 'n.pdf', mime: 'application/pdf', b64: Buffer.from('%PDF-1').toString('base64') }] });
+  check(r1.ok && r1.attached === 1 && got.attachments[0].n === 'n.pdf' && got.attachments[0].b.toString() === '%PDF-1', 'paper mail: the bridge attaches the PDF');
+  var r2 = ctx.mail_({ to: 'a@example.test', subject: 's', body: 'b' }); check(r2.ok && r2.attached === 0 && !('attachments' in got), 'paper mail: other emails go as before');
+})();
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -2684,6 +2684,67 @@ function waSendPaper_(e) {
   r = waSendDoc_({ to: waNumber_(u.phone), link: doc.link, filename: doc.filename, caption: fill_(WA_PAPER_CAP_[userLang_(u)] || WA_PAPER_CAP_.en, { name: name, day: day }) });
   return { ok: !!(r && r.ok), via: 'document', template: String(why).slice(0, 60), error: r && !r.ok ? String(r.error || r.code || '').slice(0, 60) : undefined };
 }
+// ---------- The same newspaper by email (2026-12-28, the owner: "daily mail at 8 am with the same news paper in
+// whatsapp with the sharp pdf for the admin and ceo") ----------
+// Meta refuses the WhatsApp paper until the account has a payment method, so it also goes by email, whatever the state
+// of WhatsApp. The server (server.mjs paperMail job) asks who still has to get today's paper, draws the same PDF and
+// sends it with the text made here. Readers: every active admin, and the accounts in the script property
+// PAPER_MAIL_USERS (ids, comma separated; the default is the CEO's account). Being on this list is the owner's own
+// word, so a reader whose other emails are stopped (noEmail) still gets this one. PAPER_MAIL=off stops it.
+// PAPER_MAIL_SENT = {day, ids, tries}: a person is in ids only after the email left, so a failed one is tried again,
+// three times a day at most (a send that timed out may have arrived after all).
+var PAPER_MAIL_USERS_ = 'a7a20b38-3969-4f56-80e3-923c3425ef51';
+var PAPER_MAIL_T_ = {
+  ar: { dir: 'rtl', org: 'شركة الناقل الأفضل للغاز', app: 'تحصيل النقدية', sub: 'صحيفة بست غاز اليومية: {day}', hi: 'صباح الخير {name}،', tag: 'الصحيفة اليومية', att: 'الصحيفة كاملة في ملف PDF المرفق مع هذه الرسالة.', btn: 'افتح النظام', why: 'تصلك هذه الصحيفة كل يوم الساعة 8 صباحًا، وفيها أرقام اليوم السابق.', foot: 'أرقام خاصة بالشركة. لا تعد توجيه هذه الرسالة خارجها.' },
+  en: { dir: 'ltr', org: 'Best Gas Carrier Co.', app: 'Cash Collection', sub: 'Best Gas daily newspaper: {day}', hi: 'Good morning {name},', tag: 'Daily newspaper', att: 'The full newspaper is in the PDF attached to this email.', btn: 'Open the system', why: 'You get this newspaper every day at 8 am with the figures of the day before.', foot: 'Company figures. Please do not forward this email outside the company.' },
+  ur: { dir: 'rtl', org: 'بیسٹ گیس کیریئر کمپنی', app: 'کیش کلیکشن', sub: 'بیسٹ گیس کا روزانہ اخبار: {day}', hi: 'صبح بخیر {name}،', tag: 'روزانہ اخبار', att: 'مکمل اخبار اس ای میل کے ساتھ منسلک PDF میں ہے۔', btn: 'سسٹم کھولیں', why: 'یہ اخبار آپ کو ہر روز صبح 8 بجے پچھلے دن کے اعداد کے ساتھ ملتا ہے۔', foot: 'کمپنی کے اعداد و شمار۔ براہ کرم یہ ای میل کمپنی سے باہر نہ بھیجیں۔' }
+};
+function paperMailState_() {
+  var o = null; try { o = JSON.parse(scriptProps_().PAPER_MAIL_SENT || 'null'); } catch (e) { o = null; }
+  return o && o.day === todayRiyadh_() && Array.isArray(o.ids) ? { day: o.day, ids: o.ids, tries: o.tries || {} } : { day: todayRiyadh_(), ids: [], tries: {} };
+}
+// a company-wide reader only: an area manager's or a driver's id on the list would get a paper of other people's figures
+function paperMailReaders_() {
+  var p = scriptProps_(), ids = String(p.PAPER_MAIL_USERS == null ? PAPER_MAIL_USERS_ : p.PAPER_MAIL_USERS).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  return readSheet(SHEETS.USERS).filter(function (u) {
+    return u && u.active !== false && String(u.email || '').indexOf('@') > 0 && (u.role === 'admin' || (ids.indexOf(u.id) >= 0 && isCompanyWide_(u.role)));
+  });
+}
+// who still has to get today's paper
+function paperMailStart_() {
+  var res = { ok: true, day: yesterdayRiyadh_(), people: [] };
+  if (scriptProps_().PAPER_MAIL === 'off') { res.off = true; return res; }
+  var st = paperMailState_(), all = paperMailReaders_();
+  res.people = all.filter(function (u) { return st.ids.indexOf(u.id) < 0 && !(Number(st.tries[u.id]) >= 3); }).map(function (u) { return { id: u.id, key: 'all|' + userLang_(u) }; });
+  if (all.length && !res.people.length) res.already = true;
+  return res;
+}
+// one person's email; the server adds the PDF. e: {userId, lead} (lead: the front page's headline block)
+function paperMailMsg_(e) {
+  var u = paperMailReaders_().filter(function (x) { return x.id === (e && e.userId); })[0]; if (!u) return { ok: false, error: 'not_found' };
+  var lang = userLang_(u), T = PAPER_MAIL_T_[lang] || PAPER_MAIL_T_.en, rtl = T.dir === 'rtl', M = MAIL_, F = mailFont_(rtl), h = htmlEsc_, D = ' dir="' + T.dir + '"', A = rtl ? 'right' : 'left';
+  var L = e.lead || {}, day = waDayShort_(yesterdayRiyadh_()), sub = fill_(T.sub, { day: day }), hi = fill_(T.hi, { name: firstName_(u.name) }), head = String(L.h || sub);
+  var pts = (Array.isArray(L.items) ? L.items : []).filter(function (s) { return Array.isArray(s) && s[2]; });   // [icon, title, sentence]
+  var html = [mailOpen_(lang, T.dir, sub, head, 600), mailBrand_(T.org, T.app, DEFAULT_APP_URL, rtl), mailStatus_('info', T.tag + '  ·  ' + String(L.date || day), rtl),
+    '<tr><td class="m-px"' + D + ' style="padding:16px 30px 0;text-align:' + A + ';font-family:' + F + ';">' +
+      '<div class="m-muted" style="font-size:14px;color:' + M.MUTED + ';">' + h(hi) + '</div>' +
+      '<div class="m-ink m-h1" style="font-size:24px;line-height:1.45;font-weight:bold;color:' + M.INK + ';margin-top:6px;">' + h(head) + '</div>' +
+      pts.map(function (s) { return '<div class="m-body" style="font-size:15px;line-height:1.8;color:' + M.BODY + ';margin-top:12px;"><b class="m-ink" style="color:' + M.INK + ';">' + h(s[1]) + '</b><br>' + h(s[2]) + '</div>'; }).join('') + '</td></tr>',
+    '<tr><td class="m-px" style="padding:24px 30px 0;"><div class="m-paper m-ink"' + D + ' style="background:' + M.PAPER + ';border:1px solid ' + M.LINE + ';border-radius:16px;padding:15px 17px;font-family:' + F + ';font-size:15px;font-weight:bold;line-height:1.7;color:' + M.INK + ';text-align:' + A + ';">' + h(T.att) + '</div></td></tr>',
+    '<tr><td class="m-px" style="padding:24px 30px 0;">' + mailButton_(T.btn, DEFAULT_APP_URL, rtl) + '</td></tr>',
+    mailClose_({ rtl: rtl, why: T.why, foot: T.foot, width: 600 })].join('');
+  return { ok: true, msg: { to: u.email, subject: sub, body: [hi, '', head, ''].concat(pts.map(function (s) { return s[1] + ': ' + s[2]; }), ['', T.att, '', DEFAULT_APP_URL, '', T.why]).join('\n'), html: html, name: config_().senderName || 'Best Gas Collections' } };
+}
+// after the send: noted once it left, or the reason kept in the mail check
+function paperMailDone_(e) {
+  var st = paperMailState_(), id = String(e && e.userId || '');
+  if (e && e.ok) { if (st.ids.indexOf(id) < 0) st.ids.push(id); } else st.tries[id] = Number(st.tries[id] || 0) + 1;
+  setScriptProp_('PAPER_MAIL_SENT', JSON.stringify(st));
+  if (e && e.ok) {
+    mailNote_(true); logAudit_('paper_mail', 'system', 'newspaper of ' + yesterdayRiyadh_() + ' emailed: ' + e.userId);
+  } else mailNote_(false, (e && e.error) || 'paper mail');
+  return { ok: true };
+}
 function waRemindersDaily_() { try { return waRunDaily_('remind'); } catch (e) { console.error('whatsapp reminder: ' + e); } }
 
 // Admin › Settings › WhatsApp: "send me my report / reminder now" (to the admin only, even if empty)

@@ -66,8 +66,11 @@ function mail_(m) {
   if (m.html) o.htmlBody = String(m.html);
   if (m.name) o.name = String(m.name);
   if (m.replyTo) o.replyTo = String(m.replyTo);
+  // files with the message (2026-12-28, the daily newspaper): [{name, mime, b64}]; the answer says how many went
+  var files = (m.attachments || []).map(function (f) { return Utilities.newBlob(Utilities.base64Decode(f.b64), String(f.mime || 'application/octet-stream'), String(f.name || 'file')); });
+  if (files.length) o.attachments = files;
   MailApp.sendEmail(o);
-  return { ok: true };
+  return { ok: true, attached: files.length };
 }
 
 // ---------- slips ----------

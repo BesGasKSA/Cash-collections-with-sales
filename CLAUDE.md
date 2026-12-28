@@ -2629,3 +2629,16 @@ The owner asked for "automate send reports to every user and send reminders to e
   archive, audit, users and permissions stay `requireManager_` / `requireAdmin_`. Client: the Admin menu item
   follows `md_view`; a non-admin sees the master-data tabs only, and add / import / delete / save follow
   `mdCan_`.
+
+## The daily newspaper by email (2026-12-28, the owner)
+
+- **Why:** Meta delivers nothing while the WhatsApp account has no payment method (131042; the 1,000 free service
+  messages a month run out, and no Saudi card was accepted). So the 09:00 WhatsApp paper also goes by email at 08:00.
+- **Who:** every active admin with an email, and `PAPER_MAIL_USERS` (script property, ids; default the CEO's account),
+  company-wide roles only. A reader whose other emails are stopped (`noEmail`) still gets this one: the owner named him.
+- **How:** `paperMailMorning` (server.mjs) runs every quarter hour from 8 to noon and once after a start between 8 and
+  20; `paperMailStart_` answers only those still without today's paper (`PAPER_MAIL_SENT` {day, ids, tries}, three
+  tries a day). Same `waPaperFor_` + cars + `pdfInOwnProcess` as WhatsApp, one PDF per language, sent straight to the
+  bridge as `msg.attachments [{name, mime, b64}]`; the bridge must answer `attached: 1`. `PAPER_MAIL=off` stops it.
+- **Order when deploying:** the bridge first (`bridge-deploy`, clasp), then the server: an old bridge would send the
+  email without its file. Tests: `tests/wa-paper.js`, and `tests/server-smoke.mjs` end to end.
