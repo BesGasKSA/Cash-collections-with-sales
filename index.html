@@ -21390,7 +21390,7 @@ function rtHomeTidy_(body, o){
   rtSections_(body);
   var stop = qs(':scope > .rt-fold', body) || qs(':scope > .ms-feed', body);
   var sd = qs(':scope > .card.sd', body); if (sd && !o.wide) rtFold_(t('sd_title'), '', [sd], stop, body);   // the route already says it
-  if (o.flags) { if (o.co) rtFold_(t('rfg_title'), '', [o.flags], stop, body); else body.insertBefore(o.flags, top[2] || null); }
+  if (o.flags) { if (o.co) rtFold_(t('rfg_title'), '', [o.flags], stop, body); else body.insertBefore(o.flags, top[1].nextSibling); }
   if (o.glance) rtFold_(rtT_('more'), '', [o.glance], stop, body);
   var inv = qs(':scope > .inv-live', body); if (inv) rtFold_(t('inv_live'), '', [inv], stop, body);
   var feed = qs(':scope > .ms-feed', body); if (feed) { var fh = qs('.ms-feed-h', feed); if (fh) fh.hidden = true; rtFold_(t('msf_title'), '', [feed], null, body); }
