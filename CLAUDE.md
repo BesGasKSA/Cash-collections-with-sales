@@ -2713,3 +2713,11 @@ Phones only (`max-width:768px`, `msPhone_()`); a computer keeps its own look. Th
 - Filters sit behind one button (`rtFilter_`); the open state survives a redraw (`RT_FILT_`, `RT_OPEN_`).
 - A summary card can sit inside a fold, so a late `sdMount_` must use the present card's parent as its host.
 - `.me` steps carry ids in the rail's CSS: a state rule needs the same `:is(#eBasicWrap,…)` part to win.
+
+## Bug sweep after the Route release (2026-12-29, the owner)
+
+- `#eDockNet` is a label, not an input: read the shown total from its `data-v`, never `.value` (it was always 0, so every save said "The screen showed 0.00").
+- Date buttons are fitted again when the phone font arrives (`document.fonts` `loadingdone`).
+- `AUDIT_TXT_` / `auditLabel_` turn every activity code into words (ar, en, ur); a new server code falls back to its own words, so add it there.
+- `--warn`, `--c-hold` and `--muted-2` were darkened to stay readable (4.5:1). Do not lighten them.
+- Users on a phone hides columns with CSS only; the Excel export still carries them.

@@ -47,9 +47,9 @@
   html[dir="rtl"]{--fx:-1;}
   :root{
     --green:#4D6D51; --green-dark:#3b5540; --green-pale:#e7ede8; --cream:#F2EEE4;
-    --bg:#f6f5f1; --card:#ffffff; --text:#20241f; --muted:#767b71; --muted-2:#98988f;
+    --bg:#f6f5f1; --card:#ffffff; --text:#20241f; --muted:#767b71; --muted-2:#686e65;
     --border:#e7e3d7; --border-soft:#f0ede4; --danger:#c14a30; --danger-bg:#fbe7e1;
-    --warn:#b3820f; --warn-bg:#fdf1d8; --ok:#2f7a45; --ok-bg:#e2f3e6;
+    --warn:#8a5e0a; --warn-bg:#fdf1d8; --ok:#2f7a45; --ok-bg:#e2f3e6;
     --radius:14px; --radius-sm:9px; --radius-lg:20px;
     --shadow-sm:0 1px 2px rgba(32,36,31,.05), 0 1px 1px rgba(32,36,31,.04);
     --shadow-md:0 4px 14px rgba(32,36,31,.07), 0 1px 3px rgba(32,36,31,.05);
@@ -736,6 +736,7 @@
   .inv-short{color:var(--warn);font-weight:700;}
   .abx-bad td{background:var(--warn-bg);}
   .inv-neg{color:var(--warn);font-weight:800;}
+  .inv-fig.inv-ending .inv-neg em{color:#8F5A0C;}
   .inv-neg em{font-style:normal;font-size:.75rem;margin-inline-start:5px;background:var(--warn-bg);border-radius:4px;padding:0 5px;}
   .inv-nocount{color:var(--muted);font-weight:700;}
   .inv-warn{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.7813rem;line-height:1.7;}
@@ -873,7 +874,7 @@
     --bg:#f4f3ee; --card:#ffffff; --text:#1c211d; --muted:#6f756c; --border:#e4e1d6; --border-soft:#efece3;
     --green:#4D6D51; --green-dark:#34503a; --green-deep:#23372a; --green-pale:#e9efe9; --cream:#F2EEE4;
     --c-cash:#4D6D51; --c-pos:#3E7C8C; --c-credit:#B8862B; --c-delivery:#7A5C8E; --c-vat:#5E7A99;
-    --c-deposit:#2F7A45; --c-hold:#B3820F; --c-danger:#C14A30;
+    --c-deposit:#2F7A45; --c-hold:#95690A; --c-danger:#C14A30;
     --radius:16px; --radius-lg:22px;
     --shadow-sm:0 1px 2px rgba(28,33,29,.05);
     --shadow-md:0 6px 20px rgba(28,33,29,.07), 0 1px 3px rgba(28,33,29,.05);
@@ -3597,9 +3598,9 @@
   .pl-br-plot em{position:absolute;left:0;right:0;text-align:center;font-style:normal;font-size:.6875rem;font-weight:800;color:#23372A;white-space:nowrap;}
   .pl-br-col.less .pl-br-plot em{color:#9C3A2E;}
   .pl-br-n{font-size:.6875rem;font-weight:700;color:#3B4A40;text-align:center;line-height:1.2;min-height:2.4em;}
-  .pl-br-p{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .pl-br-p{font-size:.6875rem;color:#626B60;font-weight:600;}
   .pl-dp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
-  .pl-dp-tot{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.75rem;color:#7A8277;font-weight:600;}
+  .pl-dp-tot{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.75rem;color:#626B60;font-weight:600;}
   .pl-dp-tot b{font-size:1.125rem;color:#23372A;}
   .pl-dp-plot{position:relative;display:flex;gap:3px;height:210px;margin:14px 0 24px;}
   .pl-dp-zero{position:absolute;left:0;right:0;height:1px;background:#9AA39A;z-index:1;}
@@ -3611,18 +3612,18 @@
   .pl-dp-col.best i{background:linear-gradient(180deg,#D9A93F,#B57A12);}
   .pl-dp-col em{position:absolute;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-style:normal;font-size:.5625rem;font-weight:800;color:#3B5540;white-space:nowrap;}
   .pl-dp-col.neg em{color:#9C3A2E;}
-  .pl-dp-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.5625rem;color:#7A8277;font-weight:700;}
+  .pl-dp-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.5625rem;color:#626B60;font-weight:700;}
   .pl-dp{position:relative;}
   .pl-dp-run{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2;}
   .pl-dp-run polyline{fill:none;stroke:#C98A1B;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;opacity:.9;}
   .pl-legend i.est{background:repeating-linear-gradient(135deg,#4D6D51 0 3px,#A9BFAB 3px 6px);}
   .pl-legend i.run{background:none;border-top:2px dashed #C98A1B;height:0;margin-top:5px;}
   .pl-lg2-h,.pl-lg2-row{display:grid;grid-template-columns:28px minmax(0,1.6fr) minmax(64px,.7fr) minmax(56px,.6fr) minmax(0,1.6fr);gap:10px;align-items:center;}
-  .pl-lg2-h{font-size:.6875rem;font-weight:700;color:#7A8277;padding:6px 8px;border-bottom:1px solid #E4DED0;}
+  .pl-lg2-h{font-size:.6875rem;font-weight:700;color:#626B60;padding:6px 8px;border-bottom:1px solid #E4DED0;}
   .pl-lg2-row{width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #F0ECE2;padding:9px 8px;cursor:pointer;border-radius:8px;font:inherit;color:inherit;}
   .pl-lg2-row:hover{background:#F6F4EE;}
-  .pl-lg2-row .r{font-weight:800;color:#7A8277;font-size:.8125rem;}
-  .pl-lg2-row .t{display:flex;flex-direction:column;min-width:0;} .pl-lg2-row .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .pl-lg2-row .t small{color:#7A8277;font-size:.6875rem;}
+  .pl-lg2-row .r{font-weight:800;color:#626B60;font-size:.8125rem;}
+  .pl-lg2-row .t{display:flex;flex-direction:column;min-width:0;} .pl-lg2-row .t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .pl-lg2-row .t small{color:#626B60;font-size:.6875rem;}
   .pl-lg2-row .num{font-variant-numeric:tabular-nums;font-size:.8125rem;}
   .pl-mpill{display:inline-block;padding:2px 8px;border-radius:999px;background:#EEF2EC;color:#3B5540;font-weight:800;font-size:.75rem;}
   .pl-mpill.good{background:#DDEFD9;color:#1F6B3A;} .pl-mpill.neg{background:var(--danger-bg);color:var(--danger);}
@@ -3643,7 +3644,7 @@
   .hg-t:disabled{cursor:default;}
   .hg-l{font-size:.75rem;font-weight:700;color:#5B6A5E;}
   .hg-v{font-size:1.375rem;font-weight:800;line-height:1.1;color:#23372A;font-variant-numeric:tabular-nums;}
-  .hg-t small{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .hg-t small{font-size:.6875rem;color:#626B60;font-weight:600;}
   .hg-t.good{border-color:#BFD8C0;background:linear-gradient(180deg,#F4FAF2,#E9F3E6);}
   .hg-t.warn{border-color:#EAD3A4;background:linear-gradient(180deg,#FFFBF1,#FBF1DC);}
   .hg-t.bad{border-color:#E8B4AC;background:linear-gradient(180deg,#FFF6F4,#FBE7E2);}
@@ -3670,7 +3671,7 @@
   .sh-k{font-size:.8125rem;font-weight:700;color:#5B6A5E;}
   .sh-v{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;}
   .sh-v .num{font-size:clamp(1.75rem,5vw,2.5rem);font-weight:800;color:#23372A;line-height:1;}
-  .sh-v small{font-weight:700;color:#7A8277;}
+  .sh-v small{font-weight:700;color:#626B60;}
   .sh-chips{display:flex;flex-wrap:wrap;gap:6px;}
   .sh-chips span{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#EEF2EC;color:#3B5540;}
   .sh-pay{flex:1 1 300px;max-width:520px;}
@@ -3678,14 +3679,14 @@
   .sh-paybar i{display:block;transform-origin:left;animation:shGrowX .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 120ms);}
   .sh-payleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:.8125rem;}
   .sh-payleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;}
-  .sh-payleg small{color:#7A8277;font-weight:700;}
+  .sh-payleg small{color:#626B60;font-weight:700;}
   .sh-chart{position:relative;height:150px;margin:52px 0 30px;}
   .sh-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
   .sh-area{animation:shFade 1.2s ease .5s both;}
   .sh-line{fill:none;stroke:#3B5540;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:shDraw 1.6s cubic-bezier(.45,0,.2,1) .2s forwards;}
   .sh-peak{position:absolute;transform:translate(-50%,-120%);display:flex;flex-direction:column;align-items:center;background:#23372A;color:#fff;border-radius:8px;padding:3px 8px;font-size:.6875rem;white-space:nowrap;animation:shFade .6s ease 1.5s both;}
   .sh-peak small{opacity:.75;font-size:.625rem;}
-  .sh-axis{position:absolute;left:0;right:0;bottom:-22px;display:flex;justify-content:space-between;font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .sh-axis{position:absolute;left:0;right:0;bottom:-22px;display:flex;justify-content:space-between;font-size:.6875rem;color:#626B60;font-weight:600;}
   .sh-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;}
   .sh-lists h3{margin:0 0 8px;font-size:.8125rem;color:#3B4A40;}
   .sh-row{display:grid;grid-template-columns:minmax(0,1.3fr) 4.2em 4.4em minmax(60px,1fr) auto;gap:10px;align-items:center;font-size:.8125rem;padding:4px 0;}
@@ -3697,9 +3698,9 @@
   .sh-q,.sh-p{text-align:end;font-variant-numeric:tabular-nums;color:#3B4A40;font-weight:600;white-space:nowrap;}
   .sh-p{color:#5F6B61;}
   .sh-head{padding:0 0 2px;font-size:.6875rem;}
-  .sh-head .sh-q,.sh-head .sh-p{color:#7A8277;font-weight:700;}
+  .sh-head .sh-q,.sh-head .sh-p{color:#626B60;font-weight:700;}
   @media (max-width:480px){ .sh-row{grid-template-columns:minmax(0,1.4fr) 3.4em 3.8em minmax(36px,.7fr) auto;gap:6px;} .sh-tbl,.sh-tbl > .sh-row{column-gap:8px;} .sh-tbl{grid-template-columns:minmax(0,max-content) max-content max-content minmax(28px,1fr) max-content;} }
-  .sh-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sh-n{overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;}
   .sh-b{height:8px;border-radius:999px;background:#EEF2EC;overflow:hidden;}
   .sh-b i{display:block;height:100%;width:var(--w);border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);transform-origin:left;animation:shGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + var(--i) * 90ms);}
   html[dir="rtl"] .sh-b i,html[dir="rtl"] .sh-paybar i{transform-origin:right;}
@@ -3743,7 +3744,7 @@
   .pp-l{font-size:.75rem;font-weight:700;color:#5B6A5E;line-height:1.2;min-height:2.4em;}
   .pp-v{font-size:1.25rem;font-weight:800;color:#23372A;}
   .pp-st.hot .pp-v{color:#9C3A2E;}
-  .pp-st small{font-size:.6875rem;color:#7A8277;font-weight:600;}
+  .pp-st small{font-size:.6875rem;color:#626B60;font-weight:600;}
   .pp-meter{display:block;width:100%;height:5px;border-radius:999px;background:#EEF2EC;margin-top:4px;overflow:hidden;}
   .pp-meter i{display:block;height:100%;width:calc(var(--f) * 100%);border-radius:999px;background:linear-gradient(90deg,#6A8F6E,#3F5B43);transform-origin:left;animation:shGrowX .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--i) * 80ms);}
   .pp-st.hot .pp-meter i{background:linear-gradient(90deg,#D98E83,#9C3A2E);} .pp-st.done .pp-meter i{background:linear-gradient(90deg,#9DCB97,#1F6B3A);}
@@ -3760,7 +3761,7 @@
   .pl-mix-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;}
   .pl-mix-leg > div{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:.8125rem;}
   .pl-mix-leg i{width:12px;height:12px;border-radius:3px;}
-  .pl-mix-leg b{font-weight:800;} .pl-mix-leg small{color:#7A8277;font-weight:700;min-width:40px;text-align:end;}
+  .pl-mix-leg b{font-weight:800;} .pl-mix-leg small{color:#626B60;font-weight:700;min-width:40px;text-align:end;}
   .pl-more > summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;}
   .pl-more > summary::-webkit-details-marker{display:none;}
   .pl-more > summary h2{margin:0;display:flex;align-items:center;gap:8px;}
@@ -4619,7 +4620,7 @@
   .sd-kpi:focus-visible,.sd-in:focus-visible,.sd-bar:focus-visible,.sd-col:focus-visible{outline:2px solid #C98A1B;outline-offset:2px;}
   .sd-k{font-size:.75rem;font-weight:700;color:#5B665C;line-height:1.35;}
   .sd-v{font-size:clamp(1.125rem,.4394rem + 2.85vw,1.1875rem);font-weight:800;line-height:1.2;color:#23372A;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;}
-  .sd-v small{font-size:.75rem;font-weight:600;color:#7A8277;margin-inline-start:4px;}
+  .sd-v small{font-size:.75rem;font-weight:600;color:#626B60;margin-inline-start:4px;}
   .sd-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:22px;}
   .sd-ch{display:inline-flex;align-items:center;gap:3px;font-size:.75rem;font-weight:800;border-radius:999px;padding:1px 7px;white-space:nowrap;}
   .sd-ch b{font-size:.75rem;} .sd-ch.good{background:#E5F0E6;color:#23633E;} .sd-ch.bad{background:#FBE9E4;color:#A43C25;} .sd-ch.flat,.sd-ch.new{background:#F1EFE8;color:#6B7468;}
@@ -4732,14 +4733,14 @@
 .sd-col.hi .sd-v{color:#1F6B3A;opacity:1;font-size:.6875rem;}
 .sd-plot.few .sd-v{writing-mode:horizontal-tb;transform:none;font-size:.75rem;} .sd-plot.few .sd-col i{max-width:96px;width:60%;}
 .sd-col.lo .sd-v{color:#B3261E;opacity:1;}
-.sd-col .sd-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.625rem;font-weight:600;color:#7A8277;line-height:1;}
+.sd-col .sd-d{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:.625rem;font-weight:600;color:#626B60;line-height:1;}
 .sd-col.hi .sd-d,.sd-col.lo .sd-d{color:#23372A;font-weight:800;}
   .sd-col i{display:block;flex:none;width:100%;height:calc(var(--h) * (100% - 44px));min-height:2px;border-radius:4px 4px 1px 1px;background:linear-gradient(180deg,#6A8F6E 0%,#4D6D51 70%,#3F5B43 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transform-origin:bottom;}
 .sd-col.hi i{background:linear-gradient(180deg,#D9A93F 0%,#C98A1B 100%);}
 .sd-col.lo i{background:linear-gradient(180deg,#9DB59F 0%,#7E9A81 100%);}
   .sd-col.neg i{background:#B3261E;} .sd-col:hover i{background:#3B5540;} .sd-col:disabled{cursor:default;} .sd-col:disabled i{opacity:.35;}
   .sd-col:hover::after,.sd-col:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#23372A;color:#fff;font-size:.75rem;font-weight:700;padding:3px 7px;border-radius:6px;z-index:2;pointer-events:none;}
-  .sd-axis{position:absolute;left:0;right:0;bottom:-2px;display:flex;justify-content:space-between;font-size:.75rem;color:#7A8277;font-weight:600;pointer-events:none;}
+  .sd-axis{position:absolute;left:0;right:0;bottom:-2px;display:flex;justify-content:space-between;font-size:.75rem;color:#626B60;font-weight:600;pointer-events:none;}
   .sd-rank .sd-plot{display:flex;flex-direction:column;gap:4px;}
   .sd-bar{display:grid;grid-template-columns:minmax(0,38%) 1fr auto;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font:inherit;color:inherit;text-align:start;cursor:pointer;border-radius:8px;}
   .sd-bar:hover{background:#F4F6F2;} .sd-bar:disabled{cursor:default;}
@@ -4748,7 +4749,7 @@
   .sd-bt i{display:block;flex:none;height:100%;width:calc(var(--w) * 100%);background:#4D6D51;border-radius:5px;transform-origin:left;}
   html[dir="rtl"] .sd-bt i{transform-origin:right;}
   .sd-bar b{font-size:.75rem;font-variant-numeric:tabular-nums;}
-  .sd-more{margin:2px 0 0;font-size:.75rem;color:#7A8277;}
+  .sd-more{margin:2px 0 0;font-size:.75rem;color:#626B60;}
   .rem-rec,.rf-rec{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#FFF6E3;border:1px solid #F0D9A6;border-inline-start:5px solid #C98A1B;font-size:.8125rem;color:#3B2A0E;}
   .rem-rec.ok{background:#EEF4EF;border-color:#CFE0D2;border-inline-start-color:#3F5B43;color:#23372A;align-items:center;}
   .rem-rec svg,.rf-rec svg{width:18px;height:18px;flex:none;margin-top:1px;}
@@ -4875,16 +4876,16 @@
   .sd-sc-k{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:700;color:#5F6B61;min-width:5.5em;}
   .sd-sc-k svg{width:16px;height:16px;}
   .sd-sc-tag{font-size:.6875rem;font-weight:800;border-radius:999px;padding:2px 9px;}
-  .sd-sc-tag.warn{background:#C98A1B;color:#fff;}
+  .sd-sc-tag.warn{background:#8A5E0A;color:#fff;}
   .sd-sc-tag.ok{background:#D6E7DA;color:#2E5E3E;}
-  .sd-kscope{display:block;font-size:.6875rem;font-weight:600;color:#7A8277;margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  .sd-kscope{display:block;font-size:.6875rem;font-weight:600;color:#626B60;margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
   .sd-kpi.strong .sd-kscope{color:rgba(255,255,255,.78);}
   .sd-city{display:contents;}
   .sd-cbar .sd-bl{display:flex;align-items:center;gap:4px;}
   .sd-chev{display:inline-flex;width:14px;height:14px;flex:none;transition:transform .2s ease;transform:scaleX(var(--fx,1));}
   .sd-chev svg{width:14px;height:14px;}
   .sd-city.open .sd-chev{transform:rotate(90deg);}
-  .sd-cn{font-size:.6875rem;color:#7A8277;font-weight:700;background:#EEF2EC;border-radius:999px;padding:0 6px;}
+  .sd-cn{font-size:.6875rem;color:#626B60;font-weight:700;background:#EEF2EC;border-radius:999px;padding:0 6px;}
   .sd-kids{display:grid;gap:0;margin:0 0 6px;padding-inline-start:18px;border-inline-start:2px solid #D6E7DA;}
   .sd-kids[hidden]{display:none;}
   .sd-kid .sd-bl{font-weight:500;color:#3B4A40;}
@@ -5373,7 +5374,7 @@
      a #F0F2F5 page with white sections running edge to edge and 8px grey gaps between them, a white
      56px top bar with round grey buttons, a white tab bar. Only the green replaces Facebook blue. */
   @media (max-width:700px){
-    :root{--bg:#F0F2F5;--card:#FFFFFF;--text:#050505;--ink:#050505;--muted:#65676B;--muted-2:#8A8D91;--border:#E4E6EB;--border-soft:#E4E6EB;
+    :root{--bg:#F0F2F5;--card:#FFFFFF;--text:#050505;--ink:#050505;--muted:#65676B;--muted-2:#65676B;--border:#E4E6EB;--border-soft:#E4E6EB;
       --radius:8px;--radius-sm:6px;--radius-lg:8px;--shadow-sm:none;--shadow-md:0 1px 2px rgba(0,0,0,.1);--shadow-lg:0 2px 12px rgba(0,0,0,.15);
       --fb-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Segoe UI Historic",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;
       --font-en:var(--fb-font);--font-ar:'IBM Plex Sans Arabic',var(--fb-font);}
@@ -7141,11 +7142,11 @@
   .dsm-l{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;align-items:center;gap:10px;border:0;background:none;padding:0;min-height:46px;flex:1;}
   .dsm-l + .dsm-l{border-top:1px solid #EFEBE1;}
   .dsm-l:hover .dsm-n{text-decoration:underline;text-underline-offset:3px;}
-  .dsm-op{font-weight:700;color:#7A8277;text-align:center;font-size:1.0625rem;}
+  .dsm-op{font-weight:700;color:#626B60;text-align:center;font-size:1.0625rem;}
   .dsm-n{font-size:.9375rem;font-weight:600;color:#3B4A40;}
   .dsm-l b{grid-column:4;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums;color:#23372A;}
   .dsm-l.sum{border-top:2px solid #4D6D51;} .dsm-l.sum .dsm-n{font-weight:800;color:#23372A;}
-  .dsm-l.zero b,.dsm-l.zero .dsm-n{color:#7A8277;font-weight:600;}
+  .dsm-l.zero b,.dsm-l.zero .dsm-n{color:#626B60;font-weight:600;}
   .dsm-now{display:flex;flex-direction:column;gap:12px;background:#33503A;color:#F4F1E8;border-radius:16px;padding:18px;}
   .dsm-hero{display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;}
   .dsm-hl{display:flex;align-items:center;gap:10px;font-size:.9375rem;font-weight:700;color:#DDE6DA;}
@@ -7548,6 +7549,24 @@
 
     /* ---- sheets ---- */
     :root body :is(.ms-sheet-p,.act-panel){border-radius:24px 24px 0 0;} .msn-it{border-radius:16px;}
+
+    /* ---- narrow phones (2026-12-29): whole dates, whole tab names; notices line up with the cards ---- */
+    :root body .ms-on #screenBody > .msg,:root body .ms-on #screenBody > div > .msg,:root body .ms-on #screenBody .np-out > .msg{margin-inline:16px;border-radius:14px;}
+    :root body #app .ms-on #screenBody .crp-more,:root body #app.ms-on #screenBody .crp-more{background:var(--rt-soft);color:var(--rt-deep);border:0;}
+    html[dir]:root body .dp-btn .dd-v{-webkit-mask-image:none !important;mask-image:none !important;}
+    :root body .ms-tb-l{overflow-wrap:normal;}
+    @media (max-width:400px){ :root body .ms-on #screenBody .field .dp-btn{font-size:.875rem !important;padding-inline:10px;gap:4px;} :root body .ms-tb-l,:root body .ms-tb.on .ms-tb-l{font-size:.6875rem;} }
+
+    /* ---- Users: one short card a person; their page (a tap) holds the rest. Inventory: dates side by side ---- */
+    @media (max-width:600px){
+      :root body .us-list tr.pf-row:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:12px 14px;}
+      :root body .us-list tr.pf-row > td{padding:0 !important;margin:0;}
+      :root body .us-list tr.pf-row > td.us-name{flex:1 1 100%;padding-inline-end:132px !important;min-height:40px;margin-bottom:4px;}
+      :root body .us-list tr.pf-row > td.ent-code,:root body .us-list tr.pf-row > td:nth-child(6),:root body .us-list tr.pf-row > td:nth-child(7),:root body .us-list tr.pf-row .us-sub{display:none;}
+      :root body .us-list tr.pf-row > td[data-label]::before{content:none !important;}
+      :root body .us-list tr.pf-row > td:nth-child(5){order:3;} :root body .us-list tr.pf-row > td:nth-child(3){font-weight:600;}
+      :root body .us-list tr.pf-row > td.col-actions .ico-btn{width:40px;height:40px;}
+    }
 
     /* ---- sign in ---- */
     .brand-page.si:not(.si-code){background:var(--rt-page);} .brand-page.si:not(.si-code) .si-stage{background:var(--rt-deep);border-radius:0 0 30px 30px;padding-bottom:26px;}
@@ -22976,6 +22995,8 @@ function dpEnhance_(inp){
   // a field drawn before it was on screen, or resized, fits its date again
   if (typeof ResizeObserver === 'function') { var lastW = -1; new ResizeObserver(function(){ var w = btn.clientWidth; if (w !== lastW) { lastW = w; requestAnimationFrame(function(){ dpSync_(inp); }); } }).observe(btn); }
 }
+// the phone's font can arrive after the dates were fitted: fit them again (2026-12-29)
+try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function(){ qsa('.dp-btn').forEach(function(b){ if (b._inp) dpSync_(b._inp); }); }); } catch (eFt) {}
 function dpSync_(inp){
   var btn = inp._dp; if (!btn) return;
   var d = dpParse_(inp.value);
@@ -24299,7 +24320,7 @@ function renderEntries(body){
     var box = qs('#eNetPreview', form), dock = qs('#eDockNet', form);
     box.innerHTML = '';
     var empty = !cash && !other && !expense && !deposited && !delivery && !credit && !transfer && !discount;
-    if (dock) { dock.textContent = empty ? '—' : money(net); dock.classList.toggle('neg', !empty && net < 0); }
+    if (dock) { dock.dataset.v = empty ? 0 : Math.round(net * 100) / 100; dock.textContent = empty ? '—' : money(net); dock.classList.toggle('neg', !empty && net < 0); }
     if (empty) return;
     var rows = cashCalcRows_({ cash: cash, other: other, delivery: delivery, vat: vatBack, credit: credit, creditFee: creditFee, creditFeeOff: creditFee, commission: commission, chFee: chFee, chCom: chCom, transfer: transfer, expense: expense, discount: discount, banked: deposited, net: net });
     rows[rows.length - 1].label = t('entry_netOwed');
@@ -25126,7 +25147,7 @@ function renderEntries(body){
       }
       // One line each is one request, exactly as before; extra lines go as
       // their own rows in a single bulk call rather than several requests.
-      var previewNet = numFromInput_(qs('#eDockNet', form));
+      var previewNet = Number(qs('#eDockNet', form).dataset.v || 0);
       entryServerCheck_([payload].concat(extraRows), previewNet, function(ok){
         if (extraRows.length) api('importDailyEntries', dgWith_(ok, { rows: [payload].concat(extraRows) })).then(afterSave);
         else api('createDailyEntry', dgWith_(ok, payload)).then(afterSave);
@@ -25209,7 +25230,7 @@ function renderEntries(body){
       if (Number(secDisc.discountAmount || 0) > 0) rows.push({ date: rows[0].date, sourceType: rows[0].sourceType, sourceId: rows[0].sourceId, cashSales: 0, posSales: 0, creditSales: 0, deliveryFeeBankAmount: 0,
         discountAmount: secDisc.discountAmount, discountReason: secDisc.discountReason, discountNote: secDisc.discountNote, note: rows[0].note || '', submissionId: rows[0].submissionId });
     }
-    var linesPreviewNet = numFromInput_(qs('#eDockNet', form));
+    var linesPreviewNet = Number(qs('#eDockNet', form).dataset.v || 0);
     entryServerCheck_(rows, linesPreviewNet, function(ok){ saveLines_(ok); }, function(err){ done_(); if (err) { qs('#entryMsg',form).innerHTML='<div class="msg err">'+esc(errMsg_(err))+'</div>'; qs('#entryMsg',form).scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
     function saveLines_(ok){
     api('importDailyEntries', dgWith_(ok, { rows: rows })).then(function(res){
@@ -32561,7 +32582,7 @@ function renderReport(body){
           var wrap = qs('#rAudit', auditCard);
           if (!res2.ok || !res2.audit.length){ wrap.innerHTML = '<div class="muted">'+esc(t('noData'))+'</div>'; return; }
           wrap.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>action</th><th>'+esc(t('admin_name'))+'</th></tr></thead><tbody>' +
-            res2.audit.map(function(a){ return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(a.action)+'</td><td>'+esc(userName(a.userId))+'</td></tr>'; }).join('') +
+            res2.audit.map(function(a){ return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(auditLabel_(a.action))+'</td><td>'+esc(userName(a.userId))+'</td></tr>'; }).join('') +
             '</tbody></table>';
         });
       }
@@ -33894,6 +33915,8 @@ function renderInventory(body){
     put(dsT_('invMove'), moveC.concat(cyl.filter(function(n){ return n !== sc0; }), tree));
     put(dsT_('invDo'), formC.concat(live && canEdit && editLocs.length ? cnt.slice(0, 1) : [], mvs));
     put(dsT_('invLog'), [mc].concat(live && canEdit && editLocs.length ? cnt.slice(1) : cnt, [sc0]));
+    // on a phone the long form and the stock card are one line each until asked for (2026-12-29)
+    if (msPhone_()) formC.concat([sc0]).forEach(function(n){ var h = n && n.parentNode === out && qs('h2', n); if (h) rtFold_(h.textContent.trim(), '', [n], n, out); });
   }
   load();
 }
@@ -38463,7 +38486,7 @@ function renderAdminUsers(content){
       : st === 'accepted' ? t('us_subAccepted').replace('{when}', relTime_(u.acceptedAt))
       : st === 'active' && u.activatedAt ? t('us_subActive').replace('{when}', fmtStamp_(u.activatedAt).slice(0,10)) : '';
     var last = u.lastLoginAt
-      ? '<span class="us-when" title="'+esc(fmtStamp_(u.lastLoginAt))+'"><bdi dir="ltr">'+esc(fmtStamp_(u.lastLoginAt))+'</bdi><span class="rel">'+esc(relTime_(u.lastLoginAt))+'</span></span>'
+      ? '<span class="us-when" title="'+esc(fmtStamp_(u.lastLoginAt))+'"><bdi dir="ltr">'+esc(fmtStamp_(u.lastLoginAt))+'</bdi> <span class="rel">'+esc(relTime_(u.lastLoginAt))+'</span></span>'
       : '<span class="muted" style="font-size:12px;">'+esc(t('us_never'))+'</span>';
     var areaNames = areaIds.map(clusterName).join('، ');
     var tr = el('<tr'+(u.id===state.usNewId?' class="us-new"':'')+'>' +
@@ -39933,13 +39956,71 @@ function activityFilter_(kind, r){
   if (kind === 'income_item' || kind === 'expense_item') return {};
   return null;
 }
+// what each activity code means, in words (2026-12-29): en, ar, ur
+var AUDIT_TXT_ = {logout_all:['Signed out everywhere','تسجيل خروج من كل الأجهزة','ہر جگہ سے سائن آؤٹ'],
+  create_entry:['Day entry added','إضافة إدخال يوم','دن کا اندراج شامل'],
+  import_entries:['Day entries added','إضافة إدخالات يوم','دن کے اندراجات شامل'],
+  void_entry:['Entry cancelled','إلغاء إدخال','اندراج منسوخ'],
+  admin_void_entry:['Entry cancelled by admin','ألغى المدير إدخالاً','ایڈمن نے اندراج منسوخ کیا'],
+  create_handoff:['Handover sent','إرسال تسليم','حوالگی بھیجی گئی'],
+  create_handoff_car:['Car handover sent','إرسال تسليم سيارة','گاڑی کی حوالگی بھیجی گئی'],
+  create_handoff_location:['Branch handover sent','إرسال تسليم فرع','برانچ کی حوالگی بھیجی گئی'],
+  create_handoff_cluster:['Area handover sent','إرسال تسليم منطقة','ایریا کی حوالگی بھیجی گئی'],
+  confirm_handoff:['Handover confirmed','تأكيد تسليم','حوالگی کی تصدیق'],
+  confirm_partial:['Part of a handover confirmed','تأكيد جزء من تسليم','حوالگی کے کچھ حصے کی تصدیق'],
+  dispute_handoff:['Handover disputed','اعتراض على تسليم','حوالگی پر اعتراض'],
+  admin_dispute_on_behalf:['Handover disputed on behalf','اعتراض على تسليم بالنيابة','کسی کی طرف سے حوالگی پر اعتراض'],
+  resolve_dispute:['Dispute settled','حل اعتراض','اعتراض حل'],
+  admin_void_handoff:['Handover cancelled by admin','ألغى المدير تسليماً','ایڈمن نے حوالگی منسوخ کی'],
+  area_handoff_resubmit:['Area handover sent again','إعادة إرسال تسليم منطقة','ایریا کی حوالگی دوبارہ بھیجی گئی'],
+  handoff_date_changed:['Handover date changed','تغيير تاريخ تسليم','حوالگی کی تاریخ تبدیل'],
+  handoff_collector_changed:['Handover collector changed','تغيير محصّل التسليم','حوالگی کا کلیکٹر تبدیل'],
+  deputy_validate_handoff:['Approved by the deputy','اعتماد نائب المدير','ڈپٹی کی منظوری'],
+  deputy_return_handoff:['Returned by the deputy','إعادة من نائب المدير','ڈپٹی نے واپس کیا'],
+  deputy_approve_batch:['Area batch approved','اعتماد دفعة منطقة','ایریا بیچ منظور'],
+  deputy_reject_batch:['Area batch rejected','رفض دفعة منطقة','ایریا بیچ مسترد'],
+  bulk_submit_area_batch:['Area batch sent','إرسال دفعة منطقة','ایریا بیچ بھیجا گیا'],
+  resubmit_area_batch:['Area batch sent again','إعادة إرسال دفعة منطقة','ایریا بیچ دوبارہ بھیجا گیا'],
+  record_deposit:['Bank deposit recorded','تسجيل إيداع بنكي','بینک ڈپازٹ درج'],
+  deposit_partial:['Part deposited','إيداع جزئي','جزوی ڈپازٹ'],
+  deposit_confirmed:['Deposit confirmed','تأكيد إيداع','ڈپازٹ کی تصدیق'],
+  deposit_rejected:['Deposit rejected','رفض إيداع','ڈپازٹ مسترد'],
+  deposit_on_behalf:['Deposit recorded on behalf','تسجيل إيداع بالنيابة','کسی کی طرف سے ڈپازٹ درج'],
+  deposit_backdated:['Deposit with an earlier date','إيداع بتاريخ سابق','پچھلی تاریخ کا ڈپازٹ'],
+  deposit_over_held:['Deposit above the cash held','إيداع أكبر من النقد الموجود','موجود نقد سے زیادہ ڈپازٹ'],
+  admin_deposit_reduced:['Deposit amount reduced','تخفيض مبلغ إيداع','ڈپازٹ کی رقم کم کی گئی'],
+  direct_deposit:['Direct deposit recorded','تسجيل إيداع مباشر','براہِ راست ڈپازٹ درج'],
+  void_direct_deposit:['Direct deposit cancelled','إلغاء إيداع مباشر','براہِ راست ڈپازٹ منسوخ'],
+  receipt_corrected:['Receipt corrected','تصحيح إيصال','رسید درست کی گئی'],
+  receipt_diff_requested:['Receipt difference sent for approval','إرسال فرق إيصال للاعتماد','رسید کا فرق منظوری کے لیے بھیجا گیا'],
+  receipt_diff_approved:['Receipt difference approved','اعتماد فرق إيصال','رسید کا فرق منظور'],
+  receipt_diff_rejected:['Receipt difference rejected','رفض فرق إيصال','رسید کا فرق مسترد'],
+  import_bank_statement:['Bank statement loaded','تحميل كشف بنكي','بینک اسٹیٹمنٹ لوڈ'],
+  manual_match_reconciliation:['Bank line matched by hand','مطابقة بنكية يدوية','بینک لائن دستی طور پر ملائی گئی'],
+  unmatch_reconciliation:['Bank match undone','إلغاء مطابقة بنكية','بینک میچ ختم'],
+  create_risk_item:['Risk or complaint added','إضافة خطر أو شكوى','خطرہ یا شکایت شامل'],
+  update_risk_item:['Risk or complaint updated','تحديث خطر أو شكوى','خطرہ یا شکایت اپ ڈیٹ'],
+  inventory_count:['Stock counted','جرد المخزون','اسٹاک کی گنتی'],
+  inventory_transfer:['Stock transferred','تحويل مخزون','اسٹاک منتقل'],
+  inventory_void:['Stock movement cancelled','إلغاء حركة مخزون','اسٹاک حرکت منسوخ'],
+  inventory_setup:['Inventory items set up','إعداد أصناف المخزون','انوینٹری آئٹمز سیٹ اپ'],
+  sale_without_stock:['Sold without stock','بيع بدون مخزون','اسٹاک کے بغیر فروخت'],
+  customer_payment:['Customer payment recorded','تسجيل دفعة عميل','گاہک کی ادائیگی درج'],
+  customer_payment_void:['Customer payment cancelled','إلغاء دفعة عميل','گاہک کی ادائیگی منسوخ'],
+  permission_changed:['Role permissions changed','تغيير صلاحيات دور','رول کی اجازتیں تبدیل'],
+  user_permission_changed:['User permissions changed','تغيير صلاحيات مستخدم','صارف کی اجازتیں تبدیل'],
+  twofa_enabled:['Two-step sign-in turned on','تفعيل التحقق بخطوتين','دو مرحلہ سائن اِن آن'],
+  twofa_disabled:['Two-step sign-in turned off','إيقاف التحقق بخطوتين','دو مرحلہ سائن اِن بند'],
+  whatsapp_sent:['WhatsApp message sent','إرسال رسالة واتساب','واٹس ایپ پیغام بھیجا گیا'],
+  whatsapp_failed:['WhatsApp message failed','تعذر إرسال رسالة واتساب','واٹس ایپ پیغام ناکام'] };
 var AUDIT_LABELS_ = { admin_invite_user:'pf_auInvite', admin_resend_invite:'pf_auResend', admin_reset_password:'pf_auReset',
   admin_update_user:'pf_auUpdateUser', invite_accepted:'pf_auAccepted', change_password:'pf_auChangePw', login:'pf_auLogin' };
 function auditLabel_(action){
   if (AUDIT_LABELS_[action]) return t(AUDIT_LABELS_[action]);
+  if (Object.prototype.hasOwnProperty.call(AUDIT_TXT_, action)) return AUDIT_TXT_[action][state.lang === 'ar' ? 1 : state.lang === 'ur' ? 2 : 0];
   if (/^admin_save_/.test(action)) return t('pf_auSaved');
   if (/^admin_delete_/.test(action)) return t('pf_auDeleted');
-  return action;
+  var w = String(action || '').replace(/_/g, ' '); return w.charAt(0).toUpperCase() + w.slice(1);
 }
 
 // ---------- a stock item's page (2026-10-07) ----------
@@ -40610,7 +40691,7 @@ function traceCard_(){
       });
       r.tabs.forEach(function(n){ html += '<div class="msg warn">'+esc(fill(t('tn_tab'), { t: n }))+'</div>'; });
       if (!html) html = '<div class="msg warn">'+esc(t(r.issued === true ? 'tn_issued' : r.issued === false ? 'tn_notIssued' : 'tn_none'))+'</div>';
-      if (r.audit.length) html += '<h3 class="ar-h">'+esc(t('tn_trail'))+'</h3><ul class="ar-out">'+r.audit.map(function(a){ return '<li><bdi dir="ltr">'+esc(fmtStamp_(a.at))+' '+esc(a.action)+'</bdi> · '+esc(userName(a.userId))+'</li>'; }).join('')+'</ul>';
+      if (r.audit.length) html += '<h3 class="ar-h">'+esc(t('tn_trail'))+'</h3><ul class="ar-out">'+r.audit.map(function(a){ return '<li><bdi dir="ltr">'+esc(fmtStamp_(a.at))+'</bdi> '+esc(auditLabel_(a.action))+' · '+esc(userName(a.userId))+'</li>'; }).join('')+'</ul>';
       out.innerHTML = html;
     });
   }
@@ -41912,7 +41993,7 @@ function renderAdminAudit(content){
       if (!res.audit.length) { box.innerHTML = '<div class="lf-empty">'+esc(t(auditFilter.active() ? 'lf_noMatch' : 'noData'))+'</div>'; return; }
       box.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>action</th><th>'+esc(t('admin_name'))+'</th><th></th></tr></thead><tbody>' +
         res.audit.map(function(a){
-          return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(a.action)+'</td><td>'+esc(userName(a.userId))+'</td><td>'+esc(a.detail||'')+'</td></tr>';
+          return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(auditLabel_(a.action))+'</td><td>'+esc(userName(a.userId))+'</td><td>'+esc(a.detail||'')+'</td></tr>';
         }).join('') + '</tbody></table>' +
         '<div class="muted" style="margin-top:8px;font-size:12px;">'+esc(t('lf_showing').replace('{n}', res.audit.length).replace('{total}', res.matched) + ' · ' + t('au_logTotal').replace('{t}', res.total))+'</div>' +
         (res.matched > res.audit.length ? '<div class="msg" style="margin-top:8px;">'+esc(t('au_capped').replace('{n}', res.audit.length).replace('{m}', res.matched))+'</div>' : '');
