@@ -1259,6 +1259,9 @@ function ostkRead_(c, mine, costs) {
   cells.forEach(function (x) { T.q += x.q; T.v += x.v; if (!costs) delete x.v; });
   var pl2 = Object.keys(used).map(function (p) { var x = prods[p]; if (!costs) delete x.std; return x; });
   var out = { ok: true, live: true, at: at, costShown: costs, places: Object.keys(places).map(function (k) { return places[k]; }), locs: locs, products: pl2, cells: cells, flags: flags, T: { q: Math.round(T.q * 1000) / 1000 } };
+  // a branch with no Odoo warehouse matched to it has no stock to show: said by name, never left as a blank report
+  var has = Object.create(null); Object.keys(map.warehouses || {}).forEach(function (w) { has[map.warehouses[w]] = 1; });
+  out.missing = Object.keys(A.locBy).filter(function (id) { return A.locBy[id].active !== false && !has[id] && (!mine || mine.indexOf(id) >= 0); }).map(function (id) { return A.locBy[id].name; });
   if (costs) { out.T.v = pvsR2_(T.v); out.valueFrom = odooValue ? 'odoo' : 'cost'; }
   return out;
 }

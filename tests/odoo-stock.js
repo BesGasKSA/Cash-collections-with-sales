@@ -10,10 +10,12 @@ var c = harness.buildContext(), S = c.SHEETS, salt = c.randomSalt_(), F = c._deb
 function call(p) { try { return c.route_(p); } catch (e) { return { ok: false, error: String(e && e.stack || e) }; } }
 function user(id, role) { c.writeRow(S.USERS, { id: id, name: id, email: id + '@example.test', role: role, active: true, language: 'en', salt: salt, pass: c.hashPw_('Bootstrap#1', salt) }); }
 function tok(id) { return call({ action: 'login', email: id + '@example.test', password: 'Bootstrap#1' }).token; }
-user('sFin', 'finance'); user('sOps', 'operations_manager'); user('sArea', 'cluster_manager'); user('sCol', 'collector');
+user('sFin', 'finance'); user('sOps', 'operations_manager'); user('sArea', 'cluster_manager'); user('sCol', 'collector'); user('sStore', 'store_manager'); user('sStore3', 'store_manager');
 c.writeRow(S.CLUSTERS, { id: 'sC1', name: 'Area One', clusterManagerUserId: 'sArea' });
 c.writeRow(S.LOCATIONS, { id: 'sL1', name: 'Branch One', city: 'City A', clusterId: 'sC1' });
 c.writeRow(S.LOCATIONS, { id: 'sL2', name: 'Branch Two', city: 'City B' });
+c.writeRow(S.LOCATIONS, { id: 'sL3', name: 'Branch Three', city: 'City B' }); c.writeRow(S.LOCATIONS, { id: 'sL4', name: 'Closed', city: 'City B', active: false });
+c.writeRow(S.STORES, { id: 'sS2', name: 'Store Two', locationId: 'sL2', storeManagerUserId: 'sStore' }); c.writeRow(S.STORES, { id: 'sS3', name: 'Store Three', locationId: 'sL3', storeManagerUserId: 'sStore3' });
 c.resetExecMemo_();
 var fin = tok('sFin'), ops = tok('sOps'), area = tok('sArea'), col = tok('sCol');
 function get(t) { c.resetExecMemo_(); return call({ action: 'getOdooStock', token: t }); }
@@ -99,6 +101,13 @@ var ro = get(ops);
 check(ro.ok && ro.costShown === false && !('v' in ro.T) && !JSON.stringify(ro).match(/"(v|std)":/) && !ro.flags.some(function (x) { return x.k === 'noCost' || x.k === 'negValue'; }) && ro.T.q === sumQ, 'a role that may not read costs gets quantities only');
 var ra = get(area);
 check(ra.ok && ra.places.length === 1 && ra.places[0].key === 'sL1' && ra.cells.every(function (x) { return x.b === 'sL1'; }) && ra.flags.every(function (x) { return x.b === 'sL1'; }) && ra.T.q === 188 && ra.products.length === 3 && !JSON.stringify(ra).match(/W6|Eight|Fiber/), 'an area manager sees his own branches only (' + (ra.error || JSON.stringify(ra.T)) + ')');
+check(ra.missing.length === 0 && ro.missing.join() === 'Branch Three', 'a branch with no Odoo warehouse is named to management; a closed one is not (' + JSON.stringify(ro.missing) + ')');
+var rs = get(tok('sStore'));
+check(rs.ok && rs.places.length === 1 && rs.places[0].key === 'sL2' && rs.cells.length > 0 && rs.cells.every(function (x) { return x.b === 'sL2'; }) && rs.flags.every(function (x) { return x.b === 'sL2'; }) && rs.costShown === false && !JSON.stringify(rs).match(/"(v|std)":|Branch One|W5/) && rs.missing.length === 0, 'a branch manager sees his own branch only, no costs (' + JSON.stringify(rs.places) + ')');
+var rz = get(tok('sStore3'));
+check(rz.ok && rz.cells.length === 0 && rz.places.length === 0 && rz.products.length === 0 && rz.T.q === 0 && rz.missing.join() === 'Branch Three', 'a branch manager whose branch is not matched is told so, with nothing of the others');
+var lk = call({ action: 'getOdooStock', token: tok('sStore'), locationId: 'sL1', city: 'City A' });
+check(lk.places.length === 1 && lk.places[0].key === 'sL2', 'asking for another branch by hand changes nothing');
 check(get(col).error === 'forbidden', 'a collector cannot open it');
 var keep = Q; Q = [[1, 11, 119, 6], [2, 13, 123, 100]];
 var rb = get(area);
