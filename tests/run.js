@@ -9175,14 +9175,13 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   // the report again as a sharp PDF (2026-12-23): the reply only notes the job, the server draws and sends it after
   var pdfJobs = function () { var j = ctx.WA_PAGE_JOBS_ || []; ctx.WA_PAGE_JOBS_ = null; return j; };
   pdfJobs();
-  // one message an answer since 2026-12-28 (Meta's 1,000 free ones a month): picture, words and buttons together, and the
-  // PDF only when its button is tapped (tests/wa-one.js covers every report)
-  var pdfTap = function (r) { var b = ((((r.replies[0] || {}).interactive || {}).action || {}).buttons || [])[0]; return b ? b.reply.id : ''; };
-  var pc = hook('966500000005', '2'), pn = pdfJobs(), spec = cardOf(picOf(pc)) || {}, specJ = JSON.stringify(spec);
-  check(pc.replies.length === 1 && pn.length === 0 && (pc.replies[0].interactive || {}).type === 'button' && specJ.indexOf('1,234.50') >= 0 && specJ.indexOf('9,876') < 0,
-    'whatsapp: with a card address the answer is one message under its signed picture, whose figures are the person\'s own (' + specJ.slice(0, 240) + ')');
-  var pcT = hook('966500000005', null, { tap: pdfTap(pc) }), pj = pdfJobs();
-  check(/^d:[a-z]+:en:/.test(pdfTap(pc)) && pcT.replies.length === 0, 'whatsapp pdf: the first button asks for the PDF, and nothing is said while it is drawn (' + pdfTap(pc) + ')');
+  // since 2026-12-28 (the owner: "no need the pic if we can get the pdf") the answer is one message with its PDF: the reply
+  // sends nothing itself, it notes the file with the words that go on it, and the server sends both together
+  var typed = function (r) { return r.replies.filter(function (x) { return x.type; }).length; };
+  var pc = hook('966500000005', '2'), pj = pdfJobs(), spec = { s: (pj[0] || {}).spec || {} }, specJ = JSON.stringify(spec), pm = (pj[0] || {}).msg || { body: '' };
+  check(typed(pc) === 0 && pj.length === 1 && [specJ, pm.body].every(function (x) { return x.indexOf('1,234.50') >= 0 && x.indexOf('9,876') < 0; }),
+    'whatsapp: the answer is one message with its PDF, both with the person\'s own figures (' + flat(pm.body).slice(0, 240) + ')');
+  check((pm.buttons || []).length > 0 && pm.buttons.every(function (b) { return b.reply.id.indexOf('d:') !== 0; }), 'whatsapp pdf: the file is already there, so no button asks for it (' + JSON.stringify(pm.buttons) + ')');
   // every heading names the period asked for (2026-12-23, the owner: today's picture was headed "yesterday")
   (function () {
     var YD = { ar: /أمس/, en: /yesterday/i, ur: /^کل کی|^کل بمقابلہ/ }, TD = { ar: /اليوم/, en: /today/i, ur: /آج/ }, adm = U('waAdm');
@@ -9202,29 +9201,28 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
       check(sm.length === 1 && TD[lg].test(sm[0]), 'whatsapp picture ' + lg + ': the simple picture of today says today too (' + sm.join() + ')');
     });
   })();
-  check(pj.length === 1 && pj[0].to === '966500000005' && pj[0].spec.page === 1 && /^BestGas-[a-z]+-\d{4}-\d\d-\d\d\.pdf$/.test(pj[0].filename) && /PDF/.test(pj[0].caption) && JSON.stringify(pj[0].spec) === JSON.stringify(spec.s),
-    'whatsapp pdf: its button asks for one PDF of the very same figures (' + JSON.stringify(pj.map(function (x) { return [x.filename, x.caption]; })) + ')');
-  var arc = hook('966500000005', 'رصيدي'), arJ = JSON.stringify(cardOf(picOf(arc)) || {});
-  check(/"lang":"ar"/.test(arJ) && /نقديتك/.test(arJ), 'whatsapp: an Arabic question gets an Arabic card (' + arJ.slice(0, 160) + ')');
-  // the full report (2026-12-08): one picture, its spec gzipped in the link, its summary the caption
+  check(pj.length === 1 && pj[0].to === '966500000005' && pj[0].spec.page === 1 && /^BestGas-[A-Za-z-]+-\d{4}-\d\d-\d\d\.pdf$/.test(pj[0].filename),
+    'whatsapp pdf: one PDF, for the person who asked, named by its report and day (' + JSON.stringify(pj.map(function (x) { return [x.to, x.filename]; })) + ')');
+  var arc = hook('966500000005', 'رصيدي'), arF = pdfJobs()[0] || {}, arJ = JSON.stringify(arF.spec || {});
+  check(typed(arc) === 0 && arF.lang === 'ar' && /"lang":"ar"/.test(arJ) && /نقديتك/.test(arJ) && /معك الآن/.test((arF.msg || {}).body), 'whatsapp: an Arabic question gets an Arabic message and an Arabic PDF (' + arJ.slice(0, 160) + ')');
+  // the full report: one PDF, its summary the message
   pdfJobs();
-  var picWords = function (r) { return { link: picOf(r), caption: ((((r.replies[0] || {}).interactive || {}).body) || {}).text }; };
-  var fr = hook('966500000005', '7'), fi = picWords(fr), fspec = cardOf(fi.link) || { s: {} };
-  pdfJobs(); hook('966500000005', null, { tap: pdfTap(fr) }); var fj = pdfJobs();
+  var fr = hook('966500000005', '7'), fj = pdfJobs(), fspec = { s: (fj[0] || {}).spec || {} }, fcap = ((fj[0] || {}).msg || {}).body || '';
   var fkinds = (fspec.s.b || []).map(function (b) { return b.k; });
-  check(fr.replies.length === 1 && fspec.s.page === 1 && fspec.s.lang === 'en' && fkinds[0] === 'tiles' && fkinds.indexOf('list') >= 0 && /Full report/.test(fi.caption || '') && (fi.caption || '').length <= 1024,
-    'whatsapp full report: 7 sends one signed picture with its blocks and the summary as the caption (' + fkinds.join(',') + ' | ' + flat(fi.caption || '') + ')');
-  check(fj.length === 1 && /-full-/.test(fj[0].filename), 'whatsapp pdf: the full report asks for one too');
-  var flink = /wa-card\/([A-Za-z0-9_-]+)\./.exec(fi.link || '');
-  check(!!flink && Buffer.from(flink[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64')[0] === 0x1f, 'whatsapp full report: the page spec travels gzipped');
+  check(typed(fr) === 0 && fspec.s.page === 1 && fspec.s.lang === 'en' && fkinds[0] === 'tiles' && fkinds.indexOf('list') >= 0 && /Full report/.test(fcap) && fcap.length <= 1024,
+    'whatsapp full report: 7 sends one PDF with its blocks and the summary as the message (' + fkinds.join(',') + ' | ' + flat(fcap) + ')');
+  check(fj.length === 1 && /^BestGas-Full-Report-\d{4}-\d\d-\d\d\.pdf$/.test(fj[0].filename), 'whatsapp pdf: the full report is one file, named as one');
+  // the evening report still goes under a signed picture: its page is in the link, gzipped
+  var flink = /wa-card\/([A-Za-z0-9_-]+)\./.exec(ctx.waCardUrl_(fspec.s) || '');
+  check(!!flink && Buffer.from(flink[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64')[0] === 0x1f, 'whatsapp evening picture: the page spec travels gzipped');
   check(JSON.stringify(fspec).indexOf('9,876') < 0, 'whatsapp full report: only the person\'s own figures');
   var fper = (fspec.s.b || []).filter(function (b) { return b.k === 'periods'; })[0];
   check(!fper || (fper.items.length <= 3 && fper.items.every(function (it) { return it.l && it.d && typeof it.v === 'number' && Array.isArray(it.rows); })), 'whatsapp full report: last week, month and quarter, when there are sales, each with its figures');
   var lp = ctx.waLastPeriods_('2026-12-07', 'en');
   check(lp[0].from === '2026-11-29' && lp[0].to === '2026-12-05' && lp[0].pFrom === '2026-11-22' && lp[1].from === '2026-11-01' && lp[1].to === '2026-11-30' && lp[1].pFrom === '2026-10-01' &&
     lp[2].from === '2026-07-01' && lp[2].to === '2026-09-30' && lp[2].pTo === '2026-06-30' && lp[2].name === 'Q3 2026', 'whatsapp full report: the last full week (Sunday to Saturday), month and quarter, each with the one before (' + JSON.stringify(lp) + ')');
-  var frAr = hook('966500000005', 'التقرير الكامل'), fiAr = picWords(frAr);
-  check((cardOf(fiAr.link) || { s: {} }).s.lang === 'ar' && /التقرير الكامل/.test(fiAr.caption || ''), 'whatsapp full report: asked in Arabic, an Arabic page');
+  hook('966500000005', 'التقرير الكامل'); var frAr = pdfJobs()[0] || {};
+  check(frAr.lang === 'ar' && (frAr.spec || {}).lang === 'ar' && /التقرير الكامل/.test((frAr.msg || {}).body), 'whatsapp full report: asked in Arabic, an Arabic page and message');
   check(ctx.waIntent_('send me the full report') === 'full' && ctx.waIntent_('صورة') === 'full' && ctx.waIntent_('مکمل رپورٹ') === 'full', 'whatsapp full report: asked for by name in three languages');
   check(['التقرير الشامل', 'ابي الرسوم البيانية', 'ملخص الأسبوع', 'ملخص الربع', 'الربع الماضي'].every(function (w) { return ctx.waIntent_(w) === 'full'; })
     && ctx.waIntent_('ملخص الشهر') === 'report' && ctx.waIntent_('ملخص') === 'report', 'whatsapp full report: more Arabic ways of asking, the plain summary unchanged');
@@ -9322,8 +9320,8 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   var ay = hook('966500000003', '4');
   check(ay.replies.length === 1 && ay.text.indexOf('8,665') < 0 && ay.text.indexOf('1,333') < 0, 'whatsapp: yesterday answers too, with no sales of today\'s');
 
-  // the outlook and recommendations every answer ends with (the owner, 2026-12-08: Arabic and English only)
-  check(/💡 (Recommendations|توصيات)\*|💡 \*(Recommendations|توصيات)\*/.test(ay.text) && /\n[‎‏]?1(\. |\uFE0F\u20E3 )/.test(ay.text) && (ay.text.indexOf('http') < 0 || ay.text.lastIndexOf('💡') < ay.text.lastIndexOf('http')), 'whatsapp outlook: an answer ends with numbered recommendations, above the app link when there is one (' + flat(ay.text).slice(-300) + ')');
+  // every answer ends with the one most urgent note, never a numbered list (2026-12-28, the layout the owner approved)
+  check((ay.text.match(/📌|💡/g) || []).length === 1 && !/^\W*1(\.|\uFE0F\u20E3) /m.test(ay.text) && ay.text.search(/📌|💡/) > ay.text.length / 3, 'whatsapp: an answer ends with one note, not a numbered list (' + flat(ay.text).slice(-300) + ')');
   // every line opens with a direction mark: LTR for English, RTL for Arabic/Urdu (the owner, 2026-12-08: English came out right-aligned)
   check(ctx.waDir_('a\n  ▫️ b\n\n*c*', 'en') === '‎a\n‎  ▫️ b\n\n‎*c*' && ctx.waDir_('‎x', 'ar') === '‏x' && ctx.waDir_('x', 'ur') === '‏x', 'whatsapp: each line carries its language\'s direction mark');
   check(!/💡/.test(menu.text), 'whatsapp outlook: the menu carries none');
@@ -9435,7 +9433,7 @@ console.log('\n--- whatsapp: alerts and the chatbot ---');
   check(/WaBranch-Bravo/.test(pkPa.text) && pkPa.text.indexOf('1,234') < 0, 'whatsapp: pending for a branch keeps only that branch (' + flat(pkPa.text) + ')');
   check(ctx.waAiTidy_('**A**\n- x\n\n\n\n## B\n* y').split('\n').join('|') === '*A*||▸ x||*B*|▸ y', 'whatsapp assistant: markdown becomes WhatsApp marks with air between blocks');
   var mo = hook('966500000009', null, { tap: 'p:monthly:en:all' });
-  check(/Sales month by month|المبيعات شهراً بشهر/.test(mo.text) && (/last 12 months|آخر 12 شهراً/.test(mo.text)), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
+  check(/Sales month by month/.test(mo.text) && /\d{4}/.test(mo.text) && /All branches/.test(mo.text), 'whatsapp: row 6 is sales month by month (' + flat(mo.text).slice(0, 200) + ')');
   check(ctx.waIntent_('monthly sales 6') === 'monthly' && ctx.waIntent_('compare month') === 'compare' && ctx.waMonthsAsked_('مبيعات شهرية ٦') === 6, 'whatsapp: monthly words and a number of months');
   var msp = ctx.waMonthSpans_(3);
   check(msp.length === 3 && msp[2].to === ctx.yesterdayRiyadh_() && msp[0].from.slice(8) === '01', 'whatsapp: the months end yesterday, each from its 1st');
