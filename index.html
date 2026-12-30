@@ -4829,7 +4829,7 @@
   .osk .opv .neg{color:#B3261E;} .osk .opv .z{font-style:normal;color:#A9AFA5;} .opv-f{display:inline-flex;flex-direction:column-reverse;align-items:flex-end;gap:4px;} .opv-f i{width:52px;height:6px;border-radius:99px;background:#E3E0D4;overflow:hidden;display:block;} .opv-f u,.opv-bar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4D8A5B,#2F6B3F);} .opv-f b{font-size:.8125rem;} .opv-f.over u{background:#C0392B;} .opv-f.over b{color:#B3261E;}
   .opv-nc{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 8px;background:#FFF4DE;color:#7A4E08;font-size:.75rem;font-weight:700;}
   .opv-bar{display:block;height:4px;border-radius:99px;background:#DDE6DE;margin-top:5px;overflow:hidden;} .opv-bar u{background:#C99A35;}
-  .osk .opv tfoot th,.osk .opv tfoot td{background:#1F3B2B !important;color:#fff;font-weight:800;border-top:0;} .osk .opv tfoot .opv-f i{background:#4C6555;} .osk .opv tfoot .opv-f u{background:#F3CC6A;} .osk .opv tfoot .neg{color:#FFC2B8;}
+  .osk .opv tfoot th,.osk .opv tfoot td{background:#1F3B2B !important;color:#fff !important;font-weight:800;border-top:0;} .osk .opv tfoot td b,.osk .opv tfoot td bdi{color:inherit;} .osk .opv tfoot .osk-n{color:#9A2A1C;} .osk .opv tfoot .opv-f i{background:#4C6555;} .osk .opv tfoot .opv-f u{background:#F3CC6A;} .osk .opv tfoot td .neg{color:#FFC2B8;}
   @media (prefers-reduced-motion:reduce){ .opv-c{transition:none;} }
   @media (max-width:640px){
     .opv-lv{display:flex;width:100%;} .opv-lv button{flex:1;padding:8px 4px;font-size:.75rem;} .opv-ty{flex-wrap:nowrap;scrollbar-width:none;overflow-x:auto;padding-bottom:4px;} .opv-ty button{flex:none;}
@@ -33257,7 +33257,7 @@ function invLiveCard_(opts){
       osk_emptyBad:'More gas than cylinders by {n}', osk_find:'To check', osk_findOk:'Nothing looks wrong', osk_findS:'Listed below', osk_wrong:'What looks wrong', osk_wrongS:'Nothing is changed. Correct these in Odoo.',
       osk_products:'Products summary', osk_types:'Full and empty by type', osk_type:'Cylinder type', osk_product:'Product', osk_qty:'Quantity in hand', osk_uom:'Unit', osk_unit:'Unit cost',
       osk_what:'What is wrong', osk_first:'Quantity found', osk_second:'Cylinders found', osk_gap:'Difference (quantity)', osk_means:'What it probably means', osk_notMatched:'not linked to a branch', osk_transit:'on the way', osk_other:'Other products', osk_detail:'Stock by place and product', osk_loc:'Location in Odoo',
-      osk_none:'Odoo shows no stock here.', osk_fromCost:'Odoo did not give its stock value, so cost is quantity × unit cost.', osk_nProducts:'{n} products', osk_more:'Show all {n}',
+      osk_none:'Odoo shows no stock here.', osk_missing:'No Odoo stock can show for {n}: not matched to an Odoo warehouse yet. The admin matches it in the Odoo settings.', osk_fromCost:'Odoo did not give its stock value, so cost is quantity × unit cost.', osk_nProducts:'{n} products', osk_more:'Show all {n}',
       osk_pv:'Stock by city, branch, store and car', osk_pvS:'Tap a line to open it. Tap a heading to sort.', osk_lvCity:'Cities', osk_lvPlace:'Branches', osk_lvKind:'Stores and cars', osk_lvLoc:'Every car', osk_noCity:'No city', osk_unlinked:'Not linked to a branch', osk_wayC:'On the way', osk_store:'Store', osk_cars:'Cars', osk_rest:'Restaurants', osk_nBr:'Branches: {n}', osk_nCars:'Cars: {n}', osk_noCyl:'no cylinders', osk_fill:'Full', osk_pvGas:'Gas (full)', osk_pvCyl:'Cylinders', osk_pvEmpty:'Empty', osk_allT:'All products', osk_level:'City, branch, store, car',
       osk_g_iron:'Iron', osk_g_fiber:'Fiber', osk_g_wazfa:'Wazfa', osk_g_fiber5:'Fiber 5 kg',
       osk_k_gasOver:'More gas than cylinders', osk_k_onWay:'Sent, not received yet', osk_m_onWay:'It left one place and nobody has received it in Odoo at the other. Old ones should be received or cancelled.', osk_k_gasOverLoc:'Gas on cars without cylinders', osk_k_neg:'Below zero', osk_k_negValue:'Cost below zero', osk_k_noCost:'Stock with no cost', osk_k_noPair:'No matching cylinder product',
@@ -33269,7 +33269,7 @@ function invLiveCard_(opts){
       osk_emptyBad:'الغاز أكثر من الأسطوانات بـ {n}', osk_find:'للمراجعة', osk_findOk:'لا يوجد ما يبدو خطأ', osk_findS:'مذكورة أدناه', osk_wrong:'ما يبدو خطأ', osk_wrongS:'لا يتم تغيير شيء. صحّحها في أودو.',
       osk_products:'ملخص المنتجات', osk_types:'المليان والفارغ حسب النوع', osk_type:'نوع الأسطوانة', osk_product:'المنتج', osk_qty:'الكمية المتوفرة', osk_uom:'الوحدة', osk_unit:'تكلفة الوحدة',
       osk_what:'الخطأ', osk_first:'الكمية الموجودة', osk_second:'كمية الأسطوانات', osk_gap:'فرق الكمية', osk_means:'السبب المحتمل', osk_notMatched:'غير مربوط بفرع', osk_transit:'في الطريق', osk_other:'منتجات أخرى', osk_detail:'المخزون حسب الموقع والمنتج', osk_loc:'الموقع في أودو',
-      osk_none:'لا يوجد مخزون هنا في أودو.', osk_fromCost:'لم يعطِ أودو قيمة المخزون، فالتكلفة = الكمية × تكلفة الوحدة.', osk_nProducts:'{n} منتج', osk_more:'عرض الكل ({n})',
+      osk_none:'لا يوجد مخزون هنا في أودو.', osk_missing:'لا يمكن عرض مخزون أودو لـ {n}: غير مربوط بمستودع في أودو بعد. المدير يربطه من إعدادات أودو.', osk_fromCost:'لم يعطِ أودو قيمة المخزون، فالتكلفة = الكمية × تكلفة الوحدة.', osk_nProducts:'{n} منتج', osk_more:'عرض الكل ({n})',
       osk_pv:'المخزون حسب المدينة والفرع والمخزن والسيارة', osk_pvS:'اضغط على السطر لفتحه، وعلى العنوان للترتيب.', osk_lvCity:'المدن', osk_lvPlace:'الفروع', osk_lvKind:'المخازن والسيارات', osk_lvLoc:'كل سيارة', osk_noCity:'بدون مدينة', osk_unlinked:'غير مربوط بفرع', osk_wayC:'في الطريق', osk_store:'المخزن', osk_cars:'السيارات', osk_rest:'المطاعم', osk_nBr:'الفروع: {n}', osk_nCars:'السيارات: {n}', osk_noCyl:'بدون أسطوانات', osk_fill:'نسبة المليان', osk_pvGas:'الغاز (مليان)', osk_pvCyl:'الأسطوانات', osk_pvEmpty:'الفارغ', osk_allT:'كل المنتجات', osk_level:'المدينة، الفرع، المخزن، السيارة',
       osk_g_iron:'حديد', osk_g_fiber:'فايبر', osk_g_wazfa:'وذفة', osk_g_fiber5:'فايبر 5 كجم',
       osk_k_gasOver:'الغاز أكثر من الأسطوانات', osk_k_onWay:'أُرسل ولم يُستلم بعد', osk_m_onWay:'خرج من موقع ولم يستلمه أحد في أودو في الموقع الآخر. القديم منه يجب استلامه أو إلغاؤه.', osk_k_gasOverLoc:'غاز على السيارات بدون أسطوانات', osk_k_neg:'أقل من صفر', osk_k_negValue:'التكلفة أقل من صفر', osk_k_noCost:'مخزون بدون تكلفة', osk_k_noPair:'لا يوجد منتج أسطوانة مقابل',
@@ -33281,7 +33281,7 @@ function invLiveCard_(opts){
       osk_emptyBad:'گیس سلنڈروں سے {n} زیادہ', osk_find:'جانچ کے لیے', osk_findOk:'کچھ غلط نہیں لگتا', osk_findS:'نیچے درج ہیں', osk_wrong:'جو غلط لگتا ہے', osk_wrongS:'کچھ تبدیل نہیں ہوتا۔ انہیں اوڈو میں درست کریں۔',
       osk_products:'پروڈکٹس کا خلاصہ', osk_types:'قسم کے حساب سے بھرے اور خالی', osk_type:'سلنڈر کی قسم', osk_product:'پروڈکٹ', osk_qty:'موجود مقدار', osk_uom:'اکائی', osk_unit:'فی یونٹ لاگت',
       osk_what:'غلطی', osk_first:'ملی ہوئی مقدار', osk_second:'سلنڈروں کی مقدار', osk_gap:'مقدار کا فرق', osk_means:'ممکنہ وجہ', osk_notMatched:'کسی برانچ سے منسلک نہیں', osk_transit:'راستے میں', osk_other:'دیگر پروڈکٹس', osk_detail:'جگہ اور پروڈکٹ کے حساب سے اسٹاک', osk_loc:'اوڈو میں مقام',
-      osk_none:'اوڈو میں یہاں کوئی اسٹاک نہیں۔', osk_fromCost:'اوڈو نے اسٹاک کی قیمت نہیں دی، اس لیے لاگت = مقدار × فی یونٹ لاگت۔', osk_nProducts:'{n} پروڈکٹس', osk_more:'سب دکھائیں ({n})',
+      osk_none:'اوڈو میں یہاں کوئی اسٹاک نہیں۔', osk_missing:'{n} کا اوڈو اسٹاک نہیں دکھایا جا سکتا: ابھی اوڈو کے گودام سے منسلک نہیں۔ ایڈمن اسے اوڈو کی ترتیبات میں منسلک کرتا ہے۔', osk_fromCost:'اوڈو نے اسٹاک کی قیمت نہیں دی، اس لیے لاگت = مقدار × فی یونٹ لاگت۔', osk_nProducts:'{n} پروڈکٹس', osk_more:'سب دکھائیں ({n})',
       osk_pv:'شہر، برانچ، اسٹور اور گاڑی کے حساب سے اسٹاک', osk_pvS:'کھولنے کے لیے سطر پر اور ترتیب کے لیے عنوان پر ٹیپ کریں۔', osk_lvCity:'شہر', osk_lvPlace:'برانچیں', osk_lvKind:'اسٹور اور گاڑیاں', osk_lvLoc:'ہر گاڑی', osk_noCity:'شہر نہیں', osk_unlinked:'برانچ سے منسلک نہیں', osk_wayC:'راستے میں', osk_store:'اسٹور', osk_cars:'گاڑیاں', osk_rest:'ریستوران', osk_nBr:'برانچیں: {n}', osk_nCars:'گاڑیاں: {n}', osk_noCyl:'سلنڈر نہیں', osk_fill:'بھرے ہوئے', osk_pvGas:'گیس (بھرے)', osk_pvCyl:'سلنڈر', osk_pvEmpty:'خالی', osk_allT:'تمام مصنوعات', osk_level:'شہر، برانچ، اسٹور، گاڑی',
       osk_g_iron:'لوہا', osk_g_fiber:'فائبر', osk_g_wazfa:'وذفہ', osk_g_fiber5:'فائبر 5 کلو',
       osk_k_gasOver:'گیس سلنڈروں سے زیادہ', osk_k_onWay:'بھیجا گیا، ابھی وصول نہیں ہوا', osk_m_onWay:'ایک جگہ سے نکلا اور دوسری جگہ کسی نے اوڈو میں وصول نہیں کیا۔ پرانے وصول یا منسوخ ہونے چاہئیں۔', osk_k_gasOverLoc:'گاڑیوں پر گیس، سلنڈر کے بغیر', osk_k_neg:'صفر سے کم', osk_k_negValue:'لاگت صفر سے کم', osk_k_noCost:'بغیر لاگت اسٹاک', osk_k_noPair:'مقابل سلنڈر پروڈکٹ نہیں',
@@ -33470,7 +33470,7 @@ function oskCard_(){
     function setLevel(d){ OSK_.open = {}; (function o(n){ n.kids.forEach(function(k){ if (k.d < d && k.lvl !== 'loc') { OSK_.open[k.id] = 1; o(k); } }); })(root); OSK_.lv = d; }
     function build(){ root = oskTree_(r, OSK_.place, OSK_.type || ''); byId = {}; (function ix(n){ n.kids.forEach(function(k){ byId[k.id] = k; ix(k); }); })(root); }
     build();
-    if (!OSK_.open || OSK_.pvFor !== OSK_.place) { OSK_.pvFor = OSK_.place; setLevel(OSK_.place ? 2 : root.kids.length === 1 ? 1 : 0); }
+    if (!OSK_.open || OSK_.pvFor !== OSK_.place) { OSK_.pvFor = OSK_.place; setLevel(OSK_.place || r.places.length === 1 ? 2 : root.kids.length === 1 ? 1 : 0); }
     function render(){
       var ty = OSK_.type || '', oth = ty === 'other', by = OSK_.by || (C ? 'v' : 'body'), dir = OSK_.dir || -1, max = 0;
       root.kids.forEach(function(k){ max = Math.max(max, Math.abs(k.v)); });
@@ -33515,7 +33515,7 @@ function oskCard_(){
     host.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.opv-r')) { e.preventDefault(); tap(e); } });
     render();
   }
-  function stamp(){ msg.innerHTML = '<div class="ov-scope osk-at"><span class="ov-live"><i></i>'+esc(t('ov_live'))+'</span> '+esc(t('osk_at').replace('{t}', oskTime_(OSK_.last.at)))+'</div>'; }
+  function stamp(){ msg.innerHTML = '<div class="ov-scope osk-at"><span class="ov-live"><i></i>'+esc(t('ov_live'))+'</span> '+esc(t('osk_at').replace('{t}', oskTime_(OSK_.last.at)))+'</div>' + ((OSK_.last.missing || []).length ? '<div class="msg warn">'+esc(t('osk_missing').replace('{n}', function(){ return OSK_.last.missing.map(trText_).join(', '); }))+'</div>' : ''); }
   function why(res){ var c = res && res.error; return c === 'odoo_unreachable' || c === 'timeout' ? t('err_odooNoAnswer') : c === 'odoo_login_failed' ? t('err_odooLoginFailed') : c === 'odoo_too_many' ? t('err_odooTooMany') : errMsg_(res || {}); }
   function load(){
     if (busy) return; busy = true;
