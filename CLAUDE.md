@@ -2721,3 +2721,15 @@ Phones only (`max-width:768px`, `msPhone_()`); a computer keeps its own look. Th
 - `AUDIT_TXT_` / `auditLabel_` turn every activity code into words (ar, en, ur); a new server code falls back to its own words, so add it there.
 - `--warn`, `--c-hold` and `--muted-2` were darkened to stay readable (4.5:1). Do not lighten them.
 - Users on a phone hides columns with CSS only; the Excel export still carries them.
+
+## Live stock from Odoo on the Inventory screen (2026-12-30, the owner)
+
+- `getOdooStock` (Odoo.gs, read only, never cached): `stock.quant` in internal and transit locations, by place (the branch
+  its warehouse is matched to, else the Odoo name) and product, with `value` as Odoo holds it; refused that field, quantity
+  x unit cost (`valueFrom: 'cost'`). Gate `scr_inventory`, scope `invReadBranches_`, costs only for `costCanRead_`.
+- **Odoo's cylinder item counts every body, full and empty; the gas item counts the full ones.** So gas can never be above
+  cylinders at a place, and empties = cylinders - gas. The app's own stock keeps full and empty apart: never mix the two.
+  `ostkKind_` pairs them by name (iron, wazfa, fiber, 5 kg). `ostkChecks_` (pure) only flags: `gasOver`, `gasOverLoc` (one
+  location short, the place fine), `neg`, `negValue`, `noCost`, `noPair`. Nothing is written to Odoo.
+- Client: `oskCard_` loads apart from the screen; a failed reading keeps older figures greyed under a line saying they are
+  not live and when they were read. `oskView_` is pure; `oskSheets_` is the Excel/PDF. Tests: `node tests/odoo-stock.js`.
