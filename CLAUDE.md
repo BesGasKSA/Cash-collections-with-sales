@@ -2737,3 +2737,7 @@ Phones only (`max-width:768px`, `msPhone_()`); a computer keeps its own look. Th
   one) from on hand, but its value counts them: this report shows them.
 - Client: `oskCard_` loads apart from the screen; a failed reading keeps older figures greyed under a line saying they are
   not live and when they were read. `oskView_` is pure; `oskSheets_` is the Excel/PDF. Tests: `node tests/odoo-stock.js`.
+- Pivot (city > branch > store, restaurants, cars > each car > product): `oskTree_(r, place, type)` is pure and every level is
+  the sum of what is under it; `pivot()` in `oskCard_` draws it (`.opv*`). A location is a car when the last part of its Odoo
+  name holds a 3 or 4 digit plate (`oskLocKind_`), a restaurant by name, otherwise the store. The city is the app branch's own:
+  a place with no matched branch is listed as not linked. Whole riyals on screen; the summary and Excel keep the halalas.

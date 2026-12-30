@@ -4813,6 +4813,30 @@
   .osk-sec{margin:14px 0 0;} .osk-sec h3{margin:0 0 6px;font-size:1rem;} .osk-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:0 0 10px;} .osk-bar .field{margin:0;min-width:220px;}
   .osk-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));} .osk .ov-k{border:1px solid #E7E4DA;} .osk .ov-k b{font-size:1.1875rem;} .osk-s{display:block;font-size:.75rem;} .osk-why{font-size:.8125rem;min-width:220px;white-space:normal;} .osk .osk-fw th{white-space:normal;} .osk .osk-fw th,.osk .osk-fw td{padding-inline:8px;} .osk-fw td:nth-child(3){min-width:120px;}
   .osk-tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:800;background:#FFF4DE;color:#7A4E08;} .osk-gasOver,.osk-neg,.osk-negValue{background:#FDE8E4;color:#9A2A1C;}
+  .opv-h{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:0 0 10px;} .opv-h h3{margin:0;font-size:1.125rem;}
+  .opv-lv{display:inline-flex;background:#ECE8DC;border-radius:12px;padding:3px;gap:2px;} .opv-lv button{border:0;background:none;border-radius:9px;padding:8px 12px;font:inherit;font-size:.8125rem;font-weight:700;color:#4A5A4D;cursor:pointer;min-height:38px;}
+  .opv-lv button[aria-pressed="true"]{background:#fff;color:#1F3B2B;box-shadow:0 1px 3px rgba(31,59,43,.18);}
+  .opv-ty{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;} .opv-ty button{border:1px solid #D9D4C5;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:.8125rem;font-weight:700;color:#35503A;cursor:pointer;min-height:36px;} .opv-ty button[aria-pressed="true"]{background:#1F3B2B;border-color:#1F3B2B;color:#fff;}
+  .opv-lv button:focus-visible,.opv-ty button:focus-visible,.opv-r:focus-visible,.osk .opv thead button:focus-visible{outline:3px solid #D9A93A;outline-offset:-2px;}
+  .opv-w{border:1px solid #DDD8C9;border-radius:16px;overflow:auto;background:#fff;} .osk .opv{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;}
+  .osk .opv thead th{background:#1F3B2B;padding:0;text-align:end;} .osk .opv thead th:first-child{text-align:start;} .osk .opv thead button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px 8px;white-space:normal;line-height:1.25;color:#F6F2E4;font-size:.8125rem;font-weight:700;text-align:inherit;} .osk .opv thead i{font-style:normal;color:#F3CC6A;margin-inline-start:4px;}
+  .osk .opv td,.osk .opv tbody th,.osk .opv tfoot th{padding:9px 8px;border:0;border-top:1px solid #EFECE2;letter-spacing:0;text-align:end;font-weight:600;background:#fff;vertical-align:middle;font-size:.875rem;} .osk .opv tbody th,.osk .opv tfoot th{text-align:start;min-width:190px;white-space:normal !important;color:#1C2B20;letter-spacing:0;text-transform:none;}
+  .opv-nm{display:flex;align-items:center;gap:8px;padding-inline-start:calc(var(--d,0) * 20px);} .opv-c{flex:none;width:18px;height:18px;display:grid;place-items:center;color:#6A7A6D;transition:transform .16s;} .opv-c svg{width:16px;height:16px;} .opv-r.on>th .opv-c{transform:rotate(90deg);} [dir="rtl"] .opv-c{transform:rotate(180deg);} [dir="rtl"] .opv-r.on>th .opv-c{transform:rotate(90deg);}
+  .opv-i{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#EAF1EB;color:#35603F;} .opv-i svg{width:17px;height:17px;} .opv-tx{min-width:0;line-height:1.3;} .opv-tx b{display:block;} .opv-tx small{display:block;font-size:.75rem;font-weight:600;color:#6A7A6D;} .opv-tx .opv-mv{display:none;}
+  .opv-r[role="button"]{cursor:pointer;} .opv-r[role="button"]:hover td,.opv-r[role="button"]:hover th{background:#F7F4EA;}
+  .opv-city td,.opv-city th{background:#EEF4EF !important;font-weight:800 !important;border-top-color:#D5E1D7 !important;padding-block:12px !important;} .opv-city th b{font-size:1rem;} .opv-city .opv-i{background:#35603F;color:#fff;} .opv-city.opv-sp td,.opv-city.opv-sp th{background:#FBF6E8 !important;border-top-color:#EFE3C2 !important;} .opv-city.opv-sp .opv-i{background:#B9852A;}
+  .opv-place th b{font-weight:800;} .opv-kind td,.opv-kind th{background:#FCFBF7;} .opv-kind .opv-i{background:#F3EDDA;color:#8A5A0B;} .opv-loc td,.opv-loc th{font-size:.8125rem;} .opv-prod td,.opv-prod th{font-size:.8125rem;font-weight:500;color:#4A5A4D;background:#FDFCF9;} .opv-prod .opv-tx b{font-weight:600;}
+  .osk .opv .neg{color:#B3261E;} .osk .opv .z{font-style:normal;color:#A9AFA5;} .opv-f{display:inline-flex;flex-direction:column-reverse;align-items:flex-end;gap:4px;} .opv-f i{width:52px;height:6px;border-radius:99px;background:#E3E0D4;overflow:hidden;display:block;} .opv-f u,.opv-bar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4D8A5B,#2F6B3F);} .opv-f b{font-size:.8125rem;} .opv-f.over u{background:#C0392B;} .opv-f.over b{color:#B3261E;}
+  .opv-nc{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 8px;background:#FFF4DE;color:#7A4E08;font-size:.75rem;font-weight:700;}
+  .opv-bar{display:block;height:4px;border-radius:99px;background:#DDE6DE;margin-top:5px;overflow:hidden;} .opv-bar u{background:#C99A35;}
+  .osk .opv tfoot th,.osk .opv tfoot td{background:#1F3B2B !important;color:#fff;font-weight:800;border-top:0;} .osk .opv tfoot .opv-f i{background:#4C6555;} .osk .opv tfoot .opv-f u{background:#F3CC6A;} .osk .opv tfoot .neg{color:#FFC2B8;}
+  @media (prefers-reduced-motion:reduce){ .opv-c{transition:none;} }
+  @media (max-width:640px){
+    .opv-lv{display:flex;width:100%;} .opv-lv button{flex:1;padding:8px 4px;font-size:.75rem;} .opv-ty{flex-wrap:nowrap;scrollbar-width:none;overflow-x:auto;padding-bottom:4px;} .opv-ty button{flex:none;}
+    .osk .opv td.opv-v,.osk .opv th.opv-v,.osk .opv td.opv-fill,.osk .opv th.opv-fill,.osk .opv:not(.oth) td.opv-other,.osk .opv:not(.oth) th.opv-other,.osk .opv td.opv-flags,.osk .opv th.opv-flags{display:none;} .opv-tx .opv-mv{display:block;text-align:start;} [dir="rtl"] .opv-tx .opv-mv{text-align:end;}
+    .osk .opv{table-layout:fixed;min-width:0;width:100%;} .osk .opv thead th.opv-name{width:44%;} .osk .opv thead th,.osk .opv thead button{overflow-wrap:normal;word-break:normal;} .osk .opv thead th{white-space:normal;} .osk .opv tbody th,.osk .opv tfoot th{min-width:0;overflow-wrap:anywhere;} .osk .opv td,.osk .opv tbody th,.osk .opv tfoot th{padding:9px 6px;font-size:.8125rem;} .osk .opv thead button{padding:10px 4px;font-size:.6875rem;} .opv-nm{gap:5px;padding-inline-start:calc(var(--d,0) * 9px);} .opv-i{width:24px;height:24px;border-radius:7px;} .opv-i svg{width:14px;height:14px;} .opv-c{width:13px;} .opv-c svg{width:13px;height:13px;} .opv-city th b{font-size:.9063rem;}
+    .opv-kind .opv-i,.opv-place .opv-i{display:none;}
+  }
   .osk-n{display:inline-block;padding:0 8px;border-radius:999px;background:#FDE8E4;color:#9A2A1C;font-weight:800;} .osk-old{opacity:.5;} .oskMore{margin-top:8px;} .osk-at{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
   @media (max-width:640px){
     .osk .ov-k b{font-size:.9375rem;} .osk-pw th:nth-child(2),.osk-pw td:nth-child(2){display:none;}
@@ -33231,9 +33255,10 @@ function invLiveCard_(opts){
     en: { osk_title:'Stock in Odoo now', osk_sub:'Read straight from Odoo. In hand only, no transactions.', osk_refresh:'Read Odoo again', osk_asking:'Asking Odoo…', osk_at:'Read from Odoo at {t}',
       osk_old:'Odoo did not answer at {n}. These figures are from {t}. They are not live.', osk_place:'Place', osk_all:'All places', osk_value:'Total cost', osk_gas:'Gas in hand (full)', osk_cyl:'Cylinders in hand (full and empty)', osk_empty:'Empty cylinders', osk_emptyS:'Cylinders less gas',
       osk_emptyBad:'More gas than cylinders by {n}', osk_find:'To check', osk_findOk:'Nothing looks wrong', osk_findS:'Listed below', osk_wrong:'What looks wrong', osk_wrongS:'Nothing is changed. Correct these in Odoo.',
-      osk_products:'Products summary', osk_byPlace:'Stock by place', osk_byPlaceS:'Tap a place to see its products', osk_types:'Full and empty by type', osk_type:'Cylinder type', osk_product:'Product', osk_qty:'Quantity in hand', osk_uom:'Unit', osk_unit:'Unit cost',
+      osk_products:'Products summary', osk_types:'Full and empty by type', osk_type:'Cylinder type', osk_product:'Product', osk_qty:'Quantity in hand', osk_uom:'Unit', osk_unit:'Unit cost',
       osk_what:'What is wrong', osk_first:'Quantity found', osk_second:'Cylinders found', osk_gap:'Difference (quantity)', osk_means:'What it probably means', osk_notMatched:'not linked to a branch', osk_transit:'on the way', osk_other:'Other products', osk_detail:'Stock by place and product', osk_loc:'Location in Odoo',
       osk_none:'Odoo shows no stock here.', osk_fromCost:'Odoo did not give its stock value, so cost is quantity × unit cost.', osk_nProducts:'{n} products', osk_more:'Show all {n}',
+      osk_pv:'Stock by city, branch, store and car', osk_pvS:'Tap a line to open it. Tap a heading to sort.', osk_lvCity:'Cities', osk_lvPlace:'Branches', osk_lvKind:'Stores and cars', osk_lvLoc:'Every car', osk_noCity:'No city', osk_unlinked:'Not linked to a branch', osk_wayC:'On the way', osk_store:'Store', osk_cars:'Cars', osk_rest:'Restaurants', osk_nBr:'Branches: {n}', osk_nCars:'Cars: {n}', osk_noCyl:'no cylinders', osk_fill:'Full', osk_pvGas:'Gas (full)', osk_pvCyl:'Cylinders', osk_pvEmpty:'Empty', osk_allT:'All products', osk_level:'City, branch, store, car',
       osk_g_iron:'Iron', osk_g_fiber:'Fiber', osk_g_wazfa:'Wazfa', osk_g_fiber5:'Fiber 5 kg',
       osk_k_gasOver:'More gas than cylinders', osk_k_onWay:'Sent, not received yet', osk_m_onWay:'It left one place and nobody has received it in Odoo at the other. Old ones should be received or cancelled.', osk_k_gasOverLoc:'Gas on cars without cylinders', osk_k_neg:'Below zero', osk_k_negValue:'Cost below zero', osk_k_noCost:'Stock with no cost', osk_k_noPair:'No matching cylinder product',
       osk_m_gasOver:'Every full cylinder is also a cylinder, so gas cannot be higher. Probably cylinders came in without being recorded, or gas sales were not taken out.', osk_m_gasOverLoc:'The place is right as a whole, but these cars or inner locations hold more gas than cylinders. Probably the gas was moved to them in Odoo and the cylinders were not.', osk_m_neg:'More went out than came in. Probably a receipt or a transfer was not recorded, or it was recorded at another place.',
@@ -33242,9 +33267,10 @@ function invLiveCard_(opts){
     ar: { osk_title:'المخزون في أودو الآن', osk_sub:'يُقرأ من أودو مباشرة. المتوفر فقط بدون حركات.', osk_refresh:'اقرأ من أودو مجددًا', osk_asking:'جارٍ سؤال أودو…', osk_at:'قُرئ من أودو في {t}',
       osk_old:'لم يرد أودو في {n}. هذه الأرقام من {t} وليست مباشرة.', osk_place:'الموقع', osk_all:'كل المواقع', osk_value:'إجمالي التكلفة', osk_gas:'الغاز المتوفر (مليان)', osk_cyl:'الأسطوانات المتوفرة (مليان وفارغ)', osk_empty:'الأسطوانات الفارغة', osk_emptyS:'الأسطوانات ناقص الغاز',
       osk_emptyBad:'الغاز أكثر من الأسطوانات بـ {n}', osk_find:'للمراجعة', osk_findOk:'لا يوجد ما يبدو خطأ', osk_findS:'مذكورة أدناه', osk_wrong:'ما يبدو خطأ', osk_wrongS:'لا يتم تغيير شيء. صحّحها في أودو.',
-      osk_products:'ملخص المنتجات', osk_byPlace:'المخزون حسب الموقع', osk_byPlaceS:'اضغط على موقع لعرض منتجاته', osk_types:'المليان والفارغ حسب النوع', osk_type:'نوع الأسطوانة', osk_product:'المنتج', osk_qty:'الكمية المتوفرة', osk_uom:'الوحدة', osk_unit:'تكلفة الوحدة',
+      osk_products:'ملخص المنتجات', osk_types:'المليان والفارغ حسب النوع', osk_type:'نوع الأسطوانة', osk_product:'المنتج', osk_qty:'الكمية المتوفرة', osk_uom:'الوحدة', osk_unit:'تكلفة الوحدة',
       osk_what:'الخطأ', osk_first:'الكمية الموجودة', osk_second:'كمية الأسطوانات', osk_gap:'فرق الكمية', osk_means:'السبب المحتمل', osk_notMatched:'غير مربوط بفرع', osk_transit:'في الطريق', osk_other:'منتجات أخرى', osk_detail:'المخزون حسب الموقع والمنتج', osk_loc:'الموقع في أودو',
       osk_none:'لا يوجد مخزون هنا في أودو.', osk_fromCost:'لم يعطِ أودو قيمة المخزون، فالتكلفة = الكمية × تكلفة الوحدة.', osk_nProducts:'{n} منتج', osk_more:'عرض الكل ({n})',
+      osk_pv:'المخزون حسب المدينة والفرع والمخزن والسيارة', osk_pvS:'اضغط على السطر لفتحه، وعلى العنوان للترتيب.', osk_lvCity:'المدن', osk_lvPlace:'الفروع', osk_lvKind:'المخازن والسيارات', osk_lvLoc:'كل سيارة', osk_noCity:'بدون مدينة', osk_unlinked:'غير مربوط بفرع', osk_wayC:'في الطريق', osk_store:'المخزن', osk_cars:'السيارات', osk_rest:'المطاعم', osk_nBr:'الفروع: {n}', osk_nCars:'السيارات: {n}', osk_noCyl:'بدون أسطوانات', osk_fill:'نسبة المليان', osk_pvGas:'الغاز (مليان)', osk_pvCyl:'الأسطوانات', osk_pvEmpty:'الفارغ', osk_allT:'كل المنتجات', osk_level:'المدينة، الفرع، المخزن، السيارة',
       osk_g_iron:'حديد', osk_g_fiber:'فايبر', osk_g_wazfa:'وذفة', osk_g_fiber5:'فايبر 5 كجم',
       osk_k_gasOver:'الغاز أكثر من الأسطوانات', osk_k_onWay:'أُرسل ولم يُستلم بعد', osk_m_onWay:'خرج من موقع ولم يستلمه أحد في أودو في الموقع الآخر. القديم منه يجب استلامه أو إلغاؤه.', osk_k_gasOverLoc:'غاز على السيارات بدون أسطوانات', osk_k_neg:'أقل من صفر', osk_k_negValue:'التكلفة أقل من صفر', osk_k_noCost:'مخزون بدون تكلفة', osk_k_noPair:'لا يوجد منتج أسطوانة مقابل',
       osk_m_gasOver:'كل أسطوانة مليانة هي أسطوانة أيضًا، فلا يمكن أن يزيد الغاز عنها. غالبًا دخلت أسطوانات دون تسجيل، أو لم تُخصم مبيعات الغاز.', osk_m_gasOverLoc:'إجمالي الموقع صحيح، لكن على هذه السيارات أو المواقع الداخلية غاز أكثر من الأسطوانات. غالبًا نُقل الغاز إليها في أودو ولم تُنقل الأسطوانات.', osk_m_neg:'خرج أكثر مما دخل. غالبًا استلام أو نقل لم يُسجّل، أو سُجّل على موقع آخر.',
@@ -33253,9 +33279,10 @@ function invLiveCard_(opts){
     ur: { osk_title:'اوڈو میں ابھی کا اسٹاک', osk_sub:'براہ راست اوڈو سے۔ صرف موجود مال، لین دین نہیں۔', osk_refresh:'اوڈو سے دوبارہ پڑھیں', osk_asking:'اوڈو سے پوچھا جا رہا ہے…', osk_at:'اوڈو سے پڑھا گیا: {t}',
       osk_old:'{n} پر اوڈو نے جواب نہیں دیا۔ یہ اعداد {t} کے ہیں، تازہ نہیں۔', osk_place:'جگہ', osk_all:'تمام جگہیں', osk_value:'کل لاگت', osk_gas:'موجود گیس (بھرے)', osk_cyl:'موجود سلنڈر (بھرے اور خالی)', osk_empty:'خالی سلنڈر', osk_emptyS:'سلنڈر منفی گیس',
       osk_emptyBad:'گیس سلنڈروں سے {n} زیادہ', osk_find:'جانچ کے لیے', osk_findOk:'کچھ غلط نہیں لگتا', osk_findS:'نیچے درج ہیں', osk_wrong:'جو غلط لگتا ہے', osk_wrongS:'کچھ تبدیل نہیں ہوتا۔ انہیں اوڈو میں درست کریں۔',
-      osk_products:'پروڈکٹس کا خلاصہ', osk_byPlace:'جگہ کے حساب سے اسٹاک', osk_byPlaceS:'پروڈکٹس دیکھنے کے لیے جگہ دبائیں', osk_types:'قسم کے حساب سے بھرے اور خالی', osk_type:'سلنڈر کی قسم', osk_product:'پروڈکٹ', osk_qty:'موجود مقدار', osk_uom:'اکائی', osk_unit:'فی یونٹ لاگت',
+      osk_products:'پروڈکٹس کا خلاصہ', osk_types:'قسم کے حساب سے بھرے اور خالی', osk_type:'سلنڈر کی قسم', osk_product:'پروڈکٹ', osk_qty:'موجود مقدار', osk_uom:'اکائی', osk_unit:'فی یونٹ لاگت',
       osk_what:'غلطی', osk_first:'ملی ہوئی مقدار', osk_second:'سلنڈروں کی مقدار', osk_gap:'مقدار کا فرق', osk_means:'ممکنہ وجہ', osk_notMatched:'کسی برانچ سے منسلک نہیں', osk_transit:'راستے میں', osk_other:'دیگر پروڈکٹس', osk_detail:'جگہ اور پروڈکٹ کے حساب سے اسٹاک', osk_loc:'اوڈو میں مقام',
       osk_none:'اوڈو میں یہاں کوئی اسٹاک نہیں۔', osk_fromCost:'اوڈو نے اسٹاک کی قیمت نہیں دی، اس لیے لاگت = مقدار × فی یونٹ لاگت۔', osk_nProducts:'{n} پروڈکٹس', osk_more:'سب دکھائیں ({n})',
+      osk_pv:'شہر، برانچ، اسٹور اور گاڑی کے حساب سے اسٹاک', osk_pvS:'کھولنے کے لیے سطر پر اور ترتیب کے لیے عنوان پر ٹیپ کریں۔', osk_lvCity:'شہر', osk_lvPlace:'برانچیں', osk_lvKind:'اسٹور اور گاڑیاں', osk_lvLoc:'ہر گاڑی', osk_noCity:'شہر نہیں', osk_unlinked:'برانچ سے منسلک نہیں', osk_wayC:'راستے میں', osk_store:'اسٹور', osk_cars:'گاڑیاں', osk_rest:'ریستوران', osk_nBr:'برانچیں: {n}', osk_nCars:'گاڑیاں: {n}', osk_noCyl:'سلنڈر نہیں', osk_fill:'بھرے ہوئے', osk_pvGas:'گیس (بھرے)', osk_pvCyl:'سلنڈر', osk_pvEmpty:'خالی', osk_allT:'تمام مصنوعات', osk_level:'شہر، برانچ، اسٹور، گاڑی',
       osk_g_iron:'لوہا', osk_g_fiber:'فائبر', osk_g_wazfa:'وذفہ', osk_g_fiber5:'فائبر 5 کلو',
       osk_k_gasOver:'گیس سلنڈروں سے زیادہ', osk_k_onWay:'بھیجا گیا، ابھی وصول نہیں ہوا', osk_m_onWay:'ایک جگہ سے نکلا اور دوسری جگہ کسی نے اوڈو میں وصول نہیں کیا۔ پرانے وصول یا منسوخ ہونے چاہئیں۔', osk_k_gasOverLoc:'گاڑیوں پر گیس، سلنڈر کے بغیر', osk_k_neg:'صفر سے کم', osk_k_negValue:'لاگت صفر سے کم', osk_k_noCost:'بغیر لاگت اسٹاک', osk_k_noPair:'مقابل سلنڈر پروڈکٹ نہیں',
       osk_m_gasOver:'ہر بھرا سلنڈر بھی ایک سلنڈر ہے، اس لیے گیس زیادہ نہیں ہو سکتی۔ غالباً سلنڈر درج کیے بغیر آئے، یا گیس کی فروخت منہا نہیں ہوئی۔', osk_m_gasOverLoc:'جگہ کا کل درست ہے، مگر ان گاڑیوں یا اندرونی مقامات پر گیس سلنڈروں سے زیادہ ہے۔ غالباً اوڈو میں گیس منتقل ہوئی، سلنڈر نہیں۔', osk_m_neg:'جتنا آیا اس سے زیادہ نکلا۔ غالباً وصولی یا منتقلی درج نہیں ہوئی، یا کسی اور جگہ درج ہوئی۔',
@@ -33266,6 +33293,7 @@ function invLiveCard_(opts){
 })();
 var OSK_ = { uid: '', last: null, place: '' };   // the last reading, this person's only
 function oskQ_(v){ return (v < -0.0005 ? '\u200e−' : '') + psQ_(Math.abs(v || 0)); }
+function oskM0_(v){ return (v < -0.5 ? '\u200e−' : '') + Math.round(Math.abs(v || 0)).toLocaleString('en-US'); }
 function oskM_(v){ return (v < -0.004 ? '\u200e−' : '') + money(Math.abs(v || 0)); }
 // The figures of one place, or of all of them: products, cylinder types, places and findings (pure).
 function oskView_(r, place){
@@ -33298,6 +33326,64 @@ function oskProd_(name){
   return (state.lang === 'en') === ar[0] ? p[1] : p[0];
 }
 function oskPlaceName_(r, key){ var x = r.places.filter(function(p){ return p.key === key; })[0]; return x ? (x.city ? x.city + ' · ' : '') + x.name : key; }
+// what a location inside a branch is, by the last part of its Odoo name: a plate number is a car
+function oskLocKind_(name){
+  var n = String(name || '').split('/').pop().trim();
+  if (/rest(au|u)?rant|مطعم|مطاعم/i.test(n)) return 'rest';
+  return /(^|\D)[\d٠-٩]{3,4}(\D|$)/.test(n) ? 'cars' : 'store';
+}
+// city > branch > store, restaurants or cars > each one > its products. Pure: every level is the sum of what is under it.
+// type: '' = every product, or one cylinder type, or 'other'
+function oskTree_(r, place, type){
+  var P = {}, pl = {}, root = node('', 'root', '', -1);
+  function node(id, lvl, name, d){ return { id: id, lvl: lvl, name: name, d: d, gas: 0, body: 0, other: 0, v: 0, kids: [], ix: {}, bs: {}, ls: {} }; }
+  function kid(n, id, lvl, name){ var k = n.ix[id]; if (!k) { k = n.ix[id] = node(n.id + '/' + id, lvl, name, n.d + 1); n.kids.push(k); } return k; }
+  r.products.forEach(function(p){ P[p.id] = p; }); r.places.forEach(function(x){ pl[x.key] = x; });
+  r.cells.forEach(function(c){
+    if (place && c.b !== place) return;
+    var p = P[c.p], g = p.kind && p.kind.g, role = g ? p.kind.r : 'other', x = pl[c.b];
+    if (type && (type === 'other' ? !!g : g !== type)) return;
+    var ck = x.transit ? '~way' : !x.matched ? '~un' : x.city ? 'c' + x.city : '~no', ln = String(r.locs[c.l] || c.l).split('/').pop().trim(), kd = x.transit ? 'store' : oskLocKind_(r.locs[c.l]);
+    var path = [root], n = kid(root, ck, 'city', x.city || ''); n.sp = ck.charAt(0) === '~' ? ck.slice(1) : ''; path.push(n);
+    n = kid(n, c.b, 'place', x.name); path.push(n);
+    n = kid(n, kd, 'kind', kd); path.push(n);
+    n = kid(n, 'l' + c.l, 'loc', ln); path.push(n);
+    n = kid(n, 'p' + c.p, 'prod', oskProd_(p.name)); path.push(n);
+    path.forEach(function(k){ k[role] += c.q; k.v += c.v || 0; k.bs[c.b] = 1; k.ls[c.l] = 1; });
+  });
+  function r3(v){ return Math.round(v * 1000) / 1000; }
+  (function fin(n){
+    n.gas = r3(n.gas); n.body = r3(n.body); n.other = r3(n.other); n.v = Math.round(n.v * 100) / 100; n.empty = r3(n.body - n.gas);
+    n.fill = n.body > 0 ? n.gas / n.body : null;
+    n.nCars = Object.keys(n.ls).filter(function(l){ var b = r.locs[l]; return oskLocKind_(b) === 'cars'; }).length; n.nBr = Object.keys(n.bs).length;
+    n.flags = n.lvl === 'prod' ? 0 : r.flags.filter(function(f){
+      var fg = f.g || (P[f.p] && P[f.p].kind && P[f.p].kind.g) || '';
+      if (type && (type === 'other' ? !!fg : fg !== type)) return false;
+      if (place && f.b !== place && !(f.bs && f.bs[place] != null)) return false;
+      if (n.lvl === 'kind' || n.lvl === 'loc') return !!f.ls && f.ls.some(function(l){ return n.ls[l]; });
+      return f.bs ? Object.keys(f.bs).some(function(b){ return n.bs[b]; }) : !!n.bs[f.b];
+    }).length;
+    n.kids.forEach(fin);
+    // one store or one restaurant point is that location itself, no level in between
+    if (n.lvl === 'place') n.kids = n.kids.map(function(k){ if (k.name !== 'cars' && k.kids.length === 1) { var o = k.kids[0]; k.kids = o.kids; k.kids.forEach(function(p){ p.d = k.d + 1; }); k.one = o.name; } return k; });
+    if (n.lvl === 'place' && pl[n.id.split('/').pop()] && pl[n.id.split('/').pop()].transit && n.kids.length === 1) { n.kids = n.kids[0].kids; n.kids.forEach(function(p){ p.d = n.d + 1; }); }
+  })(root);
+  return root;
+}
+function oskNodeName_(n){
+  if (n.lvl === 'city') return n.sp === 'way' ? t('osk_wayC') : n.sp === 'un' ? t('osk_unlinked') : n.sp === 'no' ? t('osk_noCity') : n.name;
+  return n.lvl === 'kind' ? t('osk_' + n.name) : n.name;
+}
+var OSK_KO_ = { store: 0, rest: 1, cars: 2 };
+function oskKids_(n, by, dir){
+  return n.kids.slice().sort(function(a, b){
+    if (a.lvl === 'city' && !!a.sp !== !!b.sp) return a.sp ? 1 : -1;
+    if (a.lvl === 'kind') return OSK_KO_[a.name] - OSK_KO_[b.name];
+    if (by === 'name') return dir * String(oskNodeName_(a)).localeCompare(String(oskNodeName_(b)), undefined, { numeric: true });
+    var x = a[by] == null ? -1 : a[by], y = b[by] == null ? -1 : b[by];
+    return dir * (x - y) || (b.body + b.gas) - (a.body + a.gas) || b.other - a.other || (a.id < b.id ? -1 : 1);
+  });
+}
 // a finding over several cars names them; a finding on a product is for the chosen place, or all of them
 function oskLocs_(r, f, max){
   var ls = f.ls || (f.l != null ? [f.l] : []), n = ls.map(function(l){ return String(r.locs[l] || l).split('/').pop().trim(); });
@@ -33322,14 +33408,15 @@ function oskSheets_(r, place){
   if (V.flags.length) sh.push({ name: t('osk_wrong'), note: note, rows: [[t('osk_place'), t('osk_loc'), t('osk_what'), t('osk_product'), t('osk_first'), t('osk_second'), t('osk_gap'), t('osk_means')]]
     .concat(V.flags.map(function(f){ var x = oskFlagRow_(r, f, place); return [x.place, x.loc, x.what, x.product, x.first, x.second == null ? '' : x.second, x.gap == null ? '' : x.gap, x.means]; })) });
   if (V.types.length) sh.push({ name: t('osk_types'), note: note, rows: [[t('osk_type'), t('osk_gas'), t('osk_cyl'), t('osk_empty')]].concat(V.types.map(function(y){ return [t('osk_g_' + y.g), y.gas, y.body, y.empty]; })) });
-  if (!place && V.places.length > 1) sh.push({ name: t('osk_byPlace'), note: note, rows: [cut([t('osk_place'), t('osk_gas'), t('osk_cyl'), t('osk_empty'), t('osk_other'), t('osk_find')], [t('osk_value')])]
-    .concat(V.places.map(function(x){ return cut([oskPlaceName_(r, x.place.key), x.gas, x.body, Math.round((x.body - x.gas) * 1000) / 1000, x.other, x.flags], [x.v]); }))
-    .concat([cut([tot, V.T.gas, V.T.body, Math.round((V.T.body - V.T.gas) * 1000) / 1000, Math.round((V.T.q - V.T.gas - V.T.body) * 1000) / 1000, r.flags.length], [V.T.v])]) });
+  var root = oskTree_(r, place, ''), prow = [cut([t('osk_level'), t('osk_pvGas'), t('osk_pvCyl'), t('osk_pvEmpty'), t('osk_other'), t('osk_find')], [t('osk_value')])], outl = [];
+  (function walk(n){ oskKids_(n, C ? 'v' : 'body', -1).forEach(function(k){ if (k.lvl === 'prod') return; prow.push(cut([oskNodeName_(k), k.gas, k.body, !k.body && k.gas ? '' : k.empty, k.other, k.flags], [k.v])); outl.push(k.d); walk(k); }); })(root);
+  prow.push(cut([tot, root.gas, root.body, root.empty, root.other, V.flags.length], [root.v])); outl.push(0);
+  sh.push({ name: t('osk_level'), note: note, rows: prow, outline: outl });
   var cells = r.cells.filter(function(c){ return !place || c.b === place; });
   sh.push({ name: t('osk_detail'), note: note, rows: [cut([t('osk_place'), t('osk_loc'), t('osk_product'), t('osk_qty')], [t('osk_value')])]
     .concat(cells.map(function(c){ return cut([oskPlaceName_(r, c.b), r.locs[c.l] || '', oskProd_(P[c.p].name), c.q], [c.v]); })).concat([cut([tot, '', '', V.T.q], [V.T.v])]) });
   // whole quantities print without decimals
-  var qc = [t('osk_qty'), t('osk_first'), t('osk_second'), t('osk_gap'), t('osk_gas'), t('osk_cyl'), t('osk_empty'), t('osk_other'), t('osk_find')];
+  var qc = [t('osk_qty'), t('osk_first'), t('osk_second'), t('osk_gap'), t('osk_gas'), t('osk_cyl'), t('osk_empty'), t('osk_other'), t('osk_find'), t('osk_pvGas'), t('osk_pvCyl'), t('osk_pvEmpty')];
   sh.forEach(function(x){ x.intCols = x.rows[0].map(function(h, i){ return i; }).filter(function(i){ return qc.indexOf(x.rows[0][i]) >= 0 && x.rows.slice(1).every(function(r){ return typeof r[i] !== 'number' || r[i] % 1 === 0; }); }); });
   return sh;
 }
@@ -33360,6 +33447,7 @@ function oskCard_(){
         '<div class="ov-k'+(empty < -0.0005 ? ' ov-neg' : '')+'"><span>'+esc(t('osk_empty'))+'</span><b class="num">'+(empty < -0.0005 ? '0' : oskQ_(empty))+'</b><small>'+esc(empty < -0.0005 ? t('osk_emptyBad').replace('{n}', psQ_(-empty)) : t('osk_emptyS'))+'</small></div>' +
         '<div class="ov-k '+(V.flags.length ? 'ov-bad' : 'ov-eq')+'"><span>'+esc(t('osk_find'))+'</span><b class="num">'+V.flags.length+'</b><small>'+esc(t(V.flags.length ? 'osk_findS' : 'osk_findOk'))+'</small></div>' +
       '</div>' + (C && r.valueFrom === 'cost' ? '<div class="msg warn">'+esc(t('osk_fromCost'))+'</div>' : '') +
+      '<section class="osk-sec oskPv"></section>' +
       (V.flags.length ? sec(t('osk_wrong'), t('osk_wrongS'), '<div class="osk-fw">' + table(FH, V.flags.map(function(f, i){
         var x = oskFlagRow_(r, f, OSK_.place, 4);
         return lab('<tr'+(i >= 12 ? ' class="osk-x" hidden' : '')+'><td><b>'+esc(x.place)+'</b>'+(x.loc ? '<small class="muted osk-s" dir="auto">'+esc(x.loc)+'</small>' : '')+'</td><td><span class="osk-tag osk-'+f.k+'">'+esc(x.what)+'</span></td><td><bdi>'+esc(x.product)+'</bdi></td>'+num(x.first)+
@@ -33368,17 +33456,64 @@ function oskCard_(){
       (V.types.length ? sec(t('osk_types'), '', table([t('osk_type'), t('osk_gas'), t('osk_cyl'), t('osk_empty')], V.types.map(function(y){ return '<tr><td>'+esc(t('osk_g_' + y.g))+'</td>'+num(y.gas)+num(y.body)+num(y.empty)+'</tr>'; }))) : '') +
       sec(t('osk_products'), OSK_.place ? oskPlaceName_(r, OSK_.place) : (many ? t('osk_all') : ''), '<div class="osk-pw">' + table([t('osk_product'), t('osk_uom'), t('osk_qty')].concat(C ? [t('osk_unit'), t('osk_value')] : []), V.products.map(function(x){
         return '<tr><td><bdi>'+esc(oskProd_(x.p.name))+'</bdi>'+(x.p.app && x.p.app !== x.p.name ? '<small class="muted osk-s">'+esc(x.p.app)+'</small>' : '')+'</td><td>'+esc(x.p.uom)+'</td>'+num(x.q)+(C ? amt(x.unit)+amt(x.v) : '')+'</tr>';
-      }), '<td>'+esc(t('rp_total'))+'</td><td></td>'+num(T.q)+(C ? '<td></td>'+amt(T.v) : '')) + '</div>') +
-      (many && !OSK_.place ? sec(t('osk_byPlace'), t('osk_byPlaceS'), table([t('osk_place'), t('osk_gas'), t('osk_cyl'), t('osk_empty'), t('osk_other')].concat(C ? [t('osk_value')] : []).concat([t('osk_find')]), V.places.map(function(x){
-        return '<tr class="ov-br osk-pl" tabindex="0" data-k="'+esc(x.place.key)+'"><td>'+esc(oskPlaceName_(r, x.place.key))+(x.place.transit ? ' <small class="muted">'+esc(t('osk_transit'))+'</small>' : x.place.matched ? '' : ' <small class="ov-um">'+esc(t('osk_notMatched'))+'</small>')+'</td>'+num(x.gas)+num(x.body)+num(Math.round((x.body - x.gas) * 1000) / 1000)+num(x.other)+(C ? amt(x.v) : '')+'<td class="num">'+(x.flags ? '<span class="osk-n">'+x.flags+'</span>' : '0')+'</td></tr>';
-      }), '<td>'+esc(t('rp_total'))+'</td>'+num(T.gas)+num(T.body)+num(empty)+num(Math.round((T.q - T.gas - T.body) * 1000) / 1000)+(C ? amt(T.v) : '')+'<td class="num">'+r.flags.length+'</td>')) : '');
+      }), '<td>'+esc(t('rp_total'))+'</td><td></td>'+num(T.q)+(C ? '<td></td>'+amt(T.v) : '')) + '</div>');
     qs('.oskEx', box).appendChild(exButtons_(function(){ return oskSheets_(OSK_.last, OSK_.place); }, function(){ return t('osk_title'); }));
     var sel = qs('.oskPl', box); if (sel) sel.addEventListener('change', function(){ OSK_.place = sel.value; draw(); });
     var more = qs('.oskMore', box); if (more) more.addEventListener('click', function(){ qsa('.osk-x', box).forEach(function(tr){ tr.hidden = false; }); more.remove(); });
-    qsa('.osk-pl', box).forEach(function(tr){
-      function go(){ OSK_.place = tr.dataset.k; draw(); card.scrollIntoView({ block: 'start' }); }
-      tr.addEventListener('click', go); tr.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-    });
+    pivot(qs('.oskPv', box), r, C);
+  }
+  // city > branch > store and cars, opened where the reader taps
+  function pivot(host, r, C){
+    var types = [''].concat(['iron', 'wazfa', 'fiber', 'fiber5'].filter(function(g){ return r.products.some(function(p){ return p.kind && p.kind.g === g; }); })).concat(r.products.some(function(p){ return !(p.kind && p.kind.g); }) ? ['other'] : []);
+    if (types.indexOf(OSK_.type || '') < 0) OSK_.type = '';
+    var root, byId, LV = ['city', 'place', 'kind', 'loc'], ICO = { city: 'pin', place: 'home', store: 'box', rest: 'inventory', cars: 'truck' };
+    function setLevel(d){ OSK_.open = {}; (function o(n){ n.kids.forEach(function(k){ if (k.d < d && k.lvl !== 'loc') { OSK_.open[k.id] = 1; o(k); } }); })(root); OSK_.lv = d; }
+    function build(){ root = oskTree_(r, OSK_.place, OSK_.type || ''); byId = {}; (function ix(n){ n.kids.forEach(function(k){ byId[k.id] = k; ix(k); }); })(root); }
+    build();
+    if (!OSK_.open || OSK_.pvFor !== OSK_.place) { OSK_.pvFor = OSK_.place; setLevel(OSK_.place ? 2 : root.kids.length === 1 ? 1 : 0); }
+    function render(){
+      var ty = OSK_.type || '', oth = ty === 'other', by = OSK_.by || (C ? 'v' : 'body'), dir = OSK_.dir || -1, max = 0;
+      root.kids.forEach(function(k){ max = Math.max(max, Math.abs(k.v)); });
+      var cols = [['name', t('osk_level')]].concat(oth ? [['other', t('osk_qty')]] : [['gas', t('osk_pvGas')], ['body', t('osk_pvCyl')], ['empty', t('osk_pvEmpty')], ['fill', t('osk_fill')]].concat(ty ? [] : [['other', t('osk_other')]])).concat(C ? [['v', t('osk_value')]] : []).concat([['flags', t('osk_find')]]);
+      function q(v, bad){ return '<bdi dir="ltr"' + (bad ? ' class="neg"' : '') + '>' + (Math.abs(v) < 0.0005 ? '<i class="z">–</i>' : oskQ_(v)) + '</bdi>'; }
+      function fill(n){
+        if (n.lvl === 'prod' || (!n.body && !n.gas)) return '';
+        if (!(n.body > 0)) return n.sp === 'way' || /\/~way|^\/~way/.test(n.id) ? '' : '<span class="opv-nc">' + esc(t('osk_noCyl')) + '</span>';
+        var over = n.gas > n.body + 0.0005, p = Math.round(n.gas / n.body * 100);
+        return '<span class="opv-f' + (over ? ' over' : '') + '"><i><u style="width:' + Math.max(0, Math.min(100, p)) + '%"></u></i><b dir="ltr">' + p + '%' + '</b></span>';
+      }
+      function cell(n, k){
+        var v = k === 'gas' || k === 'body' || k === 'other' ? q(n[k], n[k] < -0.0005) : k === 'empty' ? (n.lvl === 'prod' || (!n.body && n.gas) ? '<i class="z">–</i>' : q(n.empty, n.empty < -0.0005))
+          : k === 'fill' ? fill(n) : k === 'v' ? '<bdi dir="ltr">' + oskM0_(n.v) + '</bdi>' + (n.lvl === 'city' && max ? '<span class="opv-bar"><u style="width:' + Math.max(1, Math.round(Math.abs(n.v) / max * 100)) + '%"></u></span>' : '') : n.flags ? '<span class="osk-n">' + n.flags + '</span>' : '';
+        return '<td class="opv-' + k + '">' + v + '</td>';
+      }
+      function line(n){
+        var can = n.kids.length > 0, on = can && !!OSK_.open[n.id], ic = n.lvl === 'kind' ? ICO[n.name] : n.lvl === 'loc' ? '' : n.sp === 'way' ? 'hourglass' : n.sp === 'un' ? 'linkOff' : ICO[n.lvl];
+        var sub = n.lvl === 'city' ? [t('osk_nBr').replace('{n}', n.nBr)].concat(n.nCars ? [t('osk_nCars').replace('{n}', n.nCars)] : []).join(' · ') : (n.lvl === 'place' && n.nCars) || (n.lvl === 'kind' && n.name === 'cars') ? t('osk_nCars').replace('{n}', n.nCars) : '';
+        if (n.sp === 'way') sub = '';
+        var h = '<tr class="opv-r opv-' + n.lvl + (n.sp ? ' opv-sp' : '') + (on ? ' on' : '') + '" data-id="' + esc(n.id) + '"' + (can ? ' tabindex="0" role="button" aria-expanded="' + on + '"' : '') + '><th scope="row"><span class="opv-nm" style="--d:' + n.d + '"><span class="opv-c' + (can ? '' : ' no') + '" aria-hidden="true">' + (can ? icon_('chevron') : '') + '</span>' +
+          (ic ? '<span class="opv-i">' + icon_(ic) + '</span>' : '') + '<span class="opv-tx"><b><bdi>' + esc(oskNodeName_(n)) + '</bdi></b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + (C ? '<small class="opv-mv" dir="ltr">' + oskM0_(n.v) + '</small>' : '') + '</span></span></th>' + cols.slice(1).map(function(c){ return cell(n, c[0]); }).join('') + '</tr>';
+        return on ? h + oskKids_(n, by, dir).map(line).join('') : h;
+      }
+      var foc = document.activeElement && host.contains(document.activeElement) ? document.activeElement.getAttribute('data-id') : null;
+      host.innerHTML = '<div class="opv-h"><div><h3>' + esc(t('osk_pv')) + '</h3><small class="muted">' + esc(t('osk_pvS')) + '</small></div><div class="opv-lv" role="group">' + LV.map(function(l, i){ return '<button type="button" data-lv="' + i + '" aria-pressed="' + (OSK_.lv === i) + '">' + esc(t('osk_lv' + l.charAt(0).toUpperCase() + l.slice(1))) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="opv-ty" role="group">' + types.map(function(g){ return '<button type="button" data-ty="' + g + '" aria-pressed="' + (ty === g) + '">' + esc(g === '' ? t('osk_allT') : g === 'other' ? t('osk_other') : t('osk_g_' + g)) + '</button>'; }).join('') + '</div>' +
+        '<div class="opv-w"><table class="opv' + (oth ? ' oth' : '') + '" data-nosort><thead><tr>' + cols.map(function(c){ return '<th scope="col" class="opv-' + c[0] + '"' + (by === c[0] ? ' aria-sort="' + (dir < 0 ? 'descending' : 'ascending') + '"' : '') + '><button type="button" data-by="' + c[0] + '">' + esc(c[1]) + '<i aria-hidden="true">' + (by === c[0] ? (dir < 0 ? '▾' : '▴') : '') + '</i></button></th>'; }).join('') + '</tr></thead><tbody>' +
+        oskKids_(root, by, dir).map(line).join('') + '</tbody><tfoot><tr><th scope="row"><span class="opv-nm"><span class="opv-tx"><b>' + esc(t('rp_total')) + '</b>' + (C ? '<small class="opv-mv" dir="ltr">' + oskM0_(root.v) + '</small>' : '') + '</span></span></th>' + cols.slice(1).map(function(c){ return cell(root, c[0]); }).join('') + '</tr></tfoot></table></div>';
+      if (foc) qsa('.opv-r', host).some(function(tr){ if (tr.getAttribute('data-id') !== foc) return false; tr.focus({ preventScroll: true }); return true; });
+    }
+    function tap(e){
+      var b = e.target.closest('button'), tr = e.target.closest('tr.opv-r');
+      if (b && b.dataset.lv) setLevel(Number(b.dataset.lv));
+      else if (b && b.dataset.ty != null) { OSK_.type = b.dataset.ty; build(); }
+      else if (b && b.dataset.by) { var k = b.dataset.by; if ((OSK_.by || (C ? 'v' : 'body')) === k) OSK_.dir = -(OSK_.dir || -1); else { OSK_.by = k; OSK_.dir = k === 'name' ? 1 : -1; } }
+      else if (tr && byId[tr.getAttribute('data-id')] && byId[tr.getAttribute('data-id')].kids.length) { var id = tr.getAttribute('data-id'); if (OSK_.open[id]) delete OSK_.open[id]; else OSK_.open[id] = 1; OSK_.lv = null; }
+      else return;
+      render();
+    }
+    host.addEventListener('click', tap);
+    host.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.opv-r')) { e.preventDefault(); tap(e); } });
+    render();
   }
   function stamp(){ msg.innerHTML = '<div class="ov-scope osk-at"><span class="ov-live"><i></i>'+esc(t('ov_live'))+'</span> '+esc(t('osk_at').replace('{t}', oskTime_(OSK_.last.at)))+'</div>'; }
   function why(res){ var c = res && res.error; return c === 'odoo_unreachable' || c === 'timeout' ? t('err_odooNoAnswer') : c === 'odoo_login_failed' ? t('err_odooLoginFailed') : c === 'odoo_too_many' ? t('err_odooTooMany') : errMsg_(res || {}); }
