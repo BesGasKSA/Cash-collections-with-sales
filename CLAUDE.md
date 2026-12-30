@@ -2744,3 +2744,11 @@ Phones only (`max-width:768px`, `msPhone_()`); a computer keeps its own look. Th
   the sum of what is under it; `pivot()` in `oskCard_` draws it (`.opv*`). A location is a car when the last part of its Odoo
   name holds a 3 or 4 digit plate (`oskLocKind_`), a restaurant by name, otherwise the store. The city is the app branch's own:
   a place with no matched branch is listed as not linked. Whole riyals on screen; the summary and Excel keep the halalas.
+- **Physical counts (`getOdooCounts`, read only)**: Odoo keeps no counted figure. Applying a count writes `stock.move` lines with
+  `is_inventory`, holding only the difference (0 when matched). Counted = on hand now, less everything moved since that line;
+  Odoo before = counted - difference. The stock is read before and after the moves, and a line that moved in between is read
+  again (`busy` = still moving after three readings). One Riyadh day at a time (`req.day`); it opens on the newest day holding
+  more than half the lines of the largest day, so a small correction is never shown as the count. Same gate, branches and costs
+  as `getOdooStock`. It does not touch the app's own counts (`stock_counts`). Tests: `node tests/odoo-counts.js`.
+- Count card: `phcCard_` (`phc*`; `oct*` belongs to the organisation chart). `phcTree_` is pure. Gas, cylinders and other
+  products are never added together: with all products shown it counts lines, with one kind it shows pieces.

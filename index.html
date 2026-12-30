@@ -4837,6 +4837,10 @@
     .osk .opv{table-layout:fixed;min-width:0;width:100%;} .osk .opv thead th.opv-name{width:44%;} .osk .opv thead th,.osk .opv thead button{overflow-wrap:normal;word-break:normal;} .osk .opv thead th{white-space:normal;} .osk .opv tbody th,.osk .opv tfoot th{min-width:0;overflow-wrap:anywhere;} .osk .opv td,.osk .opv tbody th,.osk .opv tfoot th{padding:9px 6px;font-size:.8125rem;} .osk .opv thead button{padding:10px 4px;font-size:.6875rem;} .opv-nm{gap:5px;padding-inline-start:calc(var(--d,0) * 9px);} .opv-i{width:24px;height:24px;border-radius:7px;} .opv-i svg{width:14px;height:14px;} .opv-c{width:13px;} .opv-c svg{width:13px;height:13px;} .opv-city th b{font-size:.9063rem;}
     .opv-kind .opv-i,.opv-place .opv-i{display:none;}
   }
+  .phc-pick{display:flex;flex-wrap:wrap;gap:10px;} .phc-by{margin:0 0 10px;font-size:.8125rem;} .osk .opv .phc-up,.osk-fw .phc-up{color:#1F6B3A;} .osk-fw .neg{color:#B3261E;} .osk .opv tfoot td .phc-up{color:#A9E3B8;} .osk-fw .z{font-style:normal;color:#A9AFA5;}
+  .phc-notes{list-style:none;margin:0;padding:0;display:grid;gap:6px;} .phc-notes li{background:#FFF8E8;border-inline-start:4px solid #C98A1B;border-radius:10px;padding:9px 12px;font-size:.875rem;line-height:1.55;} .phc-notes li.bad{background:#FDF0ED;border-inline-start-color:#C0392B;} .phc-notes li[hidden]{display:none;}
+  @media (max-width:640px){ .phc-pick{width:100%;} .phc-pick .field{flex:1 1 100%;min-width:0;} .phc .opv td.opv-pct,.phc .opv th.opv-pct,.phc .opv td.opv-bef,.phc .opv th.opv-bef,.phc .opv td.opv-short,.phc .opv th.opv-short,.phc .opv td.opv-over,.phc .opv th.opv-over{display:none;} }
+  @media (min-width:641px){ .phc .osk-kpis:has(> :nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));} }
   .osk-n{display:inline-block;padding:0 8px;border-radius:999px;background:#FDE8E4;color:#9A2A1C;font-weight:800;} .osk-old{opacity:.5;} .oskMore{margin-top:8px;} .osk-at{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
   @media (max-width:640px){
     .osk .ov-k b{font-size:.9375rem;} .osk-pw th:nth-child(2),.osk-pw td:nth-child(2){display:none;}
@@ -9202,7 +9206,7 @@ function stopLoading(){
 // Read-only actions. Anything NOT listed here changes data, so a successful
 // call to it wipes the screen cache below -- otherwise a screen re-rendered
 // right after "confirm" could briefly show the pre-confirm copy.
-var READ_ACTIONS = { getOdooStock:1, getNewspaper:1, getNewspaperCars:1, newspaperPdf:1, getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
+var READ_ACTIONS = { getOdooStock:1, getOdooCounts:1, getNewspaper:1, getNewspaperCars:1, newspaperPdf:1, getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
   getSalesReport:1, getShortfallByEntrant:1, getDashboardComparison:1, getHeldCashTrend:1, listAudit:1, getFile:1,
   getReconciliation:1, listRiskItems:1, listAreaBulkBatches:1, areaBulkBatchDetail:1, traceNumber:1, login:1, forgotPassword:1, setLanguage:1,
   listCosts:1, getCostReport:1, getProfitReport:1, getInventoryLive:1, getInventoryReport:1, areaBatchRows:1, myPendingActions:1, getJourney:1, globalSearch:1 };
@@ -33539,6 +33543,211 @@ function oskCard_(){
   setTimeout(load, 0);
   return card;
 }
+// ---------- The physical counts applied in Odoo (2026-12-30, the owner): getOdooCounts ----------
+// One count day at a time: what Odoo held, what was counted, the difference, by city, branch, store and car. Odoo applies
+// a count to its own stock; nothing here changes the app's stock or its counts.
+(function(){
+  var X = {
+    en: { phc_title:'Physical count in Odoo', phc_sub:'What was counted against what Odoo held. Read only.', phc_day:'Count day', phc_dayN:'{d} · lines: {n} · branches: {b}', phc_by:'Applied in Odoo by {n}, last at {t}',
+      phc_lines:'Lines counted', phc_linesS:'Branches: {b} · Stores and cars: {l}', phc_match:'Matched', phc_matchS:'{n} lines the same as Odoo', phc_short:'Short', phc_over:'Over', phc_shortL:'Lines short', phc_overL:'Lines over', phc_rg:'gas {n}', phc_rb:'cylinders {n}', phc_ro:'other {n}', phc_net1:'Net difference', phc_net:'Value of the difference', phc_netS:'Odoo\'s own value',
+      phc_zero:'Counted as zero', phc_zeroS:'Odoo held stock. On cars: {n}', phc_pv:'Count by city, branch, store and car', phc_bef:'Odoo before', phc_cnt:'Counted', phc_diff:'Difference', phc_now:'In hand now', phc_v:'Value', phc_all:'All products', phc_gas:'Gas (full)', phc_body:'Cylinders', phc_other:'Other products',
+      phc_look:'What to check in this count', phc_none:'No count on this day here.', phc_noDays:'No physical count was applied in Odoo here in the last six months.',
+      phc_fGas:'{p}: {g} gas counted, but only {c} cylinders ({t}). Every full cylinder is also a cylinder, so one of the two was counted wrong.',
+      phc_fZero:'{p}: {n} car lines were counted as zero while Odoo held {q}. If the cars were not really empty, the count took their stock out.', phc_fUn:'Not counted that day, but holding stock: {p}', phc_never:'not counted in the last six months', phc_last:'last count {d}',
+      phc_fPend:'Entered in Odoo but not applied, so the stock has not changed: {p}, {x}: counted {c}, Odoo holds {q}.', phc_fBusy:'Sales were going on while this was read. {n} lines may be off by the last sale. Read again.', phc_big:'Largest differences', phc_more:'Show all differences ({n})', phc_time:'Applied at', phc_who:'By', phc_loc:'Store or car', phc_n:'Times corrected', phc_sheet:'Count lines', phc_un:'Not counted', phc_pcs:'{b} → {c}' },
+    ar: { phc_title:'الجرد الفعلي في أودو', phc_sub:'ما تم عدّه مقابل ما كان في أودو. للقراءة فقط.', phc_day:'يوم الجرد', phc_dayN:'{d} · السطور: {n} · الفروع: {b}', phc_by:'طبّقه في أودو {n}، آخرها {t}',
+      phc_lines:'السطور المعدودة', phc_linesS:'الفروع: {b} · المخازن والسيارات: {l}', phc_match:'المطابق', phc_matchS:'{n} سطر مطابق لأودو', phc_short:'نقص', phc_over:'زيادة', phc_shortL:'سطور ناقصة', phc_overL:'سطور زائدة', phc_rg:'غاز {n}', phc_rb:'أسطوانات {n}', phc_ro:'أخرى {n}', phc_net1:'صافي الفرق', phc_net:'قيمة الفرق', phc_netS:'القيمة كما في أودو',
+      phc_zero:'عُدّت صفرًا', phc_zeroS:'وكان في أودو مخزون. على السيارات: {n}', phc_pv:'الجرد حسب المدينة والفرع والمخزن والسيارة', phc_bef:'أودو قبل الجرد', phc_cnt:'المعدود', phc_diff:'الفرق', phc_now:'المتوفر الآن', phc_v:'القيمة', phc_all:'كل المنتجات', phc_gas:'الغاز (مليان)', phc_body:'الأسطوانات', phc_other:'منتجات أخرى',
+      phc_look:'ما يجب مراجعته في هذا الجرد', phc_none:'لا يوجد جرد هنا في هذا اليوم.', phc_noDays:'لم يُطبّق أي جرد فعلي هنا في أودو خلال آخر ستة أشهر.',
+      phc_fGas:'{p}: عُدّ {g} غاز مقابل {c} أسطوانة فقط ({t}). كل أسطوانة مليانة هي أسطوانة أيضًا، فأحد الرقمين عُدّ خطأ.',
+      phc_fZero:'{p}: {n} سطر على السيارات عُدّ صفرًا وكان في أودو {q}. إذا لم تكن السيارات فارغة فعلًا فقد أزال الجرد مخزونها.', phc_fUn:'لم تُجرد ذلك اليوم وفيها مخزون: {p}', phc_never:'لم تُجرد خلال آخر ستة أشهر', phc_last:'آخر جرد {d}',
+      phc_fPend:'أُدخل في أودو ولم يُطبّق، فلم يتغير المخزون: {p}، {x}: المعدود {c}، وفي أودو {q}.', phc_fBusy:'كانت المبيعات مستمرة أثناء القراءة. قد يختلف {n} سطر بمقدار آخر عملية بيع. اقرأ مجددًا.', phc_big:'أكبر الفروقات', phc_more:'عرض كل الفروقات ({n})', phc_time:'وقت التطبيق', phc_who:'بواسطة', phc_loc:'المخزن أو السيارة', phc_n:'مرات التصحيح', phc_sheet:'سطور الجرد', phc_un:'لم تُجرد', phc_pcs:'{b} ← {c}' },
+    ur: { phc_title:'اوڈو میں فزیکل گنتی', phc_sub:'جو گنا گیا، اوڈو کے ریکارڈ کے مقابلے میں۔ صرف دیکھنے کے لیے۔', phc_day:'گنتی کا دن', phc_dayN:'{d} · سطریں: {n} · برانچیں: {b}', phc_by:'اوڈو میں {n} نے لاگو کی، آخری {t}',
+      phc_lines:'گنی گئی سطریں', phc_linesS:'برانچیں: {b} · اسٹور اور گاڑیاں: {l}', phc_match:'برابر', phc_matchS:'{n} سطریں اوڈو کے برابر', phc_short:'کم', phc_over:'زیادہ', phc_shortL:'کم والی سطریں', phc_overL:'زیادہ والی سطریں', phc_rg:'گیس {n}', phc_rb:'سلنڈر {n}', phc_ro:'دیگر {n}', phc_net1:'خالص فرق', phc_net:'فرق کی مالیت', phc_netS:'اوڈو کی اپنی مالیت',
+      phc_zero:'صفر گنی گئیں', phc_zeroS:'اوڈو میں اسٹاک تھا۔ گاڑیوں پر: {n}', phc_pv:'شہر، برانچ، اسٹور اور گاڑی کے حساب سے گنتی', phc_bef:'اوڈو میں پہلے', phc_cnt:'گنا گیا', phc_diff:'فرق', phc_now:'ابھی موجود', phc_v:'مالیت', phc_all:'تمام مصنوعات', phc_gas:'گیس (بھرے)', phc_body:'سلنڈر', phc_other:'دیگر مصنوعات',
+      phc_look:'اس گنتی میں کیا جانچنا ہے', phc_none:'اس دن یہاں کوئی گنتی نہیں۔', phc_noDays:'پچھلے چھ ماہ میں یہاں اوڈو میں کوئی فزیکل گنتی لاگو نہیں ہوئی۔',
+      phc_fGas:'{p}: {g} گیس گنی گئی مگر سلنڈر صرف {c} ({t})۔ ہر بھرا سلنڈر بھی سلنڈر ہے، اس لیے دونوں میں سے ایک غلط گنا گیا۔',
+      phc_fZero:'{p}: گاڑیوں کی {n} سطریں صفر گنی گئیں جبکہ اوڈو میں {q} تھے۔ اگر گاڑیاں واقعی خالی نہیں تھیں تو گنتی نے ان کا اسٹاک نکال دیا۔', phc_fUn:'اس دن نہیں گنی گئیں مگر اسٹاک موجود ہے: {p}', phc_never:'پچھلے چھ ماہ میں نہیں گنی گئی', phc_last:'آخری گنتی {d}',
+      phc_fPend:'اوڈو میں درج ہوئی مگر لاگو نہیں ہوئی، اسٹاک نہیں بدلا: {p}، {x}: گنتی {c}، اوڈو میں {q}۔', phc_fBusy:'پڑھتے وقت فروخت جاری تھی۔ {n} سطروں میں آخری فروخت کا فرق ہو سکتا ہے۔ دوبارہ پڑھیں۔', phc_big:'سب سے بڑے فرق', phc_more:'تمام فرق دکھائیں ({n})', phc_time:'لاگو ہونے کا وقت', phc_who:'کس نے', phc_loc:'اسٹور یا گاڑی', phc_n:'کتنی بار درست کیا', phc_sheet:'گنتی کی سطریں', phc_un:'نہیں گنی گئیں', phc_pcs:'{b} ← {c}' }
+  };
+  Object.keys(X).forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
+var PHC_ = { uid: '', last: null, place: '' };
+function phcFill_(k, o){ return t(k).replace(/\{(\w+)\}/g, function(m, x){ return o[x] == null ? m : o[x]; }); }
+// full gas and cylinders are different things and are never added into one figure
+function phcSplit_(q){ return [['gas', 'phc_rg'], ['body', 'phc_rb'], ['other', 'phc_ro']].filter(function(x){ return Math.abs(q[x[0]]) > 0.0005; }).map(function(x){ return phcFill_(x[1], { n: oskQ_(q[x[0]]) }); }).join(' · '); }
+function phcRole_(p){ return p.kind && p.kind.g ? p.kind.r : 'other'; }
+// city > branch > store or cars > each one > product. Pure; short and over are kept apart, so one never hides the other.
+function phcTree_(r, place, role){
+  var P = {}, pl = {}, root = node('', 'root', '', -1);
+  function node(id, lvl, name, d){ return { id: id, lvl: lvl, name: name, d: d, n: 0, ok: 0, bef: 0, c: 0, now: 0, short: 0, over: 0, nShort: 0, nOver: 0, zero: 0, zeroCar: 0, zeroCarQ: 0, zq: { gas: 0, body: 0, other: 0 }, sq: { gas: 0, body: 0, other: 0 }, oq: { gas: 0, body: 0, other: 0 }, v: 0, gas: 0, body: 0, other: 0, kids: [], ix: {}, bs: {}, ls: {} }; }
+  function kid(n, id, lvl, name){ var k = n.ix[id]; if (!k) { k = n.ix[id] = node(n.id + '/' + id, lvl, name, n.d + 1); n.kids.push(k); } return k; }
+  r.products.forEach(function(p){ P[p.id] = p; }); r.places.forEach(function(x){ pl[x.key] = x; });
+  r.cells.forEach(function(y){
+    var p = P[y.p], ro = phcRole_(p), x = pl[y.b];
+    if ((place && y.b !== place) || (role && ro !== role)) return;
+    var ck = x.transit ? '~way' : !x.matched ? '~un' : x.city ? 'c' + x.city : '~no', kd = oskLocKind_(r.locs[y.l]), path = [root], n = kid(root, ck, 'city', x.city || '');
+    n.sp = ck.charAt(0) === '~' ? ck.slice(1) : ''; path.push(n);
+    n = kid(n, y.b, 'place', x.name); path.push(n); n = kid(n, kd, 'kind', kd); path.push(n);
+    n = kid(n, 'l' + y.l, 'loc', String(r.locs[y.l] || y.l).split('/').pop().trim()); path.push(n); n = kid(n, 'p' + y.p, 'prod', oskProd_(p.name)); path.push(n);
+    var bad = Math.abs(y.d) > 0.0005, z = bad && y.d < 0 && Math.abs(y.c) < 0.0005;
+    path.forEach(function(k){
+      k.n++; if (!bad) k.ok++; k.bef += y.c - y.d; k.c += y.c; k.now += y.now; k.v += y.v || 0; k[ro] += y.c; k.bs[y.b] = 1; k.ls[y.l] = 1;
+      if (bad) { if (y.d < 0) { k.short -= y.d; k.sq[ro] -= y.d; k.nShort++; } else { k.over += y.d; k.oq[ro] += y.d; k.nOver++; } }
+      if (z) { k.zero++; if (kd === 'cars') { k.zeroCar++; k.zeroCarQ -= y.d; k.zq[ro] -= y.d; } }
+    });
+  });
+  (function fin(n){
+    ['bef', 'c', 'now', 'short', 'over', 'zeroCarQ', 'gas', 'body', 'other'].forEach(function(k){ n[k] = Math.round(n[k] * 1000) / 1000; }); n.v = Math.round(n.v * 100) / 100; n.dif = Math.round((n.c - n.bef) * 1000) / 1000;
+    n.pct = n.n ? n.ok / n.n : 0; n.nBr = Object.keys(n.bs).length; n.nLoc = Object.keys(n.ls).length; n.nCars = Object.keys(n.ls).filter(function(l){ return oskLocKind_(r.locs[l]) === 'cars'; }).length;
+    n.kids.forEach(fin);
+    if (n.lvl === 'place') n.kids.forEach(function(k){ if (k.name !== 'cars' && k.kids.length === 1) { k.kids = k.kids[0].kids; k.kids.forEach(function(p){ p.d = k.d + 1; }); } });
+  })(root);
+  return root;
+}
+// what to look at in the count, worst first: [css, text]
+function phcNotes_(r, place, root){
+  var out = [], P = {}; r.products.forEach(function(p){ P[p.id] = p; });
+  function mine(x){ return !place || x.b === place; }
+  function loc(l){ return String(r.locs[l] || l).split('/').pop().trim(); }
+  if (r.busy) out.push(['', phcFill_('phc_fBusy', { n: r.busy })]);
+  r.flags.filter(mine).forEach(function(f){ out.push(['bad', phcFill_('phc_fGas', { p: oskPlaceName_(r, f.b), g: oskQ_(f.gas), c: oskQ_(f.body), t: t('osk_g_' + f.g) })]); });
+  r.pending.filter(mine).forEach(function(x){ out.push(['bad', phcFill_('phc_fPend', { p: oskPlaceName_(r, x.b) + ' · ' + loc(x.l), x: oskProd_(P[x.p].name), c: oskQ_(x.c), q: oskQ_(x.q) })]); });
+  var br = []; (function w(n){ if (n.lvl === 'place') { if (n.zeroCar) br.push(n); } else n.kids.forEach(w); })(root);
+  br.sort(function(a, b){ return b.zeroCarQ - a.zeroCarQ; }).forEach(function(n){ out.push(['', phcFill_('phc_fZero', { p: oskPlaceName_(r, n.id.split('/').pop()), n: n.zeroCar, q: phcSplit_(n.zq) })]); });
+  var un = {}; r.uncounted.filter(mine).forEach(function(u){ (un[u.b] || (un[u.b] = [])).push(loc(u.l) + ' (' + (u.last ? phcFill_('phc_last', { d: '\u2066' + u.last + '\u2069' }) : t('phc_never')) + ')'); });
+  Object.keys(un).forEach(function(b){ out.push(['', phcFill_('phc_fUn', { p: oskPlaceName_(r, b) + ': ' + un[b].join(', ') })]); });
+  return out;
+}
+function phcSheets_(r, place){
+  var C = r.costShown, P = {}, RL = ['gas', 'body', 'other'], tot = t('rp_total'), root = phcTree_(r, place, ''), note = (place ? oskPlaceName_(r, place) : t('osk_all')) + ' · ' + t('phc_day') + ' ' + r.day + ' · ' + t('osk_at').replace('{t}', fmtStamp_(r.at));
+  r.products.forEach(function(p){ P[p.id] = p; });
+  function net(n){ return RL.map(function(x){ return Math.round((n.oq[x] - n.sq[x]) * 1000) / 1000; }); }
+  function cut(row, m){ return C ? row.concat(m) : row; }
+  var a = [cut([t('osk_level'), t('phc_lines'), t('phc_match'), t('phc_shortL'), t('phc_overL'), t('phc_zero')].concat(RL.map(function(x){ return t('phc_' + x) + ' ' + t('phc_net1'); })), [t('phc_net')])], o = [];
+  (function w(n){ phcKids_(n, 'gap', -1).forEach(function(k){ if (k.lvl === 'prod') return; a.push(cut([oskNodeName_(k), k.n, k.ok, k.nShort, k.nOver, k.zero].concat(net(k)), [k.v])); o.push(k.d); w(k); }); })(root);
+  a.push(cut([tot, root.n, root.ok, root.nShort, root.nOver, root.zero].concat(net(root)), [root.v])); o.push(0);
+  var ls = r.cells.filter(function(y){ return !place || y.b === place; }).sort(function(x, y){ return Math.abs(y.d) - Math.abs(x.d); });
+  var sh = [{ name: t('osk_level'), note: note, rows: a, outline: o },
+    { name: t('phc_sheet'), note: note, rows: [cut([t('osk_place'), t('phc_loc'), t('osk_product'), t('phc_bef'), t('phc_cnt'), t('phc_diff'), t('phc_now'), t('phc_time'), t('phc_who'), t('phc_n')], [t('phc_v')])].concat(ls.map(function(y){
+      return cut([oskPlaceName_(r, y.b), r.locs[y.l] || '', oskProd_(P[y.p].name), Math.round((y.c - y.d) * 1000) / 1000, y.c, y.d, y.now, fmtStamp_(y.t), r.by[y.u] || '', y.n], [y.v]); })) }];
+  var N = phcNotes_(r, place, root); if (N.length) sh.push({ name: t('phc_look'), note: note, rows: [[t('phc_look')]].concat(N.map(function(x){ return [x[1].replace(/[\u2066\u2069\u200e]/g, '')]; })) });
+  var txt = [t('osk_level'), t('osk_place'), t('phc_loc'), t('osk_product'), t('phc_time'), t('phc_who'), t('phc_net'), t('phc_v'), t('phc_look')];
+  sh.forEach(function(x){ x.intCols = x.rows[0].map(function(h, i){ return i; }).filter(function(i){ return txt.indexOf(x.rows[0][i]) < 0 && x.rows.slice(1).every(function(q){ return typeof q[i] !== 'number' || q[i] % 1 === 0; }); }); });
+  return sh;
+}
+function phcKids_(n, by, dir, pcs){
+  function val(k){ return by === 'gap' ? (pcs ? k.short + k.over : k.nShort + k.nOver) : by === 'v' || by === 'dif' ? Math.abs(k[by]) : k[by]; }
+  return n.kids.slice().sort(function(a, b){
+    if (a.lvl === 'city' && !!a.sp !== !!b.sp) return a.sp ? 1 : -1;
+    if (a.lvl === 'kind') return OSK_KO_[a.name] - OSK_KO_[b.name];
+    if (by === 'name') return dir * String(oskNodeName_(a)).localeCompare(String(oskNodeName_(b)), undefined, { numeric: true });
+    return dir * (val(a) - val(b)) || (b.short + b.over) - (a.short + a.over) || (a.id < b.id ? -1 : 1);
+  });
+}
+function phcCard_(){
+  if (PHC_.uid !== state.user.id) PHC_ = { uid: state.user.id, last: null, place: '' };
+  var card = el('<section class="card osk phc no-collapse" data-noexport><div class="ov-h1"><div><h2>'+icon_('check')+esc(t('phc_title'))+'</h2><p class="muted">'+esc(t('phc_sub'))+'</p></div>' +
+    '<button type="button" class="btn secondary phcRef">'+esc(t('osk_refresh'))+'</button></div><div class="phcMsg" role="status"></div><div class="phcBody"></div></section>');
+  var msg = qs('.phcMsg', card), box = qs('.phcBody', card), seq = 0;
+  function signed(v, m){ return Math.abs(v) < 0.0005 ? '<i class="z">–</i>' : '<bdi dir="ltr" class="' + (v < 0 ? 'neg' : 'phc-up') + '">' + (v > 0 ? '+' : '') + (m ? oskM0_(v) : oskQ_(v)) + '</bdi>'; }
+  function draw(){
+    var r = PHC_.last, C = r.costShown;
+    // every place it knows can be chosen; one not counted that day says so
+    if (PHC_.place && !r.places.some(function(p){ return p.key === PHC_.place; })) PHC_.pick = '';
+    else PHC_.pick = PHC_.place;
+    var place = PHC_.pick, root = phcTree_(r, place, ''), many = r.places.length > 1;
+    if (!r.days.length) { box.innerHTML = '<div class="muted">'+esc(t('phc_noDays'))+'</div>'; return; }
+    var days = r.days.some(function(d){ return d.d === r.day; }) ? r.days : [{ d: r.day, n: 0, b: 0 }].concat(r.days);
+    var N = phcNotes_(r, place, root), big = r.cells.filter(function(y){ return (!place || y.b === place) && Math.abs(y.d) > 0.0005; }).sort(function(a, b){ return C ? Math.abs(b.v) - Math.abs(a.v) || Math.abs(b.d) - Math.abs(a.d) : Math.abs(b.d) - Math.abs(a.d); }), P = {};
+    r.products.forEach(function(p){ P[p.id] = p; });
+    function k(cls, h, b, s){ return '<div class="ov-k'+(cls ? ' '+cls : '')+'"><span>'+esc(h)+'</span><b class="num">'+b+'</b><small>'+esc(s)+'</small></div>'; }
+    var times = r.cells.map(function(y){ return y.t; }).sort(), H = [t('osk_place'), t('osk_product'), t('phc_bef'), t('phc_cnt'), t('phc_diff'), t('phc_now')].concat(C ? [t('phc_v')] : []);
+    box.innerHTML = '<div class="osk-bar"><div class="phc-pick"><label class="field"><span>'+esc(t('phc_day'))+'</span><select class="phcDay">'+days.map(function(d){ return '<option value="'+d.d+'"'+(d.d === r.day ? ' selected' : '')+'>'+esc(phcFill_('phc_dayN', { d: '\u2066' + d.d + '\u2069', n: d.n, b: d.b }))+'</option>'; }).join('')+'</select></label>' +
+      (many ? '<label class="field"><span>'+esc(t('osk_place'))+'</span><select class="phcPl"><option value="">'+esc(t('osk_all'))+'</option>'+r.places.map(function(p){ return [oskPlaceName_(r, p.key), p.key]; }).sort(function(a, b){ return a[0].localeCompare(b[0]); }).map(function(p){ return '<option value="'+esc(p[1])+'"'+(p[1] === place ? ' selected' : '')+'>'+esc(p[0])+'</option>'; }).join('')+'</select></label>' : '')+'</div><span class="phcEx"></span></div>' +
+      (!root.n ? '<div class="muted">'+esc(t('phc_none'))+'</div>' :
+      '<p class="muted phc-by">'+esc(phcFill_('phc_by', { n: r.by.join(', ') })).replace('{t}', function(){ return '<bdi style="white-space:nowrap">' + esc(oskTime_(times[times.length - 1])) + '</bdi>'; })+'</p><div class="ov-kpis osk-kpis">' +
+        k('', t('phc_lines'), root.n, phcFill_('phc_linesS', { b: root.nBr, l: root.nLoc })) + k(root.ok === root.n ? 'ov-eq' : '', t('phc_match'), '<bdi dir="ltr">' + Math.round(root.pct * 100) + '%</bdi>', phcFill_('phc_matchS', { n: root.ok })) +
+        k(root.short ? 'ov-bad' : '', t('phc_shortL'), root.nShort, phcSplit_(root.sq)) + k('', t('phc_overL'), root.nOver, phcSplit_(root.oq)) +
+        k(root.zero ? 'ov-bad' : '', t('phc_zero'), root.zero, phcFill_('phc_zeroS', { n: root.zeroCar })) + (C ? k('', t('phc_net'), '<bdi dir="ltr">' + oskM0_(root.v) + '</bdi>', t('phc_netS')) : '') + '</div>') +
+      '<section class="osk-sec phcPv"></section>' +
+      (N.length ? '<section class="osk-sec"><h3>'+esc(t('phc_look'))+' <span class="osk-n">'+N.length+'</span></h3><ul class="phc-notes">'+N.map(function(x, i){ return '<li class="'+x[0]+'"'+(i >= 6 ? ' hidden' : '')+'>'+esc(x[1])+'</li>'; }).join('')+'</ul>'+(N.length > 6 ? '<button type="button" class="btn secondary oskMore phcAll">'+esc(t('osk_more').replace('{n}', N.length))+'</button>' : '')+'</section>' : '') +
+      (big.length ? '<section class="osk-sec"><h3>'+esc(t('phc_big'))+'</h3><div class="osk-fw"><div class="table-wrap"><table class="rp-table ov-t"><thead><tr>'+H.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+big.map(function(y, i){
+        var c = ['<b>'+esc(oskPlaceName_(r, y.b))+'</b><small class="muted osk-s" dir="auto">'+esc(String(r.locs[y.l] || '').split('/').pop())+'</small>', '<bdi>'+esc(oskProd_(P[y.p].name))+'</bdi>', oskQ_(y.c - y.d), '<b>'+oskQ_(y.c)+'</b>', signed(y.d), oskQ_(y.now)].concat(C ? [signed(y.v, 1)] : []);
+        var raw = [null, null, y.c - y.d, y.c, y.d, y.now, y.v];
+        return '<tr'+(i >= 10 ? ' class="phcX" hidden' : '')+'>'+c.map(function(h, j){ return '<td data-l="'+esc(H[j])+'"'+(j > 1 ? ' class="num" data-v="'+raw[j]+'"' : '')+'>'+h+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></div>'+(big.length > 10 ? '<button type="button" class="btn secondary oskMore phcMore">'+esc(t('phc_more').replace('{n}', big.length))+'</button>' : '')+'</section>' : '');
+    qs('.phcEx', box).appendChild(exButtons_(function(){ return phcSheets_(PHC_.last, PHC_.pick); }, function(){ return t('phc_title') + ' ' + r.day; }));
+    qs('.phcDay', box).addEventListener('change', function(e){ load(e.target.value); });
+    var sel = qs('.phcPl', box); if (sel) sel.addEventListener('change', function(){ PHC_.place = sel.value; draw(); });
+    var all = qs('.phcAll', box); if (all) all.addEventListener('click', function(){ qsa('.phc-notes li', box).forEach(function(x){ x.hidden = false; }); all.remove(); });
+    var more = qs('.phcMore', box); if (more) more.addEventListener('click', function(){ qsa('.phcX', box).forEach(function(x){ x.hidden = false; }); more.remove(); });
+    if (root.n) pivot(qs('.phcPv', box), r, C, place);
+  }
+  function pivot(host, r, C, place){
+    var root, byId, LV = ['city', 'place', 'kind', 'loc'], ICO = { city: 'pin', place: 'home', store: 'box', rest: 'inventory', cars: 'truck' };
+    var roles = [''].concat(['gas', 'body', 'other'].filter(function(x){ return r.products.some(function(p){ return phcRole_(p) === x; }); }));
+    if (roles.indexOf(PHC_.role || '') < 0) PHC_.role = '';
+    function setLevel(d){ PHC_.open = {}; (function o(n){ n.kids.forEach(function(k){ if (k.d < d && k.lvl !== 'loc') { PHC_.open[k.id] = 1; o(k); } }); })(root); PHC_.lv = d; }
+    function build(){ root = phcTree_(r, place, PHC_.role || ''); byId = {}; (function ix(n){ n.kids.forEach(function(k){ byId[k.id] = k; ix(k); }); })(root); }
+    build();
+    var pf = r.day + '|' + place; if (!PHC_.open || PHC_.pvFor !== pf) { PHC_.pvFor = pf; setLevel(place || Object.keys(root.bs).length === 1 ? 2 : root.kids.length === 1 ? 1 : 0); }
+    function render(){
+      var ro = PHC_.role || '', by = PHC_.by || 'gap', dir = PHC_.dir || -1;
+      // gas and cylinders are never added together: with every product shown, lines are counted instead of pieces
+      var cols = [['name', t('osk_level')]].concat(ro ? [['bef', t('phc_bef')], ['c', t('phc_cnt')], ['dif', t('phc_net1')], ['short', t('phc_short')], ['over', t('phc_over')]] : [['n', t('phc_lines')], ['nShort', t('phc_shortL')], ['nOver', t('phc_overL')], ['pct', t('phc_match')]], C ? [['v', t('phc_v')]] : []);
+      function cell(n, k){
+        var z = '<i class="z">–</i>', v = n[k];
+        return '<td class="opv-' + (k === 'c' ? 'cnt' : k) + '">' + (k === 'pct' ? '<span class="opv-f' + (v < 0.5 ? ' over' : '') + '"><i><u style="width:' + Math.round(v * 100) + '%"></u></i><b dir="ltr">' + Math.round(v * 100) + '%</b></span>' : k === 'short' ? (v ? '<bdi dir="ltr" class="neg">' + oskQ_(-v) + '</bdi>' : z) : k === 'over' ? (v ? '<bdi dir="ltr" class="phc-up">+' + oskQ_(v) + '</bdi>' : z) : k === 'v' ? signed(v, 1) : k === 'dif' ? signed(v) : v ? '<bdi dir="ltr">' + oskQ_(v) + '</bdi>' : k === 'c' ? '<b>0</b>' : z) + '</td>';
+      }
+      function line(n){
+        var can = n.kids.length > 0, on = can && !!PHC_.open[n.id], ic = n.lvl === 'kind' ? ICO[n.name] : n.lvl === 'loc' ? '' : n.sp === 'way' ? 'hourglass' : n.sp === 'un' ? 'linkOff' : ICO[n.lvl];
+        var sub = n.lvl === 'city' ? [t('osk_nBr').replace('{n}', n.nBr)].concat(n.nCars ? [t('osk_nCars').replace('{n}', n.nCars)] : []).join(' · ') : (n.lvl === 'place' && n.nCars) || (n.lvl === 'kind' && n.name === 'cars') ? t('osk_nCars').replace('{n}', n.nCars) : n.lvl === 'prod' && !ro ? phcFill_('phc_pcs', { b: t('phc_bef') + ' ' + oskQ_(n.bef), c: t('phc_cnt') + ' ' + oskQ_(n.c) }) + (n.dif ? ' (\u2066' + (n.dif > 0 ? '+' : '') + oskQ_(n.dif) + '\u2069)' : '') : '';
+        return '<tr class="opv-r opv-' + n.lvl + (n.sp ? ' opv-sp' : '') + (on ? ' on' : '') + '" data-id="' + esc(n.id) + '"' + (can ? ' tabindex="0" role="button" aria-expanded="' + on + '"' : '') + '><th scope="row"><span class="opv-nm" style="--d:' + n.d + '"><span class="opv-c' + (can ? '' : ' no') + '" aria-hidden="true">' + (can ? icon_('chevron') : '') + '</span>' +
+          (ic ? '<span class="opv-i">' + icon_(ic) + '</span>' : '') + '<span class="opv-tx"><b><bdi>' + esc(oskNodeName_(n)) + '</bdi></b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></span></th>' + cols.slice(1).map(function(c){ return cell(n, c[0]); }).join('') + '</tr>' + (on ? phcKids_(n, by, dir, ro).map(line).join('') : '');
+      }
+      var foc = document.activeElement && host.contains(document.activeElement) ? document.activeElement.getAttribute('data-id') : null;
+      host.innerHTML = '<div class="opv-h"><div><h3>' + esc(t('phc_pv')) + '</h3><small class="muted">' + esc(t('osk_pvS')) + '</small></div><div class="opv-lv" role="group">' + LV.map(function(l, i){ return '<button type="button" data-lv="' + i + '" aria-pressed="' + (PHC_.lv === i) + '">' + esc(t('osk_lv' + l.charAt(0).toUpperCase() + l.slice(1))) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="opv-ty" role="group">' + roles.map(function(g){ return '<button type="button" data-ty="' + g + '" aria-pressed="' + (ro === g) + '">' + esc(t('phc_' + (g || 'all'))) + '</button>'; }).join('') + '</div>' +
+        '<div class="opv-w"><table class="opv' + (ro ? '' : ' phc-n') + '" data-nosort><thead><tr>' + cols.map(function(c){ return '<th scope="col" class="opv-' + (c[0] === 'c' ? 'cnt' : c[0]) + '"' + (by === c[0] ? ' aria-sort="' + (dir < 0 ? 'descending' : 'ascending') + '"' : '') + '><button type="button" data-by="' + c[0] + '">' + esc(c[1]) + '<i aria-hidden="true">' + (by === c[0] ? (dir < 0 ? '▾' : '▴') : '') + '</i></button></th>'; }).join('') + '</tr></thead><tbody>' +
+        phcKids_(root, by, dir, ro).map(line).join('') + '</tbody><tfoot><tr><th scope="row"><span class="opv-nm"><span class="opv-tx"><b>' + esc(t('rp_total')) + '</b></span></span></th>' + cols.slice(1).map(function(c){ return cell(root, c[0]); }).join('') + '</tr></tfoot></table></div>';
+      if (foc) qsa('.opv-r', host).some(function(tr){ if (tr.getAttribute('data-id') !== foc) return false; tr.focus({ preventScroll: true }); return true; });
+    }
+    function tap(e){
+      var b = e.target.closest('button'), tr = e.target.closest('tr.opv-r'), id = tr && tr.getAttribute('data-id');
+      if (b && b.dataset.lv) setLevel(Number(b.dataset.lv));
+      else if (b && b.dataset.ty != null) { PHC_.role = b.dataset.ty; build(); }
+      else if (b && b.dataset.by) { var k = b.dataset.by; if ((PHC_.by || 'gap') === k) PHC_.dir = -(PHC_.dir || -1); else { PHC_.by = k; PHC_.dir = k === 'name' || k === 'pct' ? 1 : -1; } }
+      else if (id && byId[id] && byId[id].kids.length) { if (PHC_.open[id]) delete PHC_.open[id]; else PHC_.open[id] = 1; PHC_.lv = null; }
+      else return;
+      render();
+    }
+    host.addEventListener('click', tap);
+    host.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.opv-r')) { e.preventDefault(); tap(e); } });
+    render();
+  }
+  function why(res){ var c = res && res.error; return c === 'odoo_unreachable' || c === 'timeout' ? t('err_odooNoAnswer') : c === 'odoo_login_failed' ? t('err_odooLoginFailed') : c === 'odoo_too_many' ? t('err_odooTooMany') : errMsg_(res || {}); }
+  function load(day){
+    var my = ++seq, uid = PHC_.uid, b = qs('.phcRef', card); b.disabled = true;
+    msg.innerHTML = '<div class="ov-wait">'+esc(t('osk_asking'))+'</div>'; box.classList.toggle('osk-old', !!PHC_.last);
+    if (PHC_.last) draw(); else box.innerHTML = '<div class="skeleton" style="height:120px"></div>';
+    function done(res){
+      if (my !== seq || PHC_.uid !== uid) return;   // the newest request wins
+      b.disabled = false;
+      if (res && res.ok) {
+        PHC_.last = res; box.classList.remove('osk-old');
+        msg.innerHTML = '<div class="ov-scope osk-at"><span class="ov-live"><i></i>'+esc(t('ov_live'))+'</span> '+esc(t('osk_at').replace('{t}', oskTime_(res.at)))+'</div>' + (res.missing.length && !res.cells.length ? '<div class="msg warn">'+esc(t('osk_missing').replace('{n}', function(){ return res.missing.map(trText_).join(', '); }))+'</div>' : '');
+        draw(); return;
+      }
+      var small = res && res.detail ? ' <small dir="ltr">'+esc(res.detail)+'</small>' : '';
+      msg.innerHTML = '<div class="msg err">'+(PHC_.last ? esc(t('osk_old').replace('{n}', oskTime_(new Date().toISOString())).replace('{t}', oskTime_(PHC_.last.at)))+' ' : '')+esc(why(res))+small+'</div>'; if (!PHC_.last) box.innerHTML = '';
+    }
+    api('getOdooCounts', day ? { day: day } : {}, { silent: true, fresh: true }).then(done, function(){ done({ error: 'timeout' }); });
+  }
+  qs('.phcRef', card).addEventListener('click', function(){ load(PHC_.last ? PHC_.last.day : ''); });
+  card._place = function(loc){ if (loc !== PHC_.place) { PHC_.place = loc || ''; if (PHC_.last && seq) draw(); } };
+  setTimeout(function(){ load(''); }, 0);
+  return card;
+}
 // ---------- Gas and cylinders, the refill cycle, the stock card (2026-10-06) ----------
 // o: {res, goods, editLocs, viewLocs, canEdit, live, reload, today}
 function invSigned_(v){ v = Number(v || 0); if (Math.abs(v) < 0.0005) return ''; return (v > 0 ? '+' : '−') + invQty_(Math.abs(v)); }
@@ -33947,6 +34156,8 @@ function renderInventory(body){
   // the same stock as Odoo holds it, asked apart: Odoo down or slow leaves the rest of the screen alone
   var oskCard = oskCard_(); if (INV_.loc) oskCard._place(INV_.loc);
   body.appendChild(oskCard);
+  var phcCard = phcCard_(); if (INV_.loc) phcCard._place(INV_.loc);
+  body.appendChild(phcCard);
   body.appendChild(bar);
   var out = el('<div class="inv-out"><div class="card"><div class="skeleton" style="height:120px"></div></div></div>');
   body.appendChild(out);
@@ -33964,7 +34175,7 @@ function renderInventory(body){
     });
   }
   ['#ivFrom', '#ivTo', '#ivLoc'].forEach(function(s){ qs(s, bar).addEventListener('change', load); });
-  qs('#ivLoc', bar).addEventListener('change', function(){ INV_.loc = qs('#ivLoc', bar).value; liveCard._reload(); oskCard._place(INV_.loc); });
+  qs('#ivLoc', bar).addEventListener('change', function(){ INV_.loc = qs('#ivLoc', bar).value; liveCard._reload(); oskCard._place(INV_.loc); phcCard._place(INV_.loc); });
   // switching quantities and values needs no second trip to the server
   qs('#ivVal', bar).addEventListener('change', function(){ INV_.value = this.checked; if (lastRes) paint(lastRes); });
   function ivChips_(){ qsa('.inv-presets button', bar).forEach(function(b){ var on = INV_.p === b.dataset.p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
