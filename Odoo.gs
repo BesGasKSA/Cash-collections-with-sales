@@ -1109,3 +1109,144 @@ function actionOdooPurchVsSoldLines_(req, user) {
     odooAmount: pvsR2_(odoo.reduce(function (s, x) { return s + x.amount; }, 0)), odooStockValue: pvsR2_(odoo.reduce(function (s, x) { return s + x.stockValue; }, 0)),
     appSold: Math.round(app.reduce(function (s, x) { return s + (x.qty || 0); }, 0) * 1000) / 1000 };
 }
+
+// ---------- The stock in Odoo now, by place and product, and what cannot be right (2026-12-30, the owner) ----------
+// Read when asked, never kept: quantities in hand (stock.quant, the source of Odoo's own stock report), Odoo's own
+// value of them, and the unit cost. Nothing is written to Odoo and nothing is corrected here.
+// Odoo's "iron cylinder" product counts every iron cylinder, full and empty; the "gas exchange iron" product counts
+// the gas in the full ones. So gas can never be more than cylinders at a place, and empties = cylinders - gas.
+var OSTK_MAX_ = 20000;
+var OSTK_USAGE_ = ['internal', 'transit'];
+
+// what a product is, by its name in Odoo or the app: {g: iron|wazfa|fiber|fiber5|null, r: 'gas'|'body'}; null = not a cylinder product
+function ostkKind_(names) {
+  var n = names.filter(Boolean);
+  function has(words) { return n.some(function (x) { return invNameHas_(x, words); }); }
+  function word(words) { return n.some(function (x) { return invNameWord_(x, words); }); }
+  if (has(['منظم', 'regulator', 'توصيل', 'delivery']) || word(['لي', 'pipe', 'hose', 'valve', 'خرطوم'])) return null;
+  var g = null; n.some(function (x) { g = invGroupOf_(x); return !!g; });
+  var gas = has(['استبدال', 'تبديل', 'exchange', 'swap', 'refill', 'تعبئه']);
+  var body = !gas && (has(['اسطوانه', 'cylinder']) || (!!g && (has(['فارغ']) || word(['empty', 'body']))));
+  if (!gas && !body) return null;
+  return { g: g ? g.key : null, r: gas ? 'gas' : 'body' };
+}
+
+// The checks, on plain figures (tested apart from Odoo).
+// cells: [{b: place, l: Odoo location id, p: product id, q, v}]; prods: {id: {kind, std}}; costs: whether amounts may be shown.
+function ostkChecks_(cells, prods, costs) {
+  var E = 0.0005, out = [], at = Object.create(null), groups = Object.create(null), lone = Object.create(null);
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  Object.keys(prods).forEach(function (p) { var k = prods[p].kind; if (k && k.g) (groups[k.g] || (groups[k.g] = { gas: [], body: [] }))[k.r].push(Number(p)); });
+  // gas with no cylinder product to hold it, or a cylinder product with no known type: no rule can be checked
+  Object.keys(prods).forEach(function (p) { var k = prods[p].kind; if (k && (!k.g || (k.r === 'gas' && !groups[k.g].body.length))) lone[p] = 1; });
+  function add(key, c) { var a = at[key] || (at[key] = { b: c.b, l: null, q: Object.create(null), v: Object.create(null) }); a.q[c.p] = (a.q[c.p] || 0) + c.q; a.v[c.p] = (a.v[c.p] || 0) + (c.v || 0); return a; }
+  var locsOf = Object.create(null);
+  cells.forEach(function (c) { add('b|' + c.b, c); add('l|' + c.b + '|' + c.l, c).l = c.l; (locsOf[c.b] || (locsOf[c.b] = Object.create(null)))[c.l] = 1; });
+  function pair(a, g) {
+    var G = groups[g], gas = 0, body = 0;
+    G.gas.forEach(function (p) { gas += a.q[p] || 0; }); G.body.forEach(function (p) { body += a.q[p] || 0; });
+    return { gas: r3(gas), body: r3(body), gap: r3(gas - body) };
+  }
+  function over(x) { return x.gas > E && x.gap > E; }
+  Object.keys(at).forEach(function (key) {
+    var a = at[key], place = a.l == null, many = Object.keys(locsOf[a.b]).length > 1;
+    Object.keys(groups).forEach(function (g) {
+      if (!groups[g].gas.length || !groups[g].body.length) return;
+      var x = pair(a, g);
+      if (!over(x)) return;
+      // one location short while the place as a whole is fine: a move between its own locations is missing
+      if (!place && (!many || over(pair(at['b|' + a.b], g)))) return;
+      out.push({ k: place ? 'gasOver' : 'gasOverLoc', b: a.b, l: a.l, g: g, gasP: groups[g].gas.filter(function (p) { return Math.abs(a.q[p] || 0) > E; }), bodyP: groups[g].body, gas: x.gas, body: x.body, gap: x.gap });
+    });
+    Object.keys(a.q).forEach(function (p) {
+      var q = r3(a.q[p]), v = pvsR2_(a.v[p] || 0);
+      if (!place) { if (q < -E) out.push({ k: 'neg', b: a.b, l: a.l, p: Number(p), q: q, gap: -q }); return; }
+      if (costs && q > E && Math.abs(v) < 0.005 && !(prods[p].std > 0)) out.push({ k: 'noCost', b: a.b, l: null, p: Number(p), q: q, gap: q });
+      if (costs && q > -E && v < -0.005) out.push({ k: 'negValue', b: a.b, l: null, p: Number(p), q: q, v: v, gap: -v });
+      if (lone[p] && Math.abs(q) > E) out.push({ k: 'noPair', b: a.b, l: null, p: Number(p), q: q, gap: Math.abs(q) });
+    });
+  });
+  var ORDER = ['gasOver', 'neg', 'gasOverLoc', 'negValue', 'noCost', 'noPair'];
+  return out.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || b.gap - a.gap; });
+}
+
+// named get...: a slow Odoo is then read in a read-only transaction and never holds the save lock
+function actionOdooStock_(req, user) {
+  if (!can_(user, 'scr_inventory')) return { ok: false, error: 'forbidden' };
+  var mine = invReadBranches_(user);
+  if (mine === false) return { ok: false, error: 'forbidden' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  try { return ostkRead_(c, mine, costCanRead_(user)); }
+  catch (e) {
+    if (e && e.replay) throw e;   // the server is fetching: the request runs again with the answer
+    var code = odooErr_(e);
+    // an address that answers but not as Odoo (down, being updated) is unreachable to the person reading
+    if (/^odoo_(http_|bad_answer|no_jsonrpc)/.test(code)) code = 'odoo_unreachable';
+    var o = { ok: false, error: code };
+    if (code === 'odoo_refused') o.detail = String(e.message).replace(/^odoo: /, '');
+    return o;
+  }
+}
+function ostkRead_(c, mine, costs) {
+  function must(r) { if (!odooOk_(r)) throw new Error(/^odoo_/.test(r.__err) ? r.__err : 'odoo: ' + r.__err); return r; }
+  var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_({});
+  var uid = must(odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]])[0]);
+  if (!uid) throw new Error('odoo_login_failed');
+  function kw(model, method, args, kwargs, cid) {
+    kwargs.context = { tz: ODOO_TZ_, lang: 'en_US', active_test: false }; if (cid) kwargs.context.allowed_company_ids = [cid];
+    return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args, kwargs]];
+  }
+  var QF = ['location_id', 'product_id', 'quantity', 'company_id'];
+  function quants(fields) { return kw('stock.quant', 'search_read', [[['location_id.usage', 'in', OSTK_USAGE_]]], { fields: fields, limit: OSTK_MAX_ + 1, order: 'id' }); }
+  var r1 = odooBatch_(c, [
+    quants(costs ? QF.concat(['value']) : QF),
+    kw('stock.location', 'search_read', [[['usage', 'in', OSTK_USAGE_]]], { fields: ['id', 'name', 'complete_name', 'warehouse_id', 'usage'], limit: OSTK_MAX_ }),
+    kw('stock.warehouse', 'search_read', [[]], { fields: ['id', 'name', 'lot_stock_id'] })
+  ]);
+  // some Odoo users may not read a stock value: then it is worked out from the unit cost
+  var odooValue = costs;
+  if (costs && !odooOk_(r1[0]) && /value|access|allowed|right|group/i.test(r1[0].__err)) { odooValue = false; r1[0] = odooBatch_(c, [quants(QF)])[0]; }
+  var qs = must(r1[0]), oloc = odooById_(must(r1[1]));
+  if (qs.length > OSTK_MAX_) return { ok: false, error: 'odoo_too_many' };   // never a total that misses lines
+  pvsLinkStock_(oloc, must(r1[2]));
+  var at = new Date().toISOString();
+
+  // the products, and their unit cost in each company that holds them
+  var ids = Object.create(null), cids = Object.create(null);
+  qs.forEach(function (q) { ids[q.product_id[0]] = 1; if (q.company_id) cids[q.company_id[0]] = 1; });
+  var idl = Object.keys(ids).map(Number), cl = Object.keys(cids).map(Number), info = Object.create(null), std = Object.create(null);
+  if (idl.length) {
+    var r2 = odooBatch_(c, [kw('product.product', 'read', [idl], { fields: ['name', 'default_code', 'uom_id'] })].concat(
+      costs ? cl.map(function (cid) { return kw('product.product', 'read', [idl], { fields: ['standard_price'] }, cid); }) : []));
+    info = odooById_(must(r2[0]));
+    r2.slice(1).forEach(function (rows, i) { must(rows).forEach(function (p) { std[cl[i] + '|' + p.id] = Number(p.standard_price) || 0; }); });
+  }
+
+  var places = Object.create(null), locs = Object.create(null), cell = Object.create(null), prods = Object.create(null), used = Object.create(null);
+  qs.forEach(function (q) {
+    var lf = q.location_id, L = oloc[lf[0]] || { id: lf[0], complete_name: lf[1] }, pl = pvsPlaceOf_(L, map, A.locBy);
+    var app = A.locBy[pl.key], p = q.product_id[0], qty = Number(q.quantity) || 0;
+    var s = costs ? std[(q.company_id ? q.company_id[0] : cl[0]) + '|' + p] || 0 : 0;
+    if (!prods[p]) {
+      var o = info[p] || {}, aid = map.products && map.products[p], ap = aid && A.prods[aid], nm = o.name || q.product_id[1];
+      prods[p] = { id: p, name: nm, code: o.default_code || '', uom: o.uom_id ? o.uom_id[1] : '', app: ap ? ap.name : '', kind: ostkKind_([nm]) || ostkKind_([ap && ap.name]), std: 0 };
+    }
+    if (s > prods[p].std) prods[p].std = s;
+    // every product is known before the scope: gas at a branch that holds no cylinder row at all is still caught
+    if (mine && mine.indexOf(pl.key) < 0) return;
+    used[p] = 1;
+    if (!places[pl.key]) places[pl.key] = { key: pl.key, name: app ? app.name : pl.name, city: app ? app.city || '' : '', matched: !!app, transit: L.usage === 'transit' };
+    locs[L.id] = L.complete_name || L.name || String(L.id);
+    var k = pl.key + '|' + L.id + '|' + p, x = cell[k] || (cell[k] = { b: pl.key, l: L.id, p: p, q: 0, v: 0 });
+    x.q += qty; if (costs) x.v += odooValue ? Number(q.value) || 0 : qty * s;
+  });
+  var cells = Object.keys(cell).map(function (k) { var x = cell[k]; x.q = Math.round(x.q * 1000) / 1000; x.v = pvsR2_(x.v); return x; })
+    .filter(function (x) { return x.q || x.v; });
+  var flags = ostkChecks_(cells, prods, costs), T = { q: 0, v: 0 };
+  cells.forEach(function (x) { T.q += x.q; T.v += x.v; if (!costs) delete x.v; });
+  var pl2 = Object.keys(used).map(function (p) { var x = prods[p]; if (!costs) delete x.std; return x; });
+  var out = { ok: true, live: true, at: at, costShown: costs, places: Object.keys(places).map(function (k) { return places[k]; }), locs: locs, products: pl2, cells: cells, flags: flags, T: { q: Math.round(T.q * 1000) / 1000 } };
+  if (costs) { out.T.v = pvsR2_(T.v); out.valueFrom = odooValue ? 'odoo' : 'cost'; }
+  return out;
+}

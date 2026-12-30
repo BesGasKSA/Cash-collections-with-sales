@@ -2662,3 +2662,15 @@ The owner asked for "automate send reports to every user and send reminders to e
 - **The count.** server.mjs hands Meta's delivery reports to `waCountHooks_` once a minute (signature checked there);
   `WA_USED` {m, n, by, since, warned}; admins are mailed at 800 and 950. **Who may use the bot:** `WA_BOT_USERS` (empty =
   everyone), Admin > Settings (`adminWhatsAppUse`, admin only, never sends a phone number back). Others get silence.
+
+## Live stock from Odoo on the Inventory screen (2026-12-30, the owner)
+
+- `getOdooStock` (Odoo.gs, read only, never cached): `stock.quant` in internal and transit locations, by place (the branch
+  its warehouse is matched to, else the Odoo name) and product, with `value` as Odoo holds it; refused that field, quantity
+  x unit cost (`valueFrom: 'cost'`). Gate `scr_inventory`, scope `invReadBranches_`, costs only for `costCanRead_`.
+- **Odoo's cylinder item counts every body, full and empty; the gas item counts the full ones.** So gas can never be above
+  cylinders at a place, and empties = cylinders - gas. The app's own stock keeps full and empty apart: never mix the two.
+  `ostkKind_` pairs them by name (iron, wazfa, fiber, 5 kg). `ostkChecks_` (pure) only flags: `gasOver`, `gasOverLoc` (one
+  location short, the place fine), `neg`, `negValue`, `noCost`, `noPair`. Nothing is written to Odoo.
+- Client: `oskCard_` loads apart from the screen; a failed reading keeps older figures greyed under a line saying they are
+  not live and when they were read. `oskView_` is pure; `oskSheets_` is the Excel/PDF. Tests: `node tests/odoo-stock.js`.

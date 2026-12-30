@@ -1183,6 +1183,7 @@ function route_(req) {
     odooPurchVsSold: function () { return actionOdooPurchVsSold_(req, user); },
     odooPurchVsSoldLines: function () { return actionOdooPurchVsSoldLines_(req, user); },
     getOdooLastCosts: function () { return actionOdooLastCosts_(req, user); },
+    getOdooStock: function () { return actionOdooStock_(req, user); },
     listDepositsToConfirm: function () { return actionListDepositsToConfirm_(req, user); },
     confirmDeposit: function () { return withCashLock_(function () { return actionConfirmDeposit_(req, user); }); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },
