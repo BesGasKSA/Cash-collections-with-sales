@@ -1123,7 +1123,8 @@ function ostkKind_(names) {
   var n = names.filter(Boolean);
   function has(words) { return n.some(function (x) { return invNameHas_(x, words); }); }
   function word(words) { return n.some(function (x) { return invNameWord_(x, words); }); }
-  if (has(['منظم', 'regulator', 'توصيل', 'delivery']) || word(['لي', 'pipe', 'hose', 'valve', 'خرطوم'])) return null;
+  // a cage carries cylinders, it is not one
+  if (has(['منظم', 'regulator', 'توصيل', 'delivery', 'cage', 'قفص', 'اقفاص']) || word(['لي', 'pipe', 'hose', 'valve', 'خرطوم'])) return null;
   var g = null; n.some(function (x) { g = invGroupOf_(x); return !!g; });
   var gas = has(['استبدال', 'تبديل', 'exchange', 'swap', 'refill', 'تعبئه']);
   var body = !gas && (has(['اسطوانه', 'cylinder']) || (!!g && (has(['فارغ']) || word(['empty', 'body']))));
@@ -1132,8 +1133,9 @@ function ostkKind_(names) {
 }
 
 // The checks, on plain figures (tested apart from Odoo).
+// way: {place: 1} for stock on its way between places: sent, not received yet, so the gas rule does not apply to it.
 // cells: [{b: place, l: Odoo location id, p: product id, q, v}]; prods: {id: {kind, std}}; costs: whether amounts may be shown.
-function ostkChecks_(cells, prods, costs) {
+function ostkChecks_(cells, prods, costs, way) {
   var E = 0.0005, out = [], at = Object.create(null), groups = Object.create(null), lone = Object.create(null);
   function r3(v) { return Math.round(v * 1000) / 1000; }
   Object.keys(prods).forEach(function (p) { var k = prods[p].kind; if (k && k.g) (groups[k.g] || (groups[k.g] = { gas: [], body: [] }))[k.r].push(Number(p)); });
@@ -1148,25 +1150,34 @@ function ostkChecks_(cells, prods, costs) {
     return { gas: r3(gas), body: r3(body), gap: r3(gas - body) };
   }
   function over(x) { return x.gas > E && x.gap > E; }
+  // cars and inner locations holding gas with too few cylinders: one finding for the place, not one for each car
+  var inner = Object.create(null), bare = Object.create(null);
   Object.keys(at).forEach(function (key) {
     var a = at[key], place = a.l == null, many = Object.keys(locsOf[a.b]).length > 1;
-    Object.keys(groups).forEach(function (g) {
+    var onWay = !!(way && way[a.b]);
+    if (!onWay) Object.keys(groups).forEach(function (g) {
       if (!groups[g].gas.length || !groups[g].body.length) return;
       var x = pair(a, g);
       if (!over(x)) return;
       // one location short while the place as a whole is fine: a move between its own locations is missing
       if (!place && (!many || over(pair(at['b|' + a.b], g)))) return;
-      out.push({ k: place ? 'gasOver' : 'gasOverLoc', b: a.b, l: a.l, g: g, gasP: groups[g].gas.filter(function (p) { return Math.abs(a.q[p] || 0) > E; }), bodyP: groups[g].body, gas: x.gas, body: x.body, gap: x.gap });
+      if (place) { out.push({ k: 'gasOver', b: a.b, l: null, g: g, gasP: groups[g].gas.filter(function (p) { return Math.abs(a.q[p] || 0) > E; }), bodyP: groups[g].body, gas: x.gas, body: x.body, gap: x.gap }); return; }
+      var ik = a.b + '|' + g, I = inner[ik] || (inner[ik] = { k: 'gasOverLoc', b: a.b, l: null, ls: [], g: g, gasP: groups[g].gas, bodyP: groups[g].body, gas: 0, body: 0, gap: 0 });
+      I.ls.push([a.l, x.gap]); I.gas = r3(I.gas + x.gas); I.body = r3(I.body + x.body); I.gap = r3(I.gap + x.gap);
     });
     Object.keys(a.q).forEach(function (p) {
       var q = r3(a.q[p]), v = pvsR2_(a.v[p] || 0);
       if (!place) { if (q < -E) out.push({ k: 'neg', b: a.b, l: a.l, p: Number(p), q: q, gap: -q }); return; }
-      if (costs && q > E && Math.abs(v) < 0.005 && !(prods[p].std > 0)) out.push({ k: 'noCost', b: a.b, l: null, p: Number(p), q: q, gap: q });
+      if (onWay && q > E) out.push({ k: 'onWay', b: a.b, l: null, p: Number(p), q: q, gap: q });
+      if (costs && q > E && Math.abs(v) < 0.005 && !(prods[p].std > 0)) (bare[p] || (bare[p] = Object.create(null)))[a.b] = q;
       if (costs && q > -E && v < -0.005) out.push({ k: 'negValue', b: a.b, l: null, p: Number(p), q: q, v: v, gap: -v });
-      if (lone[p] && Math.abs(q) > E) out.push({ k: 'noPair', b: a.b, l: null, p: Number(p), q: q, gap: Math.abs(q) });
+      if (!onWay && lone[p] && Math.abs(q) > E) out.push({ k: 'noPair', b: a.b, l: null, p: Number(p), q: q, gap: Math.abs(q) });
     });
   });
-  var ORDER = ['gasOver', 'neg', 'gasOverLoc', 'negValue', 'noCost', 'noPair'];
+  Object.keys(inner).forEach(function (k) { var I = inner[k]; I.ls = I.ls.sort(function (x, y) { return y[1] - x[1]; }).map(function (x) { return x[0]; }); out.push(I); });
+  // a missing cost belongs to the product, so it is said once, with the quantity at each place
+  Object.keys(bare).forEach(function (p) { var bs = bare[p], ks = Object.keys(bs), q = r3(ks.reduce(function (s, b) { return s + bs[b]; }, 0)); out.push({ k: 'noCost', b: ks.length === 1 ? ks[0] : null, bs: bs, l: null, p: Number(p), q: q, gap: q }); });
+  var ORDER = ['gasOver', 'neg', 'onWay', 'gasOverLoc', 'negValue', 'noCost', 'noPair'];
   return out.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || b.gap - a.gap; });
 }
 
@@ -1236,14 +1247,15 @@ function ostkRead_(c, mine, costs) {
     // every product is known before the scope: gas at a branch that holds no cylinder row at all is still caught
     if (mine && mine.indexOf(pl.key) < 0) return;
     used[p] = 1;
-    if (!places[pl.key]) places[pl.key] = { key: pl.key, name: app ? app.name : pl.name, city: app ? app.city || '' : '', matched: !!app, transit: L.usage === 'transit' };
+    if (!places[pl.key]) places[pl.key] = { key: pl.key, name: app ? app.name : pl.name, city: app ? app.city || '' : '', matched: !!app, transit: L.usage === 'transit' || (!L.warehouse_id && /transit|عبور/i.test(L.complete_name || '')) };
     locs[L.id] = L.complete_name || L.name || String(L.id);
     var k = pl.key + '|' + L.id + '|' + p, x = cell[k] || (cell[k] = { b: pl.key, l: L.id, p: p, q: 0, v: 0 });
     x.q += qty; if (costs) x.v += odooValue ? Number(q.value) || 0 : qty * s;
   });
   var cells = Object.keys(cell).map(function (k) { var x = cell[k]; x.q = Math.round(x.q * 1000) / 1000; x.v = pvsR2_(x.v); return x; })
     .filter(function (x) { return x.q || x.v; });
-  var flags = ostkChecks_(cells, prods, costs), T = { q: 0, v: 0 };
+  var way = Object.create(null); Object.keys(places).forEach(function (k) { if (places[k].transit) way[k] = 1; });
+  var flags = ostkChecks_(cells, prods, costs, way), T = { q: 0, v: 0 };
   cells.forEach(function (x) { T.q += x.q; T.v += x.v; if (!costs) delete x.v; });
   var pl2 = Object.keys(used).map(function (p) { var x = prods[p]; if (!costs) delete x.std; return x; });
   var out = { ok: true, live: true, at: at, costShown: costs, places: Object.keys(places).map(function (k) { return places[k]; }), locs: locs, products: pl2, cells: cells, flags: flags, T: { q: Math.round(T.q * 1000) / 1000 } };

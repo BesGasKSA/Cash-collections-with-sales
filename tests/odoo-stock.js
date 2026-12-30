@@ -34,7 +34,13 @@ var bn = chk(5, -3);
 check(bn.length === 2 && bn[0].gap === 8 && bn[1].k === 'neg' && bn[1].q === -3, 'cylinders below zero: the gap counts from there, and the negative is its own flag (' + JSON.stringify(bn) + ')');
 check(chk(-5, -2).every(function (x) { return x.k === 'neg'; }) && chk(-5, -2).length === 2, 'gas below zero is only a negative');
 var two = c.ostkChecks_([{ b: 'x', l: 1, p: 1, q: 30, v: 300 }, { b: 'x', l: 2, p: 2, q: 40, v: 2000 }], P, true);
-check(two.length === 1 && two[0].k === 'gasOverLoc' && two[0].l === 1 && two[0].gap === 30, 'the place is right as a whole, one of its locations is not: said apart (' + JSON.stringify(two) + ')');
+check(two.length === 1 && two[0].k === 'gasOverLoc' && two[0].ls.join() === '1' && two[0].gap === 30, 'the place is right as a whole, one of its locations is not: said apart (' + JSON.stringify(two) + ')');
+var cars = c.ostkChecks_([{ b: 'x', l: 1, p: 1, q: 30, v: 300 }, { b: 'x', l: 3, p: 1, q: 45, v: 450 }, { b: 'x', l: 2, p: 2, q: 90, v: 4500 }], P, true);
+check(cars.length === 1 && cars[0].ls.join() === '3,1' && cars[0].gap === 75 && cars[0].gas === 75 && cars[0].body === 0, 'several cars short at one place are one finding, the largest first (' + JSON.stringify(cars) + ')');
+var nc = c.ostkChecks_([{ b: 'x', l: 1, p: 3, q: 4, v: 0 }, { b: 'y', l: 2, p: 3, q: 6, v: 0 }], P, true);
+check(nc.length === 1 && nc[0].b === null && nc[0].q === 10 && nc[0].bs.x === 4 && nc[0].bs.y === 6, 'a product with no cost is said once, with each place (' + JSON.stringify(nc) + ')');
+var way = c.ostkChecks_([{ b: 't', l: 1, p: 1, q: 30, v: 300 }, { b: 't', l: 1, p: 2, q: -2, v: -100 }], P, true, { t: 1 });
+check(way.map(function (x) { return x.k + x.p; }).join() === 'neg2,onWay1', 'stock on its way is said as not received yet, never as gas above cylinders (' + JSON.stringify(way) + ')');
 var both = c.ostkChecks_([{ b: 'x', l: 1, p: 1, q: 50, v: 500 }, { b: 'x', l: 2, p: 2, q: 40, v: 2000 }], P, true);
 check(both.length === 1 && both[0].k === 'gasOver', 'a place already flagged is not flagged again for each location');
 var sep = c.ostkChecks_([{ b: 'x', l: 1, p: 1, q: 50, v: 500 }, { b: 'y', l: 2, p: 2, q: 90, v: 4500 }], P, true);
@@ -48,7 +54,7 @@ console.log('--- what a product is ---');
 function kind(n) { var k = c.ostkKind_([n]); return k ? k.g + ':' + k.r : null; }
 [['Gas Exchange Iron', 'iron:gas'], ['Iron Cylinder', 'iron:body'], ['Gas Exchange Wazfa', 'wazfa:gas'], ['Cylinder & Wazfa', 'wazfa:body'], ['Gas Exchange Fiber', 'fiber:gas'],
   ['Fiber Cylinder', 'fiber:body'], ['Exchange 5kg Fiber', 'fiber5:gas'], ['Fiber Cylinder 5 kg', 'fiber5:body'], ['استبدال غاز حديد', 'iron:gas'], ['أسطوانة حديد', 'iron:body'], ['أسطوانة فايبر فارغة', 'fiber:body'],
-  ['Red Pipe', null], ['Regulator Fiber', null], ['Regulator for iron cylinder', null], ['Water', null], ['Cylinder', 'null:body']].forEach(function (x) { check(kind(x[0]) === x[1], 'kind of "' + x[0] + '" is ' + x[1] + ' (' + kind(x[0]) + ')'); });
+  ['Iron cylinder cages', null], ['5 KG fiber cylinder cages', null], ['قفص أسطوانات حديد', null], ['Red Pipe', null], ['Regulator Fiber', null], ['Regulator for iron cylinder', null], ['Water', null], ['Cylinder', 'null:body']].forEach(function (x) { check(kind(x[0]) === x[1], 'kind of "' + x[0] + '" is ' + x[1] + ' (' + kind(x[0]) + ')'); });
 
 console.log('--- the report ---');
 var LOCS = [{ id: 11, name: 'Stock', complete_name: 'W5/Stock', warehouse_id: [5, 'Five'], usage: 'internal' }, { id: 12, name: 'Car', complete_name: 'W5/Car 1', warehouse_id: [5, 'Five'], usage: 'internal' },
@@ -85,7 +91,7 @@ check(g1 && g1.q === 65 && g1.v === 650, 'two stock lines of one product in one 
 var pl = {}; (r.places || []).forEach(function (x) { pl[x.key] = x; });
 check(pl.sL1 && pl.sL1.matched && pl.sL1.name === 'Branch One' && pl['odoo:w8'] && pl['odoo:w8'].name === 'Eight' && !pl['odoo:w8'].matched && pl['odoo:l15'].transit, 'places: the app branch, an unmatched warehouse under its Odoo name, goods on the way (' + JSON.stringify(Object.keys(pl)) + ')');
 var K = (r.flags || []).map(function (x) { return x.k + '|' + x.b + '|' + (x.g || x.p); });
-check(K.indexOf('gasOver|sL2|fiber') >= 0 && K.indexOf('gasOver|sL1|iron') < 0 && K.indexOf('neg|sL2|300') >= 0 && K.indexOf('noCost|sL1|300') >= 0 && K.indexOf('gasOverLoc|sL1|iron') >= 0 && K.indexOf('gasOver|odoo:w8|iron') < 0 && K.length === 4, 'the findings are exactly the wrong ones (' + JSON.stringify(K) + ')');
+check(K.indexOf('gasOver|sL2|fiber') >= 0 && K.indexOf('gasOver|sL1|iron') < 0 && K.indexOf('neg|sL2|300') >= 0 && K.indexOf('noCost|sL1|300') >= 0 && K.indexOf('gasOverLoc|sL1|iron') >= 0 && K.indexOf('gasOver|odoo:w8|iron') < 0 && K.indexOf('onWay|odoo:l15|123') >= 0 && K.length === 5, 'the findings are exactly the wrong ones (' + JSON.stringify(K) + ')');
 check(seen.every(function (x) { return /\.(search_read|read)$/.test(x); }), 'only reads are asked of Odoo (' + seen.filter(function (x, i) { return seen.indexOf(x) === i; }).join(', ') + ')');
 
 console.log('--- who sees what ---');

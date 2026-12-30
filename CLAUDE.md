@@ -2670,7 +2670,11 @@ The owner asked for "automate send reports to every user and send reminders to e
   x unit cost (`valueFrom: 'cost'`). Gate `scr_inventory`, scope `invReadBranches_`, costs only for `costCanRead_`.
 - **Odoo's cylinder item counts every body, full and empty; the gas item counts the full ones.** So gas can never be above
   cylinders at a place, and empties = cylinders - gas. The app's own stock keeps full and empty apart: never mix the two.
-  `ostkKind_` pairs them by name (iron, wazfa, fiber, 5 kg). `ostkChecks_` (pure) only flags: `gasOver`, `gasOverLoc` (one
-  location short, the place fine), `neg`, `negValue`, `noCost`, `noPair`. Nothing is written to Odoo.
+  `ostkKind_` pairs them by name (iron, wazfa, fiber, 5 kg). `ostkChecks_` (pure) only flags: `gasOver`, `gasOverLoc` (cars
+  or inner locations short, the place fine: one finding per place, `ls` the locations), `neg`, `negValue`, `noCost` (one per
+  product, `bs` the places), `noPair`, `onWay`
+  (a transit place: sent, not received; the gas rule is not applied there). A cage is not a cylinder. Nothing is written to Odoo.
+- Each car is its own location under its branch. Odoo's product list leaves out locations with no warehouse (the POS transit
+  one) from on hand, but its value counts them: this report shows them.
 - Client: `oskCard_` loads apart from the screen; a failed reading keeps older figures greyed under a line saying they are
   not live and when they were read. `oskView_` is pure; `oskSheets_` is the Excel/PDF. Tests: `node tests/odoo-stock.js`.
