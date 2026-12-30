@@ -2681,3 +2681,11 @@ The owner asked for "automate send reports to every user and send reminders to e
 - Who sees what: `invReadBranches_` (area manager: the branches of his areas; branch manager: the branches whose store he
   manages; management: all). Costs need `profit_view`. `missing` names the active branches in the person's scope with no
   warehouse in `ODOO_MAP.warehouses`, and the card says so instead of showing nothing.
+- **Physical counts (`getOdooCounts`, read only)**: Odoo keeps no counted figure. Applying a count writes `stock.move` lines with
+  `is_inventory`, holding only the difference (0 when matched). Counted = on hand now, less everything moved since that line;
+  Odoo before = counted - difference. The stock is read before and after the moves, and a line that moved in between is read
+  again (`busy` = still moving after three readings). One Riyadh day at a time (`req.day`); it opens on the newest day holding
+  more than half the lines of the largest day, so a small correction is never shown as the count. Same gate, branches and costs
+  as `getOdooStock`. It does not touch the app's own counts (`stock_counts`). Tests: `node tests/odoo-counts.js`.
+- Count card: `phcCard_` (`phc*`; `oct*` belongs to the organisation chart). `phcTree_` is pure. Gas, cylinders and other
+  products are never added together: with all products shown it counts lines, with one kind it shows pieces.

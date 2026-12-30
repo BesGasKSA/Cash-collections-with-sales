@@ -1184,6 +1184,7 @@ function route_(req) {
     odooPurchVsSoldLines: function () { return actionOdooPurchVsSoldLines_(req, user); },
     getOdooLastCosts: function () { return actionOdooLastCosts_(req, user); },
     getOdooStock: function () { return actionOdooStock_(req, user); },
+    getOdooCounts: function () { return actionOdooCounts_(req, user); },
     listDepositsToConfirm: function () { return actionListDepositsToConfirm_(req, user); },
     confirmDeposit: function () { return withCashLock_(function () { return actionConfirmDeposit_(req, user); }); },
     adminSetPushConfig: function () { return withMeta_(actionAdminSetPushConfig_(req, user), req, user); },

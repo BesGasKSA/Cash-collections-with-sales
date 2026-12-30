@@ -1265,3 +1265,162 @@ function ostkRead_(c, mine, costs) {
   if (costs) { out.T.v = pvsR2_(T.v); out.valueFrom = odooValue ? 'odoo' : 'cost'; }
   return out;
 }
+
+// ---------- The physical counts applied in Odoo (2026-12-30, the owner) ----------
+// Odoo keeps no counted figure: applying a count writes one move per line (`is_inventory`) holding only the difference,
+// 0 when the line matched. The counted figure is the stock right after that move, so it is worked back exactly: what is
+// in hand now, less everything that moved since. Read when asked, never kept; nothing is written to Odoo or to the app's stock.
+var OCNT_DAYS_ = 184;       // how far back the list of count days goes
+var OCNT_LINES_ = 40000;    // one day's stock lines at most (a busy day has about 9,000)
+function ocntDay_(utc) { return new Date(Date.parse(String(utc).replace(' ', 'T') + 'Z') + 108e5).toISOString().slice(0, 10); }   // Riyadh is UTC+3 all year
+function ocntUtc_(day, add) { return new Date(Date.parse(day + 'T00:00:00Z') - 108e5 + (add || 0) * 864e5).toISOString().slice(0, 19).replace('T', ' '); }
+function actionOdooCounts_(req, user) {
+  if (!can_(user, 'scr_inventory')) return { ok: false, error: 'forbidden' };
+  var mine = invReadBranches_(user);
+  if (mine === false) return { ok: false, error: 'forbidden' };
+  var day = req.day ? String(req.day) : '';
+  if (day && !invDateOk_(day)) return { ok: false, error: 'invalid_date' };
+  var c = odooConn_();
+  if (!c) return { ok: false, error: 'odoo_not_set' };
+  try { return ocntRead_(c, mine, costCanRead_(user), day); }
+  catch (e) {
+    if (e && e.replay) throw e;
+    var code = odooErr_(e);
+    if (/^odoo_(http_|bad_answer|no_jsonrpc)/.test(code)) code = 'odoo_unreachable';
+    var o = { ok: false, error: code };
+    if (code === 'odoo_refused') o.detail = String(e.message).replace(/^odoo: /, '');
+    return o;
+  }
+}
+function ocntRead_(c, mine, costs, day) {
+  function must(r) { if (!odooOk_(r)) throw new Error(/^odoo_/.test(r.__err) ? r.__err : 'odoo: ' + r.__err); return r; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  var map = odooJson_('ODOO_MAP') || {}, A = pvsAppCtx_({});
+  var uid = must(odooBatch_(c, [['common', 'authenticate', [c.db, c.login, c.key, {}]]])[0]);
+  if (!uid) throw new Error('odoo_login_failed');
+  function kw(model, method, args, kwargs) {
+    kwargs.context = { tz: ODOO_TZ_, lang: 'en_US', active_test: false };
+    return ['object', 'execute_kw', [c.db, uid, c.key, model, method, args, kwargs]];
+  }
+  var today = todayRiyadh_(), from = ocntUtc_(today, -OCNT_DAYS_);
+  if (day && ocntUtc_(day) < from) from = ocntUtc_(day);
+  var DONE = [['is_inventory', '=', true], ['state', '=', 'done']];
+  function quants() { return kw('stock.quant', 'search_read', [[['location_id.usage', 'in', OSTK_USAGE_]]], { fields: ['location_id', 'product_id', 'quantity'], limit: OSTK_MAX_ + 1, order: 'id' }); }
+  var r1 = odooBatch_(c, [
+    quants(),
+    kw('stock.location', 'search_read', [[['usage', 'in', OSTK_USAGE_]]], { fields: ['id', 'name', 'complete_name', 'warehouse_id', 'usage'], limit: OSTK_MAX_ }),
+    kw('stock.warehouse', 'search_read', [[]], { fields: ['id', 'name', 'lot_stock_id'] }),
+    kw('stock.move', 'search_read', [DONE.concat([['date', '>=', from]])], { fields: ['date', 'product_id', 'location_id', 'location_dest_id'], limit: OCNT_LINES_ + 1, order: 'date' }),
+    kw('stock.quant', 'search_read', [[['location_id.usage', 'in', OSTK_USAGE_], ['inventory_quantity_set', '=', true]]], { fields: ['location_id', 'product_id', 'quantity', 'inventory_quantity'], limit: 2000 })
+  ]);
+  var qs = must(r1[0]), oloc = odooById_(must(r1[1])), head = must(r1[3]);
+  if (qs.length > OSTK_MAX_ || head.length > OCNT_LINES_) return { ok: false, error: 'odoo_too_many' };
+  pvsLinkStock_(oloc, must(r1[2]));
+  var at = new Date().toISOString(), places = Object.create(null), locs = Object.create(null), P = Object.create(null);
+
+  // where a location belongs, or null when it is not this person's
+  function place(id) {
+    if (id in P) return P[id];
+    var L = oloc[id]; if (!L) return P[id] = null;
+    var pl = pvsPlaceOf_(L, map, A.locBy);
+    return P[id] = mine && mine.indexOf(pl.key) < 0 ? null : pl;
+  }
+  function use(id) {
+    var pl = place(id), L = oloc[id], app = A.locBy[pl.key];
+    if (!places[pl.key]) places[pl.key] = { key: pl.key, name: app ? app.name : pl.name, city: app ? app.city || '' : '', matched: !!app, transit: L.usage === 'transit' || (!L.warehouse_id && /transit|عبور/i.test(L.complete_name || '')) };
+    locs[id] = L.complete_name || L.name || String(id);
+    return pl.key;
+  }
+  // a count's own side of the move: into the location (found more) or out of it (found less)
+  function side(m) { return oloc[m.location_dest_id[0]] ? { l: m.location_dest_id[0], s: 1 } : { l: m.location_id[0], s: -1 }; }
+
+  // the days with a count, and when each location was last counted
+  var days = Object.create(null), last = Object.create(null);
+  head.forEach(function (m) {
+    var x = side(m), pl = place(x.l); if (!pl) return;
+    var d = ocntDay_(m.date), D = days[d] || (days[d] = { d: d, n: 0, k: Object.create(null), b: Object.create(null) }), k = x.l + '|' + m.product_id[0];
+    if (!D.k[k]) { D.k[k] = 1; D.n++; }   // a line corrected twice is still one line
+    D.b[pl.key] = 1; if (!last[x.l] || last[x.l] < d) last[x.l] = d;
+  });
+  var list = Object.keys(days).sort().reverse().map(function (d) { return { d: d, n: days[d].n, b: Object.keys(days[d].b).length }; });
+  // opened on the newest real count: a day with two corrections is not one
+  var top = list.reduce(function (s, x) { return Math.max(s, x.n); }, 0);
+  if (!day) day = (list.filter(function (x) { return x.n * 2 > top; })[0] || { d: '' }).d;
+  var out = { ok: true, live: true, at: at, day: day, days: list, costShown: costs, places: [], locs: locs, products: [], cells: [], pending: [], uncounted: [], by: [], flags: [] };
+  var has = Object.create(null); Object.keys(map.warehouses || {}).forEach(function (w) { has[map.warehouses[w]] = 1; });
+  out.missing = Object.keys(A.locBy).filter(function (id) { return A.locBy[id].active !== false && !has[id] && (!mine || mine.indexOf(id) >= 0); }).map(function (id) { return A.locBy[id].name; });
+
+  var cell = Object.create(null), want = Object.create(null), names = Object.create(null);
+  if (day && days[day]) {
+    var s = ocntUtc_(day), e = ocntUtc_(day, 1), F = ['date', 'product_id', 'location_id', 'location_dest_id', 'quantity', 'create_uid'];
+    var dom = DONE.concat([['date', '>=', s], ['date', '<', e]]);
+    function moves(fields) { return kw('stock.move', 'search_read', [dom], { fields: fields, limit: OCNT_LINES_ + 1, order: 'date, id' }); }
+    // some Odoo users may not read a move's value: then no value is shown, never a guess
+    var mv = odooBatch_(c, [moves(costs ? F.concat(['value']) : F)])[0];
+    if (costs && !odooOk_(mv) && /value|access|allowed|right|group/i.test(mv.__err)) { costs = out.costShown = false; mv = odooBatch_(c, [moves(F)])[0]; }
+    must(mv);
+    var who = Object.create(null);
+    mv.forEach(function (m) {
+      var x = side(m), pl = place(x.l); if (!pl) return;
+      var p = m.product_id[0], k = x.l + '|' + p, y = cell[k];
+      names[p] = m.product_id[1];
+      if (!y) y = cell[k] = { b: use(x.l), l: x.l, p: p, c: 0, d: 0, now: 0, n: 0, t: '', u: 0, id: 0, v: 0 };
+      // a line corrected again the same day: the last figure stands, the difference is all of them together
+      y.n++; y.d += x.s * (Number(m.quantity) || 0); y.t = m.date; y.id = m.id;
+      if (costs) y.v += x.s * Math.abs(Number(m.value) || 0);
+      var w = m.create_uid ? m.create_uid[1] : ''; if (!(w in who)) { who[w] = out.by.length; out.by.push(w); } y.u = who[w];
+    });
+    var ks = Object.keys(cell), lids = Object.create(null), first = e;
+    ks.forEach(function (k) { lids[cell[k].l] = 1; if (cell[k].t < first) first = cell[k].t; });
+    lids = Object.keys(lids).map(Number);
+    var LF = ['date', 'location_id', 'location_dest_id', 'product_id', 'quantity_product_uom', 'move_id'];
+    function onHand(rows) { var h = Object.create(null); rows.forEach(function (q) { var k = q.location_id[0] + '|' + q.product_id[0]; h[k] = (h[k] || 0) + (Number(q.quantity) || 0); }); return h; }
+    function after(f) { return kw('stock.move.line', 'read_group', [[['state', '=', 'done'], ['date', '>=', e], [f, 'in', lids]], ['quantity_product_uom:sum'], [f, 'product_id']], { lazy: false }); }
+    // sales go on while this is read: a line whose stock moved between the two readings is read again
+    var h0 = onHand(qs), todo = ks;
+    for (var turn = 0; turn < 3 && todo.length; turn++) {
+      var jobs = [kw('stock.move.line', 'search_read', [[['state', '=', 'done'], ['date', '>=', first], ['date', '<', e], '|', ['location_id', 'in', lids], ['location_dest_id', 'in', lids]]], { fields: LF, limit: OCNT_LINES_ + 1, order: 'id' })];
+      if (day < today) jobs.push(after('location_dest_id'), after('location_id'));
+      var r2 = odooBatch_(c, jobs), h1 = onHand(must(odooBatch_(c, [quants()])[0])), since = Object.create(null);
+      if (must(r2[0]).length > OCNT_LINES_) return { ok: false, error: 'odoo_too_many' };
+      function add(l, p, q) { var k = l + '|' + p; if (cell[k]) since[k] = (since[k] || 0) + q; }
+      r2[0].forEach(function (x) {
+        var q = Number(x.quantity_product_uom) || 0;
+        [[x.location_dest_id, q], [x.location_id, -q]].forEach(function (z) {
+          var y = cell[z[0][0] + '|' + x.product_id[0]];
+          if (y && (x.date > y.t || (x.date === y.t && x.move_id && x.move_id[0] > y.id))) add(z[0][0], x.product_id[0], z[1]);
+        });
+      });
+      if (r2[1]) must(r2[1]).forEach(function (g) { add(g.location_dest_id[0], g.product_id[0], Number(g.quantity_product_uom) || 0); });
+      if (r2[2]) must(r2[2]).forEach(function (g) { add(g.location_id[0], g.product_id[0], -(Number(g.quantity_product_uom) || 0)); });
+      todo.forEach(function (k) { cell[k].now = r3(h1[k] || 0); cell[k].c = r3((h1[k] || 0) - (since[k] || 0)); });
+      todo = todo.filter(function (k) { return Math.abs((h0[k] || 0) - (h1[k] || 0)) > 0.0005; });
+      h0 = h1;
+    }
+    out.busy = todo.length;   // still selling after three readings: these may be off by the last sale
+    out.cells = ks.map(function (k) { var y = cell[k]; y.d = r3(y.d); y.v = pvsR2_(y.v); if (!costs) delete y.v; delete y.id; y.t = y.t.replace(' ', 'T') + 'Z'; want[y.p] = 1; return y; });
+  }
+  // a location holding stock that this day's count passed over
+  var held = Object.create(null), done = Object.create(null); out.cells.forEach(function (y) { done[y.l] = 1; });
+  qs.forEach(function (q) { var l = q.location_id[0]; if (Math.abs(Number(q.quantity) || 0) > 0.0005 && !done[l] && place(l)) held[l] = (held[l] || 0) + 1; });
+  // (stock on its way between places is not counted on a shelf)
+  if (day) out.uncounted = Object.keys(held).filter(function (l) { var L = oloc[l]; return L.usage !== 'transit' && (L.warehouse_id || !/transit|عبور/i.test(L.complete_name || '')); }).map(function (l) { return { b: use(l), l: Number(l), n: held[l], last: last[l] || '' }; });
+  // counted in Odoo and not applied: it has not changed the stock yet
+  must(r1[4]).forEach(function (q) {
+    var l = q.location_id[0], p = q.product_id[0]; if (!place(l)) return;
+    names[p] = q.product_id[1]; want[p] = 1;
+    out.pending.push({ b: use(l), l: l, p: p, c: r3(Number(q.inventory_quantity) || 0), q: r3(Number(q.quantity) || 0) });
+  });
+  var ids = Object.keys(want).map(Number), info = ids.length ? odooById_(must(odooBatch_(c, [kw('product.product', 'read', [ids], { fields: ['name', 'uom_id'] })])[0])) : {}, prods = Object.create(null);
+  out.products = ids.map(function (p) {
+    var o = info[p] || {}, ap = map.products && A.prods[map.products[p]], nm = o.name || names[p];
+    return prods[p] = { id: p, name: nm, uom: o.uom_id ? o.uom_id[1] : '', app: ap ? ap.name : '', kind: ostkKind_([nm]) || ostkKind_([ap && ap.name]) };
+  });
+  out.places = Object.keys(places).map(function (k) { return places[k]; });
+  // the count itself cannot be right when it found more gas than cylinders; asked only where both were counted
+  var way = Object.create(null), seen = Object.create(null); out.places.forEach(function (x) { if (x.transit) way[x.key] = 1; });
+  out.cells.forEach(function (y) { var k = prods[y.p].kind; if (k && k.g) seen[y.b + '|' + k.g + '|' + k.r] = 1; });
+  out.flags = ostkChecks_(out.cells.map(function (y) { return { b: y.b, l: y.l, p: y.p, q: y.c }; }), prods, false, way)
+    .filter(function (f) { return f.k === 'gasOver' && seen[f.b + '|' + f.g + '|body']; }).map(function (f) { return { b: f.b, g: f.g, gas: f.gas, body: f.body, gap: f.gap }; });
+  return out;
+}
