@@ -1127,7 +1127,7 @@ var WA_X_ = {
   ar: { btn: { collect: 'تقرير التحصيل', compare: 'تقرير المقارنة', monthly: 'الشهرية والنمو', mtd: 'الشهر حتى الآن', lastm: 'مبيعات الشهر الماضي' },
     menu: { mtd: 'من أول الشهر حتى أمس، مقارنة بنفس الأيام من الشهر الماضي', lastm: 'الشهر الماضي كاملاً، مقارنة بالشهر الذي قبله', collect: 'المُرسل للتحصيل، المودَع، المتبقي، ومع من', compare: 'المبالغ والكميات مقارنة بالفترة السابقة', monthly: 'المبيعات شهراً بشهر لآخر 12 شهراً مع نسبة التغيّر' },
     mH: 'المبيعات شهراً بشهر', mShare: 'من الإجمالي', mNet: 'صافي النقد', mBanked: 'أودع في البنك', mNotBanked: 'لم يودع بعد', mGrowth: 'النمو', mAvgGrowth: 'متوسط النمو الشهري', mSpan: 'آخر {n} شهراً', mSpanFew: 'آخر {n} أشهر', mToDate: 'حتى {day}', mSameDays: 'مقابل نفس أيام الشهر السابق', mTotal: 'إجمالي الفترة', mBest: 'أعلى شهر', mAvg: 'متوسط الشهر الكامل', mNone: 'لا مبيعات في هذه الأشهر.', mHint: '💡 لعدد آخر من الأشهر: «مبيعات شهرية 6».',
-    colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pLastM: 'الشهر الماضي', pMonthBefore: 'الشهر الذي قبله',
+    colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pLastM: 'الشهر الماضي', pYear: 'العام الحالي', pLastY: 'العام الماضي', pSameY: 'نفس الأيام من', pYearB: 'عام', pMonthBefore: 'الشهر الذي قبله',
     pDayBefore: 'اليوم السابق', pPrevWeek: 'الـ7 أيام قبلها', pPrevMonth: 'نفس الأيام من الشهر الماضي',
     cSent: 'إجمالي طلبات التحصيل', cDep: 'أُودع في البنك', cRem: 'المتبقي', cBanked: 'نسبة الإيداع', cWhere: 'أين المتبقي الآن',
     cDeputy: 'بانتظار اعتماد النائب', cPend: 'بانتظار استلام المحصل', cHeld: 'مع المحصلين (لم يُودع)', cMoving: 'بين محصلين', cReturned: 'أُعيد للتصحيح', cDisputed: 'عليه خلاف',
@@ -1137,7 +1137,7 @@ var WA_X_ = {
   en: { btn: { collect: 'Collection report', compare: 'Comparison report', monthly: 'Monthly and growth', mtd: 'Month to date', lastm: 'Last month sales' },
     menu: { mtd: 'From the 1st to yesterday, against the same days last month', lastm: 'The whole of last month, against the month before', collect: 'Sent for collection, banked, remaining, and who holds it', compare: 'Amounts and quantities against the period before', monthly: 'Sales month by month, last 12 months, with the change' },
     mH: 'Sales month by month', mShare: 'of total', mNet: 'Net cash', mBanked: 'Banked', mNotBanked: 'Not banked yet', mGrowth: 'Growth', mAvgGrowth: 'Average monthly growth', mSpan: 'last {n} months', mSpanFew: 'last {n} months', mToDate: 'to {day}', mSameDays: 'vs the same days last month', mTotal: 'Period total', mBest: 'Best month', mAvg: 'Average full month', mNone: 'No sales in these months.', mHint: '💡 For another number of months: "monthly sales 6".',
-    colH: 'Collection report', cmpH: 'Comparison report', pYday: 'yesterday', pToday: 'today', pWeek: 'last 7 days', pMonth: 'this month to yesterday', pLastM: 'last month', pMonthBefore: 'the month before',
+    colH: 'Collection report', cmpH: 'Comparison report', pYday: 'yesterday', pToday: 'today', pWeek: 'last 7 days', pMonth: 'this month to yesterday', pLastM: 'last month', pYear: 'This year', pLastY: 'Last year', pSameY: 'the same days of', pYearB: 'the year', pMonthBefore: 'the month before',
     pDayBefore: 'the day before', pPrevWeek: 'the 7 days before', pPrevMonth: 'the same days last month',
     cSent: 'Collection requests, total', cDep: 'Banked', cRem: 'Remaining', cBanked: 'Banked share', cWhere: 'Where the remainder is now',
     cDeputy: 'Waiting for the deputy', cPend: 'Waiting for the collector', cHeld: 'With collectors (not banked)', cMoving: 'Between collectors', cReturned: 'Returned to fix', cDisputed: 'Disputed',
@@ -1147,7 +1147,7 @@ var WA_X_ = {
   ur: { btn: { collect: 'وصولی رپورٹ', compare: 'موازنہ رپورٹ', monthly: 'ماہانہ و ترقی', mtd: 'اس مہینے کی فروخت', lastm: 'پچھلے مہینے کی فروخت' },
     menu: { mtd: 'مہینے کی پہلی سے کل تک، پچھلے مہینے کے انہی دنوں کے مقابلے میں', lastm: 'پورا پچھلا مہینہ، اس سے پہلے والے مہینے کے مقابلے میں', collect: 'وصولی کے لیے بھیجی، جمع، باقی، اور کس کے پاس', compare: 'رقم اور مقدار پچھلی مدت کے مقابلے میں', monthly: 'ہر مہینے کی فروخت، پچھلے 12 مہینے، تبدیلی کے ساتھ' },
     mH: 'مہینہ وار فروخت', mShare: 'کل کا حصہ', mNet: 'خالص نقد', mBanked: 'بینک میں جمع', mNotBanked: 'ابھی جمع نہیں', mGrowth: 'ترقی', mAvgGrowth: 'اوسط ماہانہ ترقی', mSpan: 'پچھلے {n} مہینے', mSpanFew: 'پچھلے {n} مہینے', mToDate: '{day} تک', mSameDays: 'پچھلے مہینے کے انہی دنوں کے مقابلے', mTotal: 'مدت کا کل', mBest: 'بہترین مہینہ', mAvg: 'مکمل مہینے کا اوسط', mNone: 'ان مہینوں میں فروخت نہیں۔', mHint: '💡 دوسری تعداد کے مہینوں کے لیے: «ماہانہ فروخت 6»۔',
-    colH: 'وصولی رپورٹ', cmpH: 'موازنہ رپورٹ', pYday: 'کل', pToday: 'آج', pWeek: 'پچھلے 7 دن', pMonth: 'اس مہینے کل تک', pLastM: 'پچھلا مہینہ', pMonthBefore: 'اس سے پہلے کا مہینہ',
+    colH: 'وصولی رپورٹ', cmpH: 'موازنہ رپورٹ', pYday: 'کل', pToday: 'آج', pWeek: 'پچھلے 7 دن', pMonth: 'اس مہینے کل تک', pLastM: 'پچھلا مہینہ', pYear: 'موجودہ سال', pLastY: 'پچھلا سال', pSameY: 'انہی دنوں کا', pYearB: 'سال', pMonthBefore: 'اس سے پہلے کا مہینہ',
     pDayBefore: 'اس سے پچھلا دن', pPrevWeek: 'اس سے پہلے کے 7 دن', pPrevMonth: 'پچھلے مہینے کے یہی دن',
     cSent: 'وصولی کی درخواستیں، کل', cDep: 'بینک میں جمع', cRem: 'باقی', cBanked: 'جمع کا تناسب', cWhere: 'باقی اب کہاں ہے',
     cDeputy: 'نائب کی منظوری کا انتظار', cPend: 'کلیکٹر کی وصولی کا انتظار', cHeld: 'کلیکٹرز کے پاس (جمع نہیں)', cMoving: 'کلیکٹرز کے درمیان', cReturned: 'درستی کے لیے واپس', cDisputed: 'تنازعہ',
@@ -1369,7 +1369,20 @@ function waPlace_(user, text) {
 function waAddDays_(day, n) { var d = new Date(String(day) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 // The period a message asks for, and the one it is compared with: a day (yesterday by default, or today so far),
 // the last 7 days, or this month to yesterday against the same days of the month before
+// This year and last year (2027-01-01, the owner), asked by the newspaper's own words "#ytd" and "#lasty" only. The period
+// starts where the records start, so the dates shown are the dates counted. It is set against the year before only when
+// the records cover all of that span; otherwise against a day before the records, which reads as no comparison.
+function waYearPeriod_(last, T) {
+  var today = todayRiyadh_(), y = yesterdayRiyadh_(), yr = Number(today.slice(0, 4)) - (last ? 1 : 0), first = '';
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) { var d = e && !e.voided ? String(e.date || '').slice(0, 10) : ''; if (d && (!first || d < first)) first = d; });
+  var from = yr + '-01-01', to = last ? yr + '-12-31' : y < from ? today : y, pFrom = (yr - 1) + '-01-01', pTo = (yr - 1) + to.slice(4);
+  if (pTo.slice(5) === '02-29') pTo = pTo.slice(0, 5) + '02-28';
+  if (!first || first > pFrom) pFrom = pTo = first ? waAddDays_(first, -1) : pFrom;
+  if (first > from && first <= to) from = first;
+  return { from: from, to: to, pFrom: pFrom, pTo: pTo, year: yr, label: (last ? T.pLastY : T.pYear) + ' ' + yr, pLabel: last ? T.pYearB + ' ' + (yr - 1) : T.pSameY + ' ' + (yr - 1) };
+}
 function waPeriod_(text, T) {
+  var yrT = /#(ytd|lasty)\b/.exec(String(text || '')); if (yrT) return waYearPeriod_(yrT[1] === 'lasty', T);
   var s = String(text || '').toLowerCase(), y = yesterdayRiyadh_(), today = todayRiyadh_();
   if (/week|أسبوع|اسبوع|اسبوعي|ہفتہ|ہفتے/.test(s)) {
     var f = waAddDays_(y, -6);
@@ -2019,7 +2032,7 @@ function waPaperNews_(lang, o) {
   add('receipt', P.kEx, ex.tot > 0.004 ? fill_(P.ex, { v: m(ex.tot), t: ex.t[0][0], b: ex.b[0][0] }) : P.ex0);
   add('wallet', P.kOt, ot.tot > 0.004 ? fill_(P.ot, { v: m(ot.tot), b: ot.b[0][0] }) : P.ot0);
   if (mis.length) add('bell', P.kMiss, fill_(P.ms, { n: String(mis.length), b: mis.slice(0, 3).map(function (b) { return nm(b.name || ''); }).join(lang === 'en' ? ', ' : '، ') + (mis.length > 3 ? fill_(P.msK, { k: String(mis.length - 3) }) : '') }));
-  out.lead = { k: 'lead', name: P.name, date: X.days[new Date(day + 'T12:00:00Z').getUTCDay()] + '  ' + waDayShort_(day), h: fill_(hl, { v: m(sd.gross), p: one(Math.abs(c0 || 0)) + PCT }), kick: rng ? rng.label || '' : P.kSales, items: S };
+  out.lead = { k: 'lead', name: P.name, date: X.days[new Date(day + 'T12:00:00Z').getUTCDay()] + '  ' + waDayShort_(day), h: fill_(hl, { v: m(sd.gross), p: one(Math.abs(c0 || 0)) + PCT }), kick: rng ? rng.label || '' : P.kSales, span: rng ? waDayShort_(rng.from) + ' – ' + waDayShort_(rng.to) : waDayShort_(day), items: S };
   return out;
 }
 // the picture's blocks and the paper's own, laid out as a newspaper: the front page, then a section for each subject
@@ -2115,7 +2128,10 @@ function waSalesDash_(user, T, lang, o) {
   var tr = rng ? sd : safe(function () { return waSalesRange_(user, waAddDays_(day, -29), day, place); }), spark = [], bd = Object.create(null);
   ((tr && tr.rep && tr.rep.byDate) || []).forEach(function (r) { bd[String(r.date).slice(0, 10)] = Number(r.total || 0); });
   var sFrom = rng ? rng.from : waAddDays_(day, -29), sN = rng ? waDays_(rng.from, rng.to) : 30;
-  for (var si = 0; si < sN && si < 62; si++) spark.push(R(bd[waAddDays_(sFrom, si)]));
+  // a year: one bar for each month that has sales, in the front line and in the chart, instead of 365 days
+  var yM = Object.create(null), yK = [];
+  if (rng && rng.year) { Object.keys(bd).sort().forEach(function (d) { var k = d.slice(0, 7); if (!(k in yM)) { yM[k] = 0; yK.push(k); } yM[k] += bd[d]; }); spark = yK.map(function (k) { return R(yM[k]); }); }
+  else for (var si = 0; si < sN && si < 62; si++) spark.push(R(bd[waAddDays_(sFrom, si)]));
   var active = sd.branches.filter(function (b) { return b.v > 0.004; }).length;
   B.push({ k: 'hero', label: o.title, value: m(sd.gross), unit: T.sar, note: pct == null ? '' : Math.abs(pct).toFixed(1) + '% ' + (o.vs || T.vsPrev),
     dir: pct == null ? '' : pct >= 0 ? 'up' : 'down', side: [[D.net, m(sd.net)]], spark: spark, sparkLabel: rng ? '' : D.spark });
@@ -2127,7 +2143,8 @@ function waSalesDash_(user, T, lang, o) {
   B.push({ k: 'tiles', items: tiles });
   if (o.eq && o.eq.length) B.push({ k: 'eq', t: waEqTitle_(T, day, rng), rows: o.eq });
   // a range: its days; a day: the last week, month and quarter against the ones before them
-  if (rng) { (waSalesBlocks_(sd, T, lang) || []).forEach(function (b) { if (b.k === 'cols') B.push(b); }); }
+  if (rng && rng.year) { if (yK.length) B.push({ k: 'cols', t: D.months, n: T.fTotal + '  ' + m(sd.gross), items: yK.map(function (k) { return [(WA_MONTHS_[lang] || WA_MONTHS_.en)[Number(k.slice(5, 7)) - 1], R(yM[k]), 0, k.slice(0, 4)]; }) }); }
+  else if (rng) { (waSalesBlocks_(sd, T, lang) || []).forEach(function (b) { if (b.k === 'cols') B.push(b); }); }
   else {
     var per = (safe(function () { return waLastPeriods_(day, lang); }) || []).map(function (p) {
       var a = safe(function () { return waSalesRange_(user, p.from, p.to, place); }), b = safe(function () { return waSalesRange_(user, p.pFrom, p.pTo, place); });
@@ -2146,7 +2163,7 @@ function waSalesDash_(user, T, lang, o) {
         cal: { t: (WA_VIDX_[lang] || WA_VIDX_.en).cal, d0: waAddDays_(day, -29), wd: (WA_VIDX_[lang] || WA_VIDX_.en).wd } });
     }
   }
-  var ml = safe(function () { return waMonthlyLines_(user, T, lang, 12, place); });
+  var ml = rng && rng.year ? null : safe(function () { return waMonthlyLines_(user, T, lang, 12, place); });
   if (ml && ml.rows && ml.rows.length > 1) {
     var mn = WA_MONTHS_[lang] || WA_MONTHS_.en, hasPart = ml.rows.some(function (r) { return r.s.partial; });
     B.push({ k: 'cols', t: D.months, n: T.fTotal + '  ' + m(ml.gross) + (ml.best ? '      ' + T.fBest + '  ' + waMonthName_(ml.best.s.ym, lang) : ''),
@@ -2167,9 +2184,9 @@ function waSalesDash_(user, T, lang, o) {
   // its month against the month before, and the branch heat maps of its last days
   if (vid && rng) {
     var w2 = safe(function () { return waVideoWeek_(user, rng.to, place, safe(function () { return waSalesDay_(user, rng.to, place); }) || sd, lang); });
-    if (w2 && w2.mweek && rng.to < waAddDays_(todayRiyadh_(), -1)) { w2.mweek.t = (rng.label || o.title) + ' ↔ ' + (rng.pLabel || '') ; w2.mweek.now = rng.label || w2.mweek.now; w2.mweek.before = rng.pLabel || w2.mweek.before; }
+    if (w2 && w2.mweek && !rng.year && rng.to < waAddDays_(todayRiyadh_(), -1)) { w2.mweek.t = (rng.label || o.title) + ' ↔ ' + (rng.pLabel || '') ; w2.mweek.now = rng.label || w2.mweek.now; w2.mweek.before = rng.pLabel || w2.mweek.before; }
     if (w2) ['mweek', 'heat', 'heat2'].concat(rng.to >= waAddDays_(todayRiyadh_(), -1) ? ['week'] : []).forEach(function (k) { if (w2[k]) vid[k] = w2[k]; });
-    if (prev && (prev.gross > 0.004 || sd.gross > 0.004)) {
+    if (prev && (prev.gross > 0.004 || (sd.gross > 0.004 && !rng.year))) {
       var V2 = WA_CMPV_[lang] || WA_CMPV_.en, X2 = WA_VIDX_[lang] || WA_VIDX_.en;
       var un2 = function (x) { return (x.products || []).reduce(function (t, y) { return t + Number(y.units || 0); }, 0); };
       var sl2 = function (x) { return (x.branches || []).filter(function (y) { return y.v > 0.004; }).length; };
@@ -2565,7 +2582,7 @@ function waAnswer_(user, intent, out, text) {
       var place = waPlace_(user, text);
       // "sales of Riyadh this week / this month": the range, against the one before (it used to be today only)
       var rng = intent === 'mtd' ? waPeriod_('month', T) : intent === 'lastm' ? waPeriod_('last month', T)
-        : /week|month|أسبوع|اسبوع|شهر|ہفتہ|ہفتے|مہینہ|مہینے/i.test(String(text || '')) ? waPeriod_(text, T) : null;
+        : /#ytd|#lasty|week|month|أسبوع|اسبوع|شهر|ہفتہ|ہفتے|مہینہ|مہینے/i.test(String(text || '')) ? waPeriod_(text, T) : null;
       if (rng) day = rng.to;
       var sd = rng ? waSalesRange_(user, rng.from, rng.to, place) : waSalesDay_(user, day, place);
       if (!sd) return T.noSales;
@@ -3129,7 +3146,7 @@ function waSendPaper_(e) {
 // Read-only. The answer is the chatbot's own page for the report asked (waAnswer_, the newspaper's extra pages included),
 // so the screen, the picture and the PDF can never disagree. Who: the people who read the sales report or the dashboard;
 // every figure is scoped by the actions waAnswer_ calls. req: {report, place: {city|areaId|locationId}, period, lang}.
-var NP_PERIOD_ = { yday: 'yesterday', today: 'today', week: 'week', month: 'this month', lastm: 'last month' };
+var NP_PERIOD_ = { yday: 'yesterday', today: 'today', week: 'week', month: 'this month', lastm: 'last month', ytd: '#ytd', lasty: '#lasty' };
 function npAllowed_(user) { return permAnyScreen_(user, ['scr_dashboard', 'scr_report', 'scr_comparison']); }
 function npPlaceText_(p) {
   p = p || {};
@@ -3150,12 +3167,14 @@ function actionGetNewspaper_(req, user) {
     if (k === 'week') menu.push({ k: k, t: T.pWeek, n: '' });
     else if (keys.indexOf(k) >= 0) menu.push({ k: k, t: T.btn[k] || k, n: T.menu[k] || '' });
   });
+  var yNow = Number(todayRiyadh_().slice(0, 4)), YR = { ytd: 1, lasty: 1 };
+  menu.push({ k: 'ytd', t: T.pYear + ' ' + yNow, n: '' }, { k: 'lasty', t: T.pLastY + ' ' + (yNow - 1), n: '' });
   var rep = String(req.report || 'yday');
   if (!menu.some(function (m) { return m.k === rep; })) return { ok: false, error: 'invalid_input' };
   var place = rep === 'full' || rep === 'cash' || rep === 'report' ? '' : npPlaceText_(req.place), pl = place ? waPlace_(u, place) : null;
-  var period = rep === 'week' ? 'week' : (rep === 'collect' || rep === 'compare') && hasOwn_(NP_PERIOD_, String(req.period || '')) ? NP_PERIOD_[req.period] : '';
+  var period = rep === 'week' ? 'week' : YR[rep] ? '#' + rep : (rep === 'collect' || rep === 'compare') && hasOwn_(NP_PERIOD_, String(req.period || '')) && !(rep === 'compare' && YR[req.period]) ? NP_PERIOD_[req.period] : '';
   var card = {}, text = place + (period ? ' | ' + period : '');
-  var said = waAnswer_(u, rep === 'week' ? 'yday' : rep, card, text);
+  var said = waAnswer_(u, rep === 'week' || YR[rep] ? 'yday' : rep, card, text);
   var page = card.page && card.news ? waPaperPage_(card.page, card.news, lang) : card.page || null;
   var day = card.news && card.news.carDay || null;
   return { ok: true, report: rep, menu: menu, page: page, vision: card.vision || null, note: page ? '' : String(said || '').split('\n').map(function (x) { return x.replace(/[*\u200e\u200f]/g, '').trim(); }).filter(function (x) { return x && x.indexOf('http') < 0; })[0] || '',

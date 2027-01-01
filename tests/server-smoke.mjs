@@ -193,9 +193,11 @@ try {
   check(wu.ok && wu.used === 2 && wu.free === 1000, 'whatsapp: two signed delivery reports counted, a forged one not (' + JSON.stringify([wu.used, wu.error]) + ')');
   // the newspaper screen, and its sharp PDF
   const np = u(await call(T({ action: 'getNewspaper', report: 'yday', lang: 'en' }), 'getNewspaper'));
-  check(np.ok && np.page && np.page.b[0].k === 'lead' && np.menu.length === 12, 'the newspaper screen (' + (np.error || np.note || 'ok') + ')');
+  check(np.ok && np.page && np.page.b[0].k === 'lead' && np.menu.length === 14, 'the newspaper screen (' + (np.error || np.note || 'ok') + ')');
   const npf = u(await call(T({ action: 'newspaperPdf', report: 'yday', lang: 'en' }), 'newspaperPdf'));
   check(npf.ok && Buffer.from(npf.b64, 'base64').subarray(0, 5).toString() === '%PDF-' && /\.pdf$/.test(npf.filename), 'the screen\'s sharp PDF (' + (npf.error || 'ok') + ')');
+  const npy = u(await call(T({ action: 'newspaperPdf', report: new Date(Date.now() + 3 * 36e5).toISOString().slice(5, 10) === '01-01' ? 'lasty' : 'ytd', lang: 'ar' }), 'newspaperPdf, a year'));
+  check((npy.ok && Buffer.from(npy.b64, 'base64').subarray(0, 5).toString() === '%PDF-') || npy.error === 'no_data', 'the year as a sharp PDF, or a plain no-data answer (' + (npy.error || 'ok') + ')');
   const npx = await call({ action: 'newspaperPdf', token: 'x', report: 'yday' }, 'newspaperPdf, no session');
   check(!npx.ok && !npx.b64, 'no PDF without a session (' + npx.error + ')');
   srv.kill(); await new Promise((r) => setTimeout(r, 500));

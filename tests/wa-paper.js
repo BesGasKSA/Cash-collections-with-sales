@@ -264,14 +264,30 @@ var carSpecs = {};
   check(a.ok && strip(a.page) === strip(pdf), 'screen: every block of the PDF, figure for figure');
   check(a.vision && a.vision.outlook.length && a.vision.recommendations.length, 'screen: the outlook and the recommendations of the chat come too');
   check(a.cars && a.cars.day === yday && a.page.b[a.cars.at].k === 'section' && a.page.b[a.cars.at].t !== 'Branches', 'screen: the cars go after the branches');
-  check(a.menu.map(function (m) { return m.k; }).join() === 'yday,today,week,mtd,lastm,full,report,monthly,collect,compare,cash,pending' && a.menu.every(function (m) { return m.t; }), 'screen: every chatbot report is on it');
+  check(a.menu.map(function (m) { return m.k; }).join() === 'yday,today,week,mtd,lastm,full,report,monthly,collect,compare,cash,pending,ytd,lasty' && a.menu.every(function (m) { return m.t; }), 'screen: every chatbot report is on it');
   ['en', 'ar', 'ur'].forEach(function (lg) {
     a.menu.forEach(function (m) {
       var r = get('nA', { report: m.k, lang: lg, period: 'week' });
-      check(r.ok && (m.k === 'lastm' && !r.page ? !!r.note : r.page && r.page.lang === lg && r.page.b.length) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(r)), 'screen: ' + m.k + ' in ' + lg + ' (' + (r.error || r.note || 'ok') + ')');
+      check(r.ok && ((m.k === 'lastm' || m.k === 'ytd' || m.k === 'lasty') && !r.page ? !!r.note : r.page && r.page.lang === lg && r.page.b.length) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(r)), 'screen: ' + m.k + ' in ' + lg + ' (' + (r.error || r.note || 'ok') + ')');
       if (process.argv[2]) fs.writeFileSync(process.argv[2] + '/scr-' + m.k + '-' + lg + '.json', JSON.stringify(r));
     });
   });
+  // ---- this year and last year ----
+  (function () {
+    var t0 = c.todayRiyadh_, y0 = c.yesterdayRiyadh_, r0 = c.readSheetRO_, at = function (t, first) {
+      c.todayRiyadh_ = function () { return t; }; c.yesterdayRiyadh_ = function () { return c.waAddDays_(t, -1); };
+      c.readSheetRO_ = function (n) { return n === S.ENTRIES ? [{ date: '2020-01-01', voided: true }, { date: first }, { date: t }] : r0(n); };
+      var T = c.waT_('en'), a = c.waPeriod_(' | #ytd', T), b = c.waPeriod_('#city:x | #lasty', T);
+      return [a.from, a.to, a.pFrom, a.pTo, b.from, b.to, b.pFrom, b.pTo].join(' ');
+    };
+    check(at('2027-01-01', '2026-10-01') === '2027-01-01 2027-01-01 2026-09-30 2026-09-30 2026-10-01 2026-12-31 2026-09-30 2026-09-30', 'year: on 1 January this year is today, last year starts where the records start');
+    check(at('2027-11-15', '2026-10-01') === '2027-01-01 2027-11-14 2026-09-30 2026-09-30 2026-10-01 2026-12-31 2026-09-30 2026-09-30', 'year: never set against a year the records cover only in part');
+    check(at('2028-03-01', '2026-10-01') === '2028-01-01 2028-02-29 2027-01-01 2027-02-28 2027-01-01 2027-12-31 2026-09-30 2026-09-30', 'year: the same days of a full year, 29 February included');
+    check(at('2029-01-02', '2026-10-01') === '2029-01-01 2029-01-01 2028-01-01 2028-01-01 2028-01-01 2028-12-31 2027-01-01 2027-12-31', 'year: a full year against the full year before');
+    c.todayRiyadh_ = t0; c.yesterdayRiyadh_ = y0; c.readSheetRO_ = r0; c.resetExecMemo_();
+    ['ytd', 'lasty'].forEach(function (rp) { var p = c.waPeriod_('#' + rp, c.waT_('en')), own = live(function (e) { return e.date >= p.from && e.date <= p.to; }).reduce(function (t, e) { return t + c.entrySalesTotal_(e); }, 0), r = get('nA', { report: rp, lang: 'en' });
+      check(own > 0.004 ? r.page && near(Number(r.page.b.filter(function (b) { return b.k === 'hero'; })[0].value.replace(/,/g, '')), own) : !r.page && r.note, 'year: ' + rp + ' is the sum of its entries'); });
+  })();
   ['ar', 'en', 'ur'].forEach(function (lg) { check(c.PENDING_KINDS_.every(function (k) { return c.waT_(lg).kinds[k]; }), 'chatbot: every kind of waiting item has its name (' + lg + ')'); });
   var hero = function (r) { var h = r.page.b.filter(function (b) { return b.k === 'hero'; })[0]; return Number(String(h.value).replace(/,/g, '')); };
   var of = function (f, d) { return sum(live(function (e) { return e.date === d && f(Number(e.locationId.slice(3))); }), gross); };
