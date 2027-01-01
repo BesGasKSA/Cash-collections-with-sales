@@ -7911,7 +7911,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-01 20:26 · 43afe38';
+var BUILD_ID = '2027-01-01 20:33 · 20f77fd';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -32847,6 +32847,10 @@ function prdShift_(R, preset, mode, k){
   var f = prdD_(R.from), t2 = prdD_(R.to);
   if (mode === 'year') { f.setFullYear(f.getFullYear() - k); t2.setFullYear(t2.getFullYear() - k); return { from: prdIso_(f), to: prdIso_(t2) }; }
   var unit = { month: 1, lastMonth: 1, thisQuarter: 3, lastQuarter: 3, thisYear: 12, lastYear: 12, ytd: 12 }[preset];
+  if (unit === 12) { // the same calendar days of the earlier year; 29 February against 28 February
+    var yr = function(iso){ var x = (Number(iso.slice(0, 4)) - k) + iso.slice(4); return /-02-29$/.test(x) ? x.slice(0, 5) + '02-28' : x; };
+    return { from: yr(R.from), to: yr(R.to) };
+  }
   if (unit) {
     // the same stretch of the earlier unit (this month to the 15th → last month to the 15th)
     var a = new Date(f.getFullYear(), f.getMonth() - unit * k, 1), end = new Date(a.getFullYear(), a.getMonth() + unit, 0);
