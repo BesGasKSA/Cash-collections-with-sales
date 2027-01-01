@@ -611,6 +611,7 @@ const JOBS = {
   waReport: () => runGs('waDailyReportsDaily_', {}, 'cron:waReport', 'write'),
   waRemind: () => runGs('waRemindersDaily_', {}, 'cron:waRemind', 'write'),
   depConfirm: () => runGs('depositConfirmDaily_', {}, 'cron:depConfirm', 'write'),
+  collectorsHold: () => runGs('collectorsHoldDaily_', {}, 'cron:collectorsHold', 'write'),
   waAlert: () => runGs('waAlertsDaily_', {}, 'cron:waAlert', 'write'),
   waPaper: () => waPaperMorning(),
   paperMail: () => paperMailMorning(),
@@ -618,7 +619,7 @@ const JOBS = {
 };
 const SCHEDULE = [   // [Riyadh hour, minute, job]
   [7, 0, 'missingEntries'], [23, 0, 'purchasesDigest'], [6, 0, 'staleHandoffs'],
-  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm'], [9, 0, 'waAlert'], [9, 0, 'waPaper']   // WhatsApp; each does nothing until switched on in Admin
+  [8, 0, 'waRemind'], [21, 0, 'waReport'], [8, 0, 'depConfirm'], [15, 0, 'collectorsHold'], [9, 0, 'waAlert'], [9, 0, 'waPaper']   // WhatsApp; each does nothing until switched on in Admin
 ];
 let lastTick = '';
 function tick() {

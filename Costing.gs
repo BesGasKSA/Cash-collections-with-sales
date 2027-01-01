@@ -769,6 +769,8 @@ function actionCostReport_(req, user) {
     if (!(exp > 0) && !(com > 0)) return;
     var uk = costUnitOf_(e, maps.posById, maps.unitRow), sep = uk.indexOf(':');
     var ct = uk.slice(0, sep) === 'none' ? 'location' : uk.slice(0, sep), cid = uk.slice(sep + 1);
+    // a car's day at a branch it has since left: the cost stays with that branch
+    if (e.branchDay === true && ct === 'car' && e.locationId && maps.unitLoc[uk] && maps.unitLoc[uk] !== e.locationId) { ct = 'location'; cid = e.locationId; uk = 'none:' + cid; }
     function add(source, itemId, amt) {
       var k = source + '|' + uk + '|' + (itemId || '');
       if (!extra[k]) extra[k] = place({ source: source, lineId: null, centreType: ct, centreId: cid, typeId: null, expenseItemId: itemId || null, group: 'operations', nature: 'variable',
@@ -851,8 +853,10 @@ function profitCompute_(from, to, basis, vatIncl, bucket, opts) {
   function unit(key) {
     if (!units[key]) {
       var sep = key.indexOf(':'), type = key.slice(0, sep), rest = key.slice(sep + 1);
-      var row = maps.unitRow[key] || null;
-      units[key] = { key: key, type: type, id: rest, row: row, locationId: type === 'none' ? rest : type === 'ovh' ? null : maps.unitLoc[key] || null,
+      var moved = key.indexOf('@'), at = moved > 0 ? key.slice(moved + 1) : null; // a car's days at a branch it has since left
+      if (at) rest = rest.slice(0, rest.indexOf('@'));
+      var row = maps.unitRow[at ? key.slice(0, moved) : key] || null;
+      units[key] = { key: key, type: type, id: rest, row: row, locationId: type === 'none' ? rest : type === 'ovh' ? null : at || maps.unitLoc[key] || null,
         T: costZeroT_(), touched: false, series: { gross: zeros(), net: zeros(), other: zeros(), cogs: zeros(), variable: zeros(), fixed: zeros(), ovh: zeros(), est: zeros() } };
       order.push(key);
     }
@@ -865,6 +869,8 @@ function profitCompute_(from, to, basis, vatIncl, bucket, opts) {
   readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
     if (e.voided || !e.date || e.date < from || e.date > to) return;
     var homeKey = costUnitOf_(e, maps.posById, maps.unitRow), b = bIdx[byMonth ? e.date.slice(0, 7) : e.date];
+    // a car that changed branch keeps the days it was entered at the old one (branch days carry their branch, 2027)
+    if (e.branchDay === true && e.sourceType === 'car' && e.locationId && maps.unitLoc[homeKey] && maps.unitLoc[homeKey] !== e.locationId) homeKey += '@' + e.locationId;
     // VAT inside the prices at the rate the day was saved with
     var div = vatIncl ? 1 + entryVatRate_(e, vatHist) : 1;
     // a discount (2026-10-07) is revenue not earned: sales are recorded at full price, the discount comes off
@@ -1078,7 +1084,7 @@ function profitCompute_(from, to, basis, vatIncl, bucket, opts) {
     // months estimated from an earlier month's ledger: { '2026-11': '2026-10' }; actualMonths: months loaded from the ledger
     estimate: estBasis, actualMonths: actualMonths,
     coverage: { sales: company.net, uncostedSales: company.uncostedSales, productsWithoutCost: Object.keys(noCost),
-      unitsWithoutCosts: order.filter(function (k) { var u = units[k]; return (u.type === 'store' || u.type === 'car') && u.row && u.row.active !== false && !u.T.fixed; }) }
+      unitsWithoutCosts: order.filter(function (k) { var u = units[k]; return (u.type === 'store' || u.type === 'car') && u.row && u.row.active !== false && k.indexOf('@') < 0 && !u.T.fixed; }) }
   };
 }
 

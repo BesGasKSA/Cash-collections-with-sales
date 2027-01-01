@@ -303,11 +303,12 @@ function settleChannel_(r) {
 // nor an item no line sold: those units would leave no trace in the stock.
 // A day typed as amounts only (no quantity anywhere) is not checked here; its
 // sales show in the stock as sales without a quantity. (2026-10-05)
-function creditOverLines_(rows) {
+function creditOverLines_(rows, wholeBranch) {
   var lines = Object.create(null), credit = Object.create(null), byProduct = Object.create(null);
   rows.forEach(function (r) {
     r = r || {};
-    var g = r.sourceType + '|' + r.sourceId + '|' + r.date;
+    // a branch day (2027): the credit is the branch's, over the lines of its store and all its cars
+    var g = wholeBranch === true ? 'branch|day|' + r.date : r.sourceType + '|' + r.sourceId + '|' + r.date;
     if (r.productId && Number(r.qty) > 0) {
       byProduct[g] = true;
       lines[g + '|' + r.productId] = (lines[g + '|' + r.productId] || 0) + Number(r.qty);
@@ -318,7 +319,7 @@ function creditOverLines_(rows) {
   });
   return Object.keys(credit).some(function (k) {
     var g = k.split('|').slice(0, 3).join('|');
-    return byProduct[g] && credit[k] > (lines[k] || 0) + 1e-9;
+    return (wholeBranch === true || byProduct[g]) && credit[k] > (lines[k] || 0) + 1e-9;
   });
 }
 
@@ -330,7 +331,7 @@ var DIFF_REASONS_ = ['count_error', 'missing_cash', 'fake_note', 'extra_cash', '
 // a handover as its receiver sees it while blind counting is on: no amount, no statement
 function blindCopy_(h) {
   var o = {}; safeOwnKeys_(h).forEach(function (k) { o[k] = h[k]; });
-  o.amount = null; o.breakdown = null; o.originalAmount = null; o.blind = true;
+  o.amount = null; o.breakdown = null; o.originalAmount = null; o.blind = true; if (o.units) o.units = null;
   if (Array.isArray(o.perLocation)) o.perLocation = o.perLocation.map(function (p) { return { locationId: p.locationId }; });
   if (Array.isArray(o.perCluster)) o.perCluster = o.perCluster.map(function (p) { return { clusterId: p.clusterId }; });
   return o;
@@ -429,14 +430,14 @@ function checkNonSalesFields_(r, siblingCash) {
 // Cash the other rows of this submission leave in hand, for the same source
 // and date: what they bring in, less what they take out, including the
 // الموازنات they bank themselves (so two lines cannot bank the same cash).
-function siblingCash_(rows, index) {
+function siblingCash_(rows, index, wholeBranch) {
   var me = rows[index] || {};
   var sum = 0;
   var vat = vatRateOn_(me.date);
   for (var i = 0; i < rows.length; i++) {
     if (i === index) continue;
     var o = rows[i] || {};
-    if (o.sourceType === me.sourceType && o.sourceId === me.sourceId && o.date === me.date) {
+    if ((wholeBranch === true || (o.sourceType === me.sourceType && o.sourceId === me.sourceId)) && o.date === me.date) {
       var dl = Number(o.deliveryFeeBankAmount || 0);
       sum += Number(o.cashSales || 0) - Number(o.creditSales || 0) - Number(o.creditCommission || 0) + Number(o.channelDeliveryFee || 0) - Number(o.channelCommission || 0) - Number(o.bankTransferAmount || 0)
         + Number(o.otherCash || 0) - Number(o.expenseAmount || 0) - dl + (dl > 0 ? (dl / (1 + vat)) * vat : 0)
@@ -449,7 +450,7 @@ function siblingCash_(rows, index) {
 // A الموازنة names the branch's POS device (when it has one) and carries a
 // photo its author uploaded. Checked where the branch is known. An admin's
 // file import may carry neither: those rows come from paper, after the fact.
-function checkDepositSlip_(r, user, locationId) {
+function checkDepositSlip_(r, user, locationId, freed) {
   if (!(Number(r.directDepositAmount || 0) > 0)) return null;
   // a day entered for one POS machine banks its الموازنة on that machine
   // (2026-09-29): no device named means that one, another one is refused
@@ -460,7 +461,8 @@ function checkDepositSlip_(r, user, locationId) {
   if (user.role === 'admin' && !r.directDepositPhotoId) return null;
   if (!r.directDepositPhotoId) return 'deposit_needs_photo';
   var ph = getById_(SHEETS.ENTRY_PHOTOS, r.directDepositPhotoId);
-  if (!ph || ph.uploadedBy !== user.id || ph.usedBy) return 'invalid_photo';
+  // `freed`: entries this same request cancels and replaces, whose slip is free again
+  if (!ph || ph.uploadedBy !== user.id || (ph.usedBy && !(freed && freed[ph.usedBy]))) return 'invalid_photo';
   var devices = readSheet(SHEETS.POS).filter(function (m) {
     return m.active !== false && resolveSourceLocation_('pos', m.id) === locationId;
   });
@@ -471,6 +473,23 @@ function checkDepositSlip_(r, user, locationId) {
     if (!devices.some(function (m) { return m.id === r.directDepositPosId; })) return 'invalid_pos';
   } else if (devices.length && r.sourceType !== 'store') return 'deposit_needs_pos';
   return null;
+}
+// The bank receipt of a customer's transfer (the owner, 2026-12-27): each transfer on the branch day carries its
+// own, uploaded by the person saving, used by nothing else. What the app read on it is kept beside it.
+function checkTransferSlip_(r, i, rows, user, freed) {
+  if (!(Number(r.bankTransferAmount || 0) > 0)) return null;
+  var id = r.bankTransferPhotoId;
+  if (!id || typeof id !== 'string') return 'transfer_needs_photo';
+  var ph = getById_(SHEETS.ENTRY_PHOTOS, id);
+  if (!ph || ph.uploadedBy !== user.id || (ph.usedBy && !(freed && freed[ph.usedBy]))) return 'invalid_photo';
+  if (rows.some(function (o, j) { return o && ((j !== i && Number(o.bankTransferAmount || 0) > 0 && o.bankTransferPhotoId === id) || (Number(o.directDepositAmount || 0) > 0 && o.directDepositPhotoId === id)); })) return 'transfer_photo_twice';
+  return null;
+}
+function freePhotos_(e) {
+  [e.directDepositPhotoId, e.bankTransferPhotoId].forEach(function (id) {
+    var ph = id ? getById_(SHEETS.ENTRY_PHOTOS, id) : null;
+    if (ph && ph.usedBy === e.id) { ph.usedBy = null; writeRow(SHEETS.ENTRY_PHOTOS, ph); }
+  });
 }
 function claimPhoto_(photoId, entryId) {
   if (!photoId) return;
@@ -518,6 +537,9 @@ function nonSalesFields_(r) {
     bankTransferAmount: Number(r.bankTransferAmount || 0),
     bankTransferKind: Number(r.bankTransferAmount || 0) > 0 && (r.bankTransferKind === 'normal' || r.bankTransferKind === 'channel') ? r.bankTransferKind : null,
     bankTransferChannelId: Number(r.bankTransferAmount || 0) > 0 && r.bankTransferKind === 'channel' ? (r.bankTransferChannelId || null) : null,
+    bankTransferPhotoId: Number(r.bankTransferAmount || 0) > 0 && typeof r.bankTransferPhotoId === 'string' ? (r.bankTransferPhotoId || null) : null,
+    bankTransferRef: Number(r.bankTransferAmount || 0) > 0 ? String(r.bankTransferRef || '').trim().slice(0, 100) : '',
+    bankTransferCheck: Number(r.bankTransferAmount || 0) > 0 && r.bankTransferPhotoId ? depReceiptCheck_(r.bankTransferCheck) || null : null,
     // what a delivery-fee line was for, and who owes a credit sale
     deliveryNote: Number(r.deliveryFeeBankAmount || 0) > 0 ? String(r.deliveryNote || '').trim().slice(0, 1000) : '',
     creditCustomer: Number(r.creditSales || 0) > 0 ? String(r.creditCustomer || '').trim() : '',
@@ -607,6 +629,13 @@ function actionVoidEntries_(req, user) {
   var reason = String(req.reason || '').trim();
   if (!ids.length) return { ok: false, error: 'invalid_input' };
   if (!reason) return { ok: false, error: 'reason_required' };
+  var plan = voidPlan_(ids, user);
+  if (!plan.ok) return plan;
+  voidApply_(plan, user, reason);
+  return { ok: true, voided: plan.rows.length, depositsVoided: plan.deposits.length };
+}
+// what cancelling these entries would touch, or why it may not: reads only
+function voidPlan_(ids, user) {
   var rows = [], deposits = [];
   for (var i = 0; i < ids.length; i++) {
     var e = getById_(SHEETS.ENTRIES, ids[i]);
@@ -627,23 +656,23 @@ function actionVoidEntries_(req, user) {
     if (dep) deposits.push(dep);
     rows.push(e);
   }
-  var at = new Date().toISOString();
+  return { ok: true, rows: rows, deposits: deposits };
+}
+function voidApply_(plan, user, reason) {
+  var rows = plan.rows, deposits = plan.deposits, at = new Date().toISOString();
   rows.forEach(function (e) {
     e.voided = true; e.voidedAt = at; e.voidedBy = user.id; e.voidReason = reason;
     writeRow(SHEETS.ENTRIES, e);
     logAudit_('void_entry', user.id, e.id);
     // its slip photo is free again, so the corrected day can carry the same slip (2026-10-06)
-    if (e.directDepositPhotoId) {
-      var ph = getById_(SHEETS.ENTRY_PHOTOS, e.directDepositPhotoId);
-      if (ph && ph.usedBy === e.id) { ph.usedBy = null; writeRow(SHEETS.ENTRY_PHOTOS, ph); }
-    }
+    freePhotos_(e);
   });
+  missingTouch_(rows);
   deposits.forEach(function (d) {
     d.status = 'voided'; d.voidedAt = at; d.voidedBy = user.id; d.voidReason = reason;
     writeRow(SHEETS.HANDOFFS, d);
     logAudit_('void_direct_deposit', user.id, d.id);
   });
-  return { ok: true, voided: rows.length, depositsVoided: deposits.length };
 }
 
 // ---------- The admin cancels a whole transaction (2026-10-12, duplicates found) ----------
@@ -698,8 +727,9 @@ function actionAdminVoidTransaction_(req, user) {
     fresh.voided = true; fresh.voidedAt = at; fresh.voidedBy = user.id; fresh.voidReason = reason; fresh.consumedBy = null;
     writeRow(SHEETS.ENTRIES, fresh);
     logAudit_('admin_void_entry', user.id, fresh.id);
-    if (fresh.directDepositPhotoId) { var ph = getById_(SHEETS.ENTRY_PHOTOS, fresh.directDepositPhotoId); if (ph && ph.usedBy === fresh.id) { ph.usedBy = null; writeRow(SHEETS.ENTRY_PHOTOS, ph); } }
+    freePhotos_(fresh);
   });
+  missingTouch_(rows);
   deposits.forEach(function (d) {
     d.status = 'voided'; d.voidedAt = at; d.voidedBy = user.id; d.voidReason = reason;
     writeRow(SHEETS.HANDOFFS, d);
@@ -790,8 +820,9 @@ function actionAdminCancelBanked_(req, user) {
     fresh.voided = true; fresh.voidedAt = at; fresh.voidedBy = user.id; fresh.voidReason = reason; fresh.consumedBy = null;
     writeRow(SHEETS.ENTRIES, fresh);
     logAudit_('admin_void_entry', user.id, fresh.id);
-    if (fresh.directDepositPhotoId) { var ph = getById_(SHEETS.ENTRY_PHOTOS, fresh.directDepositPhotoId); if (ph && ph.usedBy === fresh.id) { ph.usedBy = null; writeRow(SHEETS.ENTRY_PHOTOS, ph); } }
+    freePhotos_(fresh);
   });
+  missingTouch_(rows);
   directs.forEach(function (d) {
     d.status = 'voided'; d.voidedAt = at; d.voidedBy = user.id; d.voidReason = reason;
     writeRow(SHEETS.HANDOFFS, d);
@@ -907,6 +938,8 @@ function actionCreateEntry_(req, user) {
   // every screen sends a form number; a bare API call (the test harness) keeps the old behaviour
   var dup = req.submissionId && entryHasSales_(req) ? openDayEntry_(req.sourceType, req.sourceId, req.date, req.submissionId, req) : null;
   if (dup) return { ok: false, error: 'day_already_entered', existingTxNo: dup.txNo || '', existingId: dup.id, enteredBy: dup.enteredBy };
+  var bdErr = branchDayGuard_(user, req, scope.locationId);
+  if (bdErr) return bdErr;
   var copyErr = dayGuard_(req, [req], req);
   if (copyErr) return copyErr;
   var purchErr = PURCHASE_GATE_BLOCKS_ ? purchaseGateRows_(user, [req]) : null;
@@ -955,6 +988,7 @@ function actionCreateEntry_(req, user) {
   var shorts = [];
   try { shorts = stampStockShorts_([entry]); } catch (x) { console.error('stock check: ' + x); shorts = []; }
   writeRow(SHEETS.ENTRIES, entry);
+  missingTouch_([entry]);
   claimPhoto_(entry.directDepositPhotoId, entry.id);
   var directDeposit = entry.directDepositAmount > 0 ? recordDirectDeposit_(entry, user) : null;
   logAudit_('create_entry', user.id, entry.id);
@@ -969,7 +1003,10 @@ function actionImportEntries_(req, user) {
   var rows = Array.isArray(req.rows) ? req.rows : [];
   if (!rows.length) return { ok: false, error: 'invalid_input' };
   if (rows.length > 500) return { ok: false, error: 'too_many_rows' };
-  if (creditOverLines_(rows)) return { ok: false, error: 'credit_over_lines' };
+  // the area manager's branch day (2027): all of it is saved or none of it (branchDayPlan_)
+  var bd = req.branchDay === true ? branchDayPlan_(req, rows, user) : null;
+  if (bd && (!bd.ok || bd.already)) return bd;
+  if (creditOverLines_(rows, !!bd)) return { ok: false, error: 'credit_over_lines' };
   var purchErr = PURCHASE_GATE_BLOCKS_ ? purchaseGateRows_(user, rows) : null;
   if (purchErr) return purchErr;
   // the same form sent twice is saved once
@@ -977,7 +1014,7 @@ function actionImportEntries_(req, user) {
   var sidList = Object.keys(sids);
   // a dry run (2026-10-12) checks and works out the day exactly as a save would, and writes nothing
   var dry = req.dryRun === true, built = [], builtRow = [], photoTaken = {};
-  if (!dry && sidList.length === 1 && rows.every(function (r) { return r && r.submissionId; }) && savedSubmission_(sidList[0]).filter(function (e) { return e.enteredBy === user.id; }).length) {
+  if (!bd && !dry && sidList.length === 1 && rows.every(function (r) { return r && r.submissionId; }) && savedSubmission_(sidList[0]).filter(function (e) { return e.enteredBy === user.id; }).length) {
     return { ok: true, already: true, created: 0, total: rows.length, results: [] };
   }
   // open days on file, read before this batch writes: lines of this same batch
@@ -992,7 +1029,7 @@ function actionImportEntries_(req, user) {
   // checked against its siblings in this same batch, not just itself.
   function batchHasSale(sourceType, sourceId, date) {
     return rows.some(function (row) {
-      return row.sourceType === sourceType && row.sourceId === sourceId && row.date === date &&
+      return (bd || (row.sourceType === sourceType && row.sourceId === sourceId)) && row.date === date &&
         (Number(row.cashSales || 0) > 0 || Number(row.posSales || 0) > 0 || Number(row.creditSales || 0) > 0);
     });
   }
@@ -1020,21 +1057,26 @@ function actionImportEntries_(req, user) {
       results.push({ row: i, ok: false, error: 'delivery_without_sale' });
       continue;
     }
-    var rowErr = checkNonSalesFields_(r, siblingCash_(rows, i)) || checkDepositSlip_(r, user, scope.locationId);
+    var rowErr = (bd ? branchDayRowError_(bd, r, scope.locationId) : null)
+      || checkNonSalesFields_(r, siblingCash_(rows, i, !!bd)) || checkDepositSlip_(r, user, scope.locationId, bd ? bd.freed : null)
+      || (bd ? checkTransferSlip_(r, i, rows, user, bd.freed) : null);
     // the rows are written together after the loop: one slip photo still goes on one row only
-    if (!rowErr && r.directDepositPhotoId && Number(r.directDepositAmount || 0) > 0 && photoTaken[r.directDepositPhotoId]) rowErr = 'invalid_photo';
+    // (a branch day may carry one attachment for all its machines, the owner 2026-12-27; it still serves that one day only)
+    if (!rowErr && !bd && r.directDepositPhotoId && Number(r.directDepositAmount || 0) > 0 && photoTaken[r.directDepositPhotoId]) rowErr = 'invalid_photo';
     if (rowErr) {
       results.push({ row: i, ok: false, error: rowErr });
       continue;
     }
     var dk = r.sourceType + '|' + r.sourceId + '|' + r.date;
+    var clash = bd ? branchDayClash_(bd.day, true, r, scope.locationId) : branchDayGuard_(user, r, scope.locationId);
+    if (clash) { results.push({ row: i, ok: false, error: clash.error, existingTxNo: clash.existingTxNo || '', enteredBy: clash.enteredBy || '' }); continue; }
     if (r.submissionId && sidBefore[String(r.submissionId).slice(0, 64) + '|' + dk]) { results.push({ row: i, ok: true, already: true }); continue; }
-    if (!(dk in dayTaken)) dayTaken[dk] = r.submissionId && rows.some(function (x) { return x && x.sourceType === r.sourceType && x.sourceId === r.sourceId && x.date === r.date && entryHasSales_(x); }) ? openDayEntry_(r.sourceType, r.sourceId, r.date, r.submissionId, r) : null;
+    if (!(dk in dayTaken)) dayTaken[dk] = !bd && r.submissionId && rows.some(function (x) { return x && x.sourceType === r.sourceType && x.sourceId === r.sourceId && x.date === r.date && entryHasSales_(x); }) ? openDayEntry_(r.sourceType, r.sourceId, r.date, r.submissionId, r) : null;
     if (dayTaken[dk]) {
       results.push({ row: i, ok: false, error: 'day_already_entered', existingTxNo: dayTaken[dk].txNo || '', enteredBy: dayTaken[dk].enteredBy });
       continue;
     }
-    if (!(dk in dayCopy)) dayCopy[dk] = dayGuard_(req, rows, r);
+    if (!(dk in dayCopy)) dayCopy[dk] = bd ? null : dayGuard_(req, rows, r); // a branch day is held as a whole (branchDayCopy_)
     if (dayCopy[dk]) { results.push(Object.assign({ row: i }, dayCopy[dk])); continue; }
     var entry = {
       id: Utilities.getUuid(),
@@ -1059,26 +1101,326 @@ function actionImportEntries_(req, user) {
     };
     var rowExtra = nonSalesFields_(r);
     safeOwnKeys_(rowExtra).forEach(function (k) { entry[k] = rowExtra[k]; });
+    if (bd) branchDayStamp_(bd, r, entry);
     if (entry.directDepositPhotoId && Number(entry.directDepositAmount || 0) > 0) photoTaken[entry.directDepositPhotoId] = true;
     built.push(entry);
     builtRow.push(i);
     results.push(dry ? { row: i, ok: true } : { row: i, ok: true, id: entry.id });
   }
+  if (bd && built.length !== rows.length) return { ok: false, error: 'branch_day_rejected', dryRun: dry, total: rows.length, results: results };
+  var bdCopy = bd ? branchDayCopy_(bd, req, rows) : null; // asked once the lines themselves are right
+  if (bdCopy) return bdCopy;
   // a sale beyond the stock on hand is saved and flagged, never refused (2026-10-18);
   // the dry run returns the same flags, so the person sees them before saving
   var shorts = [];
   try { shorts = stampStockShorts_(built, builtRow); } catch (x) { console.error('stock check: ' + x); shorts = []; }
-  if (dry) return { ok: true, dryRun: true, total: rows.length, results: results, breakdown: computeNet_(built), stockShorts: shorts };
+  if (dry) return { ok: true, dryRun: true, total: rows.length, results: results, breakdown: computeNet_(built), stockShorts: shorts, warnings: bd ? branchDayWarnings_(built) : undefined };
+  // two steps (the owner, 2027-01-01): the person submits, sees the cash, and confirms it. What is saved is the figure
+  // that was confirmed; a rate or price changed in between brings the day back to be looked at again
+  if (bd) {
+    var bdNet = Math.round(computeNet_(built).netCashOwed * 100) / 100;
+    if (req.confirmedNet == null || req.confirmedNet === '' || !isFinite(Number(req.confirmedNet))) return { ok: false, error: 'confirm_required', net: bdNet };
+    if (Math.abs(Number(req.confirmedNet) - bdNet) > 0.005) return { ok: false, error: 'confirm_changed', net: bdNet };
+    built[0].confirmedNet = bdNet; built[0].confirmedAt = new Date().toISOString();
+  }
+  if (bd && bd.replace) voidApply_(bd.replace, user, bd.reason);
   built.forEach(function (entry) {
     writeRow(SHEETS.ENTRIES, entry);
-    claimPhoto_(entry.directDepositPhotoId, entry.id);
+    claimPhoto_(entry.directDepositPhotoId, entry.id); if (bd) claimPhoto_(entry.bankTransferPhotoId, entry.id);
     if (entry.directDepositAmount > 0) recordDirectDeposit_(entry, user);
     created++;
   });
-  logAudit_('import_entries', user.id, created + '/' + rows.length);
+  missingTouch_(built);
+  logAudit_(bd ? 'branch_day_save' : 'import_entries', user.id, bd ? bd.locationId + ' ' + bd.date + ' ' + created + (bd.replace ? ' (corrects ' + (bd.correctedFrom || '') + ': ' + bd.reason + ')' : '') + ' confirmed ' + built[0].confirmedNet : created + '/' + rows.length);
   try { stockShortAfterSave_(built, user); } catch (x) { console.error('stock short: ' + x); }
+  if (bd) return { ok: true, created: created, total: rows.length, results: results, stockShorts: shorts, breakdown: computeNet_(built), txNo: built[0].txNo || '' };
   return { ok: true, created: created, total: rows.length, results: results, stockShorts: shorts };
 }
+
+// ---------- The area manager's branch day: the store and every car, one save (2027) ----------
+// importDailyEntries with branchDay:true. One branch, one business day, one form number:
+// - all of it is saved or none of it, so a corrected retry never loses a line;
+// - the branch's own money lines (الموازنة, credit, expenses, transfers) sit on its store row and are
+//   checked against the cash and the units of the store and all its cars together;
+// - a store or a car is entered once a day, and a branch day typed whole on the old form is never
+//   added to by car, nor the other way round.
+// config.branchDayFrom is the switch: the first business day entered this way. Empty = off, and every
+// other path then works as it always did.
+function branchDayFrom_() { var v = String(config_().branchDayFrom || ''); return invDateOk_(v) ? v : ''; }
+function branchDayOn_(date) { var f = branchDayFrom_(); return !!f && String(date) >= f; }
+// the branch managers use the page too: a switch of their own, off until an admin turns it on. Their day
+// goes up as it always did, through the area manager (location_to_cluster).
+function branchDayStores_() { return config_().branchDayStores === true; }
+// who enters their days on the page
+function branchDayUser_(user) { return user.role === 'cluster_manager' || (user.role === 'store_manager' && branchDayStores_()); }
+// the branch a branch manager enters for, the same one checkEntryScope_ lets them enter
+function branchDayOwnStore_(user) { var s = user.role === 'store_manager' ? storeOfManager_(user.id) : null; return s ? s.locationId : ''; }
+// the store or car a source belongs to: a POS device is part of what it is mounted on
+function dayUnitOf_(sourceType, sourceId, posMap) {
+  if (sourceType === 'pos') { var p = posMap[sourceId]; if (p && p.ownerId) return p.ownerType + ':' + p.ownerId; }
+  return sourceType + ':' + sourceId;
+}
+// what makes a store or a car 'entered': its own sales. The branch's credit rides on the store row and
+// says nothing about whether the store sold.
+function unitSold_(e) { return e.branchDay === true ? Number(e.cashSales || 0) > 0 || Number(e.posSales || 0) > 0 || Number(e.qty || 0) > 0 : entryHasSales_(e); }
+// a day's entries on file that count when another is saved, read once
+function branchDayIndex_(date, ignore) {
+  return { pos: posById_(), rows: readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided && e.date === date && !(ignore && ignore[e.id]) && (e.noSales === true || unitSold_(e)); }) };
+}
+function branchDayClash_(day, split, r, locationId) {
+  var sells = split ? Number(r.cashSales || 0) > 0 || Number(r.posSales || 0) > 0 || Number(r.qty || 0) > 0 : entryHasSales_(r);
+  if (!sells && !(split && r.noSales === true)) return null;
+  var unit = dayUnitOf_(r.sourceType, r.sourceId, day.pos);
+  for (var i = 0; i < day.rows.length; i++) {
+    var e = day.rows[i], code = null;
+    if (!split && e.branchDay !== true) continue; // two entries of the old kind: the old rules
+    if (dayUnitOf_(e.sourceType, e.sourceId, day.pos) === unit) code = split && e.branchDay !== true && e.sourceType === 'store' ? 'branch_day_whole' : 'day_already_entered';
+    else if (split && e.branchDay !== true && e.sourceType === 'store' && e.locationId === locationId) code = 'branch_day_whole';
+    else if (!split && r.sourceType === 'store' && e.locationId === locationId) code = 'branch_day_split';
+    if (code) return { ok: false, error: code, existingTxNo: e.txNo || '', existingId: e.id, enteredBy: e.enteredBy };
+  }
+  return null;
+}
+// the other ways in (the old form, a file, the area upload): from the first branch day the sales of an area
+// manager, and of a branch manager once they have the page, go through it, and nobody's sales double a day already entered on it
+function branchDayGuard_(user, r, locationId) {
+  if (!entryHasSales_(r)) return null;
+  if (branchDayUser_(user) && branchDayOn_(r.date)) return { ok: false, error: 'use_branch_day' };
+  var x = exec_(), k = 'bdDay_' + r.date + '_' + version_(SHEETS.ENTRIES);
+  var day = x[k] || (x[k] = branchDayIndex_(r.date));
+  return branchDayClash_(day, false, r, locationId);
+}
+// what holds for the whole request: who, which branch, which day, sent before, what it corrects
+function branchDayPlan_(req, rows, user) {
+  function no(error) { return { ok: false, error: error }; }
+  if (!branchDayUser_(user)) return no('forbidden');
+  var first = rows[0] || {}, sid = String(first.submissionId || ''), date = String(first.date || '');
+  if (!sid || sid.length > 64) return no('invalid_input');
+  if (!rows.every(function (r) { return r && r.submissionId === sid && r.date === date; })) return no('one_day_only');
+  if (!invDateOk_(date)) return no('invalid_date');
+  if (!branchDayOn_(date)) return no('feature_disabled');
+  var loc = getById_(SHEETS.LOCATIONS, String(req.locationId || ''));
+  if (!loc) return no('branch_required');
+  if (user.role === 'store_manager' ? branchDayOwnStore_(user) !== loc.id : !clusterManagerOwnsCluster_(user.id, loc.clusterId)) return no('forbidden');
+  // sent before (a second tap, an answer lost on the way): say what is on file, so the screen can compare
+  var mine = savedSubmission_(sid);
+  if (mine.length) {
+    if (!mine.every(function (e) { return e.enteredBy === user.id && e.locationId === loc.id && e.date === date && e.branchDay === true; })) return no('submission_reused');
+    return { ok: true, already: true, created: 0, total: rows.length, results: [], onFile: { count: mine.length, txNo: mine[0].txNo || '', breakdown: computeNet_(mine) } };
+  }
+  var bd = { ok: true, locationId: loc.id, date: date, freed: null, replace: null, reason: '', correctedFrom: '' };
+  if (req.replaces) {
+    var old = savedSubmission_(String(req.replaces));
+    bd.reason = String(req.reason || '').trim().slice(0, 1000);
+    if (!bd.reason) return no('reason_required');
+    if (!old.length) return no('already_voided');
+    if (!old.every(function (e) { return e.branchDay === true && e.locationId === loc.id && e.date === date; })) return no('one_day_only');
+    var plan = voidPlan_(old.map(function (e) { return e.id; }), user);
+    if (!plan.ok) return plan;
+    bd.replace = plan; bd.correctedFrom = old[0].txNo || ''; bd.freed = Object.create(null);
+    old.forEach(function (e) { bd.freed[e.id] = true; });
+  }
+  var seen = Object.create(null);
+  rows.forEach(function (r) { var k = r.sourceType + ':' + r.sourceId, s = seen[k] || (seen[k] = {}); if (r.noSales === true) s.none = (s.none || 0) + 1; if (Number(r.cashSales || 0) > 0 || Number(r.posSales || 0) > 0 || Number(r.qty || 0) > 0) s.sales = true; });
+  bd.seen = seen;
+  bd.day = branchDayIndex_(date, bd.freed);
+  return bd;
+}
+// The copied-day rule (copiedDay_), on the whole branch day: a car alone sells one or two products, too few to
+// tell a copy by. The same store and cars with the same lines within COPY_DAYS_ is refused; an equal total, or
+// today chosen after midnight, is asked about once.
+function branchDayCopy_(bd, req, rows) {
+  function n(v) { return Math.round(Number(v || 0) * 100); }
+  function print(l) { var s = l.filter(unitSold_); return { n: s.length, total: s.reduce(function (a, e) { return a + n(e.cashSales) + n(e.posSales); }, 0), key: s.map(function (e) { return [e.sourceId, e.productId || '', n(e.qty), n(e.cashSales), n(e.posSales)].join(':'); }).sort().join('|') }; }
+  var me = print(rows.map(function (r) { return Object.assign({}, r, { branchDay: true }); })); if (!me.n || !me.total) return null;
+  var at = Date.parse(bd.date + 'T00:00:00Z'), days = Object.create(null), like = null;
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    if (e.voided || e.locationId !== bd.locationId || e.date === bd.date) return;
+    if (Math.abs(Date.parse(e.date + 'T00:00:00Z') - at) / 864e5 > COPY_DAYS_) return;
+    var k = e.date + '|' + (e.submissionId || e.batchId || e.txNo || e.date); (days[k] = days[k] || []).push(e);
+  });
+  for (var k in days) {
+    var p = print(days[k]), f = days[k][0]; if (p.total !== me.total) continue;
+    var hit = { ok: false, error: 'day_same_total', existingTxNo: f.txNo || '', existingDate: f.date, enteredBy: f.enteredBy || '' };
+    if (me.n >= 3 && p.key === me.key) { hit.error = 'day_copied'; return hit; }
+    like = like || hit;
+  }
+  if (bd.date === todayRiyadh_() && riyadhHour_() < NIGHT_UNTIL_ && req.nightOk !== true) return { ok: false, error: 'night_date_confirm' };
+  return like && req.sameDayOk !== true ? like : null;
+}
+var BRANCH_DAY_MONEY_ = ['cashSales', 'posSales', 'creditSales', 'deliveryFeeBankAmount', 'otherCash', 'expenseAmount', 'directDepositAmount', 'discountAmount', 'bankTransferAmount', 'qty'];
+function branchDayRowError_(bd, r, locationId) {
+  if (locationId !== bd.locationId) return 'one_branch_only';
+  if (r.sourceType !== 'store' && r.sourceType !== 'car') return 'invalid_input';
+  var src = getById_(r.sourceType === 'store' ? SHEETS.STORES : SHEETS.CARS, r.sourceId);
+  if (!src || src.active === false || src.sells === false) return 'source_inactive';
+  var s = bd.seen[r.sourceType + ':' + r.sourceId];
+  if (s && s.none && (s.sales || s.none > 1)) return 'no_sales_and_sales';
+  var any = BRANCH_DAY_MONEY_.some(function (k) { return Number(r[k] || 0) !== 0; });
+  if (r.noSales === true) return any ? 'no_sales_and_sales' : null;
+  if (!any) return 'amount_required';
+  var sold = Number(r.cashSales || 0) + Number(r.posSales || 0), qty = Number(r.qty || 0), price = Number(r.unitPrice || 0);
+  if (sold > 0 || qty > 0) {
+    // every sale names its product: no total without one, and the total is the quantity at the price
+    if (!r.productId) return 'product_required';
+    if (!(qty > 0)) return 'invalid_qty';
+    if (!(price > 0)) return 'price_needed';
+    if (!(Math.abs(qty * price - sold) <= 0.011)) return 'line_total_mismatch';
+    var p = typeof r.productId === 'string' ? getById_(SHEETS.PRODUCTS, r.productId) : null;
+    if (p && p.priceLocked && p.unitPrice != null && p.unitPrice !== '' && Math.abs(price - Number(p.unitPrice)) > 0.005) return 'price_locked';
+  }
+  if (Number(r.creditSales || 0) > 0 && !(Array.isArray(r.creditItems) && r.creditItems.length)) return 'product_required';
+  // a bank transfer says whose it is: a normal customer or a Souq Gas customer (the owner, 2026-12-27)
+  if (Number(r.bankTransferAmount || 0) > 0 && r.bankTransferKind !== 'normal' && r.bankTransferKind !== 'channel') return 'invalid_transfer_kind';
+  // the الموازنة of a store or a car names one of its own devices; one with no device on file may name any of the branch's
+  if (Number(r.directDepositAmount || 0) > 0 && r.directDepositPosId) {
+    var mine = readSheet(SHEETS.POS).filter(function (m) { return m.active !== false && m.ownerType === r.sourceType && m.ownerId === r.sourceId; });
+    if (mine.length && !mine.some(function (m) { return m.id === r.directDepositPosId; })) return 'deposit_pos_mismatch';
+  }
+  return null;
+}
+// what each store and car sold, kept on the request so the deputy and the collector read it there
+function branchDayUnits_(entries) {
+  var m = Object.create(null), order = [];
+  entries.forEach(function (e) {
+    // its الموازنة: how much, on which device, and the receipt that proves it
+    var card = Number(e.directDepositAmount || 0);
+    // a customer's bank transfer, and the receipt that proves it
+    var tr = Number(e.bankTransferAmount || 0);
+    if (e.branchDay !== true || !(unitSold_(e) || e.noSales === true || card > 0 || tr > 0)) return;
+    var k = e.sourceType + ':' + e.sourceId, u = m[k];
+    if (!u) { u = m[k] = { type: e.sourceType, id: e.sourceId, qty: 0, sales: 0, seen: Object.create(null) }; order.push(k); }
+    u.seen[e.date] = 1; if (e.noSales === true) u.none = true;
+    if (card > 0) { u.card = Math.round((Number(u.card || 0) + card) * 100) / 100; (u.rc || (u.rc = [])).push({ f: e.directDepositPhotoId || '', a: card, p: e.directDepositPosId || '', r: e.directDepositRef || '' }); }
+    if (tr > 0) { var tc = e.bankTransferCheck || {}; (u.tr || (u.tr = [])).push({ f: e.bankTransferPhotoId || '', a: tr, k: e.bankTransferKind || '', r: e.bankTransferRef || '', s: tc.status || '', v: tc.readAmount != null ? tc.readAmount : null }); }
+    u.qty += Number(e.qty || 0); u.sales += Number(e.cashSales || 0) + Number(e.posSales || 0);
+  });
+  return order.map(function (k) { var u = m[k]; u.days = Object.keys(u.seen).length; delete u.seen; u.sales = Math.round(u.sales * 100) / 100; return u; });
+}
+// branches entered on the page with a store or a car still left out
+function branchDayPartial_(date) {
+  if (!branchDayOn_(date)) return [];
+  var pos = posById_(), split = Object.create(null), whole = Object.create(null), done = Object.create(null), out = [];
+  readSheet(SHEETS.ENTRIES).forEach(function (e) {
+    if (e.voided || e.date !== date) return;
+    if (e.branchDay === true) split[e.locationId] = true; else if (e.sourceType === 'store' && entryHasSales_(e)) whole[e.locationId] = true;
+    if (unitSold_(e) || e.noSales === true) done[dayUnitOf_(e.sourceType, e.sourceId, pos)] = true;
+  });
+  var miss = Object.create(null);
+  function look(type, s) {
+    if (s.active === false || s.sells === false || !split[s.locationId] || whole[s.locationId] || done[type + ':' + s.id]) return;
+    if (s.createdAt) { var made = new Date(s.createdAt); if (!isNaN(made.getTime()) && riyadhDayOf_(made) > date) return; }
+    (miss[s.locationId] || (miss[s.locationId] = [])).push({ type: type, id: s.id });
+  }
+  readSheet(SHEETS.STORES).forEach(function (s) { look('store', s); });
+  readSheet(SHEETS.CARS).forEach(function (s) { look('car', s); });
+  Object.keys(miss).forEach(function (id) { var l = getById_(SHEETS.LOCATIONS, id) || {}, a = l.clusterId ? getById_(SHEETS.CLUSTERS, l.clusterId) : null, st = storeOfLocation_(id); if (l.active !== false) out.push({ locationId: id, name: l.name || '', city: l.city || '', clusterId: l.clusterId || '', areaManagerUserId: a ? a.clusterManagerUserId || '' : '', branchManagerUserId: st ? st.storeManagerUserId || '' : '', missing: miss[id] }); });
+  return out;
+}
+function branchDayStamp_(bd, r, entry) {
+  entry.branchDay = true;
+  if (r.noSales === true) entry.noSales = true;
+  if (bd.replace) { entry.correctedFrom = bd.correctedFrom; entry.correctionReason = bd.reason; }
+}
+// said before saving, never a refusal: the manager confirms the figure
+function branchDayWarnings_(built) {
+  var t = computeNet_(built), w = [], sales = t.storeCash + t.carCash + t.posCash;
+  if (t.bankTransfers > sales + 0.005) w.push('transfers_over_sales');
+  if (t.netCashOwed < -0.005) w.push('net_below_zero');
+  return w;
+}
+// Every branch of the person's areas on one day, with its store and cars: what is entered, what is not.
+// Read only. An area manager sees their areas (all of them when no area is chosen), a branch manager their
+// branch, head office all.
+function actionBranchDayStatus_(req, user) {
+  if (!branchDayUser_(user) && !isCompanyWide_(user.role)) return { ok: false, error: 'forbidden' };
+  var date = String(req.date || '');
+  if (!invDateOk_(date)) return { ok: false, error: 'invalid_date' };
+  if (date > todayRiyadh_()) return { ok: false, error: 'future_date' };
+  var wide = isCompanyWide_(user.role), own = branchDayOwnStore_(user), posMap = posById_(), by = Object.create(null), units = Object.create(null), branches = [], hand = Object.create(null);
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) {
+    if (!wide && (user.role === 'store_manager' ? l.id !== own : !clusterManagerOwnsCluster_(user.id, l.clusterId))) return;
+    var b = { locationId: l.id, active: l.active !== false, clusterId: l.clusterId || '', mode: 'none', units: [], entries: [], whole: null };
+    by[l.id] = b; branches.push(b);
+  });
+  function unit(type, s) {
+    var b = by[s.locationId]; if (!b || s.active === false || s.sells === false) return;
+    var u = { type: type, id: s.id, status: 'missing', sales: 0, qty: 0, lines: 0, txNo: '' };
+    units[type + ':' + s.id] = u; b.units.push(u);
+  }
+  readSheet(SHEETS.STORES).forEach(function (s) { unit('store', s); });
+  readSheet(SHEETS.CARS).forEach(function (s) { unit('car', s); });
+  // the last 30 days before this one: which products a branch sells and at what price, and what each
+  // store and car usually sells in a day, so the page opens on the right columns and can ask about an odd figure
+  var from30 = Utilities.formatDate(new Date(new Date(date + 'T12:00:00Z').getTime() - 30 * 864e5), 'UTC', 'yyyy-MM-dd'), usual = Object.create(null), daily = Object.create(null);
+  var all = readSheet(SHEETS.ENTRIES);
+  all.forEach(function (e) {
+    if (e.voided) return;
+    var b = by[e.locationId]; if (!b) return;
+    if (e.date < date && e.date >= from30 && e.productId && Number(e.qty || 0) > 0) {
+      var ub = usual[e.locationId] || (usual[e.locationId] = Object.create(null)), up = ub[e.productId] || (ub[e.productId] = { n: 0, price: 0, at: '' });
+      up.n++; if (Number(e.unitPrice || 0) > 0 && e.date >= up.at) { up.price = Number(e.unitPrice); up.at = e.date; }
+      if (e.branchDay === true) { var dk = e.sourceType + ':' + e.sourceId, dd = daily[dk] || (daily[dk] = { q: 0, days: Object.create(null) }); dd.q += Number(e.qty); dd.days[e.date] = 1; }
+      return;
+    }
+    if (e.date !== date) return;
+    b.entries.push(e);
+    if (e.branchDay !== true && e.sourceType === 'store' && entryHasSales_(e)) b.whole = b.whole || e;
+    if (e.consumedBy) hand[e.consumedBy] = 1;
+    // a car moved since then keeps its day on the branch it was entered at
+    var k = dayUnitOf_(e.sourceType, e.sourceId, posMap), u = units[k];
+    if (!u || b.units.indexOf(u) < 0) {
+      if (!unitSold_(e) && e.noSales !== true) return;
+      u = b.units.filter(function (x) { return x.type + ':' + x.id === k; })[0];
+      if (!u) { u = { type: k.split(':')[0], id: k.slice(k.indexOf(':') + 1), status: 'missing', sales: 0, qty: 0, lines: 0, txNo: '', moved: true }; b.units.push(u); }
+    }
+    if (unitSold_(e)) { u.status = 'entered'; u.sales += Number(e.cashSales || 0) + Number(e.posSales || 0); u.qty += Number(e.qty || 0); u.lines++; u.txNo = u.txNo || e.txNo || ''; }
+    else if (e.noSales === true && u.status === 'missing') { u.status = 'none'; u.txNo = e.txNo || ''; }
+  });
+  var hs = Object.create(null);
+  var back = Object.create(null);
+  var allH = Object.create(null);
+  readSheet(SHEETS.HANDOFFS).forEach(function (h) {
+    allH[h.id] = h; if (hand[h.id]) hs[h.id] = h;
+    // returned by the deputy and not sent again: the page says why and sends the corrected day as its next version
+    if (h.kind === 'cluster_to_collector' && h.status === 'returned' && !h.resubmittedAs && !h.supersededBy && h.locationId && by[h.locationId]) (h.sourceEntryIds || []).forEach(function (i) { back[i] = h; });
+  });
+  // the same for a day its branch manager entered: the request holds the branch's handover, not its lines
+  Object.keys(allH).forEach(function (id) {
+    var h = allH[id]; if (h.kind !== 'cluster_to_collector' || h.status !== 'returned' || h.resubmittedAs || h.supersededBy || !h.locationId || !by[h.locationId]) return;
+    (h.sourceHandoffIds || []).forEach(function (x) { var up = allH[x]; if (up && up.kind === 'location_to_cluster' && !up.consumedBy) (up.sourceEntryIds || []).forEach(function (i) { back[i] = h; }); });
+  });
+  branches = branches.filter(function (b) { return b.active || b.entries.length; });
+  var backBy = Object.create(null);
+  all.forEach(function (e) { if (e.date === date && back[e.id]) backBy[back[e.id].locationId] = back[e.id]; });
+  branches.forEach(function (b) {
+    var rh = user.role === 'store_manager' ? null : backBy[b.locationId]; if (rh) b.returned = { id: rh.id, txNo: rh.txNo || '', reason: rh.returnReason || '', at: rh.deputyReturnedAt || null, own: (rh.sourceEntryIds || []).length > 0 };
+    // a branch day typed whole on the old form covers the store and every car
+    if (b.whole) b.units.forEach(function (u) { if (u.status === 'missing') u.status = 'whole'; });
+    b.mode = b.whole ? 'whole' : b.entries.some(function (e) { return e.branchDay === true; }) ? 'split' : b.entries.length ? 'old' : 'none';
+    b.done = b.units.filter(function (u) { return u.status !== 'missing'; }).length;
+    b.net = computeNet_(b.entries).netCashOwed;
+    b.sales = b.entries.reduce(function (s, e) { return s + Number(e.cashSales || 0) + Number(e.posSales || 0); }, 0);
+    var subs = Object.create(null);
+    b.entries.forEach(function (e) {
+      // added later on the old form: part of the branch's cash, so the page lists it in the same sum
+      if (e.branchDay !== true || !e.submissionId) { if (!b.whole) (b.late || (b.late = [])).push(e); return; }
+      var s = subs[e.submissionId] || (subs[e.submissionId] = { submissionId: e.submissionId, txNo: e.txNo || '', mine: e.enteredBy === user.id, by: e.enteredBy, open: true, handoff: null, rows: [] });
+      if (e.consumedBy) { s.open = false; var h = hs[e.consumedBy]; if (h) { s.handoff = { id: h.id, txNo: h.txNo || '', status: h.status, kind: h.kind }; if (h.kind === 'location_to_cluster' && Number(h.shortfall || 0)) s.handoff.short = Number(h.shortfall); var nx = h.kind === 'location_to_cluster' && h.consumedBy ? allH[h.consumedBy] : null; if (nx) s.handoff.next = nx.status; } }
+      s.rows.push(e);
+    });
+    b.usual = usual[b.locationId] || {};
+    b.units.forEach(function (u) { var d = daily[u.type + ':' + u.id], n = d ? Object.keys(d.days).length : 0; if (n >= 3) u.usualQty = Math.round(d.q / n * 10) / 10; });
+    b.submissions = Object.keys(subs).map(function (k) { subs[k].net = computeNet_(subs[k].rows).netCashOwed; return subs[k]; });
+    // cash of this day typed by the reader and not sent up yet
+    b.toSend = b.entries.some(function (e) { return !e.consumedBy && e.enteredBy === user.id; });
+    // and what the branch sent and the area manager received: it waits for them just the same
+    if (user.role === 'cluster_manager' && b.submissions.some(function (s) { var h = s.handoff; return h && h.kind === 'location_to_cluster' && h.status === 'confirmed' && !h.next; })) b.toSend = true;
+    delete b.entries; b.whole = b.whole ? { txNo: b.whole.txNo || '', enteredBy: b.whole.enteredBy } : null;
+  });
+  return { ok: true, date: date, from: branchDayFrom_(), branches: branches };
+}
+
 
 // Which day entries a person may read: the Entries screen and the global search share it.
 function entriesScope_(user) {
@@ -1492,6 +1834,9 @@ function entryCarId_(e, posById) {
   if (e.sourceType === 'pos') { var p = posById[e.sourceId]; if (p && p.ownerType === 'car') return p.ownerId; }
   return null;
 }
+// Whose cash an open day entry is (one rule for the three requests that sweep them, 2027): what the
+// branch's area manager typed is his, handed on in his own request; never the driver's or the branch manager's.
+function areaManagersEntry_(e, cluster) { return !!(cluster && cluster.clusterManagerUserId && e.enteredBy === cluster.clusterManagerUserId); }
 function posById_() { var m = {}; readSheet(SHEETS.POS).forEach(function (p) { m[p.id] = p; }); return m; }
 
 function createCarHandoff_(req, user) {
@@ -1507,9 +1852,9 @@ function createCarHandoff_(req, user) {
   if (!store || !store.storeManagerUserId) return { ok: false, error: 'no_store_manager' };
   if (store.storeManagerUserId === user.id) return { ok: false, error: 'conflict_of_interest' };
 
-  var posMap = posById_();
+  var posMap = posById_(), carArea = location.clusterId ? getById_(SHEETS.CLUSTERS, location.clusterId) : null;
   var entries = readSheet(SHEETS.ENTRIES).filter(function (e) {
-    return entryCarId_(e, posMap) === car.id && !e.consumedBy && !e.voided;
+    return entryCarId_(e, posMap) === car.id && !e.consumedBy && !e.voided && !areaManagersEntry_(e, carArea);
   });
   if (!entries.length) return { ok: false, error: 'no_entries' };
   var totals = computeNet_(entries);
@@ -1571,7 +1916,7 @@ function createLocationHandoff_(req, user) {
   var directEntries = allUnconsumed.filter(function (e) {
     // what the area manager entered for this branch is his cash, handed on
     // in his own request (createClusterHandoff_), never by the branch manager
-    if (e.enteredBy === cluster.clusterManagerUserId) return false;
+    if (areaManagersEntry_(e, cluster)) return false;
     return !entryCarId_(e, posMap) || (store && e.enteredBy === store.storeManagerUserId);
   });
 
@@ -1599,8 +1944,10 @@ function createLocationHandoff_(req, user) {
     status: 'pending',
     createdAt: new Date().toISOString()
   };
+  // what the store and each car sold, for a day entered on the page: it reaches the deputy with the money
+  var lus = branchDayUnits_(directEntries); if (lus.length) handoff.units = lus;
   var dctx = hoDateCtx_();
-  if (req.dryRun) return hoDryRun_(dctx, handoff);
+  if (req.dryRun) return Object.assign(hoDryRun_(dctx, handoff), { amount: handoff.amount });
   var derr = hoStampDate_(dctx, handoff, req.handoffDate, req.dateChangeReason, user);
   if (derr) return { ok: false, error: derr };
   writeRow(SHEETS.HANDOFFS, handoff);
@@ -1648,7 +1995,7 @@ function createClusterHandoff_(req, user) {
   // himself: it travels in his own request, not through the branch
   // manager's handover (createLocationHandoff_ leaves it out).
   var ownEntries = readSheet(SHEETS.ENTRIES).filter(function (e) {
-    return !e.consumedBy && !e.voided && e.enteredBy === cluster.clusterManagerUserId && areaLocIds.indexOf(e.locationId) >= 0 && wanted(e.locationId);
+    return !e.consumedBy && !e.voided && areaManagersEntry_(e, cluster) && areaLocIds.indexOf(e.locationId) >= 0 && wanted(e.locationId);
   });
   if (!held.length && !ownEntries.length) return { ok: false, error: prior ? 'nothing_owed' : 'no_held_cash' };
 
@@ -1666,11 +2013,15 @@ function createClusterHandoff_(req, user) {
   for (var i = 0; i < order.length; i++) {
     var g = groups[order[i]];
     var perLocation = g.held.map(function (h) {
-      return { locationId: h.locationId, amount: h.amount, breakdown: h.breakdown };
+      var pl = { locationId: h.locationId, amount: h.amount, breakdown: h.breakdown };
+      if (h.units && h.units.length) pl.units = h.units;
+      return pl;
     });
     if (g.own.length) {
       var t = computeNet_(g.own);
-      perLocation.push({ locationId: g.locationId, amount: t.netCashOwed, breakdown: t, enteredByAreaManager: true });
+      var own = { locationId: g.locationId, amount: t.netCashOwed, breakdown: t, enteredByAreaManager: true }, us = branchDayUnits_(g.own);
+      if (us.length) own.units = us;
+      perLocation.push(own);
     }
     var amount = perLocation.reduce(function (s, p) { return s + Number(p.amount || 0); }, 0);
     // a branch whose ready cash nets to nothing stays ready; its next day nets it off
@@ -1695,7 +2046,7 @@ function createClusterHandoff_(req, user) {
     if (derr) return { ok: false, error: derr, locationId: pp.g.locationId };
     pp.stamp = cand;
   }
-  if (req.dryRun) return { ok: true, dryRun: true, previews: plans.map(function (p) { return { locationId: p.g.locationId, dates: p.dates }; }) };
+  if (req.dryRun) return { ok: true, dryRun: true, previews: plans.map(function (p) { return { locationId: p.g.locationId, amount: Math.round(p.amount * 100) / 100, dates: p.dates }; }) };
   var handoffs = plans.map(function (p) {
     var handoff = {
       id: Utilities.getUuid(),
@@ -1861,6 +2212,8 @@ function actionBulkSubmitAreaBatch_(req, user) {
       errors.push({ row: i, error: bulkDateErr });
       continue;
     }
+    var bulkClash = branchDayGuard_(user, r, scope.locationId);
+    if (bulkClash) { errors.push({ row: i, error: bulkClash.error, existingTxNo: bulkClash.existingTxNo || '', enteredBy: bulkClash.enteredBy || '' }); continue; }
     // a branch day already on file (entered at the branch, or in another area upload) is not entered again
     var areaDup = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided && e.sourceType === r.sourceType && e.sourceId === r.sourceId && e.date === r.date && entryHasSales_(e) && (!req.resubmitOf || e.batchId !== req.resubmitOf); })[0];
     if (areaDup) {
@@ -1973,7 +2326,7 @@ function actionBulkSubmitAreaBatch_(req, user) {
       var fresh = getById_(SHEETS.AREA_BULK_BATCHES, prior.id);
       var freshErr = resubmitError_(fresh, user);
       if (freshErr) return { ok: false, error: freshErr };
-      entries.forEach(function (e) { writeRow(SHEETS.ENTRIES, e); });
+      entries.forEach(function (e) { writeRow(SHEETS.ENTRIES, e); }); missingTouch_(entries);
       writeRow(SHEETS.AREA_BULK_BATCHES, batch);
     } finally { if (!heldAlready) { try { lock.releaseLock(); } catch (e) {} } }
     logAudit_('resubmit_area_batch', user.id, batch.id + ' v' + batch.revision);
@@ -1982,7 +2335,7 @@ function actionBulkSubmitAreaBatch_(req, user) {
     return { ok: true, batch: batch, stockShorts: shorts };
   }
 
-  entries.forEach(function (e) { writeRow(SHEETS.ENTRIES, e); });
+  entries.forEach(function (e) { writeRow(SHEETS.ENTRIES, e); }); missingTouch_(entries);
   writeRow(SHEETS.AREA_BULK_BATCHES, batch);
   logAudit_('bulk_submit_area_batch', user.id, batch.id);
   try { stockShortAfterSave_(entries, user); } catch (x) { console.error('stock short: ' + x); }
@@ -2214,7 +2567,7 @@ function actionDeputyRejectBatch_(req, user) {
   batch.entryIds.forEach(function (id) { bIds[id] = 1; });
   var bRows = readSheet(SHEETS.ENTRIES).filter(function (e) { return bIds[e.id]; });
   bRows.forEach(function (e) { e.voided = true; e.consumedBy = null; e.voidedAt = bAt; e.voidedBy = user.id; e.voidReason = bWhy; e.voidedWithBatch = batch.id; });
-  writeRows_(SHEETS.ENTRIES, bRows);
+  writeRows_(SHEETS.ENTRIES, bRows); missingTouch_(bRows);
 
   batch.status = 'deputy_rejected';
   batch.rejectionNote = req.note || '';
@@ -2872,13 +3225,13 @@ function actionCollectorLedger_(req, user) {
   Object.keys(outs).forEach(function (cid) {
     var c = byId[cid], extra = c.kind === 'deposit' && c.overDeposit ? Number(c.overDeposit.by || 0) : c.kind === 'collector_to_collector' ? -Number(c.creditUsed || 0) : 0;
     ev.push({ t: c.kind === 'deposit' ? 'deposit' : 'handon', at: c.kind === 'deposit' ? depBankedAt_(c) : (c.confirmedAt || c.createdAt), id: c.id, txNo: c.txNo, kind: c.kind, amount: -(outs[cid] + extra), extra: extra || 0, to: c.toUserId || null, ref: c.kind === 'deposit' ? (c.bankReference || '') : '', status: c.status,
-      short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag, backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '', partial: c.kind === 'deposit' && c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
+      short: c.shortDeposit ? Number(c.shortDeposit.short || 0) : 0, due: c.shortDeposit ? Number(c.shortDeposit.due || 0) : null, receiptFlag: !!c.receiptFlag, receiptGap: receiptGap_(c), backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '', partial: c.kind === 'deposit' && c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
   });
   H.forEach(function (c) {
     if (!c || c.kind !== 'deposit' || c.direct || c.fromUserId !== who || c.status === 'voided' || outs[c.id] !== undefined) return;
     var ex = c.overDeposit ? Number(c.overDeposit.by || 0) : 0;
     if (Math.abs(ex) < 0.005) return;
-    ev.push({ t: 'deposit', at: depBankedAt_(c), id: c.id, txNo: c.txNo, kind: c.kind, amount: -ex, extra: ex, to: null, ref: c.bankReference || '', status: c.status, short: 0, due: null, receiptFlag: !!c.receiptFlag,
+    ev.push({ t: 'deposit', at: depBankedAt_(c), id: c.id, txNo: c.txNo, kind: c.kind, amount: -ex, extra: ex, to: null, ref: c.bankReference || '', status: c.status, short: 0, due: null, receiptFlag: !!c.receiptFlag, receiptGap: receiptGap_(c),
       backdated: !!c.backdated, recordedDay: c.backdated ? (c.recordedDay || riyadhDay_(c.createdAt)) : null, lateReason: c.backdated ? (c.lateReason || '') : '',
       partial: c.partialDeposit ? { due: c.partialDeposit.due, owed: c.partialDeposit.owedAfter, open: c.partialDeposit.openCount } : null });
   });
@@ -3013,6 +3366,12 @@ function actionRecordDeposit_(req, user) {
     // an older screen that sends no amount banks exactly what is due
     typedAmt = due > 0 ? due : null; overBy = typedAmt != null ? Math.round((typedAmt - amount) * 100) / 100 : 0;
   }
+  // a receipt that reads more than 5 SAR away is not accepted; an admin may still record it for him, with a reason
+  var rc0 = req.dryRun || onBehalf ? null : depReceiptJudge_(depReceiptCheck_(req.receiptCheck), typedAmt != null ? typedAmt : amount);
+  if (rc0 && rc0.readAmount != null && rc0.amountOk === false) {
+    try { logAudit_('deposit_refused_receipt', user.id, 'typed ' + (typedAmt != null ? typedAmt : amount) + ', receipt ' + rc0.readAmount + ', photo ' + String(req.attachmentId || '')); } catch (eRf) {}
+    return { ok: false, error: 'receipt_amount', readAmount: rc0.readAmount, gap: receiptGap_({ receiptCheck: rc0, amount: typedAmt != null ? typedAmt : amount }) };
+  }
   var breakdown = sumBreakdowns_(held.map(function (h) { return h.breakdown; }));
   var perCluster = collectorPerCluster_(held);
 
@@ -3060,7 +3419,7 @@ function actionRecordDeposit_(req, user) {
   // the receipt as the app read it on the depositor's phone (2026-12-07). A receipt that does not
   // match what was typed, or that could not be read, never stops the deposit: it is recorded,
   // flagged, and management is told.
-  var rc = depReceiptCheck_(req.receiptCheck);
+  var rc = depReceiptJudge_(depReceiptCheck_(req.receiptCheck), typedAmt != null ? typedAmt : amount);
   if (rc) { deposit.receiptCheck = rc; if (rc.status === 'mismatch' || rc.status === 'unread') deposit.receiptFlag = true; }
   HO_DATE_FIELDS_.forEach(function (k) { if (dcand[k] !== undefined) deposit[k] = dcand[k]; });
   // the bank got the typed amount: the deposit says so, its requests stay as they are
@@ -3143,25 +3502,37 @@ function depCanConfirm_(dep, user) {
   if (dep.fromUserId === user.id || dep.createdBy === user.id) return false;
   if (user.role === 'admin') return true;
   if (DEP_CONFIRM_ROLES_.indexOf(user.role) < 0) return false;
+  // more than 5 SAR away from its receipt: finance decides, whoever the city's accountant is
+  var fg = user.role === 'finance' ? receiptGap_(dep) : null;
+  if (fg != null && Math.abs(fg) > RECEIPT_TOL_) return true;
   var ids = dep.acct.ids || [];
   if (ids.length) return ids.indexOf(user.id) >= 0;
   return user.role === 'finance';
 }
+// what the receipt read, less what the deposit carries now (null: nothing read, or the same amount)
+function receiptGap_(d) {
+  var rc = d && d.receiptCheck; if (!rc || rc.readAmount == null || rc.status === 'skipped') return null;
+  var g = Math.round(Number(rc.readAmount) * 100) - Math.round(Number(d.amount || 0) * 100);
+  return g ? g / 100 : null;
+}
 function depConfirmRow_(d) {
-  return { id: d.id, txNo: d.txNo || '', fromUserId: d.fromUserId, amount: Number(d.amount || 0), bankReference: d.bankReference || '', bankDate: d.bankDate || null,
+  return { recordedBy: d.createdBy || d.fromUserId, id: d.id, txNo: d.txNo || '', fromUserId: d.fromUserId, amount: Number(d.amount || 0), bankReference: d.bankReference || '', bankDate: d.bankDate || null,
     createdAt: d.createdAt, attachmentId: d.attachmentId || null, receiptFlag: !!d.receiptFlag, receiptCheck: d.receiptCheck || null,
     partialDeposit: d.partialDeposit || null, backdated: !!d.backdated, lateReason: d.lateReason || '', reconciled: !!d.reconciled,
     status: d.status, acct: d.acct, overDeposit: d.overDeposit || null, heldDays: d.heldDays || [], onBehalf: d.onBehalf || null };
 }
+function depRefKey_(d) { var k = String(d.bankReference == null ? '' : d.bankReference).toUpperCase().replace(/[^A-Z0-9]/g, ''); return k.length >= 4 ? k : ''; }
 function actionListDepositsToConfirm_(req, user) {
   if (user.role !== 'admin' && DEP_CONFIRM_ROLES_.indexOf(user.role) < 0) return { ok: false, error: 'forbidden' };
-  var since = new Date(Date.now() - 14 * 86400000).toISOString();
+  var since = new Date(Date.now() - 14 * 86400000).toISOString(), refs = Object.create(null);
+  // a bank reference belongs to one deposit: the others that carry it are named on the row
+  readSheet(SHEETS.HANDOFFS).forEach(function (d) { var k = d && d.kind === 'deposit' && d.status !== 'voided' ? depRefKey_(d) : ''; if (k) (refs[k] = refs[k] || []).push(d.txNo || d.id); });
   var rows = readSheet(SHEETS.HANDOFFS).filter(function (d) {
     if (!d || d.kind !== 'deposit' || d.direct || !d.acct) return false;
     var mine = depCanConfirm_(d, user) || (d.acct.by === user.id);
     if (!mine) return false;
     return d.acct.status === 'pending' ? d.status === 'completed' : String(d.acct.at || '') >= since;
-  }).map(depConfirmRow_);
+  }).map(function (d) { var r = depConfirmRow_(d), k = depRefKey_(d); r.sameRef = k ? refs[k].filter(function (x) { return x !== (d.txNo || d.id); }).slice(0, 5) : []; return r; });
   rows.sort(function (a, b) { var pa = a.acct.status === 'pending' ? 0 : 1, pb = b.acct.status === 'pending' ? 0 : 1; return pa - pb || (String(a.createdAt) < String(b.createdAt) ? -1 : 1); });
   return { ok: true, deposits: rows };
 }
@@ -3173,6 +3544,12 @@ function actionConfirmDeposit_(req, user) {
   if (dep.acct.status !== 'pending' || dep.status !== 'completed') return { ok: false, error: 'already_decided' };
   var decision = String(req.decision || ''), note = String(req.note == null ? '' : req.note).trim().slice(0, 1000), at = new Date().toISOString();
   if (decision === 'confirm') {
+    // more than 5 SAR away from its receipt: the accountant cannot accept it; finance or an admin may, in writing
+    var rGap = receiptGap_(dep);
+    if (rGap != null && Math.abs(rGap) > RECEIPT_TOL_) {
+      if (user.role !== 'admin' && user.role !== 'finance') return { ok: false, error: 'receipt_gap', gap: rGap };
+      if (!note) return { ok: false, error: 'note_required' };
+    }
     dep.acct = Object.assign({}, dep.acct, { status: 'confirmed', by: user.id, at: at, note: note });
     writeRow(SHEETS.HANDOFFS, dep);
     logAudit_('deposit_confirmed', user.id, dep.id + (note ? ': ' + note : ''));
@@ -3212,6 +3589,59 @@ function notifyDepositRejected_(dep, user) {
     told[u.id] = 1;
     nmHandoffMail_(u, 'deposit_rejected', dep, { by: user.id, reason: dep.acct.note });
   });
+}
+// 15:00 Riyadh, every day (2027-01-01, the owner: "every day send mail for the collector who still have money and for how
+// much time"): each collector holding cash gets his own list, with how long he has had it; management gets everyone.
+// The clock is the red flags' own: from the moment he received the cash. Once a day, whatever restarts.
+var HOLD_MAIL_FLAG_ = 'COLLECTORS_HOLD_MAILED';
+function collectorsHolding_(now) {
+  var ids = Object.create(null), out = [];
+  readSheet(SHEETS.HANDOFFS).forEach(function (h) { if ((h.kind === 'cluster_to_collector' || h.kind === 'collector_to_collector') && h.status === 'confirmed' && !h.consumedBy && h.toUserId) ids[h.toUserId] = true; });
+  Object.keys(ids).forEach(function (id) {
+    var cb = collectorBalance_(id), due = Math.round((cb.held.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0) - Number(cb.credit || 0)) * 100) / 100;
+    if (!(due > 0.004)) return;
+    var items = cb.held.map(function (h) { var at = h.resolvedAt || h.confirmedAt || h.createdAt; return { id: h.id, txNo: h.txNo || '', locationId: h.locationId || '', amount: Number(h.amount || 0), since: at, hours: Math.max(0, Math.floor((now - Date.parse(at)) / 3600000)) }; })
+      .sort(function (a, b) { return a.since < b.since ? -1 : a.since > b.since ? 1 : 0; });
+    out.push({ userId: id, due: due, credit: Number(cb.credit || 0), count: items.length, since: items[0].since, hours: items[0].hours, items: items });
+  });
+  return out.sort(function (a, b) { return b.hours - a.hours || b.due - a.due; });
+}
+var HOLD_T_ = {
+  en: { dir: 'ltr', sub: 'You still hold {a} SAR, for {t}', h: 'Cash still with you', p: 'This cash has not been banked yet. Deposit it today and record the deposit in the app.', tot: 'Total with you', old: 'Oldest cash held for', no: 'Request', br: 'Branch', am: 'Amount', si: 'Received', lo: 'Held for', d: '{n} d', hr: '{n} h', cr: 'Credit from an earlier deposit, taken off the total', b: 'Open my deposits', ms: 'Collectors still holding cash: {n}, {a} SAR', mh: 'Collectors still holding cash', mp: 'Cash received and not banked at 3 pm, the longest first.', co: 'Collector', rq: 'Requests', al: 'All collectors', nm: 'no email' },
+  ar: { dir: 'rtl', sub: 'ما زال لديك {a} ريال منذ {t}', h: 'نقد ما زال لديك', p: 'لم يُودع هذا النقد في البنك بعد. أودعه اليوم وسجل الإيداع في التطبيق.', tot: 'إجمالي ما لديك', old: 'أقدم نقد لديك منذ', no: 'الطلب', br: 'الفرع', am: 'المبلغ', si: 'وقت الاستلام', lo: 'المدة', d: '{n} يوم', hr: '{n} ساعة', cr: 'رصيد من إيداع سابق، خُصم من الإجمالي', b: 'فتح الإيداعات', ms: 'محصلون ما زال لديهم نقد: {n}، بمبلغ {a} ريال', mh: 'محصلون ما زال لديهم نقد', mp: 'نقد استُلم ولم يُودع حتى الساعة 3 عصراً، الأطول مدة أولاً.', co: 'المحصل', rq: 'الطلبات', al: 'كل المحصلين', nm: 'بلا بريد' },
+  ur: { dir: 'rtl', sub: 'آپ کے پاس ابھی {a} ریال ہیں، {t} سے', h: 'آپ کے پاس موجود نقد', p: 'یہ نقد ابھی بینک میں جمع نہیں ہوا۔ آج جمع کریں اور ایپ میں درج کریں۔', tot: 'آپ کے پاس کل', old: 'سب سے پرانا نقد', no: 'درخواست', br: 'برانچ', am: 'رقم', si: 'وصولی کا وقت', lo: 'مدت', d: '{n} دن', hr: '{n} گھنٹے', cr: 'پچھلے جمع کا کریڈٹ، کل سے منہا', b: 'جمع کھولیں', ms: 'جن کلکٹرز کے پاس نقد ہے: {n}، {a} ریال', mh: 'جن کلکٹرز کے پاس نقد ہے', mp: 'وصول شدہ نقد جو 3 بجے تک جمع نہیں ہوا، سب سے پرانا پہلے۔', co: 'کلکٹر', rq: 'درخواستیں', al: 'تمام کلکٹرز', nm: 'ای میل نہیں' }
+};
+function holdFor_(hours, T) { var d = Math.floor(hours / 24), h = hours % 24; return (d ? T.d.replace('{n}', d) + (h ? ' ' : '') : '') + (h || !d ? T.hr.replace('{n}', h) : ''); }
+function holdMail_(u, rows, own) {
+  var T = HOLD_T_[userLang_(u)] || HOLD_T_.en, al = T.dir === 'rtl' ? 'right' : 'left';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var when = function (iso) { return new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 16).replace('T', ' '); };
+  var num = function (s) { return '<span dir="ltr" style="unicode-bidi:isolate">' + esc(s) + '</span>'; }, tot = Math.round(rows.reduce(function (s, r) { return s + r.due; }, 0) * 100) / 100, top = rows[0];
+  var heads = own ? [T.no, T.br, T.am, T.si, T.lo] : [T.co, T.am, T.rq, T.si, T.lo], body = own ?
+    top.items.map(function (x) { var l = x.locationId ? getById_(SHEETS.LOCATIONS, x.locationId) : null; return [num(x.txNo), esc(l ? l.name : ''), num(nmMoney_(x.amount)), num(when(x.since)), esc(holdFor_(x.hours, T)), x.hours]; }) :
+    rows.map(function (r) { var w = getById_(SHEETS.USERS, r.userId) || {}; return [esc(w.name || '') + (w.email ? '' : ' (' + esc(T.nm) + ')'), num(nmMoney_(r.due)), num(r.count), num(when(r.since)), esc(holdFor_(r.hours, T)), r.hours]; });
+  var sub = own ? T.sub.replace('{a}', nmMoney_(top.due)).replace('{t}', holdFor_(top.hours, T)) : T.ms.replace('{n}', rows.length).replace('{a}', nmMoney_(tot)), link = own ? nmLink_('deposit_due', 'now') : nmLink_('screen', 'collections');
+  var html = '<div dir="' + T.dir + '" style="font-family:Tahoma,Arial,sans-serif;color:#1F2720;max-width:680px;text-align:' + al + '"><div style="background:#4D6D51;color:#fff;padding:16px 20px;font-size:20px;font-weight:bold">' + esc(own ? T.h : T.mh) + '</div>' +
+    '<p style="margin:14px 0;font-size:15px;line-height:1.6">' + esc(own ? T.p : T.mp) + '</p><table cellpadding="12" cellspacing="0" style="width:100%;background:#FBE7E5;color:#B42318;margin:0 0 14px"><tr><td align="' + al + '" style="font-size:13px">' + esc(own ? T.tot : T.al) + '<br><b style="font-size:24px">' + num(nmMoney_(tot)) + '</b></td><td align="' + al + '" style="font-size:13px">' + esc(T.old) + '<br><b style="font-size:24px">' + esc(holdFor_(top.hours, T)) + '</b></td></tr></table>' +
+    '<table cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px"><tr style="background:#E5ECE5">' + heads.map(function (x) { return '<th align="' + al + '">' + esc(x) + '</th>'; }).join('') + '</tr>' +
+    body.map(function (c) { return '<tr>' + c.slice(0, 5).map(function (x, i) { return '<td align="' + al + '" style="border-bottom:1px solid #D9D4C7' + (i === 4 && c[5] >= heldThresholdHours_() ? ';color:#B42318;font-weight:bold' : '') + '">' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' +
+    (own && Math.abs(top.credit) > 0.004 ? '<p style="font-size:13px;color:#5A635B">' + esc(T.cr) + ': ' + num(nmMoney_(top.credit)) + '</p>' : '') +
+    '<p style="margin:18px 0"><a href="' + esc(link) + '" style="background:#4D6D51;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">' + esc(T.b) + '</a></p></div>';
+  var text = sub + '\n\n' + body.map(function (c) { return c.slice(0, 5).join(' | ').replace(/<[^>]+>/g, ''); }).join('\n') + '\n\n' + link;
+  return { subject: sub, text: text, html: html };
+}
+function collectorsHoldDaily_() {
+  try {
+    var props = PropertiesService.getScriptProperties(), today = todayRiyadh_();
+    if (props.getProperty(HOLD_MAIL_FLAG_) === today) return { ok: true, skipped: 'already_sent' };
+    props.setProperty(HOLD_MAIL_FLAG_, today);
+    var rows = collectorsHolding_(Date.now()), sent = 0; if (!rows.length) return { ok: true, sent: 0, holding: 0 };
+    var mail = function (u, m) { try { if (sendMail_(u.email, m.subject, m.text, m.html) !== 'none') sent++; } catch (e) { console.error('holding mail: ' + e); } };
+    rows.forEach(function (r) { var u = getById_(SHEETS.USERS, r.userId); if (u && u.active !== false && u.email) mail(u, holdMail_(u, [r], true)); });
+    readSheet(SHEETS.USERS).forEach(function (u) { if (u.active !== false && u.email && MISSING_HQ_ROLES_.indexOf(u.role) >= 0) mail(u, holdMail_(u, rows, false)); });
+    logAudit_('collectors_hold_digest', 'system', rows.length + ' collectors, ' + sent + ' mails');
+    return { ok: true, sent: sent, holding: rows.length };
+  } catch (e) { console.error('collectors holding: ' + e); return { ok: false }; }
 }
 // 08:00 Riyadh: each accountant gets the list of deposits still waiting for him, oldest first
 var DEP_CONFIRM_MAIL_FLAG_ = 'DEP_CONFIRM_MAILED';
@@ -3264,12 +3694,26 @@ function depHeldDays_(dctx, held) {
 }
 // The client's reading of the receipt, kept only in a known shape.
 var DEP_RC_STATUS_ = ['match', 'mismatch', 'unread', 'skipped'];
+// The owner's rule (2027-01-01): the receipt may differ by 5 SAR up or down when its date agrees and the rest does not
+// speak against it; a larger difference is not accepted. The amount decides, and it is judged here again, never
+// taken from the phone's word.
+var RECEIPT_TOL_ = 5;
+function depReceiptJudge_(rc, amount) {
+  if (!rc || rc.status === 'skipped' || rc.readAmount == null) return rc;
+  rc.amountOk = Math.abs(Math.round(rc.readAmount * 100) - Math.round(Number(amount || 0) * 100)) <= RECEIPT_TOL_ * 100;
+  // a difference, however small, needs the same date read on the receipt
+  var exact = Math.round(rc.readAmount * 100) === Math.round(Number(amount || 0) * 100);
+  rc.status = rc.amountOk && (exact ? rc.dateOk !== false && !(rc.referenceOk === false && rc.dateOk !== true) : rc.dateOk === true) ? 'match' : 'mismatch';
+  return rc;
+}
 function depReceiptCheck_(x) {
   if (!x || typeof x !== 'object' || DEP_RC_STATUS_.indexOf(x.status) < 0) return null;
   function str(v) { return v == null ? null : String(v).slice(0, 60); }
   function num(v) { var n = Number(v); return v == null || v === '' || !isFinite(n) ? null : Math.round(n * 100) / 100; }
   function ok(v) { return v === true ? true : v === false ? false : null; }
   return { status: x.status, readAmount: num(x.readAmount), readReference: str(x.readReference), readDate: str(x.readDate),
+    // the time and the bank printed on the receipt (2027-01-01, the owner), only in a shape the screens know
+    readTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x.readTime || '')) ? String(x.readTime) : null, readBank: /^[a-z]{2,12}(\+[a-z]{2,12})?$/.test(String(x.readBank || '')) ? String(x.readBank) : null,
     amountOk: ok(x.amountOk), referenceOk: ok(x.referenceOk), dateOk: ok(x.dateOk), checkedAt: new Date().toISOString() };
 }
 // A part deposit reaches management: admin, finance, operations and the deputy, with what he still owes.
@@ -3489,7 +3933,7 @@ function actionListHandoffs_(req, user) {
   // (2026-11-06, speed: perCluster and perLocation were 1.3 MB of the 3.9 MB list on live)
   rows.forEach(function (h) {
     if (Array.isArray(h.perCluster)) h.perCluster = h.perCluster.map(function (p) { return { clusterId: p.clusterId, amount: p.amount }; });
-    if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { return { locationId: p.locationId, amount: p.amount }; });
+    if (Array.isArray(h.perLocation)) h.perLocation = h.perLocation.map(function (p) { var o = { locationId: p.locationId, amount: p.amount }; if (p.units && !h.consumedBy) o.units = p.units; return o; });
   });
   rows = rows.map(function (h) { return blindFor_(h, user); });
   var outL = partial ? { ok: true, handoffs: leanRows_(rows), recentDays: recentN, partial: true } : { ok: true, handoffs: leanRows_(rows) };
@@ -3818,12 +4262,36 @@ function saveDepositSlip_(base64, fileName, mime) {
   return file.getId();
 }
 
+// The receipt of a الموازنة: whoever may read the day it belongs to, and whoever the cash of that day was
+// handed to or by. A photo just uploaded is its uploader's to look at before the day is saved.
+function receiptReader_(fileId, user, handoffs) {
+  var ph = getById_(SHEETS.ENTRY_PHOTOS, fileId);
+  if (ph && ph.uploadedBy === user.id) return true;
+  var scope = entriesScope_(user), tr = ph && ph.usedBy ? getById_(SHEETS.ENTRIES, ph.usedBy) : null;
+  function may(id) {
+      var e = getById_(SHEETS.ENTRIES, id); if (!e) return false;
+      if (scope(e)) return true;
+      for (var n = 0, h = e.consumedBy ? getById_(SHEETS.HANDOFFS, e.consumedBy) : null; h && n < 6; n++) {
+        // a receiver who counts blind sees the figures after counting
+        if (h.fromUserId === user.id || (h.toUserId === user.id && ['pending_deputy', 'returned', 'voided', 'rejected'].indexOf(h.status) < 0 && blindFor_(h, user) === h)) return true;
+        h = h.consumedBy ? getById_(SHEETS.HANDOFFS, h.consumedBy) : null;
+      }
+      return false;
+  }
+  // the receipt of a bank transfer belongs to one line
+  if (tr && tr.bankTransferPhotoId === fileId && may(tr.id)) return true;
+  return handoffs.some(function (d) {
+    if (d.attachmentId !== fileId || d.kind !== 'deposit' || d.direct !== true) return false;
+    return (d.sourceEntryIds || []).some(may);
+  });
+}
 function actionGetFile_(req, user) {
+  if (typeof req.fileId !== 'string' || !req.fileId) return { ok: false, error: 'forbidden' };
   var handoffs = readSheet(SHEETS.HANDOFFS);
   var allowed = handoffs.some(function (h) {
     return h.attachmentId === req.fileId &&
       (user.role === 'admin' || user.role === 'finance' || h.fromUserId === user.id || h.toUserId === user.id);
-  });
+  }) || receiptReader_(req.fileId, user, handoffs);
   if (!allowed) return { ok: false, error: 'forbidden' };
   var file = DriveApp.getFileById(req.fileId);
   var bytes = file.getBlob().getBytes();
@@ -3999,12 +4467,19 @@ function yesterdayRiyadh_() { return riyadhDayOf_(new Date(Date.now() - 864e5));
 // Speed (2026-11-29): a past day's list hardly changes, so it is worked out once and kept 15 minutes, keyed on
 // the day and the versions of the branches, stores and areas (a branch switched off shows at once); a late
 // entry for that day shows within the 15 minutes. Today is always worked out fresh.
+// The kept list of a past day is dropped as soon as an entry of that day is written: most days are entered the next
+// morning, and a branch that has just entered must not be named as missing for the quarter of an hour it is kept
+function missingTouch_(rows) {
+  var seen = Object.create(null), today = todayRiyadh_();
+  (rows || []).forEach(function (e) { var d = e && String(e.date || ''); if (d && d < today) seen[d] = true; });
+  Object.keys(seen).forEach(function (d) { try { CacheService.getScriptCache().put('mxg_' + d, Utilities.getUuid(), 21600); } catch (e) { /* the cache is a convenience */ } });
+}
 function missingEntryRows_(date) {
   if (String(date) >= todayRiyadh_()) return missingEntryRowsFresh_(date);
   var cache = null, key = null;
   try {
     cache = CacheService.getScriptCache();
-    key = 'mxb_' + date + '_' + [SHEETS.LOCATIONS, SHEETS.STORES, SHEETS.CLUSTERS].map(version_).join('.');
+    key = 'mxb_' + date + '_' + [SHEETS.LOCATIONS, SHEETS.STORES, SHEETS.CLUSTERS].map(version_).join('.') + '_' + (cache.get('mxg_' + date) || '');
     var hit = cacheGetBig_(cache, key);
     if (hit) return JSON.parse(hit);
   } catch (e) { key = null; }
@@ -4041,9 +4516,19 @@ function actionMissingEntryBranches_(req, user) {
   if (date > todayRiyadh_()) return { ok: false, error: 'future_date' };
   return { ok: true, date: date, branches: missingRowsFor_(user, missingEntryRows_(date)).map(function (r) {
     return { locationId: r.locationId, code: r.code, name: r.name, city: r.city, clusterId: r.clusterId, areaName: r.areaName };
-  }) };
+  }), partial: missingRowsFor_(user, branchDayPartial_(date)).map(function (r) { return { locationId: r.locationId, name: r.name, city: r.city, missing: r.missing }; }) };
 }
-function missingEntriesMail_(date, list, title) {
+// the branches entered on the page with a store or a car left out, under the main list
+function missingPartHtml_(part, esc) {
+  if (!part.length) return '';
+  return '<h3 style="margin:18px 0 6px;color:#8F5A0C">متاجر وسيارات لم تُدخل · Stores and cars not entered</h3>' + part.map(function (r) {
+    return '<p style="margin:0 0 6px"><b>' + esc(r.name) + '</b>: ' + esc(missingPartNames_(r)) + '</p>'; }).join('');
+}
+function missingPartNames_(r) {
+  return r.missing.map(function (u) { if (u.type === 'store') return 'المتجر · Store'; var c = getById_(SHEETS.CARS, u.id); return (c && c.label) || u.id; }).join('، ');
+}
+function missingEntriesMail_(date, list, title, part) {
+  part = part || [];
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#1f2a22;max-width:760px">' +
     '<h2 style="margin:0 0 6px;color:#b3261e">فروع بلا معاملات يوم ' + esc(date) + ' · Branches with no transactions on ' + esc(date) + '</h2>' +
@@ -4052,19 +4537,21 @@ function missingEntriesMail_(date, list, title) {
     '<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px">' +
     '<tr style="background:#4D6D51;color:#fff"><th align="right">الفرع · Branch</th><th align="right">المنطقة · Area</th><th align="right">المدينة · City</th></tr>' +
     list.map(function (r, i) { return '<tr style="background:' + (i % 2 ? '#f6f4ee' : '#fff') + '"><td style="color:#b3261e;font-weight:700">' + esc(r.name) + (r.code ? ' <span style="color:#55606a;font-weight:400">' + esc(r.code) + '</span>' : '') + '</td><td>' + esc(r.areaName) + '</td><td>' + esc(r.city) + '</td></tr>'; }).join('') +
-    '</table></div>';
-  var text = 'Branches with no transactions on ' + date + ' (' + title + ')\n' + list.map(function (r) { return r.name + (r.areaName ? ' - ' + r.areaName : ''); }).join('\n');
-  return { subject: 'فروع بلا معاملات ' + date + ' · No transactions ' + date + ' (' + list.length + ')', text: text, html: html };
+    '</table>' + missingPartHtml_(part, esc) + '</div>';
+  var text = 'Branches with no transactions on ' + date + ' (' + title + ')\n' + list.map(function (r) { return r.name + (r.areaName ? ' - ' + r.areaName : ''); }).join('\n') +
+    (part.length ? '\nStores and cars not entered\n' + part.map(function (r) { return r.name + ': ' + missingPartNames_(r); }).join('\n') : '');
+  return { subject: 'فروع بلا معاملات ' + date + ' · No transactions ' + date + ' (' + (list.length + part.length) + ')', text: text, html: html };
 }
 // date: the day checked. force: send again even if that day was already mailed (admin's "send now").
 function missingEntriesDigest_(date, force) {
   date = String(date || yesterdayRiyadh_());
   var props = PropertiesService.getScriptProperties();
   if (!force && props.getProperty(MISSING_MAIL_FLAG_) === date) return { ok: true, skipped: 'already_sent', date: date };
+  var parts = branchDayPartial_(date);
   var rows = missingEntryRowsFresh_(date);   // the mail always reads the day afresh
   // claimed before sending: a second run (a retried trigger) must not mail twice
   props.setProperty(MISSING_MAIL_FLAG_, date);
-  if (!rows.length) { logAudit_('missing_entries_digest', 'system', date + ': every active branch posted'); return { ok: true, date: date, sent: 0, rows: rows }; }
+  if (!rows.length && !parts.length) { logAudit_('missing_entries_digest', 'system', date + ': every active branch posted'); return { ok: true, date: date, sent: 0, rows: rows }; }
   var sent = 0, failed = 0;
   readSheet(SHEETS.USERS).forEach(function (u) {
     if (u.active === false || !u.email) return;
@@ -4072,8 +4559,9 @@ function missingEntriesDigest_(date, force) {
     if (MISSING_HQ_ROLES_.indexOf(u.role) >= 0) { list = rows; title = 'كل الفروع · All branches'; }
     else if (u.role === 'cluster_manager') { list = missingRowsFor_(u, rows); title = 'فروع منطقتك · Your branches'; }
     else if (u.role === 'store_manager') { list = missingRowsFor_(u, rows); title = 'فرعك · Your branch'; }
-    if (!list || !list.length) return;
-    var m = missingEntriesMail_(date, list, title);
+    var part = !list ? [] : MISSING_HQ_ROLES_.indexOf(u.role) >= 0 ? parts : missingRowsFor_(u, parts);
+    if (!list || !(list.length || part.length)) return;
+    var m = missingEntriesMail_(date, list, title, part);
     try { if (sendMail_(u.email, m.subject, m.text, m.html) !== 'none') sent++; } catch (eM) { failed++; console.error('missing entries mail: ' + eM); }
   });
   logAudit_('missing_entries_digest', 'system', date + ': ' + rows.length + ' branches, ' + sent + ' mails' + (failed ? ', ' + failed + ' failed' : ''));
@@ -4253,7 +4741,7 @@ function actionMyPendingActions_(req, user) {
   } else if (user.role === 'store_manager') {
     var posMap = posById_();
     var heldS = handoffs.filter(function (h) { return h.kind === 'car_to_location' && h.status === 'confirmed' && h.toUserId === user.id && !h.consumedBy; });
-    var ownS = openEntries_().filter(function (e) { return e.enteredBy === user.id && !entryCarId_(e, posMap); });
+    var ownS = openEntries_().filter(function (e) { return e.enteredBy === user.id && (e.branchDay === true || !entryCarId_(e, posMap)); });
     var rs = ready_(heldS, ownS);
     if (rs.count && rs.amount > 0) add('send_ready', rs);
   } else if (user.role === 'driver') {

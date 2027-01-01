@@ -83,7 +83,9 @@ var SHEETS = {
   // quotations and supply contracts of credit customers (Contracts.gs, 2026-12-16)
   QUOTATIONS: 'quotations',
   CONTRACTS: 'contracts',
-  CUSTOMER_COMPANIES: 'customer_companies'
+  CUSTOMER_COMPANIES: 'customer_companies',
+  // imports of people, cars and devices, with what each record was before (BaseRecords.gs, 2026-12-27)
+  BASE_BATCHES: 'base_batches'
 };
 
 var IDLE_MS = 2 * 3600 * 1000;   // was 12h; the screens sign out after 10 idle minutes (security review 2026-10-04)
@@ -913,7 +915,7 @@ function publicUser_(u) {
   return {
     id: u.id, code: u.code || null, name: u.name, email: u.email, role: u.role,
     active: u.active !== false, language: userLang_(u),
-    locationId: u.locationId || null, clusterId: u.clusterId || null,
+    locationId: u.locationId || null, clusterId: u.clusterId || null, onLeave: u.onLeave === true,
     mustChangePw: !!u.mustChangePw, iqamaId: u.iqamaId || null, phone: u.phone || null, noEmail: u.noEmail === true,
     status: userStatus_(u), lastLoginAt: u.lastLoginAt || null, pushOn: u.pushOn !== false, twofaOn: u.tfaOn === true, twofaRequired: tfaRequired_(u),
     invitedAt: u.invitedAt || null, acceptedAt: u.acceptedAt || null,
@@ -1267,6 +1269,11 @@ function route_(req) {
     listInvoices: function () { return actionListInvoices_(req, user); },
     // quotations and supply contracts (Contracts.gs)
     saveCustomerProfile: function () { return actionSaveCustomerProfile_(req, user); },
+    // people, cars and devices from one sheet (BaseRecords.gs)
+    baseRecordsPlan: function () { return actionBaseRecordsPlan_(req, user); },
+    baseRecordsApply: function () { return withMeta_(actionBaseRecordsApply_(req, user), req, user); },
+    baseRecordsUndo: function () { return withMeta_(actionBaseRecordsUndo_(req, user), req, user); },
+    baseRecordsList: function () { return actionBaseRecordsList_(req, user); },
     suggestCustomerCompanies: function () { return actionSuggestCustomerCompanies_(req, user); },
     applyCustomerCompanies: function () { return withMeta_(actionApplyCustomerCompanies_(req, user), req, user); },
     saveCustomerCompany: function () { return withMeta_(actionSaveCustomerCompany_(req, user), req, user); },
@@ -1334,6 +1341,7 @@ function route_(req) {
     // SLA escalation on stale (long-pending) handoffs, and a second
     // sign-off flag on large confirmed amounts (see Collection.gs)
     runStaleCheck: function () { return actionRunStaleCheck_(req, user); },
+    branchDayStatus: function () { return actionBranchDayStatus_(req, user); },
     missingEntryBranches: function () { return actionMissingEntryBranches_(req, user); },
     runMissingEntriesCheck: function () { return actionRunMissingEntriesCheck_(req, user); },
     adminInstallStaleTrigger: function () { return actionAdminInstallStaleTrigger_(req, user); },

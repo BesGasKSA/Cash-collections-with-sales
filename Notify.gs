@@ -265,6 +265,11 @@ function nmHandoffMailIn_(u, ev, h, x) {
     chips.push([c.f.declared, nmMoney_(declared), 'info'], [c.f.received, nmMoney_(h.amount), 'good'],
       [Number(h.shortfall) > 0 ? c.f.short : c.f.over, nmMoney_(h.shortfall), Number(h.shortfall) > 0 ? 'bad' : 'warn']);
   }
+  // a receipt that reads another amount: both figures and the difference between them
+  if (ev === 'receipt_mismatch') {
+    var rg = receiptGap_(h), rl = { en: ['Entered', 'On the receipt', 'Receipt higher by', 'Receipt lower by'], ar: ['المُدخل', 'في الإيصال', 'الإيصال أعلى بـ', 'الإيصال أقل بـ'], ur: ['درج شدہ', 'رسید میں', 'رسید زیادہ ہے', 'رسید کم ہے'] }[lang] || null;
+    if (rg != null && rl) chips.push([rl[0], nmMoney_(h.amount), 'info'], [rl[1], nmMoney_(h.receiptCheck.readAmount), 'info'], [rl[rg > 0 ? 2 : 3], nmMoney_(Math.abs(rg)), 'bad']);
+  }
   var notes = [];
   if (x.reason) notes.push([c.f.reason, x.reason, 'bad']);
   if (ev.indexOf('disputed') === 0 && h.disputeNote) notes.push([c.f.disputeNote, h.disputeNote, 'bad']);

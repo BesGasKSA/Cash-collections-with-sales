@@ -1111,8 +1111,9 @@ function validateEntity_(kind, d) {
   } else if (kind === 'car') {
     if (!d.locationId) return 'branch_required';
     if (!d.label) return 'label_required';
-    if (!d.driverUserId) return 'driver_required';
-    if (!userHasRole_(d.driverUserId, 'driver')) return 'wrong_role';
+    // a truck or a car standing idle takes no daily entry (sells: false) and may be without a driver
+    if (!d.driverUserId && d.sells !== false) return 'driver_required';
+    if (d.driverUserId && !userHasRole_(d.driverUserId, 'driver')) return 'wrong_role';
     if (!getById_(SHEETS.LOCATIONS, d.locationId)) return 'invalid_location';
   } else if (kind === 'pos') {
     if (!d.ownerType || !d.ownerId) return 'owner_required';
@@ -1522,7 +1523,10 @@ function saveEntity_(req, user) {
   var rateBefore = hasOwn_(RATE_FIELDS_, kind) ? (req.id ? JSON.parse(JSON.stringify(obj)) : {}) : null;
   // the branch's collector before the save, to move its waiting requests
   var colBefore = kind === 'location' && req.id ? (obj.collectorUserId || branchCollector_(obj.id) || null) : null;
+  var carWas = kind === 'car' && req.id ? { driverUserId: obj.driverUserId, locationId: obj.locationId, trail: obj.trail } : null;
+  if (kind === 'car') delete d.trail;
   safeOwnKeys_(d).forEach(function (k) { obj[k] = d[k]; });
+  if (kind === 'car') { var trail = carTrail_(carWas, obj); if (trail) obj.trail = trail; }
   if (obj.active === undefined) obj.active = true;
   if ((kind === 'customer' || kind === 'city') && obj.name) obj.name = String(obj.name).replace(/\s+/g, ' ').trim();
   if (kind === 'customer') ['vatNumber', 'crNumber', 'postalCode', 'buildingNo', 'additionalNo'].forEach(function (k) { if (obj[k] != null) obj[k] = String(obj[k]).replace(/\s+/g, ''); });
@@ -1847,6 +1851,13 @@ function adminSetConfigLocked_(req, user) {
   if (d.heldThresholdHours != null) cfg.heldThresholdHours = Number(d.heldThresholdHours);
   if (d.secondApprovalThreshold != null) cfg.secondApprovalThreshold = Number(d.secondApprovalThreshold);
   if (d.areaManagerBulkUploadEnabled != null) cfg.areaManagerBulkUploadEnabled = !!d.areaManagerBulkUploadEnabled;
+  // the first business day entered store by store and car by car; empty turns it off (2027)
+  if (d.branchDayFrom != null) {
+    if (d.branchDayFrom !== '' && !invDateOk_(String(d.branchDayFrom))) return { ok: false, error: 'invalid_date' };
+    cfg.branchDayFrom = String(d.branchDayFrom);
+  }
+  // branch managers enter their own store and cars on the same page (off by default)
+  if (d.branchDayStores != null) cfg.branchDayStores = d.branchDayStores === true;
   if (d.posSalesEnabled != null) cfg.posSalesEnabled = !!d.posSalesEnabled;
   // whether the prices typed at the branches hold VAT (profit is read without it)
   if (d.salesIncludeVat != null) {
@@ -1878,7 +1889,7 @@ function adminSetConfigLocked_(req, user) {
   writeRow(SHEETS.CONFIG, cfg);
   // what changed, from what to what — a settings change moves money too
   var was = JSON.parse(before), diff = [];
-  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'receiptDiffLimit', 'blindReceipt', 'areaManagerBulkUploadEnabled', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
+  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'receiptDiffLimit', 'blindReceipt', 'areaManagerBulkUploadEnabled', 'branchDayFrom', 'branchDayStores', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
     if (String(was[k]) !== String(cfg[k])) diff.push(k + ': ' + was[k] + ' → ' + cfg[k]);
   });
   if (JSON.stringify(was.company || {}) !== JSON.stringify(cfg.company || {})) diff.push('company: ' + JSON.stringify(cfg.company || {}));
@@ -2438,7 +2449,7 @@ function actionMeta_(req, user) {
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
     perms: permMeta_(user),
-    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
+    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), branchDayFrom: branchDayFrom_(), branchDayStores: branchDayStores_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
   };
 }
 
