@@ -7911,7 +7911,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-01 21:13 · 9c1cfb0';
+var BUILD_ID = '2027-01-01 21:17 · e447687';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -13846,7 +13846,7 @@ function msCreateActions_(){
   var keys = msNavKeys_(), role = state.user.role, out = [];
   function has(k){ return keys.indexOf(k) >= 0; }
   if (has('entries') && ['admin','store_manager','cluster_manager','branch_worker','driver'].indexOf(role) >= 0)
-    out.push({ k:'newEntry', icon:'pencilEdit', tone:'rcv', go:function(){ if (adyOn_()) { goScreen_('branchDay'); return; } state.entryView = 'new'; if (state.screen === 'entries') render(); else goScreen_('entries'); } });
+    out.push({ k:'newEntry', icon:'pencilEdit', tone:'rcv', go:function(){ if (adySee_()) { goScreen_("branchDay"); return; } state.entryView = 'new'; if (state.screen === 'entries') render(); else goScreen_('entries'); } });
   if (has('handoffs') && ['driver','store_manager','cluster_manager'].indexOf(role) >= 0)
     out.push({ k:'send', icon:'paperPlane', tone:'send', go:function(){ goScreen_('handoffs'); pendScroll_('.ho-send, #hCreateClu, #screenBody .card h2', 0); } });
   if (role === 'collector') out.push({ k:'deposit', icon:'bank', tone:'bank', go:function(){ chDepositSheet_(0); } });
