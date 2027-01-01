@@ -7194,6 +7194,36 @@
   }
   @media (prefers-reduced-motion:reduce){.oct-stage.mv .oct-world,.oct-stage.mv .oct-n,.oct-stage.mv .oct-l,.oct-tg svg,.oct-b,.oct-lvs button{transition:none;}}
   /* ---- the area manager's branch day (2027): one branch, its store and every car ---- */
+  /* the daily purchasing plan (2027-01-01): one order sheet, a branch a line, its arithmetic under it */
+  .pur{padding-bottom:40px;color:var(--text)} .pur .n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate} .pur p{margin:0}
+  .pur-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:16px}
+  .pur-day{display:flex;align-items:center;gap:6px} .pur-day b{min-width:11.5em;text-align:center;font-size:1rem;font-weight:600}
+  .pur-day button{width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer;display:grid;place-items:center} .pur-day button .ic2{transform:scaleX(var(--fx))} .pur-day button:disabled{opacity:.35;cursor:default}
+  .pur-seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)} .pur-seg button{min-height:44px;padding:0 16px;border:0;border-inline-start:1px solid var(--border);background:none;color:var(--text);font-size:.9375rem;cursor:pointer} .pur-seg button:first-child{border-inline-start:0} .pur-seg button[aria-pressed=true]{background:var(--green);color:#fff;font-weight:600}
+  .pur-lv{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.875rem}
+  .pur-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:#23372a;color:#fff;border-radius:18px;overflow:hidden;margin-bottom:16px}
+  .pur-hero>div{padding:24px 28px} .pur-hero .a p{color:#CFE0D2;font-size:.9375rem;line-height:1.55} .pur-hero .a p.big{font-size:clamp(2.25rem,5vw,3.25rem);font-weight:600;line-height:1.1;margin:6px 0 8px!important;color:#fff!important}
+  .pur-hero .a p.big small{font-size:1rem;font-weight:500;color:#CFE0D2;margin-inline-start:10px}
+  .pur-hero .b{background:#2f4a37;display:flex;flex-direction:column;justify-content:center;gap:0} .pur-hero dl{margin:0} .pur-hero dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid rgba(255,255,255,.14)} .pur-hero dl div:first-child{border-top:0} .pur-hero dt{color:#DCE8DD} .pur-hero dd{margin:0;font-weight:600} .pur-hero dl .t{border-top:1px solid rgba(255,255,255,.5);font-size:1.0625rem}
+  .pur-hero dl .t dt{color:#fff;font-weight:600}
+  .pur-msg{background:#FBF1DE;color:#7A4C08;border-radius:12px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;line-height:1.5} .pur-msg b{font-weight:600}
+  .pur-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px} .pur-bar .f{flex:1 1 200px;max-width:280px} .pur-bar input[type=search]{width:100%;min-height:44px;border:1px solid var(--border);border-radius:10px;padding:0 14px;font-size:1rem;background:var(--card);color:var(--text)} .pur-bar label.k{text-transform:none;letter-spacing:0;font-size:.9375rem;font-weight:500;color:var(--text);margin:0;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer} .pur-bar label.k input{width:20px;height:20px;accent-color:var(--green)} .pur-bar .ex-bar{margin:0;margin-inline-start:auto}
+  .pur-tb{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:clip}
+  .pur-r{display:grid;grid-template-columns:minmax(190px,1.7fr) repeat(var(--c),minmax(82px,1fr)) minmax(96px,1.1fr) minmax(110px,1.1fr) 28px;align-items:center;gap:0 12px;padding:0 18px}
+  .pur-hd{position:sticky;top:0;z-index:2;background:#E9EFE9;color:#2F4A35;font-size:.875rem;font-weight:600;min-height:48px;line-height:1.35} .pur-hd>*:not(:first-child),.pur-row>*:not(:first-child){text-align:end}
+  .pur-row{width:100%;min-height:60px;border:0;border-top:1px solid var(--border-soft);background:none;color:inherit;font:inherit;cursor:pointer;text-align:start} .pur-row:hover{background:#F7F8F4} .pur-row[aria-expanded=true]{background:#F1F5F0} .pur-row:focus-visible,.pur button:focus-visible,.pur input:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+  .pur-row b{font-weight:600} .pur-row small{display:block;font-size:.8125rem;color:var(--muted);line-height:1.4} .pur-row small.w{color:#8F5A0C} .pur-row .z{color:#8b9087} .pur-row .tt{font-size:1.0625rem;font-weight:600} .pur-row .ok{color:#1F7A4D} .pur-row .ic2{width:16px;height:16px;color:var(--muted);transform:scaleX(var(--fx));transition:transform .18s} .pur-row[aria-expanded=true] .ic2{transform:rotate(90deg)} .pur-row .il{display:none}
+  .pur-row .st{grid-column:2 / -2;color:#8F5A0C;text-align:end}
+  .pur-ft{border-top:2px solid var(--green);background:#F1F5F0;min-height:56px;font-weight:600}
+  .pur-dt{background:#F8F9F5;border-top:1px solid var(--border-soft);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px} .pur-c{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px} .pur-c h4{margin:0 0 10px;font-size:1rem;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+  .pur-c h4 span:last-child{white-space:nowrap} .pur-l{display:flex;justify-content:space-between;gap:14px;padding:5px 0;line-height:1.45;font-size:.9375rem} .pur-l span:last-child{white-space:nowrap} .pur-l.s{border-top:1px solid var(--border);margin-top:5px;padding-top:9px} .pur-l.g{background:#E9EFE9;border-radius:8px;padding:9px 12px;margin:6px -12px 0;font-weight:600} .pur-l small{display:block;color:var(--muted);font-size:.8125rem}
+  .pur-c .h{color:var(--muted);font-size:.875rem;line-height:1.5;margin-top:10px} .pur-c .h.w{color:#8F5A0C} .pur-cnt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);font-size:.9375rem} .pur-cnt input{width:112px;min-height:44px;border:1px solid var(--border);border-radius:9px;padding:0 12px;font-size:1rem;text-align:end;background:var(--card);color:var(--text)}
+  .pur-nt{color:var(--muted);font-size:.875rem;line-height:1.6;margin-top:14px!important;max-width:78ch} .pur-none{padding:36px 18px;text-align:center;color:var(--muted)}
+  @media (max-width:860px){
+    .pur{padding-inline:14px}.pur-hero{grid-template-columns:minmax(0,1fr)}.pur-hero>div{padding:20px}.pur-day{width:100%}.pur-day b{flex:1;min-width:0}.pur-lv{width:100%;flex-wrap:wrap}.pur-seg{flex:1}.pur-seg button{flex:1;padding:0 8px}.pur-bar .f{max-width:none;flex-basis:100%}.pur-bar .ex-bar{margin:0}
+    .pur-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;padding:14px 16px;position:relative}.pur-r.pur-hd{display:none}.pur-row>*:not(:first-child){text-align:start}.pur-row>.nm{grid-column:1 / -1;padding-inline-end:28px;margin-bottom:4px}.pur-row>.c{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-size:.9375rem}.pur-row>.c.z{display:none}.pur-row .il{display:inline;color:var(--muted);font-weight:400}.pur-row>.c small{display:none}.pur-row>.tt,.pur-row>.lf{display:flex;justify-content:space-between;gap:6px;align-items:baseline;border-top:1px solid var(--border-soft);padding-top:6px;margin-top:4px;font-size:1rem}.pur-row>.tt{grid-column:1}.pur-row>.ch{position:absolute;inset-inline-end:14px;top:16px}.pur-row .st{grid-column:1 / -1;text-align:start}.pur-dt{padding:12px;grid-template-columns:minmax(0,1fr)}
+  }
+  @media (prefers-reduced-motion:reduce){.pur-row .ic2{transition:none}}
   .ady{--al:var(--border);--as:var(--green-pale);padding-bottom:150px}
   .ady .n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   .ady-top{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:14px}
@@ -7911,7 +7941,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-01 21:28 · bddb8ba';
+var BUILD_ID = '2027-01-01 22:15 · b9b6360';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -9098,6 +9128,33 @@ var L = {
   };
   ['ar', 'en', 'ur'].forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
 })();
+// The daily purchasing plan (2027-01-01)
+(function(){
+  var X = {
+    en: { nav_purchasePlan:'Purchasing plan', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
+      pur_h1:'To buy on {d}', pur_h0:'Needed for {d}', pur_cyl:'cylinders', pur_lots:'{n} lots of {l}.', pur_cov1:'Covers the sales of {a}.', pur_cov2:'Covers the sales of {a} and {b}.', pur_closed:'Branches do not buy on {d}. The purchase of the day before covers it.', pur_goTo:'Go to {d}',
+      pur_got:'Already bought', pur_gotS:'Bought', pur_left:'Still to buy', pur_stale1:'1 branch has no figure: its last days are not entered.', pur_staleN:'{n} branches have no figure: their last days are not entered.', pur_late1:'1 branch has not entered {d}. Its expected sales are used for that day.', pur_lateN:'{n} branches have not entered {d}. Their expected sales are used for that day.',
+      pur_search:'Find a branch', pur_area:'Area', pur_allAreas:'All areas', pur_only:'Only what is still to buy', pur_branch:'Branch', pur_total:'Total', pur_done:'All bought', pur_enough:'Enough in stock', pur_lastDay:'Last day entered: {d}', pur_noDays:'No sales entered', pur_staleP:'Enter the missing days of this branch first. A quantity without them would be a guess.', pur_allDone:'Nothing left to buy.', pur_noMatch:'No branch matches.',
+      pur_exp:'Expected sales, {d}', pur_safety:'Safety quantity', pur_held:'At least this many filled on hand', pur_have:'Filled on hand', pur_sProven:'From purchases less sales, last four weeks', pur_sTyped:'Counted this morning', pur_sCount:'From the count approved on {d}', pur_sCountS:'From an approved count', pur_miss:'Missing', pur_buy:'Buy', pur_buyL:'Buy {n} x {l}', pur_sold:'Sold {d}:', pur_week:'Average of the last seven days:', pur_below:'The system stock of this item is {n} below zero, so a purchase or a transfer is missing. This plan does not use that figure.',
+      pur_count:'Filled cylinders counted, {d} morning', pur_badCount:'Type whole cylinders only.', pur_other:'Other items', pur_otherS:'Sold {s} in seven days, bought {b}.', pur_newCyl:'New cylinders.', pur_otherP:'What the last seven days sold and did not buy again.', pur_acc:'Over the last {n} days this forecast was off by {t}% on the total, and by {l}% on a single branch and item. The safety quantity covers that.', pur_knows:'It knows each weekday and the last week. It does not know Ramadan, holidays or the weather yet.',
+      pur_qty:'qty', pur_item:'Item', pur_need:'Expected sales', pur_from:'Stock from', pur_lot:'Lot', pur_sold7:'Sold in 7 days', pur_got7:'Bought in 7 days', pur_shOrder:'Order', pur_shHow:'How it is worked out' },
+    ar: { nav_purchasePlan:'خطة الشراء', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
+      pur_h1:'المطلوب شراؤه يوم {d}', pur_h0:'المطلوب ليوم {d}', pur_cyl:'أسطوانة', pur_lots:'{n} دفعة، كل دفعة {l}.', pur_cov1:'تغطي مبيعات {a}.', pur_cov2:'تغطي مبيعات {a} و{b}.', pur_closed:'لا تشتري الفروع يوم {d}. شراء اليوم السابق يغطيه.', pur_goTo:'الانتقال إلى {d}',
+      pur_got:'تم شراؤه', pur_gotS:'تم شراء', pur_left:'المتبقي للشراء', pur_stale1:'فرع واحد بلا رقم: أيامه الأخيرة غير مُدخلة.', pur_staleN:'عدد الفروع بلا رقم: {n}. أيامها الأخيرة غير مُدخلة.', pur_late1:'فرع واحد لم يُدخل يوم {d}. استُخدمت مبيعاته المتوقعة لذلك اليوم.', pur_lateN:'عدد الفروع التي لم تُدخل يوم {d}: {n}. استُخدمت مبيعاتها المتوقعة لذلك اليوم.',
+      pur_search:'ابحث عن فرع', pur_area:'المنطقة', pur_allAreas:'كل المناطق', pur_only:'المتبقي للشراء فقط', pur_branch:'الفرع', pur_total:'الإجمالي', pur_done:'تم الشراء', pur_enough:'المخزون يكفي', pur_lastDay:'آخر يوم مُدخل: {d}', pur_noDays:'لا توجد مبيعات مُدخلة', pur_staleP:'أدخل الأيام الناقصة لهذا الفرع أولًا. الكمية بدونها تخمين.', pur_allDone:'لا يوجد متبقٍ للشراء.', pur_noMatch:'لا يوجد فرع مطابق.',
+      pur_exp:'المبيعات المتوقعة، {d}', pur_safety:'كمية الاحتياط', pur_held:'المليان الموجود على الأقل', pur_have:'المليان الموجود', pur_sProven:'من المشتريات ناقص المبيعات، آخر أربعة أسابيع', pur_sTyped:'جرد هذا الصباح', pur_sCount:'من الجرد المعتمد في {d}', pur_sCountS:'من جرد معتمد', pur_miss:'الناقص', pur_buy:'الشراء', pur_buyL:'الشراء {n} × {l}', pur_sold:'مبيعات {d}:', pur_week:'متوسط آخر سبعة أيام:', pur_below:'مخزون هذا الصنف في النظام أقل من الصفر بمقدار {n}، أي أن هناك شراء أو نقلًا غير مسجل. هذه الخطة لا تستخدم ذلك الرقم.',
+      pur_count:'عدد المليان بالجرد، صباح {d}', pur_badCount:'اكتب عدد أسطوانات صحيحًا فقط.', pur_other:'أصناف أخرى', pur_otherS:'بيع {s} في سبعة أيام، وتم شراء {b}.', pur_newCyl:'أسطوانات جديدة.', pur_otherP:'ما بيع في آخر سبعة أيام ولم يُشترَ بدله.', pur_acc:'في آخر {n} يومًا كان فرق التوقع {t}% على الإجمالي و{l}% على الصنف الواحد في الفرع الواحد. كمية الاحتياط تغطي ذلك.', pur_knows:'التوقع يعرف أيام الأسبوع والأسبوع الأخير، ولا يعرف رمضان أو الإجازات أو الطقس بعد.',
+      pur_qty:'كمية', pur_item:'الصنف', pur_need:'المبيعات المتوقعة', pur_from:'مصدر المخزون', pur_lot:'الدفعة', pur_sold7:'المبيع في 7 أيام', pur_got7:'المشترى في 7 أيام', pur_shOrder:'الطلب', pur_shHow:'طريقة الحساب' },
+    ur: { nav_purchasePlan:'خریداری کا منصوبہ', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
+      pur_h1:'{d} کو خریدنا ہے', pur_h0:'{d} کی ضرورت', pur_cyl:'سلنڈر', pur_lots:'{n} کھیپ، ہر کھیپ {l}۔', pur_cov1:'{a} کی فروخت کے لیے کافی۔', pur_cov2:'{a} اور {b} کی فروخت کے لیے کافی۔', pur_closed:'برانچیں {d} کو خریداری نہیں کرتیں۔ ایک دن پہلے کی خریداری اسے پورا کرتی ہے۔', pur_goTo:'{d} پر جائیں',
+      pur_got:'خریدا جا چکا', pur_gotS:'خریدا', pur_left:'خریدنا باقی', pur_stale1:'1 برانچ کا عدد نہیں: اس کے آخری دن درج نہیں ہیں۔', pur_staleN:'{n} برانچوں کا عدد نہیں: ان کے آخری دن درج نہیں ہیں۔', pur_late1:'1 برانچ نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔', pur_lateN:'{n} برانچوں نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔',
+      pur_search:'برانچ تلاش کریں', pur_area:'ایریا', pur_allAreas:'تمام ایریاز', pur_only:'صرف جو خریدنا باقی ہے', pur_branch:'برانچ', pur_total:'کل', pur_done:'سب خرید لیا', pur_enough:'اسٹاک کافی ہے', pur_lastDay:'آخری درج دن: {d}', pur_noDays:'کوئی فروخت درج نہیں', pur_staleP:'پہلے اس برانچ کے رہ جانے والے دن درج کریں۔ ان کے بغیر مقدار صرف اندازہ ہوگی۔', pur_allDone:'خریدنے کو کچھ باقی نہیں۔', pur_noMatch:'کوئی برانچ نہیں ملی۔',
+      pur_exp:'متوقع فروخت، {d}', pur_safety:'احتیاطی مقدار', pur_held:'کم از کم اتنے بھرے سلنڈر موجود', pur_have:'موجود بھرے سلنڈر', pur_sProven:'خریداری منفی فروخت، آخری چار ہفتے', pur_sTyped:'آج صبح کی گنتی', pur_sCount:'{d} کی منظور شدہ گنتی سے', pur_sCountS:'منظور شدہ گنتی سے', pur_miss:'کمی', pur_buy:'خریدیں', pur_buyL:'خریدیں {n} × {l}', pur_sold:'{d} کی فروخت:', pur_week:'آخری سات دن کی اوسط:', pur_below:'سسٹم میں اس آئٹم کا اسٹاک صفر سے {n} کم ہے، یعنی کوئی خریداری یا منتقلی درج نہیں ہوئی۔ یہ منصوبہ وہ عدد استعمال نہیں کرتا۔',
+      pur_count:'گنے ہوئے بھرے سلنڈر، {d} صبح', pur_badCount:'صرف پورے سلنڈر لکھیں۔', pur_other:'دیگر آئٹمز', pur_otherS:'سات دن میں {s} بکے، {b} خریدے گئے۔', pur_newCyl:'نئے سلنڈر۔', pur_otherP:'جو آخری سات دن میں بکا اور دوبارہ نہیں خریدا گیا۔', pur_acc:'آخری {n} دنوں میں اندازے کا فرق کل پر {t}% اور ایک برانچ کے ایک آئٹم پر {l}% رہا۔ احتیاطی مقدار اسے پورا کرتی ہے۔', pur_knows:'یہ اندازہ ہفتے کے دنوں اور آخری ہفتے کو جانتا ہے۔ رمضان، چھٹیوں اور موسم کو ابھی نہیں جانتا۔',
+      pur_qty:'مقدار', pur_item:'آئٹم', pur_need:'متوقع فروخت', pur_from:'اسٹاک کا ذریعہ', pur_lot:'کھیپ', pur_sold7:'7 دن میں فروخت', pur_got7:'7 دن میں خریداری', pur_shOrder:'آرڈر', pur_shHow:'حساب کا طریقہ' }
+  };
+  ['ar', 'en', 'ur'].forEach(function(lg){ Object.keys(X[lg]).forEach(function(k){ L[lg][k] = X[lg][k]; }); });
+})();
 // Base records from one sheet (2026-12-27)
 (function(){
   var X = {
@@ -9593,7 +9650,7 @@ function stopLoading(){
 // Read-only actions. Anything NOT listed here changes data, so a successful
 // call to it wipes the screen cache below -- otherwise a screen re-rendered
 // right after "confirm" could briefly show the pre-confirm copy.
-var READ_ACTIONS = { baseRecordsPlan: 1, baseRecordsList: 1, branchDayStatus: 1, getOdooStock:1, getOdooCounts:1, getNewspaper:1, getNewspaperCars:1, newspaperPdf:1, getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
+var READ_ACTIONS = { purchasePlan: 1, baseRecordsPlan: 1, baseRecordsList: 1, branchDayStatus: 1, getOdooStock:1, getOdooCounts:1, getNewspaper:1, getNewspaperCars:1, newspaperPdf:1, getOdooLastCosts:1, collectorLedger:1, waPairStatus:1, redFlags:1, missingEntryBranches:1, listStockCounts:1, stockCountPreview:1, getStockLedger:1, getCustomerStatement:1, listCustomerPayments:1, getCustomerBalances:1, getInvoiceCandidates:1, listInvoices:1, listArchiveRuns:1, firstDataDay:1, purchaseDayStatus:1, collectionsData:1, collectionReports:1, getRateHistory:1, whoami:1, bootstrap:1, listMeta:1, listDashboard:1, getDashboardAll:1, listEntries:1, listHandoffs:1,
   getSalesReport:1, getShortfallByEntrant:1, getDashboardComparison:1, getHeldCashTrend:1, listAudit:1, getFile:1,
   getReconciliation:1, listRiskItems:1, listAreaBulkBatches:1, areaBulkBatchDetail:1, traceNumber:1, login:1, forgotPassword:1, setLanguage:1,
   listCosts:1, getCostReport:1, getProfitReport:1, getInventoryLive:1, getInventoryReport:1, areaBatchRows:1, myPendingActions:1, getJourney:1, globalSearch:1 };
@@ -11548,6 +11605,7 @@ ICONS.comparison = ICONS.dashboard;
 ICONS.ifrs = ICONS.trend;
 ICONS.odooVar = ICONS.reconciliation;
 ICONS.odooPvs = ICONS.inventory;
+ICONS.purchasePlan = ICONS.inventory;
 ICONS.orgChart = '<rect class="d" x="9" y="3" width="6" height="5" rx="1.2"/><rect x="9" y="3" width="6" height="5" rx="1.2"/><path d="M12 8v4M5.5 16v-4h13v4"/><rect x="2.5" y="16" width="6" height="5" rx="1.2"/><rect x="15.5" y="16" width="6" height="5" rx="1.2"/>';
 function icon_(name){ return '<svg class="ic2" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[name]||'')+'</svg>'; }
 
@@ -11555,7 +11613,7 @@ function icon_(name){ return '<svg class="ic2" viewBox="0 0 24 24" aria-hidden="
 // the business behind it, the system. Shown once a role has more than seven screens; a short menu stays plain.
 var SB_SCROLL_ = 0;
 var NAV_GROUPS_ = { branchDay: 'day', home:'day', dashboard:'day', newspaper:'day', entries:'day', areaBulk:'day', deputyReview:'day', handoffs:'day', collections:'day',
-  colReports:'rep', odooVar:'rep', odooPvs:'rep', report:'rep', comparison:'rep', ifrs:'rep', reconciliation:'rep', inventory:'ops', profit:'ops', customers:'ops', orgChart:'ops', risk:'ops', admin:'sys', users:'sys' };
+  colReports:'rep', odooVar:'rep', odooPvs:'rep', report:'rep', comparison:'rep', ifrs:'rep', reconciliation:'rep', inventory:'ops', purchasePlan:'ops', profit:'ops', customers:'ops', orgChart:'ops', risk:'ops', admin:'sys', users:'sys' };
 var NAV_GROUP_T_ = { ar: { day:'عمل اليوم', rep:'التقارير', ops:'الأعمال', sys:'النظام' }, en: { day:'Daily work', rep:'Reports', ops:'Business', sys:'System' }, ur: { day:'روزانہ کام', rep:'رپورٹس', ops:'کاروبار', sys:'نظام' } };
 function navGroupOf_(k){ return NAV_GROUPS_[k] || 'day'; }
 function navGroupLabel_(g){ return (NAV_GROUP_T_[state.lang] || NAV_GROUP_T_.ar)[g] || ''; }
@@ -11586,6 +11644,7 @@ function navItemsForRole_(){
   if (permHas_('odoo_var')) items.push(['odooVar','nav_odooVar']);
   if (permHas_('odoo_pvs')) items.push(['odooPvs','nav_odooPvs']);
   if (permHas_('scr_inventory')) items.push(['inventory','nav_inventory']);
+  if (purOn_()) items.push(['purchasePlan','nav_purchasePlan']);
   // profit and costs: the admin, finance and the accountant (a salary is in there)
   if (permHas_('profit_view')) items.push(['profit','nav_profit']);
   // the monthly IFRS statement of profit or loss, straight from the menu (the owner could not find it, 2026-12-02)
@@ -12387,7 +12446,7 @@ function renderShell(){
 
   watchCollapsibles_(body);
   if (state.lastAnimatedScreen !== state.screen) { state.lastAnimatedScreen = state.screen; watchEntrance_(body); }
-  var renderers = { branchDay: renderBranchDay, home: renderHome, dashboard: renderDashboard, newspaper: renderNewspaper, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ state.ifrsOpen = true; PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, orgChart: renderOrgChart, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
+  var renderers = { branchDay: renderBranchDay, purchasePlan: renderPurchasePlan, home: renderHome, dashboard: renderDashboard, newspaper: renderNewspaper, entries: renderEntries, areaBulk: renderAreaBulk, deputyReview: renderDeputyReview, handoffs: renderHandoffs, collections: renderCollections, odooVar: renderOdooVar, odooPvs: renderOdooPvs, colReports: renderColReports, comparison: renderComparison, report: renderReport, reconciliation: renderReconciliation, inventory: renderInventory, profit: renderProfit, ifrs: function(body){ state.ifrsOpen = true; PL_.tab = 'reports'; PL_.rep = 'cmp'; state.screen = 'profit'; renderProfit(body); }, customers: renderCustomers, orgChart: renderOrgChart, risk: renderRisk, admin: renderAdmin, users: renderAdmin };
   // a menu screen the admin's table takes from this role is not drawn, even from a link (2026-12-11)
   if (permTakenScreen_(state.screen)) { state.screen = 'home'; body.innerHTML = ''; }
   (renderers[state.screen] || renderHome)(body);
@@ -15107,7 +15166,7 @@ function exColKinds_(rows){
     }
     // whole numbers only for counts and quantities; every amount keeps its halalas
     var h = String(rows[0][c] == null ? '' : rows[0][c]);
-    var countish = [t('rp_count'), t('rp_qty'), t('pv_creditQty'), t('cq_noQty'), t('ch_qtyTotal'), t('ch_qtyNormal'), t('lv_count').replace('{n}', '').trim()].indexOf(h) >= 0 || exHeaderOf_(h, t('ch_qtyOf'), '{ch}') || exHeaderOf_(h, t('cq_qtyOf'), '{item}');
+    var countish = [t('rp_count'), t('rp_qty'), t('pv_creditQty'), t('cq_noQty'), t('ch_qtyTotal'), t('ch_qtyNormal'), t('lv_count').replace('{n}', '').trim()].indexOf(h) >= 0 || exHeaderOf_(h, t('ch_qtyOf'), '{ch}') || exHeaderOf_(h, t('cq_qtyOf'), '{item}') || h.slice(-t('pur_qty').length - 2) === '(' + t('pur_qty') + ')';
     kinds.push(any && allNum ? (allInt && countish ? 'int' : 'money') : 'text');
   }
   return kinds;
@@ -30478,6 +30537,136 @@ function psAmtTds_(x){
   return '<td class="num"><b>'+(a < 0 ? '−' : '')+money(Math.abs(a))+'</b>'+(sv != null && Math.abs(sv - a) > 0.5 ? '<small class="ov-noq" title="'+esc(t('ps_svW').replace('{v}', money(sv)).replace('{d}', money(Math.abs(sv - a))))+'">'+esc(t('ps_svDiff').replace('{v}', money(sv)))+'</small>' : '')+'</td>' +
     '<td class="num">'+(avg == null ? '<span class="muted">—</span>' : money(avg))+'</td>';
 }
+// ---------- The daily purchasing plan (2027-01-01; shown only when it is switched on in Settings) ----------
+// Every figure is the server's (purchasePlan): this page only adds them up and shows the arithmetic under each branch.
+var PUR_ = { user: null };
+function purOn_(){ var c = state.meta && state.meta.config; return !!(c && c.purchasePlan === true && state.user && permHas_('scr_inventory')); }
+function purN_(n, sign){ return '<span class="n">' + (sign || '') + Number(n || 0).toLocaleString('en-US') + '</span>'; }
+function purDay_(iso, long){ try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(state.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : state.lang === 'ur' ? 'ur-PK-u-ca-gregory-nu-latn' : 'en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long' }); } catch (e) { return iso; } }
+function purF_(k, v){ var s = t(k); Object.keys(v).forEach(function(x){ s = s.split('{' + x + '}').join(v[x]); }); return s; }
+function purKey_(d){ return 'bgc_pur_' + state.user.id + '_' + d; }
+// the counts typed for a day stay on the device until the day has passed
+function purCounts_(d){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('bgc_pur_') === 0 && k.slice(-10) < localDaysAgo_(3)) localStorage.removeItem(k); }); return JSON.parse(localStorage.getItem(purKey_(d)) || '{}') || {}; } catch (e) { return {}; } }
+function purLoc_(id){ return byId((state.meta || {}).locations, id) || { name: '' }; }
+function renderPurchasePlan(body){
+  if (!purOn_()) { state.screen = 'home'; renderHome(body); return; }
+  if (PUR_.user !== state.user.id) PUR_ = { user: state.user.id, date: null, level: 'normal', area: '', q: '', only: false, open: {}, data: null, seq: 0, counts: {} };
+  var root = el('<div class="pur"></div>'); body.appendChild(root);
+  root.addEventListener('click', function(e){ purClick_(root, e); });
+  root.addEventListener('input', function(e){ if (e.target.id === 'purQ') { PUR_.q = e.target.value; purList_(root); } });
+  root.addEventListener('change', function(e){ purChange_(root, e.target); });
+  purFetch_(root);
+}
+function purAsk_(more){ var p = { level: PUR_.level }; if (PUR_.date) { p.date = PUR_.date; if (Object.keys(PUR_.counts).length) p.counts = PUR_.counts; } Object.keys(more || {}).forEach(function(k){ p[k] = more[k]; }); return api('purchasePlan', p, { fresh: true, silent: !!PUR_.data }); }
+function purFetch_(root){
+  var my = ++PUR_.seq;
+  if (!PUR_.data) root.innerHTML = skeleton_();
+  purAsk_().then(function(r){
+    if (my !== PUR_.seq || !root.isConnected) return;
+    if (!r || !r.ok) { PUR_.data = null; root.innerHTML = '<div class="msg error">' + esc(errMsg_(r || {})) + '</div><button type="button" class="btn" data-p="again">' + esc(t('pur_again')) + '</button>'; return; }
+    var first = !PUR_.date; PUR_.date = r.date; PUR_.data = r;
+    if (first) { PUR_.counts = purCounts_(r.date); if (Object.keys(PUR_.counts).length) { purFetch_(root); return; } }
+    purDraw_(root);
+  });
+}
+function purGo_(root, date){ PUR_.date = date; PUR_.counts = purCounts_(date); purFetch_(root); }
+function purClick_(root, e){
+  var b = e.target.closest('[data-p]'); if (!b || !root.contains(b)) return;
+  var p = b.getAttribute('data-p'), v = b.getAttribute('data-v');
+  if (p === 'again') purFetch_(root);
+  else if (p === 'day') purGo_(root, v);
+  else if (p === 'lv') { PUR_.level = v; qsa('.pur-seg button', root).forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); purFetch_(root); }
+  else if (p === 'row') { if (PUR_.open[v]) delete PUR_.open[v]; else PUR_.open[v] = 1; purList_(root); var nb = qs('[data-p=row][data-v="' + v + '"]', root); if (nb) nb.focus({ preventScroll: true }); }
+}
+function purChange_(root, x){
+  if (x.id === 'purArea') { PUR_.area = x.value; purList_(root); return; }
+  if (x.id === 'purOnly') { PUR_.only = x.checked; purList_(root); return; }
+  var k = x.getAttribute('data-c'); if (!k) return;
+  var v = String(x.value).replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[,٬\s]/g, '');
+  if (v !== '' && !/^\d{1,6}$/.test(v)) { toast('pur_badCount', 'error'); x.value = PUR_.counts[k] != null ? PUR_.counts[k] : ''; return; }
+  if (v === '') delete PUR_.counts[k]; else PUR_.counts[k] = Number(v);
+  try { localStorage.setItem(purKey_(PUR_.date), JSON.stringify(PUR_.counts)); } catch (e) {}
+  // only this branch is worked out again
+  var loc = k.split('|')[0], my = PUR_.seq, d = PUR_.date;
+  purAsk_({ locationId: loc }).then(function(r){
+    if (my !== PUR_.seq || d !== PUR_.date || !root.isConnected) return;
+    if (!r || !r.ok) { toastRaw_(errMsg_(r || {}), 'error'); return; }
+    PUR_.data.branches = PUR_.data.branches.map(function(b){ return b.locationId === loc && r.branches[0] ? r.branches[0] : b; }); purList_(root);
+  });
+}
+// the cylinders in the order of what is needed most, every one that any branch has a line for
+function purItems_(){ var n = {}, nm = {}; PUR_.data.branches.forEach(function(b){ b.gas.forEach(function(g){ n[g.stockItemId] = (n[g.stockItemId] || 0) + g.need; nm[g.stockItemId] = g.name; }); }); return Object.keys(n).sort(function(a, b){ return n[b] - n[a]; }).map(function(id){ return { id: id, name: nm[id] }; }); }
+function purSum_(b, f){ return b.gas.reduce(function(s, g){ return s + g[f]; }, 0); }
+function purRows_(){
+  var q = typeof normName_ === 'function' ? normName_(PUR_.q || '') : String(PUR_.q || '').toLowerCase();
+  return PUR_.data.branches.filter(function(b){
+    var l = purLoc_(b.locationId); if (PUR_.area && l.clusterId !== PUR_.area) return false; if (PUR_.only && !b.stale && !purSum_(b, 'left')) return false;
+    if (!q) return true; var names = l.name + ' ' + trText_(l.name || ''); return (typeof normName_ === 'function' ? normName_(names) : names.toLowerCase()).indexOf(q) >= 0;
+  }).sort(function(a, b){ return (b.stale ? 1 : 0) - (a.stale ? 1 : 0) || purSum_(b, 'buy') - purSum_(a, 'buy'); });
+}
+function purDraw_(root){
+  var r = PUR_.data, lo = ovAddDays_(r.today, -60), hi = ovAddDays_(r.today, 7), areas = (state.meta.clusters || []).filter(function(c){ return r.branches.some(function(b){ return purLoc_(b.locationId).clusterId === c.id; }); });
+  var when = r.date === r.today ? t('pur_today') : r.date === ovAddDays_(r.today, 1) ? t('pur_tomorrow') : '';
+  root.innerHTML =
+    '<div class="pur-top"><div class="pur-day"><button type="button" data-p="day" data-v="' + ovAddDays_(r.date, -1) + '" aria-label="' + esc(t('pur_prev')) + '"' + (r.date <= lo ? ' disabled' : '') + '><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>' + esc((when ? when + (state.lang === 'en' ? ', ' : '، ') : '') + purDay_(r.date, true)) + '</b><button type="button" data-p="day" data-v="' + ovAddDays_(r.date, 1) + '" aria-label="' + esc(t('pur_next')) + '"' + (r.date >= hi ? ' disabled' : '') + '><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+    '<div class="pur-lv"><span>' + esc(t('pur_level')) + '</span><div class="pur-seg" role="group" aria-label="' + esc(t('pur_level')) + '">' + ['lean', 'normal', 'safe'].map(function(v){ return '<button type="button" data-p="lv" data-v="' + v + '" aria-pressed="' + (PUR_.level === v) + '">' + esc(t('pur_lv_' + v)) + '</button>'; }).join('') + '</div></div></div>' +
+    (r.closedDay ? '<div class="pur-msg"><span>' + esc(purF_('pur_closed', { d: purDay_(r.date) })) + '</span><button type="button" class="btn btn-sm" data-p="day" data-v="' + ovAddDays_(r.until, 1) + '">' + esc(purF_('pur_goTo', { d: purDay_(ovAddDays_(r.until, 1)) })) + '</button></div>' : '') +
+    '<div class="purHero"></div><div class="purMiss"></div>' +
+    '<div class="pur-bar">' + (r.branches.length > 1 ? '<div class="f"><input type="search" id="purQ" value="' + esc(PUR_.q) + '" placeholder="' + esc(t('pur_search')) + '" aria-label="' + esc(t('pur_search')) + '"></div>' : '') +
+      (areas.length > 1 ? '<div class="f"><select id="purArea" aria-label="' + esc(t('pur_area')) + '"><option value="">' + esc(t('pur_allAreas')) + '</option>' + areas.map(function(c){ return '<option value="' + esc(c.id) + '"' + (PUR_.area === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' : '') +
+      (r.branches.length > 1 ? '<label class="k"><input type="checkbox" id="purOnly"' + (PUR_.only ? ' checked' : '') + '>' + esc(t('pur_only')) + '</label>' : '') + '</div>' +
+    '<div class="pur-tb"></div><p class="pur-nt"></p>';
+  qs('.pur-bar', root).appendChild(exButtons_(function(){ return purSheets_(); }, function(){ return t('nav_purchasePlan') + ', ' + purDay_(PUR_.date, true); }, function(){ return { note: purScope_() }; }));
+  qs('.pur-nt', root).textContent = (r.check && r.check.total != null ? purF_('pur_acc', { n: r.check.days, t: r.check.total, l: r.check.line }) + ' ' : '') + t('pur_knows');
+  purList_(root);
+}
+function purScope_(){ var r = PUR_.data; return purF_(r.until > r.date ? 'pur_cov2' : 'pur_cov1', { a: purDay_(r.date, true), b: purDay_(r.until, true) }) + ' ' + t('pur_level') + ': ' + t('pur_lv_' + PUR_.level); }
+function purList_(root){
+  var r = PUR_.data, items = purItems_(), rows = purRows_(), live = rows.filter(function(b){ return !b.stale; }), T = { buy: 0, got: 0, left: 0, lots: 0, one: true }, by = {};
+  live.forEach(function(b){ b.gas.forEach(function(g){ T.buy += g.buy; T.got += g.bought; T.left += g.left; T.lots += g.buy / g.lot; if (T.lot && T.lot !== g.lot) T.one = false; T.lot = g.lot; by[g.stockItemId] = (by[g.stockItemId] || 0) + g.buy; }); });
+  qs('.purHero', root).innerHTML = '<section class="pur-hero"><div class="a"><p>' + esc(purF_(r.closedDay ? 'pur_h0' : 'pur_h1', { d: purDay_(r.date) })) + '</p><p class="big">' + purN_(T.buy) + '<small>' + esc(t('pur_cyl')) + '</small></p><p>' +
+    (T.one && T.lot > 1 ? esc(purF_('pur_lots', { n: Math.round(T.lots).toLocaleString('en-US'), l: T.lot })) + ' ' : '') + esc(purF_(r.until > r.date ? 'pur_cov2' : 'pur_cov1', { a: purDay_(r.date), b: purDay_(r.until) })) + '</p></div><div class="b"><dl>' +
+    items.map(function(i){ return '<div><dt>' + esc(i.name) + '</dt><dd>' + purN_(by[i.id]) + '</dd></div>'; }).join('') + (T.got ? '<div class="t"><dt>' + esc(t('pur_got')) + '</dt><dd>' + purN_(T.got) + '</dd></div><div><dt>' + esc(t('pur_left')) + '</dt><dd>' + purN_(T.left) + '</dd></div>' : '') + '</dl></div></section>';
+  var late = rows.filter(function(b){ return !b.stale && b.missing; }), st = rows.filter(function(b){ return b.stale; });
+  qs('.purMiss', root).innerHTML = (st.length ? '<div class="pur-msg"><span>' + esc(purF_(st.length === 1 ? 'pur_stale1' : 'pur_staleN', { n: st.length })) + '</span></div>' : '') + (late.length ? '<div class="pur-msg"><span>' + esc(purF_(late.length === 1 ? 'pur_late1' : 'pur_lateN', { n: late.length, d: purDay_(ovAddDays_(r.date, -1)) })) + '</span></div>' : '');
+  var cell = function(b, i){ var g = b.gas.filter(function(x){ return x.stockItemId === i.id; })[0]; if (!g || (!g.buy && !g.bought)) return '<span class="c z" aria-label="0">-</span>'; return '<span class="c"><span class="il">' + esc(i.name) + '</span><b>' + purN_(g.buy) + '</b>' + (g.bought ? '<small>' + esc(t('pur_gotS')) + ' ' + purN_(g.bought) + '</small>' : '') + '</span>'; };
+  var h = '<div class="pur-r pur-hd"><span>' + esc(t('pur_branch')) + '</span>' + items.map(function(i){ return '<span>' + esc(i.name) + '</span>'; }).join('') + '<span>' + esc(t('pur_total')) + '</span><span>' + esc(t('pur_left')) + '</span><span></span></div>';
+  rows.forEach(function(b){
+    var l = purLoc_(b.locationId), open = !!PUR_.open[b.locationId], buy = purSum_(b, 'buy'), left = purSum_(b, 'left'), low = b.gas.some(function(g){ return g.belowZero; }), ar = byId(state.meta.clusters, l.clusterId);
+    h += '<button type="button" class="pur-r pur-row" data-p="row" data-v="' + esc(b.locationId) + '" aria-expanded="' + open + '"><span class="nm"><b>' + esc(l.name) + '</b><small>' + esc(ar ? ar.name : '') + '</small></span>';
+    if (b.stale) h += '<span class="st">' + esc(b.lastDay ? purF_('pur_lastDay', { d: purDay_(b.lastDay, true) }) : t('pur_noDays')) + '</span>';
+    else h += items.map(function(i){ return cell(b, i); }).join('') + '<span class="tt"><span class="il">' + esc(t('pur_total')) + ' </span>' + purN_(buy) + '</span><span class="lf">' + (left ? '<span class="il">' + esc(t('pur_left')) + ' </span><b>' + purN_(left) + '</b>' : '<span class="ok">' + esc(t(buy ? 'pur_done' : 'pur_enough')) + '</span>') + '</span>';
+    h += '<span class="ch"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>' + (open ? purDetail_(b) : '');
+  });
+  if (!rows.length) h += '<p class="pur-none">' + esc(t(PUR_.only ? 'pur_allDone' : 'pur_noMatch')) + '</p>';
+  else if (live.length > 1) h += '<div class="pur-r pur-row pur-ft" style="cursor:default"><span class="nm">' + esc(t('rp_total')) + '</span>' + items.map(function(i){ return '<span class="c"><span class="il">' + esc(i.name) + '</span>' + purN_(by[i.id]) + '</span>'; }).join('') + '<span class="tt">' + purN_(T.buy) + '</span><span class="lf"><span class="il">' + esc(t('pur_left')) + ' </span>' + purN_(T.left) + '</span><span class="ch"></span></div>';
+  var tb = qs('.pur-tb', root); tb.style.setProperty('--c', Math.max(1, items.length)); tb.innerHTML = h;
+}
+function purLine_(k, v, c, small){ return '<div class="pur-l' + (c ? ' ' + c : '') + '"><span>' + esc(k) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span><span>' + v + '</span></div>'; }
+function purDetail_(b){
+  if (b.stale) return '<div class="pur-dt"><div class="pur-c"><p>' + esc(t('pur_staleP')) + '</p></div></div>';
+  var h = b.gas.map(function(g){
+    var miss = Math.max(0, g.need + g.safety - g.start), key = b.locationId + '|' + g.stockItemId, src = g.state === 'typed' ? t('pur_sTyped') : g.state === 'counted' ? purF_('pur_sCount', { d: purDay_(g.countDate, true) }) : t('pur_sProven');
+    return '<section class="pur-c"><h4><span>' + esc(g.name) + '</span></h4>' +
+      g.days.map(function(d){ return purLine_(purF_('pur_exp', { d: purDay_(d.date) }), purN_(d.qty)); }).join('') + purLine_(t('pur_safety'), purN_(g.safety, '+ ')) + purLine_(t(g.state === 'proven' ? 'pur_held' : 'pur_have'), purN_(g.start, '- '), '', src) +
+      purLine_(t('pur_miss'), purN_(miss), 's') + purLine_(g.buy ? (g.lot > 1 ? purF_('pur_buyL', { n: g.buy / g.lot, l: g.lot }) : t('pur_buy')) : t('pur_enough'), purN_(g.buy), 'g') + (g.bought ? purLine_(t('pur_got'), purN_(g.bought)) + purLine_(t('pur_left'), '<b>' + purN_(g.left) + '</b>') : '') +
+      '<p class="h">' + g.last.filter(Boolean).map(function(x){ return esc(purF_('pur_sold', { d: purDay_(x.date) })) + ' ' + purN_(x.qty); }).join(state.lang === 'en' ? ', ' : '، ') + '. ' + esc(t('pur_week')) + ' ' + purN_(g.week) + '.</p>' +
+      (g.belowZero ? '<p class="h w">' + esc(purF_('pur_below', { n: g.belowZero.toLocaleString('en-US') })) + '</p>' : '') +
+      '<label class="pur-cnt"><span>' + esc(purF_('pur_count', { d: purDay_(PUR_.date) })) + '</span><input inputmode="numeric" class="n" data-c="' + esc(key) + '" value="' + (PUR_.counts[key] != null ? PUR_.counts[key] : '') + '" autocomplete="off"></label></section>';
+  }).join('');
+  if (b.other.length) h += '<section class="pur-c"><h4><span>' + esc(t('pur_other')) + '</span></h4>' + b.other.map(function(o){ return purLine_(o.name, purN_(o.buy), '', purF_('pur_otherS', { s: o.sold, b: o.bought }) + (o.kind === 'cylinder' ? ' ' + t('pur_newCyl') : '')); }).join('') + '<p class="h">' + esc(t('pur_otherP')) + '</p></section>';
+  return '<div class="pur-dt">' + (h || '<p>' + esc(t('pur_enough')) + '</p>') + '</div>';
+}
+// Excel and PDF: the order, then the arithmetic of every line, then the small items
+function purSheets_(){
+  var items = purItems_(), rows = purRows_().filter(function(b){ return !b.stale; }), ar = function(b){ var a = byId(state.meta.clusters, purLoc_(b.locationId).clusterId); return a ? a.name : ''; }, nm = function(b){ return purLoc_(b.locationId).name; };
+  var get = function(b, id){ var g = b.gas.filter(function(x){ return x.stockItemId === id; })[0]; return g ? g.buy : 0; }, A = [[t('pur_area'), t('pur_branch')].concat(items.map(function(i){ return i.name + ' (' + t('pur_qty') + ')'; }), [t('pur_total') + ' (' + t('pur_qty') + ')', t('pur_got') + ' (' + t('pur_qty') + ')', t('pur_left') + ' (' + t('pur_qty') + ')'])];
+  rows.forEach(function(b){ A.push([ar(b), nm(b)].concat(items.map(function(i){ return get(b, i.id); }), [purSum_(b, 'buy'), purSum_(b, 'bought'), purSum_(b, 'left')])); });
+  A.push([t('rp_total'), ''].concat(items.map(function(i){ return rows.reduce(function(s, b){ return s + get(b, i.id); }, 0); }), ['buy', 'bought', 'left'].map(function(f){ return rows.reduce(function(s, b){ return s + purSum_(b, f); }, 0); })));
+  var q = ' (' + t('pur_qty') + ')', B = [[t('pur_branch'), t('pur_item'), t('pur_need') + q, t('pur_safety') + q, t('pur_have') + q, t('pur_from'), t('pur_miss') + q, t('pur_lot') + q, t('pur_buy') + q]], C = [[t('pur_branch'), t('pur_item'), t('pur_sold7') + q, t('pur_got7') + q, t('pur_buy') + q]];
+  rows.forEach(function(b){ b.gas.forEach(function(g){ B.push([nm(b), g.name, g.need, g.safety, g.start, t(g.state === 'typed' ? 'pur_sTyped' : g.state === 'counted' ? 'pur_sCountS' : 'pur_sProven'), Math.max(0, g.need + g.safety - g.start), g.lot, g.buy]); }); b.other.forEach(function(o){ C.push([nm(b), o.name, o.sold, o.bought, o.buy]); }); });
+  var out = [{ name: t('pur_shOrder'), rows: A, keepCols: true }, { name: t('pur_shHow'), rows: B, keepCols: true, noPivot: true }]; if (C.length > 1) out.push({ name: t('pur_other'), rows: C, keepCols: true, noPivot: true }); return out;
+}
 function renderOdooPvs(body){
   if (!PS_.from) { var td0 = localToday_(); PS_.from = td0.slice(0, 8) + '01'; PS_.to = localYesterday_() < PS_.from ? td0 : localYesterday_(); }
   var meta = state.meta || {}, locs = (meta.locations || []).filter(function(l){ return l.active !== false; });
@@ -40657,7 +40846,7 @@ var PERM_ROWS = [
 ];
 var PM_DRAFT_ = {};   // 'key|role' -> true/false, not saved yet
 // the menu screens renderShell will not draw for a role whose menu leaves them out
-var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], newspaper:['scr_dashboard','scr_report','scr_comparison'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo_var'], odooPvs:['odoo_pvs'], inventory:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
+var PERM_GATED_SCREENS_ = { dashboard:['scr_dashboard'], newspaper:['scr_dashboard','scr_report','scr_comparison'], entries:['scr_entries'], deputyReview:['deputy_validate','deputy_approve'], collections:['scr_collections'], colReports:['scr_colReports'], report:['scr_report'], comparison:['scr_comparison'], reconciliation:['reconcile_view'], odooVar:['odoo_var'], odooPvs:['odoo_pvs'], inventory:['scr_inventory'], purchasePlan:['scr_inventory'], profit:['profit_view'], ifrs:['profit_view'], customers:['scr_customers'] };
 // only a screen the role has by default and the admin's table took away: nothing else changes how screens open
 function permTakenScreen_(screen){
   var keys = Object.prototype.hasOwnProperty.call(PERM_GATED_SCREENS_, screen) ? PERM_GATED_SCREENS_[screen] : null;
@@ -44722,6 +44911,7 @@ function renderAdminConfig(content){
     '</label><small class="hint">'+esc(t('admin_areaBulkUploadHint'))+'</small></div>' +
     '<div class="field"><label>'+esc(t('ady_from'))+'</label><input id="cBranchDay" type="date" value="'+esc(cfg.branchDayFrom || '')+'"><small class="hint">'+esc(t('ady_fromH'))+'</small></div>' +
     '<div class="field"><label style="display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer"><input id="cBranchDayStores" type="checkbox" style="width:20px;height:20px;flex:none"'+(cfg.branchDayStores ? ' checked' : '')+'>'+esc(t('ady_stores'))+'</label><small class="hint">'+esc(t('ady_storesH'))+'</small></div>' +
+    '<div class="field"><label style="display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer"><input id="cPurPlan" type="checkbox" style="width:20px;height:20px;flex:none"'+(cfg.purchasePlan ? ' checked' : '')+'>'+esc(t('pur_on'))+'</label><small class="hint">'+esc(t('pur_onH'))+'</small></div>' +
     '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;">' +
       '<input id="cPosSales" type="checkbox"'+(cfg.posSalesEnabled?' checked':'')+'> '+esc(t('admin_posSalesEnabled'))+
     '</label><small class="hint">'+esc(t('admin_posSalesHint'))+'</small></div>' +
@@ -44808,7 +44998,7 @@ function renderAdminConfig(content){
       receiptDiffLimit: Number(qs('#cDiffLimit',form).value) || 0, blindReceipt: !!qs('#cBlind',form).checked,
       discountLimit: Number(qs('#cDiscLimit',form).value),
       areaManagerBulkUploadEnabled: qs('#cAreaBulk',form).checked,
-      branchDayFrom: qs('#cBranchDay',form).value, branchDayStores: qs('#cBranchDayStores',form).checked,
+      branchDayFrom: qs('#cBranchDay',form).value, branchDayStores: qs('#cBranchDayStores',form).checked, purchasePlan: qs('#cPurPlan',form).checked,
       posSalesEnabled: qs('#cPosSales',form).checked,
       salesIncludeVat: qs('#cVatIncl',form).checked,
       costIncludeVat: qs('#cCostVatIncl',form).checked
