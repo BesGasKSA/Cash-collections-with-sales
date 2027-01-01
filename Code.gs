@@ -1005,7 +1005,7 @@ var CACHEABLE_READ_ACTIONS_ = {
   getDashboardAll: 1, getSalesReport: 1, listHandoffs: 1, listEntries: 1, listMeta: 1,
   listDashboard: 1, getDashboardComparison: 1, getHeldCashTrend: 1, getShortfallByEntrant: 1,
   listAudit: 1, getReconciliation: 1, listAreaBulkBatches: 1, listRiskItems: 1,
-  listCosts: 1, getCostReport: 1, getProfitReport: 1
+  listCosts: 1, getCostReport: 1, getProfitReport: 1, purchasePlan: 1
 };
 // 10 minutes (was 2, raised 2026-11-29 for speed): every key carries every sheet's version, so any write
 // already makes a new key; only "hours since" figures in a cached answer can be up to 10 minutes old
@@ -1257,6 +1257,7 @@ function route_(req) {
     getInventoryReport: function () { return invLeanShort_(actionInventoryReport_(req, user)); },
     firstDataDay: function () { return actionFirstDataDay_(); },
     getInventoryLive: function () { return actionInventoryLive_(req, user); },
+    purchasePlan: function () { return actionPurchasePlan_(req, user); },
     getStockLedger: function () { return actionStockLedger_(req, user); },
     recordCustomerPayment: function () { return actionRecordCustomerPayment_(req, user); },
     voidCustomerPayment: function () { return actionVoidCustomerPayment_(req, user); },

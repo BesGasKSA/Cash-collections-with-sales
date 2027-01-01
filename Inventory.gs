@@ -2145,3 +2145,153 @@ function actionApplyInventorySetup_(req, user) {
   fillTranslations_(res.names);
   return { ok: true, written: res.written, stockItemIds: res.stockItemIds };
 }
+
+// ---------- The daily purchasing plan (2027-01-01, the owner; off until config.purchasePlan) ----------
+// What each branch buys on a day, per cylinder: the sales expected until the next buying day, plus a safety quantity,
+// less the filled cylinders that are surely there. Reads only; nothing is saved.
+// - expected sales: 35% the last two days entered, 65% the last seven, each read through the weekday's own pattern of
+//   the last four weeks.
+// - safety: how far this forecast fell short for this very branch and item in the last four weeks (PLAN_LEVELS_).
+// - surely there (planHeld_): the stock figure of the system is not used: its opening may be wrong. Bought less sold, day by day, over four weeks: the shelf was never below empty, so what it has
+//   gained since its lowest day is on it today, whatever the opening was. It never says more than there is, as long as
+//   purchases and sales are entered. A count typed on the screen (counts), or approved in the last two weeks, is better and is used.
+// - days nobody buys (Fridays) are found from the purchases themselves, and the day before covers them.
+// - whole lots only: the lot size is read from the item, else from its own purchases (35).
+var PLAN_LEVELS_ = { lean: 0.8, normal: 0.9, safe: 0.95 }, PLAN_LOTS_ = [35, 10, 5], PLAN_BACK_ = 63, PLAN_STALE_ = 3;
+function planOn_() { return config_().purchasePlan === true; }
+function planWd_(d) { return new Date(d + 'T00:00:00Z').getUTCDay(); }
+function planMean_(a) { var s = 0, n = 0; a.forEach(function (x) { if (x != null) { s += x; n++; } }); return n ? s / n : 0; }
+// a: units a day, oldest first, null = the branch entered nothing that day; i = the first day not known; wd0 = weekday of a[0]
+function planFactor_(a, i, wd, wd0) {
+  var all = 0, n = 0, own = 0, m = 0;
+  for (var j = Math.max(0, i - 28); j < i; j++) { if (a[j] == null) continue; all += a[j]; n++; if ((wd0 + j) % 7 === wd) { own += a[j]; m++; } }
+  if (n < 7 || !all || !m) return 1;
+  return (own / m / (all / n) * m + 1) / (m + 1);
+}
+function planForecast_(a, i, t, wd0) {
+  var two = [], week = [], j;
+  for (j = i - 1; j >= 0 && j >= i - 7; j--) { if (a[j] == null) continue; week.push(a[j]); if (two.length < 2) two.push([a[j], planFactor_(a, i, (wd0 + j) % 7, wd0)]); }
+  if (!week.length) return 0;
+  var q = 0, f = 0; two.forEach(function (x) { q += x[0]; f += x[1]; });
+  return Math.max(0, (0.35 * (f ? q / f : 0) + 0.65 * planMean_(week)) * planFactor_(a, i, (wd0 + t) % 7, wd0));
+}
+function planSum_(a, i, h, wd0) { var s = 0; for (var t = i; t < i + h; t++) s += planForecast_(a, i, t, wd0); return s; }
+function planSafety_(a, i, h, wd0, level) {
+  var miss = [];
+  for (var j = Math.max(14, i - 28); j + h <= i; j++) {
+    var sold = 0, known = true;
+    for (var t = j; t < j + h; t++) { if (a[t] == null) known = false; else sold += a[t]; }
+    if (known) miss.push(sold - planSum_(a, j, h, wd0));
+  }
+  if (!miss.length) return 0;
+  miss.sort(function (x, y) { return x - y; });
+  return Math.max(0, miss[Math.min(miss.length - 1, Math.floor(level * miss.length))]);
+}
+// the weekdays on which the branches as a rule do not buy
+function planClosed_(moves, from, to) {
+  var by = [0, 0, 0, 0, 0, 0, 0], seen = Object.create(null);
+  moves.forEach(function (m) { if (m.voided || (m.kind !== 'purchase' && m.kind !== 'refill_in') || m.date < from || m.date > to) return; var k = m.locationId + '|' + m.date; if (!seen[k]) { seen[k] = 1; by[planWd_(m.date)]++; } });
+  var top = Math.max.apply(null, by), out = by.map(function (n, d) { return top >= 8 && n < top * 0.25 ? d : -1; }).filter(function (d) { return d >= 0; });
+  return out.length <= 3 ? out : [];
+}
+function planRound_(q, lot) { return q < 0.5 ? 0 : Math.ceil((q - 1e-9) / lot) * lot; }
+// the filled cylinders surely on hand at the end of day i-1. a: sold a day (null = nothing entered), m: net of every
+// other movement a day. A day with movements and no sales entered proves nothing: the reading starts again after it
+function planHeld_(a, m, i) {
+  var cum = 0, low = 0;
+  for (var j = Math.max(0, i - 28); j < i; j++) { if (a[j] == null && m[j]) { cum = 0; low = 0; continue; } cum += m[j] - (a[j] || 0); if (cum < low) low = cum; }
+  return cum - low;
+}
+var PLAN_IN_ = { purchase: 1, refill_in: 1, 'return': 1, transfer_in: 1, deposit_return: 1, count_gain: 1, damage: -1, transfer_out: -1, deposit_out: -1, waste: -1, count_loss: -1 };
+// the lot an item is bought in: the largest that nine purchases in ten are a whole number of
+function planLot_(it, sizes) {
+  if (Number(it && it.boxSize) > 1) return Number(it.boxSize);
+  if (!sizes || sizes.length < 5) return 1;
+  for (var n = 0; n < PLAN_LOTS_.length; n++) { var ok = 0; sizes.forEach(function (q) { if (q % PLAN_LOTS_[n] === 0) ok++; }); if (ok >= sizes.length * 0.9) return PLAN_LOTS_[n]; }
+  return 1;
+}
+function actionPurchasePlan_(req, user) {
+  if (!planOn_()) return { ok: false, error: 'feature_disabled' };
+  if (!can_(user, 'scr_inventory')) return { ok: false, error: 'forbidden' };
+  var scope = invReadBranches_(user); if (scope === false) return { ok: false, error: 'forbidden' };
+  var today = todayRiyadh_(), date = req.date ? String(req.date) : (riyadhHour_() >= 12 ? costDateAdd_(today, 1) : today);
+  if (!invDateOk_(date) || date < costDateAdd_(today, -60) || date > costDateAdd_(today, 7)) return { ok: false, error: 'invalid_date' };
+  if (!stockItemsLive_()) return { ok: false, error: 'feature_disabled' };
+  var level = hasOwn_(PLAN_LEVELS_, String(req.level || '')) ? String(req.level) : 'normal';
+  var counts = Object.create(null);
+  safeOwnKeys_(req.counts || {}).slice(0, 1000).forEach(function (k) { var v = req.counts[k]; if (v !== '' && v != null && isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= INV_MAX_QTY_) counts[k] = Math.round(Number(v)); });
+  var from = costDateAdd_(date, -PLAN_BACK_), last = costDateAdd_(date, -1), sc = invStockCtx_(), wd0 = planWd_(from), N = PLAN_BACK_;
+  function at(d) { return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); }
+  function day(i) { return costDateAdd_(from, i); }
+  var closed = planClosed_(sc.moves, costDateAdd_(date, -56), last), until = date;
+  while (closed.indexOf(planWd_(costDateAdd_(until, 1))) >= 0 && at(until) < N + 3) until = costDateAdd_(until, 1);
+  var locs = readSheet(SHEETS.LOCATIONS).filter(function (l) { return l.active !== false && (!scope || scope.indexOf(l.id) >= 0) && (!req.locationId || l.id === req.locationId); });
+  var mine = Object.create(null); locs.forEach(function (l) { mine[l.id] = { on: Object.create(null), full: Object.create(null), empty: Object.create(null), unit: Object.create(null) }; });
+  // what was sold, a day at a time
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
+    var L = mine[e.locationId]; if (!L || e.voided || e.date < from || e.date > last) return;
+    var i = at(e.date); L.on[i] = 1;
+    var k = e.productId && Number(e.qty || 0) > 0 ? sc.saleLink(e.productId) : null; if (!k) return;
+    var s = L[k.effect === 'unit' ? 'unit' : k.effect === 'sell_empty' ? 'empty' : 'full']; (s[k.item.id] = s[k.item.id] || {})[i] = (s[k.item.id][i] || 0) + Number(e.qty);
+  });
+  // every movement: what was bought on the day itself and in the last seven days, and a day at a time for the filled ones
+  var bought = Object.create(null), week = Object.create(null), w0 = costDateAdd_(date, -7), net = Object.create(null), lots = Object.create(null), prevBuy = Object.create(null);
+  sc.moves.forEach(function (m) {
+    if (m.voided || m.date < from || m.date > date || (!mine[m.locationId] && m.kind !== 'purchase')) return;
+    var t = sc.moveTarget(m); if (!t) return; var k = invOpeningKey_(m.locationId, t.item.id, t.state), q = Number(m.qty || 0), buys = m.kind === 'purchase' || m.kind === 'refill_in';
+    if (m.kind === 'purchase' && t.state === 'full' && m.date <= last) (lots[t.item.id] = lots[t.item.id] || []).push(q);
+    if (!mine[m.locationId]) return;
+    if (buys && m.date === date) bought[k] = (bought[k] || 0) + q;
+    if (buys && m.date >= w0 && m.date < date) week[k] = (week[k] || 0) + q;
+    if (buys && m.date < date && (!prevBuy[k] || m.date > prevBuy[k].date)) prevBuy[k] = { date: m.date, qty: 0 };
+    if (buys && prevBuy[k] && m.date === prevBuy[k].date) prevBuy[k].qty += q;
+    if (t.state === 'full' && PLAN_IN_[m.kind] && m.date <= last) { var d = net[k] = net[k] || {}; d[at(m.date)] = (d[at(m.date)] || 0) + PLAN_IN_[m.kind] * q; }
+  });
+  // a count approved in the last two weeks makes the system's own figure good for that branch and item
+  var good = Object.create(null), c0 = costDateAdd_(date, -14);
+  readSheet(SHEETS.STOCK_COUNTS).forEach(function (c) { if (c.status !== 'posted' || c.date < c0 || c.date > last) return; (c.lines || []).forEach(function (l) { if (l.stockItemId && l.state === 'full') good[invOpeningKey_(c.locationId, l.stockItemId, 'full')] = c.date; }); });
+  var rep = actionInventoryReport_({ dateFrom: last, dateTo: last, locationId: req.locationId || null }, user, sc); if (!rep.ok) return rep;
+  var hold = Object.create(null); (rep.rows || []).forEach(function (r) { if (!r.noOpening) hold[invOpeningKey_(r.locationId, r.stockItemId, r.state)] = r.ending; });
+  var chk = { off: 0, sold: 0, tOff: 0, tSold: 0, days: 14 }, dayF = Object.create(null), dayS = Object.create(null), out = [];
+  locs.forEach(function (l) {
+    var L = mine[l.id], idx = Object.keys(L.on).map(Number).sort(function (x, y) { return x - y; }), lastIn = idx.length ? idx[idx.length - 1] : -1;
+    function series(s) { var a = []; for (var i = 0; i < N; i++) a.push(L.on[i] ? (s[i] || 0) : null); return a; }
+    var miss = N - 1 - lastIn, b = { locationId: l.id, lastDay: lastIn >= 0 ? day(lastIn) : null, missing: miss, gas: [], other: [] };
+    out.push(b);
+    if (!idx.length || miss > PLAN_STALE_) { b.stale = true; return; }
+    var first = lastIn + 1, h = at(until) - first + 1, ahead = N - first;
+    Object.keys(L.full).forEach(function (id) {
+      var it = sc.item(id); if (!it || it.active === false) return;
+      var a = series(L.full[id]), kF = invOpeningKey_(l.id, id, 'full');
+      for (var j = Math.max(14, first - 14); j < first; j++) if (a[j] != null) { var f = planForecast_(a, j, j, wd0); chk.off += Math.abs(f - a[j]); chk.sold += a[j]; dayF[j] = (dayF[j] || 0) + f; dayS[j] = (dayS[j] || 0) + a[j]; }
+      var before = planSum_(a, first, ahead, wd0), all = planSum_(a, first, h, wd0), need = all - before; if (all < 0.5) return;
+      var typed = counts[l.id + '|' + id], full = hold[kF], mv = net[kF] || {}, lot = planLot_(it, lots[id]), m = [], since = 0;
+      for (var x = 0; x < N; x++) { m.push(mv[x] || 0); if (x >= first) since += mv[x] || 0; }
+      // the count is taken on the morning of the day; the rest is read on the last day entered and brought to that morning
+      var state = typed != null ? 'typed' : good[kF] && full >= 0 ? 'counted' : 'proven', start = state === 'typed' ? typed : state === 'counted' ? full - before : planHeld_(a, m, first) + since - before;
+      // whole cylinders, rounded to the safe side and before they are added up: the figures shown give the quantity exactly
+      start = Math.floor(Math.max(0, start) + 1e-6);
+      var safety = Math.ceil(planSafety_(a, first, h, wd0, PLAN_LEVELS_[level]) - 1e-6), got = bought[kF] || 0, days = [];
+      for (var t = N; t <= at(until); t++) days.push({ date: day(t), qty: Math.round(planForecast_(a, first, t, wd0)) });
+      need = days.reduce(function (s, x) { return s + x.qty; }, 0);
+      var buy = planRound_(need + safety - start, lot);
+      var r = { stockItemId: id, name: it.name || '', last: [lastIn - 1, lastIn].map(function (x) { return x >= 0 ? { date: day(x), qty: a[x] } : null; }), week: Math.round(planMean_(a.slice(Math.max(0, first - 7), first))), days: days,
+        need: need, safety: safety, state: state, start: start, lot: lot, buy: buy, bought: got, left: Math.max(0, buy - got), lastBuy: prevBuy[kF] || null };
+      if (state === 'counted') r.countDate = good[kF];
+      // the system's own figure below zero: a purchase or a transfer is missing from the records
+      if (full != null && full < 0) r.belowZero = Math.round(-full);
+      b.gas.push(r);
+    });
+    b.gas.sort(function (x, y) { return y.need - x.need; });
+    // new cylinders, regulators, hoses: what the last seven days sold and did not buy again. No forecast: too few a day
+    [['empty', 'cylinder'], ['unit', 'unit']].forEach(function (w) {
+      Object.keys(L[w[0]]).forEach(function (id) {
+        var it = sc.item(id), sold = series(L[w[0]][id]).slice(N - 7).reduce(function (s, x) { return s + (x || 0); }, 0), got = week[invOpeningKey_(l.id, id, w[0] === 'empty' ? 'empty' : null)] || 0;
+        if (it && it.active !== false && sold > got) b.other.push({ kind: w[1], stockItemId: id, name: it.name || '', sold: sold, bought: got, buy: sold - got });
+      });
+    });
+  });
+  Object.keys(dayS).forEach(function (j) { chk.tOff += Math.abs(dayF[j] - dayS[j]); chk.tSold += dayS[j]; });
+  return { ok: true, date: date, until: until, today: today, level: level, closed: closed, closedDay: closed.indexOf(planWd_(date)) >= 0, branches: out,
+    check: { days: chk.days, line: chk.sold ? Math.round(chk.off / chk.sold * 1000) / 10 : null, total: chk.tSold ? Math.round(chk.tOff / chk.tSold * 1000) / 10 : null } };
+}
