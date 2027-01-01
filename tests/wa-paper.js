@@ -268,7 +268,7 @@ var carSpecs = {};
   ['en', 'ar', 'ur'].forEach(function (lg) {
     a.menu.forEach(function (m) {
       var r = get('nA', { report: m.k, lang: lg, period: 'week' });
-      check(r.ok && ((m.k === 'lastm' || m.k === 'ytd' || m.k === 'lasty') && !r.page ? !!r.note : r.page && r.page.lang === lg && r.page.b.length) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(r)), 'screen: ' + m.k + ' in ' + lg + ' (' + (r.error || r.note || 'ok') + ')');
+      check(r.ok && ((m.k === 'lastm' || m.k === 'mtd' || m.k === 'ytd' || m.k === 'lasty') && !r.page ? !!r.note : r.page && r.page.lang === lg && r.page.b.length) && !/undefined|NaN|\{[a-z]\}/.test(JSON.stringify(r)), 'screen: ' + m.k + ' in ' + lg + ' (' + (r.error || r.note || 'ok') + ')');
       if (process.argv[2]) fs.writeFileSync(process.argv[2] + '/scr-' + m.k + '-' + lg + '.json', JSON.stringify(r));
     });
   });
@@ -284,6 +284,9 @@ var carSpecs = {};
     check(at('2027-11-15', '2026-10-01') === '2027-01-01 2027-11-14 2026-09-30 2026-09-30 2026-10-01 2026-12-31 2026-09-30 2026-09-30', 'year: never set against a year the records cover only in part');
     check(at('2028-03-01', '2026-10-01') === '2028-01-01 2028-02-29 2027-01-01 2027-02-28 2027-01-01 2027-12-31 2026-09-30 2026-09-30', 'year: the same days of a full year, 29 February included');
     check(at('2029-01-02', '2026-10-01') === '2029-01-01 2029-01-01 2028-01-01 2028-01-01 2028-01-01 2028-12-31 2027-01-01 2027-12-31', 'year: a full year against the full year before');
+    var mon = function (t) { at(t, '2026-10-01'); var p = c.waPeriod_('month', c.waT_('en')); return [p.from, p.to, p.pFrom, p.pTo, p.label].join(' '); };
+    check(mon('2027-01-01') === '2027-01-01 2027-01-01 2026-12-01 2026-12-01 this month so far', 'month: on the 1st this month is the new month');
+    check(mon('2027-01-02') === '2027-01-01 2027-01-01 2026-12-01 2026-12-01 this month to yesterday' && mon('2027-03-31') === '2027-03-01 2027-03-30 2027-02-01 2027-02-28 this month to yesterday', 'month: from the 2nd it runs to yesterday');
     c.todayRiyadh_ = t0; c.yesterdayRiyadh_ = y0; c.readSheetRO_ = r0; c.resetExecMemo_();
     ['ytd', 'lasty'].forEach(function (rp) { var p = c.waPeriod_('#' + rp, c.waT_('en')), own = live(function (e) { return e.date >= p.from && e.date <= p.to; }).reduce(function (t, e) { return t + c.entrySalesTotal_(e); }, 0), r = get('nA', { report: rp, lang: 'en' });
       check(own > 0.004 ? r.page && near(Number(r.page.b.filter(function (b) { return b.k === 'hero'; })[0].value.replace(/,/g, '')), own) : !r.page && r.note, 'year: ' + rp + ' is the sum of its entries'); });

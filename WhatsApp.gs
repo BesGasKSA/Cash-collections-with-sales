@@ -1127,7 +1127,7 @@ var WA_X_ = {
   ar: { btn: { collect: 'تقرير التحصيل', compare: 'تقرير المقارنة', monthly: 'الشهرية والنمو', mtd: 'الشهر حتى الآن', lastm: 'مبيعات الشهر الماضي' },
     menu: { mtd: 'من أول الشهر حتى أمس، مقارنة بنفس الأيام من الشهر الماضي', lastm: 'الشهر الماضي كاملاً، مقارنة بالشهر الذي قبله', collect: 'المُرسل للتحصيل، المودَع، المتبقي، ومع من', compare: 'المبالغ والكميات مقارنة بالفترة السابقة', monthly: 'المبيعات شهراً بشهر لآخر 12 شهراً مع نسبة التغيّر' },
     mH: 'المبيعات شهراً بشهر', mShare: 'من الإجمالي', mNet: 'صافي النقد', mBanked: 'أودع في البنك', mNotBanked: 'لم يودع بعد', mGrowth: 'النمو', mAvgGrowth: 'متوسط النمو الشهري', mSpan: 'آخر {n} شهراً', mSpanFew: 'آخر {n} أشهر', mToDate: 'حتى {day}', mSameDays: 'مقابل نفس أيام الشهر السابق', mTotal: 'إجمالي الفترة', mBest: 'أعلى شهر', mAvg: 'متوسط الشهر الكامل', mNone: 'لا مبيعات في هذه الأشهر.', mHint: '💡 لعدد آخر من الأشهر: «مبيعات شهرية 6».',
-    colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pLastM: 'الشهر الماضي', pYear: 'العام الحالي', pLastY: 'العام الماضي', pSameY: 'نفس الأيام من', pYearB: 'عام', pMonthBefore: 'الشهر الذي قبله',
+    colH: 'تقرير التحصيل', cmpH: 'تقرير المقارنة', pYday: 'أمس', pToday: 'اليوم', pWeek: 'آخر 7 أيام', pMonth: 'هذا الشهر حتى أمس', pMonthNow: 'هذا الشهر حتى الآن', pLastM: 'الشهر الماضي', pYear: 'العام الحالي', pLastY: 'العام الماضي', pSameY: 'نفس الأيام من', pYearB: 'عام', pMonthBefore: 'الشهر الذي قبله',
     pDayBefore: 'اليوم السابق', pPrevWeek: 'الـ7 أيام قبلها', pPrevMonth: 'نفس الأيام من الشهر الماضي',
     cSent: 'إجمالي طلبات التحصيل', cDep: 'أُودع في البنك', cRem: 'المتبقي', cBanked: 'نسبة الإيداع', cWhere: 'أين المتبقي الآن',
     cDeputy: 'بانتظار اعتماد النائب', cPend: 'بانتظار استلام المحصل', cHeld: 'مع المحصلين (لم يُودع)', cMoving: 'بين محصلين', cReturned: 'أُعيد للتصحيح', cDisputed: 'عليه خلاف',
@@ -1137,7 +1137,7 @@ var WA_X_ = {
   en: { btn: { collect: 'Collection report', compare: 'Comparison report', monthly: 'Monthly and growth', mtd: 'Month to date', lastm: 'Last month sales' },
     menu: { mtd: 'From the 1st to yesterday, against the same days last month', lastm: 'The whole of last month, against the month before', collect: 'Sent for collection, banked, remaining, and who holds it', compare: 'Amounts and quantities against the period before', monthly: 'Sales month by month, last 12 months, with the change' },
     mH: 'Sales month by month', mShare: 'of total', mNet: 'Net cash', mBanked: 'Banked', mNotBanked: 'Not banked yet', mGrowth: 'Growth', mAvgGrowth: 'Average monthly growth', mSpan: 'last {n} months', mSpanFew: 'last {n} months', mToDate: 'to {day}', mSameDays: 'vs the same days last month', mTotal: 'Period total', mBest: 'Best month', mAvg: 'Average full month', mNone: 'No sales in these months.', mHint: '💡 For another number of months: "monthly sales 6".',
-    colH: 'Collection report', cmpH: 'Comparison report', pYday: 'yesterday', pToday: 'today', pWeek: 'last 7 days', pMonth: 'this month to yesterday', pLastM: 'last month', pYear: 'This year', pLastY: 'Last year', pSameY: 'the same days of', pYearB: 'the year', pMonthBefore: 'the month before',
+    colH: 'Collection report', cmpH: 'Comparison report', pYday: 'yesterday', pToday: 'today', pWeek: 'last 7 days', pMonth: 'this month to yesterday', pMonthNow: 'this month so far', pLastM: 'last month', pYear: 'This year', pLastY: 'Last year', pSameY: 'the same days of', pYearB: 'the year', pMonthBefore: 'the month before',
     pDayBefore: 'the day before', pPrevWeek: 'the 7 days before', pPrevMonth: 'the same days last month',
     cSent: 'Collection requests, total', cDep: 'Banked', cRem: 'Remaining', cBanked: 'Banked share', cWhere: 'Where the remainder is now',
     cDeputy: 'Waiting for the deputy', cPend: 'Waiting for the collector', cHeld: 'With collectors (not banked)', cMoving: 'Between collectors', cReturned: 'Returned to fix', cDisputed: 'Disputed',
@@ -1147,7 +1147,7 @@ var WA_X_ = {
   ur: { btn: { collect: 'وصولی رپورٹ', compare: 'موازنہ رپورٹ', monthly: 'ماہانہ و ترقی', mtd: 'اس مہینے کی فروخت', lastm: 'پچھلے مہینے کی فروخت' },
     menu: { mtd: 'مہینے کی پہلی سے کل تک، پچھلے مہینے کے انہی دنوں کے مقابلے میں', lastm: 'پورا پچھلا مہینہ، اس سے پہلے والے مہینے کے مقابلے میں', collect: 'وصولی کے لیے بھیجی، جمع، باقی، اور کس کے پاس', compare: 'رقم اور مقدار پچھلی مدت کے مقابلے میں', monthly: 'ہر مہینے کی فروخت، پچھلے 12 مہینے، تبدیلی کے ساتھ' },
     mH: 'مہینہ وار فروخت', mShare: 'کل کا حصہ', mNet: 'خالص نقد', mBanked: 'بینک میں جمع', mNotBanked: 'ابھی جمع نہیں', mGrowth: 'ترقی', mAvgGrowth: 'اوسط ماہانہ ترقی', mSpan: 'پچھلے {n} مہینے', mSpanFew: 'پچھلے {n} مہینے', mToDate: '{day} تک', mSameDays: 'پچھلے مہینے کے انہی دنوں کے مقابلے', mTotal: 'مدت کا کل', mBest: 'بہترین مہینہ', mAvg: 'مکمل مہینے کا اوسط', mNone: 'ان مہینوں میں فروخت نہیں۔', mHint: '💡 دوسری تعداد کے مہینوں کے لیے: «ماہانہ فروخت 6»۔',
-    colH: 'وصولی رپورٹ', cmpH: 'موازنہ رپورٹ', pYday: 'کل', pToday: 'آج', pWeek: 'پچھلے 7 دن', pMonth: 'اس مہینے کل تک', pLastM: 'پچھلا مہینہ', pYear: 'موجودہ سال', pLastY: 'پچھلا سال', pSameY: 'انہی دنوں کا', pYearB: 'سال', pMonthBefore: 'اس سے پہلے کا مہینہ',
+    colH: 'وصولی رپورٹ', cmpH: 'موازنہ رپورٹ', pYday: 'کل', pToday: 'آج', pWeek: 'پچھلے 7 دن', pMonth: 'اس مہینے کل تک', pMonthNow: 'اس مہینے اب تک', pLastM: 'پچھلا مہینہ', pYear: 'موجودہ سال', pLastY: 'پچھلا سال', pSameY: 'انہی دنوں کا', pYearB: 'سال', pMonthBefore: 'اس سے پہلے کا مہینہ',
     pDayBefore: 'اس سے پچھلا دن', pPrevWeek: 'اس سے پہلے کے 7 دن', pPrevMonth: 'پچھلے مہینے کے یہی دن',
     cSent: 'وصولی کی درخواستیں، کل', cDep: 'بینک میں جمع', cRem: 'باقی', cBanked: 'جمع کا تناسب', cWhere: 'باقی اب کہاں ہے',
     cDeputy: 'نائب کی منظوری کا انتظار', cPend: 'کلیکٹر کی وصولی کا انتظار', cHeld: 'کلیکٹرز کے پاس (جمع نہیں)', cMoving: 'کلیکٹرز کے درمیان', cReturned: 'درستی کے لیے واپس', cDisputed: 'تنازعہ',
@@ -1396,11 +1396,13 @@ function waPeriod_(text, T) {
     return { from: lFrom, to: lTo, pFrom: bFrom, pTo: bTo, label: T.pLastM, pLabel: T.pMonthBefore };
   }
   if (/month|شهر|مہینہ|مہینے/.test(s)) {
+    // on the 1st "this month" is the new month, so far: to yesterday would be the whole month before (2027-01-01, the owner)
+    var day1 = today.slice(8) === '01'; if (day1) y = today;
     var mf = y.slice(0, 8) + '01', dd = Number(y.slice(8, 10)), pm = new Date(mf + 'T12:00:00Z');
     pm.setUTCMonth(pm.getUTCMonth() - 1);
     var pmf = pm.toISOString().slice(0, 10), pmEnd = new Date(Date.UTC(pm.getUTCFullYear(), pm.getUTCMonth() + 1, 0)).getUTCDate();
     var pmt = pmf.slice(0, 8) + ('0' + Math.min(dd, pmEnd)).slice(-2);
-    return { from: mf, to: y, pFrom: pmf, pTo: pmt, label: T.pMonth, pLabel: T.pPrevMonth };
+    return { from: mf, to: y, pFrom: pmf, pTo: pmt, label: day1 ? T.pMonthNow : T.pMonth, pLabel: T.pPrevMonth };
   }
   if (/today|اليوم|آج/.test(s)) return { from: today, to: today, pFrom: y, pTo: y, label: T.pToday, pLabel: T.pYday };
   return { from: y, to: y, pFrom: waAddDays_(y, -1), pTo: waAddDays_(y, -1), label: T.pYday, pLabel: T.pDayBefore };
