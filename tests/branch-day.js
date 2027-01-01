@@ -33,6 +33,8 @@ function world(from) {
   w.sell = function (src, q, p) { return w.row(src, { productId: 'G', qty: q, unitPrice: p || 100, cashSales: q * (p || 100) }); };
   w.save = function (rows, x, t) { x = x || {}; var sid = x.sid || 'sub' + (++n); rows.forEach(function (r) { r.submissionId = sid; }); var p = Object.assign({ action: 'importDailyEntries', token: t || w.t.am, branchDay: true, locationId: 'L1', activeAreaId: '', rows: rows, sameDayOk: true, nightOk: true }, x); delete p.sid; var r = w.call(p); if (r.error === 'confirm_required' && !('confirmedNet' in x)) { p.confirmedNet = r.net; r = w.call(p); } r.sid = sid; return r; };
   w.live = function () { c.resetExecMemo_(); return c.readSheet(S.ENTRIES).filter(function (e) { return !e.voided; }); };
+  // what was already typed on the old form when the page's first day was set (from that day it takes nothing)
+  w.old = function (p) { var f = w.call({ action: 'listMeta', token: w.t.adm }).config.branchDayFrom; w.call({ action: 'adminSetConfig', token: w.t.adm, data: { branchDayFrom: '' } }); var r = w.call(p); w.call({ action: 'adminSetConfig', token: w.t.adm, data: { branchDayFrom: f } }); return r; };
   w.photo = function () { return w.call({ action: 'uploadEntryPhoto', token: w.t.am, fileBase64: Buffer.from('x').toString('base64'), fileName: 'a.jpg', fileMime: 'image/jpeg' }).fileId; };
   return w;
 }
@@ -57,6 +59,32 @@ console.log('--- the switch ---');
   r = w.call({ action: 'importDailyEntries', token: w.t.am, rows: [Object.assign(w.sell('SL1', 1), { submissionId: 'o4' })] });
   eq(rowErr(r), 'branch_day_split', 'but a day already entered by car is not doubled by a whole-branch total');
   eq(w.call({ action: 'listMeta', token: w.t.am }).config.branchDayFrom, '', 'the screen is told');
+})();
+
+console.log('--- from the first day the old form takes nothing, from nobody ---');
+(function () {
+  var w = world(null); w.call({ action: 'adminSetConfig', token: w.t.adm, data: { areaManagerBulkUploadEnabled: true } });
+  w.call({ action: 'adminSetConfig', token: w.t.adm, data: { branchDayFrom: w.today } });
+  var k = 0, seen = { am: 1, adm: 1, sm: 1, dr: 1, bw: 1 }, money = { expenseAmount: 50, expenseItemId: 'X', expenseReason: 'fuel' };
+  Object.keys(seen).forEach(function (u) {
+    var src = u === 'dr' ? 'C1' : 'SL1', pos = u === 'bw' ? { sourceType: 'pos', sourceId: 'PS' } : {};
+    [['sales', w.sell(src, 2)], ['money alone', w.row(src, money)]].forEach(function (x) {
+      [w.today].forEach(function (d) {
+        var row = Object.assign({}, x[1], pos, { date: d, submissionId: 'z' + (++k) });
+        var one = w.call(Object.assign({ action: 'createDailyEntry', token: w.t[u] }, row)), file = w.call({ action: 'importDailyEntries', token: w.t[u], rows: [row] });
+        check(!one.ok && ['use_branch_day', 'forbidden'].indexOf(one.error) >= 0, u + ' ' + x[0] + ' one by one is refused (' + one.error + ')');
+        check(!file.created && ['use_branch_day', 'forbidden', ''].indexOf(rowErr(file) || file.error || '') >= 0, u + ' ' + x[0] + ' in a file is refused (' + (rowErr(file) || file.error) + ')');
+      });
+    });
+  });
+  ['am', 'adm', 'dr'].forEach(function (u) { eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t[u], submissionId: 'y' + (++k) }, w.row(u === 'dr' ? 'C1' : 'SL1', money), { date: w.today })).error, 'use_branch_day', u + ': the reason is the closed form, not a right'); });
+  var b = w.call({ action: 'bulkSubmitAreaBatch', token: w.t.am, clusterId: 'A1', activeAreaId: '', rows: [Object.assign(w.sell('SL1', 2), { date: w.today })] });
+  check(!b.ok && JSON.stringify(b).indexOf('use_branch_day') > 0, 'nor the area upload (' + b.error + ')');
+  eq(w.live().length, 0, 'nothing of it is on file');
+  eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t.am, submissionId: 'last' }, w.sell('SL1', 2), { date: w.yest })).ok, true, 'the day before the first one still goes in');
+  eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t.am, submissionId: 'last2' }, w.row('SL1', money), { date: w.yest })).ok, true, 'with its late expense');
+  w.d = w.today; eq(w.save([w.sell('C1', 1)]).created, 1, 'and the page takes the first day');
+  eq(w.save([w.row('SL1', money)]).ok, true, 'and money that turned up later, on its own');
 })();
 
 console.log('--- trap 1: all of it or none of it ---');
@@ -84,22 +112,22 @@ console.log('--- trap 1: all of it or none of it ---');
 console.log('--- traps 2 and 3: nothing is counted twice ---');
 (function () {
   var w = world(); w.save([w.sell('C1', 3)]);
-  var r = w.call({ action: 'importDailyEntries', token: w.t.dr, rows: [Object.assign(w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1', submissionId: 'd1' })] });
+  var r = w.old({ action: 'importDailyEntries', token: w.t.dr, rows: [Object.assign(w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1', submissionId: 'd1' })] });
   eq(rowErr(r), 'day_already_entered', 'the driver cannot add the same car on his device');
-  eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'd2' }, w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1' })).error, 'day_already_entered', 'nor one by one');
-  eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t.dr }, w.sell('C1', 3))).error, 'day_already_entered', 'nor on the car itself, without a form number');
+  eq(w.old(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'd2' }, w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1' })).error, 'day_already_entered', 'nor one by one');
+  eq(w.old(Object.assign({ action: 'createDailyEntry', token: w.t.dr }, w.sell('C1', 3))).error, 'day_already_entered', 'nor on the car itself, without a form number');
   eq(w.call(Object.assign({ action: 'createDailyEntry', token: w.t.sm, submissionId: 'd3' }, w.sell('SL1', 9))).ok, false, 'nor the branch manager a whole-branch total');
   eq(rowErr(w.save([w.sell('C1', 1)])), 'day_already_entered', 'nor the manager the car again');
   eq(w.save([w.sell('C2', 1)]).created, 1, 'a car left out goes in later');
   w = world();
-  w.call({ action: 'importDailyEntries', token: w.t.dr, rows: [Object.assign(w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1', submissionId: 'd1' })] });
+  w.old({ action: 'importDailyEntries', token: w.t.dr, rows: [Object.assign(w.sell('C1', 3), { sourceType: 'pos', sourceId: 'P1', submissionId: 'd1' })] });
   eq(rowErr(w.save([w.sell('C1', 3)])), 'day_already_entered', 'and the manager cannot add a car its driver entered');
   w = world(null);
   var o = w.call({ action: 'importDailyEntries', token: w.t.am, rows: [Object.assign(w.sell('SL1', 9), { submissionId: 'o1' })] }); eq(o.created, 1, 'a whole branch day on the old form');
   w.call({ action: 'adminSetConfig', token: w.t.adm, data: { branchDayFrom: '2026-01-01' } });
   eq(rowErr(w.save([w.sell('C1', 3)])), 'branch_day_whole', 'takes no car on top');
   w = world();
-  w.call(Object.assign({ action: 'createDailyEntry', token: w.t.bw, submissionId: 'b1' }, w.sell('SL1', 2), { sourceType: 'pos', sourceId: 'PS' }));
+  w.old(Object.assign({ action: 'createDailyEntry', token: w.t.bw, submissionId: 'b1' }, w.sell('SL1', 2), { sourceType: 'pos', sourceId: 'PS' }));
   eq(rowErr(w.save([w.sell('SL1', 2)])), 'day_already_entered', 'the store worker entered the store: not again');
   // handed over, still not twice
   w = world(); w.save([w.sell('C1', 3)]);
@@ -113,7 +141,7 @@ console.log('--- trap 4: every open line goes up one way only ---');
 (function () {
   var w = world(), c = w.c;
   w.save([w.sell('SL1', 2), w.sell('C1', 3)]);
-  w.call(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'x1' }, w.sell('C1', 1), { date: w.today }));
+  w.old(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'x1' }, w.sell('C1', 1), { date: w.today }));
   var open = w.live().map(function (e) { return e.id; }), took = {};
   function take(h) { (h && h.ok ? (h.handoffs || [h.handoff]) : []).forEach(function (x) { x.sourceEntryIds.forEach(function (i) { took[i] = (took[i] || 0) + 1; }); }); return h; }
   var hc = take(w.call({ action: 'createHandoff', token: w.t.dr, kind: 'car_to_location', carId: 'C1' }));
@@ -338,7 +366,7 @@ console.log('--- the branch manager on the same page ---');
   function send(w) { return w.call({ action: 'createHandoff', token: w.t.am, kind: 'cluster_to_collector', clusterId: 'A1', locationId: 'L1', activeAreaId: '' }); }
   var w = own(world(), false);
   eq(w.save([w.sell('C1', 1)], {}, w.t.bm1).error, 'forbidden', 'off by default: the page is not theirs'); eq(st(w, 'bm1').error, 'forbidden', 'nor its list');
-  eq(w.call({ action: 'importDailyEntries', token: w.t.bm1, rows: [Object.assign(w.sell('SL1', 1), { submissionId: 'b0' })] }).created, 1, 'and their old form works as before');
+  eq(w.call({ action: 'importDailyEntries', token: w.t.bm1, rows: [Object.assign(w.sell('SL1', 1), { submissionId: 'b0' })] }).created, 0, 'and the old form is closed to them too');
   eq(w.call({ action: 'listMeta', token: w.t.bm1 }).config.branchDayStores, false, 'the screen is told it is off');
   eq(w.call({ action: 'adminSetConfig', token: w.t.am, data: { branchDayStores: true } }).ok, false, 'only head office turns it on');
   w.call({ action: 'adminSetConfig', token: w.t.adm, data: { branchDayStores: 'yes' } }); eq(w.call({ action: 'listMeta', token: w.t.bm1 }).config.branchDayStores, false, 'and only a plain yes does');
@@ -406,7 +434,7 @@ console.log('--- the branch manager on the same page ---');
   // both of them on one day: every line goes up once
   w = own(world());
   w.save([w.sell('C1', 3)], {}, w.t.bm1); eq(w.save([w.sell('SL1', 2), w.sell('C2', 1)]).created, 2, 'the area manager fills in what the branch left out');
-  w.call(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'x1' }, w.sell('C1', 1), { date: w.today }));
+  w.old(Object.assign({ action: 'createDailyEntry', token: w.t.dr, submissionId: 'x1' }, w.sell('C1', 1), { date: w.today }));
   var open = w.live().map(function (e) { return e.id; }), took = {}; function take(x) { (x && x.ok ? x.handoffs || [x.handoff] : []).forEach(function (q) { q.sourceEntryIds.forEach(function (i) { took[i] = (took[i] || 0) + 1; }); }); return x; }
   eq(take(up(w)).handoff.amount, 300, 'the branch sends its car'); eq(take(send(w)).handoffs[0].amount, 300, 'the area manager the rest'); eq(take(w.call({ action: 'createHandoff', token: w.t.dr, kind: 'car_to_location', carId: 'C1' })).handoff.amount, 100, 'the driver their own');
   check(open.length === 4 && open.every(function (i) { return took[i] === 1; }), 'every open line went up exactly once');

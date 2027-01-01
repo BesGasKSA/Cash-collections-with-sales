@@ -1181,11 +1181,12 @@ function branchDayClash_(day, split, r, locationId) {
   }
   return null;
 }
-// the other ways in (the old form, a file, the area upload): from the first branch day the sales of an area
-// manager, and of a branch manager once they have the page, go through it, and nobody's sales double a day already entered on it
+// the other ways in (the old form, a file, the area upload): from the first branch day they take nothing, from
+// nobody, the admin included, sales or money alone (2027-01-01, the owner: "if any one try to enter data after dec 31
+// 2026 cant be"). Money that turns up after a day was sent goes on the next open day. An earlier day is never doubled.
 function branchDayGuard_(user, r, locationId) {
+  if (branchDayOn_(r.date)) return { ok: false, error: 'use_branch_day' };
   if (!entryHasSales_(r)) return null;
-  if (branchDayUser_(user) && branchDayOn_(r.date)) return { ok: false, error: 'use_branch_day' };
   var x = exec_(), k = 'bdDay_' + r.date + '_' + version_(SHEETS.ENTRIES);
   var day = x[k] || (x[k] = branchDayIndex_(r.date));
   return branchDayClash_(day, false, r, locationId);
