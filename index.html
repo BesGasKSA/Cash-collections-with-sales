@@ -7941,7 +7941,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-01 22:15 · b9b6360';
+var BUILD_ID = '2027-01-01 22:25 · ac7a192';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -9131,21 +9131,21 @@ var L = {
 // The daily purchasing plan (2027-01-01)
 (function(){
   var X = {
-    en: { nav_purchasePlan:'Purchasing plan', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
+    en: { car_pos:'Card machine', nav_purchasePlan:'Purchasing plan', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
       pur_h1:'To buy on {d}', pur_h0:'Needed for {d}', pur_cyl:'cylinders', pur_lots:'{n} lots of {l}.', pur_cov1:'Covers the sales of {a}.', pur_cov2:'Covers the sales of {a} and {b}.', pur_closed:'Branches do not buy on {d}. The purchase of the day before covers it.', pur_goTo:'Go to {d}',
       pur_got:'Already bought', pur_gotS:'Bought', pur_left:'Still to buy', pur_stale1:'1 branch has no figure: its last days are not entered.', pur_staleN:'{n} branches have no figure: their last days are not entered.', pur_late1:'1 branch has not entered {d}. Its expected sales are used for that day.', pur_lateN:'{n} branches have not entered {d}. Their expected sales are used for that day.',
       pur_search:'Find a branch', pur_area:'Area', pur_allAreas:'All areas', pur_only:'Only what is still to buy', pur_branch:'Branch', pur_total:'Total', pur_done:'All bought', pur_enough:'Enough in stock', pur_lastDay:'Last day entered: {d}', pur_noDays:'No sales entered', pur_staleP:'Enter the missing days of this branch first. A quantity without them would be a guess.', pur_allDone:'Nothing left to buy.', pur_noMatch:'No branch matches.',
       pur_exp:'Expected sales, {d}', pur_safety:'Safety quantity', pur_held:'At least this many filled on hand', pur_have:'Filled on hand', pur_sProven:'From purchases less sales, last four weeks', pur_sTyped:'Counted this morning', pur_sCount:'From the count approved on {d}', pur_sCountS:'From an approved count', pur_miss:'Missing', pur_buy:'Buy', pur_buyL:'Buy {n} x {l}', pur_sold:'Sold {d}:', pur_week:'Average of the last seven days:', pur_below:'The system stock of this item is {n} below zero, so a purchase or a transfer is missing. This plan does not use that figure.',
       pur_count:'Filled cylinders counted, {d} morning', pur_badCount:'Type whole cylinders only.', pur_other:'Other items', pur_otherS:'Sold {s} in seven days, bought {b}.', pur_newCyl:'New cylinders.', pur_otherP:'What the last seven days sold and did not buy again.', pur_acc:'Over the last {n} days this forecast was off by {t}% on the total, and by {l}% on a single branch and item. The safety quantity covers that.', pur_knows:'It knows each weekday and the last week. It does not know Ramadan, holidays or the weather yet.',
       pur_qty:'qty', pur_item:'Item', pur_need:'Expected sales', pur_from:'Stock from', pur_lot:'Lot', pur_sold7:'Sold in 7 days', pur_got7:'Bought in 7 days', pur_shOrder:'Order', pur_shHow:'How it is worked out' },
-    ar: { nav_purchasePlan:'خطة الشراء', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
+    ar: { car_pos:'جهاز نقاط البيع', nav_purchasePlan:'خطة الشراء', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
       pur_h1:'المطلوب شراؤه يوم {d}', pur_h0:'المطلوب ليوم {d}', pur_cyl:'أسطوانة', pur_lots:'{n} دفعة، كل دفعة {l}.', pur_cov1:'تغطي مبيعات {a}.', pur_cov2:'تغطي مبيعات {a} و{b}.', pur_closed:'لا تشتري الفروع يوم {d}. شراء اليوم السابق يغطيه.', pur_goTo:'الانتقال إلى {d}',
       pur_got:'تم شراؤه', pur_gotS:'تم شراء', pur_left:'المتبقي للشراء', pur_stale1:'فرع واحد بلا رقم: أيامه الأخيرة غير مُدخلة.', pur_staleN:'عدد الفروع بلا رقم: {n}. أيامها الأخيرة غير مُدخلة.', pur_late1:'فرع واحد لم يُدخل يوم {d}. استُخدمت مبيعاته المتوقعة لذلك اليوم.', pur_lateN:'عدد الفروع التي لم تُدخل يوم {d}: {n}. استُخدمت مبيعاتها المتوقعة لذلك اليوم.',
       pur_search:'ابحث عن فرع', pur_area:'المنطقة', pur_allAreas:'كل المناطق', pur_only:'المتبقي للشراء فقط', pur_branch:'الفرع', pur_total:'الإجمالي', pur_done:'تم الشراء', pur_enough:'المخزون يكفي', pur_lastDay:'آخر يوم مُدخل: {d}', pur_noDays:'لا توجد مبيعات مُدخلة', pur_staleP:'أدخل الأيام الناقصة لهذا الفرع أولًا. الكمية بدونها تخمين.', pur_allDone:'لا يوجد متبقٍ للشراء.', pur_noMatch:'لا يوجد فرع مطابق.',
       pur_exp:'المبيعات المتوقعة، {d}', pur_safety:'كمية الاحتياط', pur_held:'المليان الموجود على الأقل', pur_have:'المليان الموجود', pur_sProven:'من المشتريات ناقص المبيعات، آخر أربعة أسابيع', pur_sTyped:'جرد هذا الصباح', pur_sCount:'من الجرد المعتمد في {d}', pur_sCountS:'من جرد معتمد', pur_miss:'الناقص', pur_buy:'الشراء', pur_buyL:'الشراء {n} × {l}', pur_sold:'مبيعات {d}:', pur_week:'متوسط آخر سبعة أيام:', pur_below:'مخزون هذا الصنف في النظام أقل من الصفر بمقدار {n}، أي أن هناك شراء أو نقلًا غير مسجل. هذه الخطة لا تستخدم ذلك الرقم.',
       pur_count:'عدد المليان بالجرد، صباح {d}', pur_badCount:'اكتب عدد أسطوانات صحيحًا فقط.', pur_other:'أصناف أخرى', pur_otherS:'بيع {s} في سبعة أيام، وتم شراء {b}.', pur_newCyl:'أسطوانات جديدة.', pur_otherP:'ما بيع في آخر سبعة أيام ولم يُشترَ بدله.', pur_acc:'في آخر {n} يومًا كان فرق التوقع {t}% على الإجمالي و{l}% على الصنف الواحد في الفرع الواحد. كمية الاحتياط تغطي ذلك.', pur_knows:'التوقع يعرف أيام الأسبوع والأسبوع الأخير، ولا يعرف رمضان أو الإجازات أو الطقس بعد.',
       pur_qty:'كمية', pur_item:'الصنف', pur_need:'المبيعات المتوقعة', pur_from:'مصدر المخزون', pur_lot:'الدفعة', pur_sold7:'المبيع في 7 أيام', pur_got7:'المشترى في 7 أيام', pur_shOrder:'الطلب', pur_shHow:'طريقة الحساب' },
-    ur: { nav_purchasePlan:'خریداری کا منصوبہ', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
+    ur: { car_pos:'کارڈ مشین', nav_purchasePlan:'خریداری کا منصوبہ', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
       pur_h1:'{d} کو خریدنا ہے', pur_h0:'{d} کی ضرورت', pur_cyl:'سلنڈر', pur_lots:'{n} کھیپ، ہر کھیپ {l}۔', pur_cov1:'{a} کی فروخت کے لیے کافی۔', pur_cov2:'{a} اور {b} کی فروخت کے لیے کافی۔', pur_closed:'برانچیں {d} کو خریداری نہیں کرتیں۔ ایک دن پہلے کی خریداری اسے پورا کرتی ہے۔', pur_goTo:'{d} پر جائیں',
       pur_got:'خریدا جا چکا', pur_gotS:'خریدا', pur_left:'خریدنا باقی', pur_stale1:'1 برانچ کا عدد نہیں: اس کے آخری دن درج نہیں ہیں۔', pur_staleN:'{n} برانچوں کا عدد نہیں: ان کے آخری دن درج نہیں ہیں۔', pur_late1:'1 برانچ نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔', pur_lateN:'{n} برانچوں نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔',
       pur_search:'برانچ تلاش کریں', pur_area:'ایریا', pur_allAreas:'تمام ایریاز', pur_only:'صرف جو خریدنا باقی ہے', pur_branch:'برانچ', pur_total:'کل', pur_done:'سب خرید لیا', pur_enough:'اسٹاک کافی ہے', pur_lastDay:'آخری درج دن: {d}', pur_noDays:'کوئی فروخت درج نہیں', pur_staleP:'پہلے اس برانچ کے رہ جانے والے دن درج کریں۔ ان کے بغیر مقدار صرف اندازہ ہوگی۔', pur_allDone:'خریدنے کو کچھ باقی نہیں۔', pur_noMatch:'کوئی برانچ نہیں ملی۔',
@@ -41481,7 +41481,7 @@ var ENTITY_FIELDS = {
     {k:'label', l:'admin_carLabel'},
     {k:'plate', l:'bsr_f_plate'},
     {k:'driverUserId', l:'admin_driver', pick:'users', pickLabel:function(x){return x.name;}, pickFilter:function(x){return x.role==='driver';}}
-  ], cols:['label','plate','locationId','driverUserId'] },
+  ], cols:['label','plate','carPos','locationId','driverUserId'] },
   pos: { addKey:'admin_addPos', fields:[
     {k:'ownerType', l:'admin_ownerType', options:[['store','admin_stores'],['car','admin_cars']]},
     {k:'ownerId', l:'admin_owner'},
@@ -42091,6 +42091,7 @@ function pmRows_(){
   PM_MEMO_ = { meta: meta, rows: rows, n: ranked.length };
   return rows;
 }
+function carPosOf_(c){ return ((state.meta || {}).pos || []).filter(function(p){ return p.ownerType === 'car' && p.ownerId === c.id && p.active !== false; }); }
 function fieldDisplay_(kind, item, c){
   var spec = ENTITY_FIELDS[kind], meta = state.meta || {};
   if (kind === 'product' && (PM_COLS_.indexOf(c) >= 0 || PM_EXTRA_.indexOf(c) >= 0)) {
@@ -42102,6 +42103,9 @@ function fieldDisplay_(kind, item, c){
     if (c === 'marginPct') return pr.pct != null ? anPctTxt_(pr.pct) : '—';
     return pr.rank ? pr.rank + ' / ' + PM_MEMO_.n : '—';
   }
+  // the plate as typed, else the one in the name of the car's card machine; and the number of every machine on the car (2027-01-01)
+  if (kind === 'car' && c === 'plate') return carPlate_(item) || '—';
+  if (kind === 'car' && c === 'carPos') return carPosOf_(item).map(function(p){ return p.posId || p.label || p.code; }).join(' · ') || '—';
   if (kind === 'pos' && c === 'owner') return posOwnerName_(item) + ' — ' + locationName(posOwnerLocationId_(item));
   if (kind === 'pos' && c === 'locationId') return locationName(posOwnerLocationId_(item));
   if (kind === 'pos' && c === 'holder') return item.assignedUserId ? userName(item.assignedUserId) : (item.holderName ? item.holderName + (item.holderIqama ? ' · ' + item.holderIqama : '') : '—');
@@ -42133,6 +42137,7 @@ function fieldLabel_(kind, c){
   if (kind === 'pos' && c === 'owner') return t('admin_owner');
   if (c === 'branches') return t('chain_branches');
   if (c === 'collectors') return t('pf_collectors');
+  if (c === 'carPos') return t('car_pos');
   if (c === 'areaManager') return t('admin_clusterManager');
   if (c === 'holder') return t('pos_holder');
   if (c === 'code') return t(kind === 'customer' ? 'cu_code' : 'rec_code');
@@ -42685,7 +42690,7 @@ function renderAdminEntity(content, kind){
       return '<td data-label="'+esc(fieldLabel_(kind, c))+'"'+(i===1?' class="ent-name"':'')+'>'+(off ? '<span class="us-badge disabled">'+esc(v)+'</span>' : esc(v))+'</td>';
     }).join('');
     var tr = el('<tr class="pf-row" tabindex="0">'+cells+'<td class="col-actions"></td></tr>');
-    tr.dataset.text = cols.map(function(c){ return fieldDisplay_(kind, item, c); }).join(' ').toLowerCase();
+    tr.dataset.text = (cols.map(function(c){ return fieldDisplay_(kind, item, c); }).join(' ') + (kind === 'car' ? ' ' + carPosOf_(item).map(function(p){ return p.label || ''; }).join(' ') : '')).toLowerCase();
     if (brGroup) { tr.dataset.city = brCityOf_(item); tr.dataset.area = brAreaOf_(item); }
     var acts = el('<div class="us-acts"></div>');
     var openBtn = el('<button type="button" class="ico-btn" title="'+esc(t('pf_open'))+'" aria-label="'+esc(t('pf_open'))+'">'+icon_('pencilEdit')+'</button>');
