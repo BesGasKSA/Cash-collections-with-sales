@@ -7226,6 +7226,7 @@
   @media (prefers-reduced-motion:reduce){.pur-row .ic2{transition:none}}
   .ady{--al:var(--border);--as:var(--green-pale);padding-bottom:150px}
   .ady .n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  .ady-cu{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:end}.ady-cuno{margin:6px 0 0!important;color:#8F5A0C!important;font-size:.875rem}@media (max-width:480px){.ady-cu{grid-template-columns:104px minmax(0,1fr)}}
   .ady-top{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:14px}
   .ady-top .ady-prog{margin:0;margin-inline-end:auto;font-size:19px;font-weight:600;line-height:1.3;border:0;padding:0;display:block}.ady-top h2:before,.ady h2 .ic2,.ady-dlg h2 .ic2{display:none}
   .ady-day{display:flex;align-items:center;gap:6px}.ady-day button{width:44px;height:44px;border:1px solid var(--al);border-radius:9px;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
@@ -7941,7 +7942,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-01 22:25 · ac7a192';
+var BUILD_ID = '2027-01-01 23:13 · b1d10ee';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -9131,21 +9132,21 @@ var L = {
 // The daily purchasing plan (2027-01-01)
 (function(){
   var X = {
-    en: { car_pos:'Card machine', nav_purchasePlan:'Purchasing plan', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
+    en: { ady_cuNo:'Customer no.', ady_cuNone:'No active customer has number {n}.', car_pos:'Card machine', nav_purchasePlan:'Purchasing plan', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
       pur_h1:'To buy on {d}', pur_h0:'Needed for {d}', pur_cyl:'cylinders', pur_lots:'{n} lots of {l}.', pur_cov1:'Covers the sales of {a}.', pur_cov2:'Covers the sales of {a} and {b}.', pur_closed:'Branches do not buy on {d}. The purchase of the day before covers it.', pur_goTo:'Go to {d}',
       pur_got:'Already bought', pur_gotS:'Bought', pur_left:'Still to buy', pur_stale1:'1 branch has no figure: its last days are not entered.', pur_staleN:'{n} branches have no figure: their last days are not entered.', pur_late1:'1 branch has not entered {d}. Its expected sales are used for that day.', pur_lateN:'{n} branches have not entered {d}. Their expected sales are used for that day.',
       pur_search:'Find a branch', pur_area:'Area', pur_allAreas:'All areas', pur_only:'Only what is still to buy', pur_branch:'Branch', pur_total:'Total', pur_done:'All bought', pur_enough:'Enough in stock', pur_lastDay:'Last day entered: {d}', pur_noDays:'No sales entered', pur_staleP:'Enter the missing days of this branch first. A quantity without them would be a guess.', pur_allDone:'Nothing left to buy.', pur_noMatch:'No branch matches.',
       pur_exp:'Expected sales, {d}', pur_safety:'Safety quantity', pur_held:'At least this many filled on hand', pur_have:'Filled on hand', pur_sProven:'From purchases less sales, last four weeks', pur_sTyped:'Counted this morning', pur_sCount:'From the count approved on {d}', pur_sCountS:'From an approved count', pur_miss:'Missing', pur_buy:'Buy', pur_buyL:'Buy {n} x {l}', pur_sold:'Sold {d}:', pur_week:'Average of the last seven days:', pur_below:'The system stock of this item is {n} below zero, so a purchase or a transfer is missing. This plan does not use that figure.',
       pur_count:'Filled cylinders counted, {d} morning', pur_badCount:'Type whole cylinders only.', pur_other:'Other items', pur_otherS:'Sold {s} in seven days, bought {b}.', pur_newCyl:'New cylinders.', pur_otherP:'What the last seven days sold and did not buy again.', pur_acc:'Over the last {n} days this forecast was off by {t}% on the total, and by {l}% on a single branch and item. The safety quantity covers that.', pur_knows:'It knows each weekday and the last week. It does not know Ramadan, holidays or the weather yet.',
       pur_qty:'qty', pur_item:'Item', pur_need:'Expected sales', pur_from:'Stock from', pur_lot:'Lot', pur_sold7:'Sold in 7 days', pur_got7:'Bought in 7 days', pur_shOrder:'Order', pur_shHow:'How it is worked out' },
-    ar: { car_pos:'جهاز نقاط البيع', nav_purchasePlan:'خطة الشراء', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
+    ar: { ady_cuNo:'رقم العميل', ady_cuNone:'لا يوجد عميل نشط بالرقم {n}.', car_pos:'جهاز نقاط البيع', nav_purchasePlan:'خطة الشراء', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
       pur_h1:'المطلوب شراؤه يوم {d}', pur_h0:'المطلوب ليوم {d}', pur_cyl:'أسطوانة', pur_lots:'{n} دفعة، كل دفعة {l}.', pur_cov1:'تغطي مبيعات {a}.', pur_cov2:'تغطي مبيعات {a} و{b}.', pur_closed:'لا تشتري الفروع يوم {d}. شراء اليوم السابق يغطيه.', pur_goTo:'الانتقال إلى {d}',
       pur_got:'تم شراؤه', pur_gotS:'تم شراء', pur_left:'المتبقي للشراء', pur_stale1:'فرع واحد بلا رقم: أيامه الأخيرة غير مُدخلة.', pur_staleN:'عدد الفروع بلا رقم: {n}. أيامها الأخيرة غير مُدخلة.', pur_late1:'فرع واحد لم يُدخل يوم {d}. استُخدمت مبيعاته المتوقعة لذلك اليوم.', pur_lateN:'عدد الفروع التي لم تُدخل يوم {d}: {n}. استُخدمت مبيعاتها المتوقعة لذلك اليوم.',
       pur_search:'ابحث عن فرع', pur_area:'المنطقة', pur_allAreas:'كل المناطق', pur_only:'المتبقي للشراء فقط', pur_branch:'الفرع', pur_total:'الإجمالي', pur_done:'تم الشراء', pur_enough:'المخزون يكفي', pur_lastDay:'آخر يوم مُدخل: {d}', pur_noDays:'لا توجد مبيعات مُدخلة', pur_staleP:'أدخل الأيام الناقصة لهذا الفرع أولًا. الكمية بدونها تخمين.', pur_allDone:'لا يوجد متبقٍ للشراء.', pur_noMatch:'لا يوجد فرع مطابق.',
       pur_exp:'المبيعات المتوقعة، {d}', pur_safety:'كمية الاحتياط', pur_held:'المليان الموجود على الأقل', pur_have:'المليان الموجود', pur_sProven:'من المشتريات ناقص المبيعات، آخر أربعة أسابيع', pur_sTyped:'جرد هذا الصباح', pur_sCount:'من الجرد المعتمد في {d}', pur_sCountS:'من جرد معتمد', pur_miss:'الناقص', pur_buy:'الشراء', pur_buyL:'الشراء {n} × {l}', pur_sold:'مبيعات {d}:', pur_week:'متوسط آخر سبعة أيام:', pur_below:'مخزون هذا الصنف في النظام أقل من الصفر بمقدار {n}، أي أن هناك شراء أو نقلًا غير مسجل. هذه الخطة لا تستخدم ذلك الرقم.',
       pur_count:'عدد المليان بالجرد، صباح {d}', pur_badCount:'اكتب عدد أسطوانات صحيحًا فقط.', pur_other:'أصناف أخرى', pur_otherS:'بيع {s} في سبعة أيام، وتم شراء {b}.', pur_newCyl:'أسطوانات جديدة.', pur_otherP:'ما بيع في آخر سبعة أيام ولم يُشترَ بدله.', pur_acc:'في آخر {n} يومًا كان فرق التوقع {t}% على الإجمالي و{l}% على الصنف الواحد في الفرع الواحد. كمية الاحتياط تغطي ذلك.', pur_knows:'التوقع يعرف أيام الأسبوع والأسبوع الأخير، ولا يعرف رمضان أو الإجازات أو الطقس بعد.',
       pur_qty:'كمية', pur_item:'الصنف', pur_need:'المبيعات المتوقعة', pur_from:'مصدر المخزون', pur_lot:'الدفعة', pur_sold7:'المبيع في 7 أيام', pur_got7:'المشترى في 7 أيام', pur_shOrder:'الطلب', pur_shHow:'طريقة الحساب' },
-    ur: { car_pos:'کارڈ مشین', nav_purchasePlan:'خریداری کا منصوبہ', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
+    ur: { ady_cuNo:'کسٹمر نمبر', ady_cuNone:'نمبر {n} کا کوئی فعال کسٹمر نہیں۔', car_pos:'کارڈ مشین', nav_purchasePlan:'خریداری کا منصوبہ', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
       pur_h1:'{d} کو خریدنا ہے', pur_h0:'{d} کی ضرورت', pur_cyl:'سلنڈر', pur_lots:'{n} کھیپ، ہر کھیپ {l}۔', pur_cov1:'{a} کی فروخت کے لیے کافی۔', pur_cov2:'{a} اور {b} کی فروخت کے لیے کافی۔', pur_closed:'برانچیں {d} کو خریداری نہیں کرتیں۔ ایک دن پہلے کی خریداری اسے پورا کرتی ہے۔', pur_goTo:'{d} پر جائیں',
       pur_got:'خریدا جا چکا', pur_gotS:'خریدا', pur_left:'خریدنا باقی', pur_stale1:'1 برانچ کا عدد نہیں: اس کے آخری دن درج نہیں ہیں۔', pur_staleN:'{n} برانچوں کا عدد نہیں: ان کے آخری دن درج نہیں ہیں۔', pur_late1:'1 برانچ نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔', pur_lateN:'{n} برانچوں نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔',
       pur_search:'برانچ تلاش کریں', pur_area:'ایریا', pur_allAreas:'تمام ایریاز', pur_only:'صرف جو خریدنا باقی ہے', pur_branch:'برانچ', pur_total:'کل', pur_done:'سب خرید لیا', pur_enough:'اسٹاک کافی ہے', pur_lastDay:'آخری درج دن: {d}', pur_noDays:'کوئی فروخت درج نہیں', pur_staleP:'پہلے اس برانچ کے رہ جانے والے دن درج کریں۔ ان کے بغیر مقدار صرف اندازہ ہوگی۔', pur_allDone:'خریدنے کو کچھ باقی نہیں۔', pur_noMatch:'کوئی برانچ نہیں ملی۔',
@@ -23612,7 +23613,7 @@ function ddScan_(root){
 function ddEsc_(x){ return String(x).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
 function ddNorm_(x){
   // match Arabic regardless of hamza forms and taa marbuta
-  return String(x || '').toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').trim();
+  return String(x || '').toLowerCase().replace(/[٠-٩۰-۹]/g, function(d){ return d.charCodeAt(0) & 15; }).replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').trim();
 }
 // Mirrors normalizeName_ on the server: how two customer or city names are
 // compared, so the import preview flags exactly what the server will skip.
@@ -23755,8 +23756,11 @@ function ddOpen_(sel){
     var term = q ? ddNorm_(q.value) : '';
     shown = [];
     ul.innerHTML = '';
-    var lastGrp;
-    opts.forEach(function(o, i){
+    var lastGrp, rank = opts.map(function(o, i){ return i; });
+    // a list of customers: a number typed brings the one with exactly that number to the top
+    if (/^\d+$/.test(term) && sel.hasAttribute('data-ids')) { var hit = rank.filter(function(i){ var m = /^CUS-(\d+)/.exec(opts[i].textContent); return m && Number(m[1]) === Number(term); }); rank = hit.concat(rank.filter(function(i){ return hit.indexOf(i) < 0; })); }
+    rank.forEach(function(i){
+      var o = opts[i];
       var text = o.textContent, g = grpOf(o);
       if (term && ddNorm_(text).indexOf(term) < 0 && !(g && ddNorm_(g).indexOf(term) >= 0)) return;
       if (g !== lastGrp) {
@@ -28161,14 +28165,32 @@ function adyPriceDlg_(root, b){
   });
 }
 function adyMonText_(m){
-  var c = m.cust ? (byId(state.meta.customers, m.cust) || {}).name || '' : '', it = m.k === 'expense' ? byId(state.meta.expenseItems, m.item) : m.k === 'other' ? byId(state.meta.incomeItems, m.item) : null;
+  var c = m.cust ? adyCuNm_(byId(state.meta.customers, m.cust)) : '', it = m.k === 'expense' ? byId(state.meta.expenseItems, m.item) : m.k === 'other' ? byId(state.meta.incomeItems, m.item) : null;
   return [c, it ? it.name : '', m.k === 'discount' ? t('disc_r_' + m.item) !== 'disc_r_' + m.item ? t('disc_r_' + m.item) : m.item : '', m.ref || '', m.items ? m.items.map(function(i){ return productName_(i.p) + ' × ' + i.q; }).join('، ') : '', m.why || ''].filter(Boolean).join(', ');
 }
 function adyOpts_(list, one){ list = (list || []).filter(function(x){ return x.active !== false; }); return (one && list.length === 1 ? '' : '<option value=""></option>') + list.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join(''); }
+// a customer by number or by name (2027-01-02, the owner: easy access by customer ID): 12, 0012 and CUS-0012 all find CUS-0012
+function adyCuNo_(c){ var m = /(\d+)\D*$/.exec(String(c && c.code || '')); return m ? Number(m[1]) : null; }
+function adyCuNm_(c){ return c ? (c.code ? c.code + ' · ' : '') + (c.name || '') : ''; }
+function adyCustF_(){
+  var l = ((state.meta || {}).customers || []).filter(function(c){ return c.active !== false; }).slice().sort(function(a, b){ return (adyCuNo_(a) || 1e9) - (adyCuNo_(b) || 1e9); });
+  return '<div class="ady-cu">' + adyField_('ady_cuNo', '<input class="dCn n" inputmode="numeric" autocomplete="off" dir="ltr">') + adyField_('ady_customer', '<select class="dCu" data-ids><option value=""></option>' + ccPickOpts_(l, adyCuNm_) + '</select>') + '</div><p class="ady-cuno" role="status" hidden></p>';
+}
+function adyCustWire_(ov){
+  var n = qs('.dCn', ov), s = qs('.dCu', ov), m = qs('.ady-cuno', ov); if (!n || !s) return;
+  function no(c){ var x = adyCuNo_(c); return x == null ? '' : String(x); }
+  n.addEventListener('input', function(){
+    var x = String(n.value).replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).trim(), g = /^(?:cus)?[\s-]*(\d+)$/i.exec(x);
+    var c = g ? ((state.meta || {}).customers || []).filter(function(y){ return y.active !== false && adyCuNo_(y) === Number(g[1]); })[0] : null, was = s.value;
+    s.value = c ? c.id : ''; m.hidden = !x || !!c; m.textContent = m.hidden ? '' : adyFill_('ady_cuNone', { n: x });
+    if (s.value !== was) s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  s.addEventListener('change', function(){ if (document.activeElement === n) return; n.value = no(byId(state.meta.customers, s.value)); m.hidden = true; });
+}
 function adyMonDlg_(root, b, k){
   var d = adyD_(b), M = state.meta, slip = null, items = [];
-  var f = { other: adyField_('ady_item', '<select class="dI">' + adyOpts_(M.incomeItems) + '</select>') + '<div class="dCw" hidden>' + adyField_('ady_customer', '<select class="dCu">' + adyOpts_(M.customers) + '</select>') + '</div>' + '<div class="two">' + adyField_('ady_amount', adyInp_('dA', 'decimal')) + adyField_('ady_reason', adyInp_('dW')) + '</div>',
-    credit: adyField_('ady_customer', '<select class="dCu">' + adyOpts_(M.customers) + '</select>') + '<div class="dIts"></div>' + adyField_('ady_product', '<select class="dP">' + adyProdOpts_() + '</select>') + '<div class="two">' + adyField_('ady_qty', adyInp_('dQ', 'decimal')) + adyField_('ady_price', adyInp_('dU', 'decimal')) + '</div><button type="button" class="ady-b dItem" style="margin-top:10px">' + esc(t('ady_add')) + '</button>',
+  var f = { other: adyField_('ady_item', '<select class="dI">' + adyOpts_(M.incomeItems) + '</select>') + '<div class="dCw" hidden>' + adyCustF_() + '</div>' + '<div class="two">' + adyField_('ady_amount', adyInp_('dA', 'decimal')) + adyField_('ady_reason', adyInp_('dW')) + '</div>',
+    credit: adyCustF_() + '<div class="dIts"></div>' + adyField_('ady_product', '<select class="dP">' + adyProdOpts_() + '</select>') + '<div class="two">' + adyField_('ady_qty', adyInp_('dQ', 'decimal')) + adyField_('ady_price', adyInp_('dU', 'decimal')) + '</div><button type="button" class="ady-b dItem" style="margin-top:10px">' + esc(t('ady_add')) + '</button>',
     expense: adyField_('ady_item', '<select class="dI">' + adyOpts_(M.expenseItems) + '</select>') + '<div class="two">' + adyField_('ady_amount', adyInp_('dA', 'decimal')) + adyField_('ady_reason', adyInp_('dW')) + '</div>',
     discount: '<div class="two">' + adyField_('ady_amount', adyInp_('dA', 'decimal')) + adyField_('ady_reason', '<select class="dI"><option value=""></option>' + ADY_REASONS_.map(function(x){ return '<option value="' + x + '">' + esc(adyDisc_(x)) + '</option>'; }).join('') + '</select>') + '</div>' + adyField_('ady_note', adyInp_('dW')),
     transfer: adyField_('ady_trWho', '<select class="dI"><option value="">' + esc(t('ady_trNeed')) + '</option><option value="normal">' + esc(t('ady_trNo')) + '</option>' + (adyChannel_() ? '<option value="channel">' + esc(t('ady_trSq')) + '</option>' : '') + '</select>') + '<div class="dSlip" style="margin-top:14px"></div><div class="dSay" role="status"></div><div class="two">' + adyField_('ady_amount', adyInp_('dA', 'decimal')) + adyField_('ady_trRef', adyInp_('dR')) + '</div>' + adyField_('ady_note', adyInp_('dW')),
@@ -28204,6 +28226,7 @@ function adyMonDlg_(root, b, k){
     ov.addEventListener('input', function(e){ if (e.target.matches('.dA,.dR')) say(); });
     ov.addEventListener('click', function(e){ var u = e.target.closest('.dUse'); if (!u) return; qs('.dA', ov).value = u.dataset.v; if (u.dataset.r && !v('.dR')) qs('.dR', ov).value = u.dataset.r; say(); });
   }
+  adyCustWire_(ov);
   if (k === 'other') qs('.dI', ov).addEventListener('change', function(){ var it = byId(M.incomeItems, this.value); qs('.dCw', ov).hidden = !(it && it.system === 'customer_payment'); });
   function v(s){ var x = qs(s, ov); return x ? String(x.value || '').trim() : ''; }
   function mine(){ return d.mon.filter(function(m){ return adyIsK_(m, k); }); }
@@ -28227,7 +28250,7 @@ function adyMonDlg_(root, b, k){
     if (k === 'discount') { m.item = v('.dI'); if (!m.item) return no('discount_reason_required'); }
     if (k === 'transfer') { var tk = v('.dI'), ch = adyChannel_(); if (!tk) { adyErr_(ov, t('ady_trNeed')); return false; } if (tk === 'channel') { if (!ch) return no('invalid_channel'); m.k = 'channel'; m.item = ch.id; } m.ref = v('.dR'); if (slip.busy()) { adyErr_(ov, t('slip_waitUpload')); return false; } m.photo = slip.id() || ''; if (!m.photo) { slip.flag(); adyErr_(ov, t('ady_trNoSlip')); return false; } m.chk = chkOf(m.a, m.ref); if (rc.rd) rc.m = m; }
     if (k === 'deposit') { m.ref = v('.dR'); if (!m.ref) return no('deposit_needs_reference'); if (slip.busy()) { adyErr_(ov, t('slip_waitUpload')); return false; } m.photo = slip.id(); if (!m.photo) { slip.flag(); return no('deposit_needs_photo'); } slip.reset(); }
-    d.mon.push(m); if (k === 'transfer') { rc = { id: '' }; slip.reset(); say(); } items = []; if (k === 'credit') its(); adyKeep_(); adyErr_(ov, ''); qsa('input[type=text]', ov).forEach(function(i){ i.value = ''; }); qsa('select', ov).forEach(function(s){ s.value = ''; }); if (k === 'other') qs('.dCw', ov).hidden = true; list(); return true;
+    d.mon.push(m); if (k === 'transfer') { rc = { id: '' }; slip.reset(); say(); } items = []; if (k === 'credit') its(); adyKeep_(); adyErr_(ov, ''); qsa('input[type=text],.dCn', ov).forEach(function(i){ i.value = ''; }); qsa('select', ov).forEach(function(s){ s.value = ''; }); if (k === 'other') qs('.dCw', ov).hidden = true; list(); return true;
   }
   qs('.dAdd', ov).addEventListener('click', add);
   ov.addEventListener('click', function(e){ var x = e.target.closest('[data-rm]'), y = e.target.closest('[data-ri]'); if (x) { d.mon.splice(d.mon.indexOf(mine()[+x.dataset.rm]), 1); adyKeep_(); list(); } if (y) { items.splice(+y.dataset.ri, 1); its(); } });
