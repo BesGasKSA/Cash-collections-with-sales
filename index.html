@@ -33403,7 +33403,7 @@ function oskFlagRow_(r, f, place, max){
 }
 // every table as sheets for Excel and PDF
 function oskSheets_(r, place){
-  var V = oskView_(r, place), C = r.costShown, where = place ? oskPlaceName_(r, place) : t('osk_all'), note = where + ' · ' + t('osk_at').replace('{t}', fmtStamp_(r.at));
+  var V = oskView_(r, place), C = r.costShown, where = place ? oskPlaceName_(r, place) : t('osk_all'), note = where + ' · ' + t('osk_at').replace('{t}', oskStamp_(r.at));
   var P = {}; r.products.forEach(function(p){ P[p.id] = p; });
   function cut(row, money){ return C ? row.concat(money) : row; }
   var tot = t('rp_total'), sh = [];
@@ -33424,7 +33424,9 @@ function oskSheets_(r, place){
   sh.forEach(function(x){ x.intCols = x.rows[0].map(function(h, i){ return i; }).filter(function(i){ return qc.indexOf(x.rows[0][i]) >= 0 && x.rows.slice(1).every(function(r){ return typeof r[i] !== 'number' || r[i] % 1 === 0; }); }); });
   return sh;
 }
-function oskTime_(iso){ return '\u2066' + fmtStamp_(iso) + '\u2069'; }   // a date keeps its order inside Arabic and Urdu
+// Odoo's times are Riyadh times, whatever clock the reader's device keeps (Riyadh is UTC+3 all year)
+function oskStamp_(iso){ var d = new Date(iso); return isNaN(d) ? String(iso || '') : new Date(d.getTime() + 10800000).toISOString().slice(0, 16).replace('T', ' '); }
+function oskTime_(iso){ return '\u2066' + oskStamp_(iso) + '\u2069'; }   // a date keeps its order inside Arabic and Urdu
 function oskCard_(){
   if (OSK_.uid !== state.user.id) OSK_ = { uid: state.user.id, last: null, place: '' };
   var card = el('<section class="card osk no-collapse" data-noexport><div class="ov-h1"><div><h2>'+icon_('inventory')+esc(t('osk_title'))+'</h2><p class="muted">'+esc(t('osk_sub'))+'</p></div>' +
@@ -33548,21 +33550,21 @@ function oskCard_(){
 // a count to its own stock; nothing here changes the app's stock or its counts.
 (function(){
   var X = {
-    en: { phc_title:'Physical count in Odoo', phc_sub:'What was counted against what Odoo held. Read only.', phc_day:'Count day', phc_dayN:'{d} · lines: {n} · branches: {b}', phc_by:'Applied in Odoo by {n}, last at {t}',
+    en: { phc_title:'Physical count in Odoo', phc_sub:'What was counted against what Odoo held. Read only.', phc_newer:'Counted after this day, by lines: {n}. Choose the day above to see it.', phc_day:'Count day', phc_dayN:'{d} · lines: {n} · branches: {b}', phc_by:'Applied in Odoo by {n}, last at {t}',
       phc_lines:'Lines counted', phc_linesS:'Branches: {b} · Stores and cars: {l}', phc_match:'Matched', phc_matchS:'{n} lines the same as Odoo', phc_short:'Short', phc_over:'Over', phc_shortL:'Lines short', phc_overL:'Lines over', phc_rg:'gas {n}', phc_rb:'cylinders {n}', phc_ro:'other {n}', phc_net1:'Net difference', phc_net:'Value of the difference', phc_netS:'Odoo\'s own value',
       phc_zero:'Counted as zero', phc_zeroS:'Odoo held stock. On cars: {n}', phc_pv:'Count by city, branch, store and car', phc_bef:'Odoo before', phc_cnt:'Counted', phc_diff:'Difference', phc_now:'In hand now', phc_v:'Value', phc_all:'All products', phc_gas:'Gas (full)', phc_body:'Cylinders', phc_other:'Other products',
       phc_look:'What to check in this count', phc_none:'No count on this day here.', phc_noDays:'No physical count was applied in Odoo here in the last six months.',
       phc_fGas:'{p}: {g} gas counted, but only {c} cylinders ({t}). Every full cylinder is also a cylinder, so one of the two was counted wrong.',
       phc_fZero:'{p}: {n} car lines were counted as zero while Odoo held {q}. If the cars were not really empty, the count took their stock out.', phc_fUn:'Not counted that day, but holding stock: {p}', phc_never:'not counted in the last six months', phc_last:'last count {d}',
       phc_fPend:'Entered in Odoo but not applied, so the stock has not changed: {p}, {x}: counted {c}, Odoo holds {q}.', phc_fBusy:'Sales were going on while this was read. {n} lines may be off by the last sale. Read again.', phc_big:'Largest differences', phc_more:'Show all differences ({n})', phc_time:'Applied at', phc_who:'By', phc_loc:'Store or car', phc_n:'Times corrected', phc_sheet:'Count lines', phc_un:'Not counted', phc_pcs:'{b} → {c}' },
-    ar: { phc_title:'الجرد الفعلي في أودو', phc_sub:'ما تم عدّه مقابل ما كان في أودو. للقراءة فقط.', phc_day:'يوم الجرد', phc_dayN:'{d} · السطور: {n} · الفروع: {b}', phc_by:'طبّقه في أودو {n}، آخرها {t}',
+    ar: { phc_title:'الجرد الفعلي في أودو', phc_sub:'ما تم عدّه مقابل ما كان في أودو. للقراءة فقط.', phc_newer:'جرد بعد هذا اليوم، بعدد السطور: {n}. اختر اليوم أعلاه لعرضه.', phc_day:'يوم الجرد', phc_dayN:'{d} · السطور: {n} · الفروع: {b}', phc_by:'طبّقه في أودو {n}، آخرها {t}',
       phc_lines:'السطور المعدودة', phc_linesS:'الفروع: {b} · المخازن والسيارات: {l}', phc_match:'المطابق', phc_matchS:'{n} سطر مطابق لأودو', phc_short:'نقص', phc_over:'زيادة', phc_shortL:'سطور ناقصة', phc_overL:'سطور زائدة', phc_rg:'غاز {n}', phc_rb:'أسطوانات {n}', phc_ro:'أخرى {n}', phc_net1:'صافي الفرق', phc_net:'قيمة الفرق', phc_netS:'القيمة كما في أودو',
       phc_zero:'عُدّت صفرًا', phc_zeroS:'وكان في أودو مخزون. على السيارات: {n}', phc_pv:'الجرد حسب المدينة والفرع والمخزن والسيارة', phc_bef:'أودو قبل الجرد', phc_cnt:'المعدود', phc_diff:'الفرق', phc_now:'المتوفر الآن', phc_v:'القيمة', phc_all:'كل المنتجات', phc_gas:'الغاز (مليان)', phc_body:'الأسطوانات', phc_other:'منتجات أخرى',
       phc_look:'ما يجب مراجعته في هذا الجرد', phc_none:'لا يوجد جرد هنا في هذا اليوم.', phc_noDays:'لم يُطبّق أي جرد فعلي هنا في أودو خلال آخر ستة أشهر.',
       phc_fGas:'{p}: عُدّ {g} غاز مقابل {c} أسطوانة فقط ({t}). كل أسطوانة مليانة هي أسطوانة أيضًا، فأحد الرقمين عُدّ خطأ.',
       phc_fZero:'{p}: {n} سطر على السيارات عُدّ صفرًا وكان في أودو {q}. إذا لم تكن السيارات فارغة فعلًا فقد أزال الجرد مخزونها.', phc_fUn:'لم تُجرد ذلك اليوم وفيها مخزون: {p}', phc_never:'لم تُجرد خلال آخر ستة أشهر', phc_last:'آخر جرد {d}',
       phc_fPend:'أُدخل في أودو ولم يُطبّق، فلم يتغير المخزون: {p}، {x}: المعدود {c}، وفي أودو {q}.', phc_fBusy:'كانت المبيعات مستمرة أثناء القراءة. قد يختلف {n} سطر بمقدار آخر عملية بيع. اقرأ مجددًا.', phc_big:'أكبر الفروقات', phc_more:'عرض كل الفروقات ({n})', phc_time:'وقت التطبيق', phc_who:'بواسطة', phc_loc:'المخزن أو السيارة', phc_n:'مرات التصحيح', phc_sheet:'سطور الجرد', phc_un:'لم تُجرد', phc_pcs:'{b} ← {c}' },
-    ur: { phc_title:'اوڈو میں فزیکل گنتی', phc_sub:'جو گنا گیا، اوڈو کے ریکارڈ کے مقابلے میں۔ صرف دیکھنے کے لیے۔', phc_day:'گنتی کا دن', phc_dayN:'{d} · سطریں: {n} · برانچیں: {b}', phc_by:'اوڈو میں {n} نے لاگو کی، آخری {t}',
+    ur: { phc_title:'اوڈو میں فزیکل گنتی', phc_sub:'جو گنا گیا، اوڈو کے ریکارڈ کے مقابلے میں۔ صرف دیکھنے کے لیے۔', phc_newer:'اس دن کے بعد کی گنتی، سطروں کی تعداد: {n}۔ دیکھنے کے لیے اوپر دن چنیں۔', phc_day:'گنتی کا دن', phc_dayN:'{d} · سطریں: {n} · برانچیں: {b}', phc_by:'اوڈو میں {n} نے لاگو کی، آخری {t}',
       phc_lines:'گنی گئی سطریں', phc_linesS:'برانچیں: {b} · اسٹور اور گاڑیاں: {l}', phc_match:'برابر', phc_matchS:'{n} سطریں اوڈو کے برابر', phc_short:'کم', phc_over:'زیادہ', phc_shortL:'کم والی سطریں', phc_overL:'زیادہ والی سطریں', phc_rg:'گیس {n}', phc_rb:'سلنڈر {n}', phc_ro:'دیگر {n}', phc_net1:'خالص فرق', phc_net:'فرق کی مالیت', phc_netS:'اوڈو کی اپنی مالیت',
       phc_zero:'صفر گنی گئیں', phc_zeroS:'اوڈو میں اسٹاک تھا۔ گاڑیوں پر: {n}', phc_pv:'شہر، برانچ، اسٹور اور گاڑی کے حساب سے گنتی', phc_bef:'اوڈو میں پہلے', phc_cnt:'گنا گیا', phc_diff:'فرق', phc_now:'ابھی موجود', phc_v:'مالیت', phc_all:'تمام مصنوعات', phc_gas:'گیس (بھرے)', phc_body:'سلنڈر', phc_other:'دیگر مصنوعات',
       phc_look:'اس گنتی میں کیا جانچنا ہے', phc_none:'اس دن یہاں کوئی گنتی نہیں۔', phc_noDays:'پچھلے چھ ماہ میں یہاں اوڈو میں کوئی فزیکل گنتی لاگو نہیں ہوئی۔',
@@ -33620,7 +33622,7 @@ function phcNotes_(r, place, root){
   return out;
 }
 function phcSheets_(r, place){
-  var C = r.costShown, P = {}, RL = ['gas', 'body', 'other'], tot = t('rp_total'), root = phcTree_(r, place, ''), note = (place ? oskPlaceName_(r, place) : t('osk_all')) + ' · ' + t('phc_day') + ' ' + r.day + ' · ' + t('osk_at').replace('{t}', fmtStamp_(r.at));
+  var C = r.costShown, P = {}, RL = ['gas', 'body', 'other'], tot = t('rp_total'), root = phcTree_(r, place, ''), note = (place ? oskPlaceName_(r, place) : t('osk_all')) + ' · ' + t('phc_day') + ' ' + r.day + ' · ' + t('osk_at').replace('{t}', oskStamp_(r.at));
   r.products.forEach(function(p){ P[p.id] = p; });
   function net(n){ return RL.map(function(x){ return Math.round((n.oq[x] - n.sq[x]) * 1000) / 1000; }); }
   function cut(row, m){ return C ? row.concat(m) : row; }
@@ -33630,7 +33632,7 @@ function phcSheets_(r, place){
   var ls = r.cells.filter(function(y){ return !place || y.b === place; }).sort(function(x, y){ return Math.abs(y.d) - Math.abs(x.d); });
   var sh = [{ name: t('osk_level'), note: note, rows: a, outline: o },
     { name: t('phc_sheet'), note: note, rows: [cut([t('osk_place'), t('phc_loc'), t('osk_product'), t('phc_bef'), t('phc_cnt'), t('phc_diff'), t('phc_now'), t('phc_time'), t('phc_who'), t('phc_n')], [t('phc_v')])].concat(ls.map(function(y){
-      return cut([oskPlaceName_(r, y.b), r.locs[y.l] || '', oskProd_(P[y.p].name), Math.round((y.c - y.d) * 1000) / 1000, y.c, y.d, y.now, fmtStamp_(y.t), r.by[y.u] || '', y.n], [y.v]); })) }];
+      return cut([oskPlaceName_(r, y.b), r.locs[y.l] || '', oskProd_(P[y.p].name), Math.round((y.c - y.d) * 1000) / 1000, y.c, y.d, y.now, oskStamp_(y.t), r.by[y.u] || '', y.n], [y.v]); })) }];
   var N = phcNotes_(r, place, root); if (N.length) sh.push({ name: t('phc_look'), note: note, rows: [[t('phc_look')]].concat(N.map(function(x){ return [x[1].replace(/[\u2066\u2069\u200e]/g, '')]; })) });
   var txt = [t('osk_level'), t('osk_place'), t('phc_loc'), t('osk_product'), t('phc_time'), t('phc_who'), t('phc_net'), t('phc_v'), t('phc_look')];
   sh.forEach(function(x){ x.intCols = x.rows[0].map(function(h, i){ return i; }).filter(function(i){ return txt.indexOf(x.rows[0][i]) < 0 && x.rows.slice(1).every(function(q){ return typeof q[i] !== 'number' || q[i] % 1 === 0; }); }); });
@@ -33662,11 +33664,12 @@ function phcCard_(){
     var N = phcNotes_(r, place, root), big = r.cells.filter(function(y){ return (!place || y.b === place) && Math.abs(y.d) > 0.0005; }).sort(function(a, b){ return C ? Math.abs(b.v) - Math.abs(a.v) || Math.abs(b.d) - Math.abs(a.d) : Math.abs(b.d) - Math.abs(a.d); }), P = {};
     r.products.forEach(function(p){ P[p.id] = p; });
     function k(cls, h, b, s){ return '<div class="ov-k'+(cls ? ' '+cls : '')+'"><span>'+esc(h)+'</span><b class="num">'+b+'</b><small>'+esc(s)+'</small></div>'; }
+    var newer = r.days.filter(function(d){ return d.d > r.day; }).slice(0, 5);
     var times = r.cells.map(function(y){ return y.t; }).sort(), H = [t('osk_place'), t('osk_product'), t('phc_bef'), t('phc_cnt'), t('phc_diff'), t('phc_now')].concat(C ? [t('phc_v')] : []);
     box.innerHTML = '<div class="osk-bar"><div class="phc-pick"><label class="field"><span>'+esc(t('phc_day'))+'</span><select class="phcDay">'+days.map(function(d){ return '<option value="'+d.d+'"'+(d.d === r.day ? ' selected' : '')+'>'+esc(phcFill_('phc_dayN', { d: '\u2066' + d.d + '\u2069', n: d.n, b: d.b }))+'</option>'; }).join('')+'</select></label>' +
       (many ? '<label class="field"><span>'+esc(t('osk_place'))+'</span><select class="phcPl"><option value="">'+esc(t('osk_all'))+'</option>'+r.places.map(function(p){ return [oskPlaceName_(r, p.key), p.key]; }).sort(function(a, b){ return a[0].localeCompare(b[0]); }).map(function(p){ return '<option value="'+esc(p[1])+'"'+(p[1] === place ? ' selected' : '')+'>'+esc(p[0])+'</option>'; }).join('')+'</select></label>' : '')+'</div><span class="phcEx"></span></div>' +
       (!root.n ? '<div class="muted">'+esc(t('phc_none'))+'</div>' :
-      '<p class="muted phc-by">'+esc(phcFill_('phc_by', { n: r.by.join(', ') })).replace('{t}', function(){ return '<bdi style="white-space:nowrap">' + esc(oskTime_(times[times.length - 1])) + '</bdi>'; })+'</p><div class="ov-kpis osk-kpis">' +
+      '<p class="muted phc-by">'+esc(t('phc_by')).replace('{n}', function(){ return '<bdi data-notr>' + esc(r.by.join(', ')) + '</bdi>'; }).replace('{t}', function(){ return '<bdi style="white-space:nowrap">' + esc(oskTime_(times[times.length - 1])) + '</bdi>'; })+'</p>' + (newer.length ? '<p class="muted phc-by">'+esc(phcFill_('phc_newer', { n: newer.map(function(d){ return '\u2066' + d.d + '\u2069 (' + d.n + ')'; }).join(', ') }))+'</p>' : '') + '<div class="ov-kpis osk-kpis">' +
         k('', t('phc_lines'), root.n, phcFill_('phc_linesS', { b: root.nBr, l: root.nLoc })) + k(root.ok === root.n ? 'ov-eq' : '', t('phc_match'), '<bdi dir="ltr">' + Math.round(root.pct * 100) + '%</bdi>', phcFill_('phc_matchS', { n: root.ok })) +
         k(root.short ? 'ov-bad' : '', t('phc_shortL'), root.nShort, phcSplit_(root.sq)) + k('', t('phc_overL'), root.nOver, phcSplit_(root.oq)) +
         k(root.zero ? 'ov-bad' : '', t('phc_zero'), root.zero, phcFill_('phc_zeroS', { n: root.zeroCar })) + (C ? k('', t('phc_net'), '<bdi dir="ltr">' + oskM0_(root.v) + '</bdi>', t('phc_netS')) : '') + '</div>') +
