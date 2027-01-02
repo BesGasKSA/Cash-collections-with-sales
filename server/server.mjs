@@ -72,9 +72,21 @@ const eng = core.createEngine({
 // read actions run in a read-only snapshot transaction, in parallel with everything; the engine
 // moves one to a write transaction by itself if it turns out to need the lock
 let readSet = null;
+// Screens and checks that only read but are not named get.../list... (2027-01-02): each one took the company-wide
+// save lock, so a slow report held up every save in the company, over 30 seconds at times. A list entry is safe by
+// construction: a read that turns out to write something starts again with the lock (core.js guardWrite).
+const READS = new Set(['whoami', 'bootstrap', 'twofaStatus', 'adminGetPushConfig', 'adminDiscoverOdoo', 'odooVariance', 'odooPurchVsSold',
+  'odooPurchVsSoldLines', 'myPendingActions', 'redFlags', 'globalSearch', 'collectionsData', 'collectorLedger', 'collectionReports',
+  'dataHealthCheck', 'adminWhatsAppUse', 'waPairStatus', 'stockCountPreview', 'purchaseDayStatus', 'firstDataDay', 'baseRecordsPlan',
+  'suggestCustomerCompanies', 'companyStatement', 'inventorySetupProposal', 'inventorySetupPreview', 'branchDayStatus',
+  'missingEntryBranches', 'areaBulkBatchDetail', 'areaBatchRows', 'archiveRangePreview', 'archiveBackupList', 'traceNumber',
+  'inviteInfo', 'signInCities', 'verifyContract']);
+// a preview (dryRun exactly true) writes nothing and takes no lock in the .gs code either (Code.gs dryRun_); it is
+// learned under its own name, or the real save would teach it to take the lock
+const PREVIEWS = new Set(['importDailyEntries', 'createHandoff', 'recordDeposit', 'bulkSubmitAreaBatch']);
 function isRead(action) {
   if (!readSet) { const g = bundle.createGs(eng.G); readSet = new Set(Object.keys(g.CACHEABLE_READ_ACTIONS_ || {})); }
-  return !!(action && (readSet.has(action) || /^(get|list)[A-Z]/.test(action)));
+  return !!(action && (readSet.has(action) || READS.has(action) || /^(get|list)[A-Z]/.test(action)));
 }
 
 function plain(v) { return typeof v === 'bigint' ? v.toString() : v instanceof Date ? v.toISOString() : v; }
@@ -588,9 +600,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && (url.pathname === '/' || url.pathname === '/exec')) {
       const text = await readBody(req);
-      let action = null; try { const p = JSON.parse(text); action = p && typeof p.action === 'string' ? p.action : null; } catch (e) { /* doPost answers bad_request */ }
+      let action = null, preview = false; try { const p = JSON.parse(text); action = p && typeof p.action === 'string' ? p.action : null; preview = PREVIEWS.has(action) && p.dryRun === true; } catch (e) { /* doPost answers bad_request */ }
       if (action === 'newspaperPdf') return send(req, res, 200, JSON.stringify(await newspaperPdf(text)));
-      const r = await runGs('doPost', { postData: { contents: text, type: 'text/plain' }, parameter: {} }, action, isRead(action) ? 'read' : 'write');
+      const r = await runGs('doPost', { postData: { contents: text, type: 'text/plain' }, parameter: {} }, preview ? action + ':preview' : action, preview || isRead(action) ? 'read' : 'write');
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), action, (Date.now() - t0) + 'ms');
       // a free question to the assistant inside the app: the rights were checked above, the model is asked here
       if (action === 'getAssistant') return send(req, res, 200, await appAssistant(contentOf(r)));

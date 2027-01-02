@@ -9732,14 +9732,19 @@ console.log('\n--- deposit: the days its cash comes from, and the receipt check 
   var bad = call({ action: 'recordDeposit', token: col, dryRun: true, depositAmount: 1099.99, receiptCheck: { status: 'match', amountOk: true } });
   check(bad.ok && bad.partial && bad.partial.settledCount === 1 && bad.partial.openCount === 2 && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: less than held is a part deposit, oldest first, and a preview moves nothing');
 
-  // 3. a receipt that does not match: the deposit is recorded as always, flagged, audited, and management is mailed
+  // 3. a receipt that reads more than 5 SAR away is refused (the owner, 2027-01-01): nothing is banked, and it is audited
+  var d0 = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'FT2634100917',
+    receiptCheck: { status: 'mismatch', readAmount: '1200', readReference: null, readDate: '2026-12-07', amountOk: false, referenceOk: false, dateOk: true } });
+  check(!d0.ok && d0.error === 'receipt_amount' && d0.readAmount === 1200 && ['dkH1', 'dkH2', 'dkH3'].every(function (id) { return !get(id).consumedBy; }), 'deposit check: a receipt 100 SAR away is refused and nothing is banked (' + (d0.error || 'ok') + ')');
+  check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_refused_receipt'; }), 'deposit check: the refusal is in the audit log');
+  // the amount is right but the date and the reference are not: recorded, flagged, audited, and management is mailed
   var mb = ctx._debug.mailLog.length;
   var d1 = call({ action: 'recordDeposit', token: col, depositAmount: 1300, attachmentId: slip(), bankReference: 'FT2634100917',
-    receiptCheck: { status: 'mismatch', readAmount: '1200', readReference: null, readDate: '2026-12-07', amountOk: false, referenceOk: false, dateOk: true, evil: '<script>' } });
-  check(d1.ok && cents(d1.handoff.amount) === 130000 && d1.handoff.status === 'completed', 'deposit check: a mismatching receipt never stops the deposit; the amount is exactly what he held');
+    receiptCheck: { status: 'mismatch', readAmount: '1300', readReference: null, readDate: '2026-11-20', amountOk: true, referenceOk: false, dateOk: false, evil: '<script>' } });
+  check(d1.ok && cents(d1.handoff.amount) === 130000 && d1.handoff.status === 'completed', 'deposit check: the right amount with another date and reference is recorded; the amount is exactly what he held (' + (d1.error || 'ok') + ')');
   check(['dkH1', 'dkH2', 'dkH3'].every(function (id) { return get(id).consumedBy === d1.handoff.id; }), 'deposit check: every held handover is closed by that deposit, as before');
-  check(d1.handoff.receiptFlag === true && d1.handoff.receiptCheck.status === 'mismatch' && d1.handoff.receiptCheck.readAmount === 1200
-    && d1.handoff.receiptCheck.amountOk === false && !('evil' in d1.handoff.receiptCheck), 'deposit check: the deposit keeps the check in a known shape only, and is flagged');
+  check(d1.handoff.receiptFlag === true && d1.handoff.receiptCheck.status === 'mismatch' && d1.handoff.receiptCheck.readAmount === 1300
+    && d1.handoff.receiptCheck.amountOk === true && !('evil' in d1.handoff.receiptCheck), 'deposit check: the deposit keeps the check in a known shape only, and is flagged');
   check(JSON.stringify(get(d1.handoff.id).heldDays) === JSON.stringify(dr.heldDays), 'deposit check: the deposit keeps the same days the collector was shown');
   check(ctx.readSheet(SHEETS.AUDIT).some(function (a) { return a.action === 'deposit_receipt_flag' && String(a.detail).indexOf(d1.handoff.id) === 0; }), 'deposit check: the flag is in the audit log');
   var m1 = ctx._debug.mailLog.slice(mb).filter(function (m) { return /receipt/i.test(m.subject); });

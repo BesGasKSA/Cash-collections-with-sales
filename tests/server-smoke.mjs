@@ -146,6 +146,19 @@ try {
   const prof = u(await call(T({ action: 'getProfitReport', dateFrom: '2026-11-01', dateTo: '2026-11-30' })));
   check(prof.ok, 'profit report (' + (prof.error || 'ok') + ')');
 
+  // what only reads runs without the save lock (2027-01-02): each still answers, a refusal at most, never a server error
+  const src = fs.readFileSync(path.join(ROOT, 'server', 'server.mjs'), 'utf8');
+  for (const a of /const READS = new Set\(\[([\s\S]*?)\]\)/.exec(src)[1].match(/\w+/g)) {
+    const r = u(await call(T({ action: a, locationId: loc.entity.id, date: '2026-11-01', dateFrom: '2026-11-01', dateTo: '2026-11-02', q: 'Malaz', number: 'X-1' }), a));
+    check(r && r.error !== 'server_error' && r.error !== 'unknown_action' && r.error !== 'replay_limit', 'read without the lock: ' + a + ' (' + (r.error || 'ok') + ')');
+  }
+  const pv = { action: 'importDailyEntries', dryRun: true, rows: [{ date: '2026-11-01', sourceType: 'store', sourceId: st.entity.id, cashSales: 50 }] };
+  const p1 = u(await call(T(pv), 'preview')), n1 = (await db.query('select count(*)::int as n from app.daily_entries')).rows[0].n;
+  check(p1.ok && n1 === 0, 'a preview answers and writes nothing (' + (p1.error || 'ok') + ', ' + n1 + ')');
+  const p2 = u(await call(T(Object.assign({}, pv, { dryRun: false })), 'the real save')), n2 = (await db.query('select count(*)::int as n from app.daily_entries')).rows[0].n;
+  check(p2.ok && n2 === 1, 'the real save after it writes the day once (' + (p2.error || 'ok') + ', ' + n2 + ')');
+  check(u(await call(T(Object.assign({}, pv, { rows: [Object.assign({}, pv.rows[0], { date: '2026-11-03' })] })), 'preview again')).ok && (await db.query('select count(*)::int as n from app.daily_entries')).rows[0].n === 1, 'and a preview after a save still writes nothing');
+
   // a later request sees the earlier write: the in-memory copy follows the revision
   const meta2 = u(await call(T({ action: 'listMeta' }), 'listMeta after writes'));
   check(meta2.ok && (meta2.locations || meta2.meta && meta2.meta.locations || []).length >= 0, 'meta after writes');

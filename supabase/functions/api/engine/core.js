@@ -499,8 +499,10 @@ export function createEngine(cfg) {
         const buf = b && b._buf ? b._buf : toBuf(b.getBytes());
         const mime = (b.getContentType && b.getContentType()) || 'application/octet-stream';
         if (buf.length < 1 || buf.length > 10 * 1024 * 1024) throw new Error('file_too_large');
-        const fid = 'sb-' + randomUUID();
-        const f = { id: fid, name: b.getName ? b.getName() : 'file', mime, bytes: buf, path: 'slips/' + new Date(eng.now()).toISOString().slice(0, 7) + '/' + fid };
+        // stored already, before the lock was taken again (runRequest): the same file keeps its id
+        const sha = createHash('sha256').update(buf).digest('hex'), done = (s.memo.stored || []).find((x) => x.sha === sha && x.mime === mime && !s.uploads.some((u) => u.id === x.id));
+        const fid = done ? done.id : 'sb-' + randomUUID();
+        const f = { id: fid, name: b.getName ? b.getName() : 'file', mime, bytes: buf, sha, stored: !!done, path: done ? done.path : 'slips/' + new Date(eng.now()).toISOString().slice(0, 7) + '/' + fid };
         s.uploads.push(f);
         s.memo.files.set(fid, f);
         return fileObj(f);
@@ -705,7 +707,7 @@ export function flushPlan(sess) {
   if (sess.kvDel.size) { list.push(q(COMMON.kvDelete, [JSON.stringify(Array.from(sess.kvDel))])); after.push(null); }
   // files
   for (const f of sess.uploads) {
-    list.push(q(COMMON.fileInsert, [f.id, f.path, String(f.name || '').slice(0, 200), f.mime, f.bytes.length, createHash('sha256').update(f.bytes).digest('hex'), 'upload']));
+    list.push(q(COMMON.fileInsert, [f.id, f.path, String(f.name || '').slice(0, 200), f.mime, f.bytes.length, f.sha || createHash('sha256').update(f.bytes).digest('hex'), 'upload']));
     after.push(null);
   }
   return { list, after };
@@ -751,9 +753,9 @@ export function* runRequest(eng, opts) {
   let mode = opts.mode || 'write';
   const learned = opts.action ? eng.learned.get(opts.action) : null;
   if (learned && learned.write) mode = 'write';
-  let attempts = 0;
+  let attempts = 0, kept = null, rounds = 0, upgraded = false;
   for (let restart = 0; restart < 2; restart++) {
-    const memo = { fetch: new Map(), files: new Map() };
+    const memo = kept || { fetch: new Map(), files: new Map(), stored: [] }; kept = null;
     const ctx = yield* loadContext(eng, mode);
     try {
       const want = new Set(opts.tables || []);
@@ -769,16 +771,25 @@ export function* runRequest(eng, opts) {
         finally { eng.cur = null; }
         if (sess.poisoned) {
           if (eng.cfg.debug) eng.cfg.debug('attempt ' + attempts + ' needs', { tables: Array.from(sess.needs.tables), fetch: !!sess.needs.fetch, file: sess.needs.file, lock: sess.needs.lock, error: error && String(error.stack || error).slice(0, 400) });
-          if (sess.needs.lock && mode === 'read') { yield* qs([q(COMMON.rollback)]); mode = 'write'; noteLearn(eng, opts.action, sess, true); break; }
+          if (sess.needs.lock && mode === 'read') { yield* qs([q(COMMON.rollback)]); mode = 'write'; upgraded = true; noteLearn(eng, opts.action, sess, countUpgrade(eng, opts.action)); break; }
           if (!satisfiable(sess)) throw (error && !error.replay ? error : new Error('replay_without_need'));
           yield* meet(eng, sess, ctx);
           continue;
         }
+        // A photo goes to Drive over the internet and can take seconds, a minute at worst: never with the company's
+        // save lock held (2027-01-02). The lock is given back, the file is stored, and the request runs again from
+        // the start, finding its file stored and its outside calls answered.
+        const waiting = sess.uploads.filter((f) => !f.stored);
+        if (waiting.length && mode === 'write' && rounds < 2) {
+          yield* qs([q(COMMON.rollback)]);
+          for (const f of waiting) { yield { op: 'filePut', path: f.path, bytes: f.bytes, mime: f.mime }; memo.stored.push({ id: f.id, path: f.path, sha: f.sha, mime: f.mime }); }
+          kept = memo; rounds++; restart--; break;
+        }
         const plan = flushPlan(sess);
-        for (const f of sess.uploads) yield { op: 'filePut', path: f.path, bytes: f.bytes, mime: f.mime };
+        for (const f of waiting) yield { op: 'filePut', path: f.path, bytes: f.bytes, mime: f.mime };
         const res = plan.list.length || mode === 'read' ? yield* qs(plan.list.concat([q(COMMON.commit)])) : yield* qs([q(COMMON.commit)]);
         applyAfterCommit(eng, sess, plan, res);
-        noteLearn(eng, opts.action, sess, mode === 'write' && (plan.list.length > 0 || !!(learned && learned.write)));
+        noteLearn(eng, opts.action, sess, !upgraded && mode === 'write' && (plan.list.length > 0 || !!(learned && learned.write)));
         for (const m of sess.mails) { try { yield { op: 'mail', msg: m }; } catch (e) { /* a failed send never fails the request */ } eng.sent.push(m); }
         return { result, threw, error, attempts, mode, tables: Array.from(sess.touched) };
       }
@@ -788,6 +799,15 @@ export function* runRequest(eng, opts) {
     }
   }
   throw new Error('replay_limit');
+}
+
+// A read that had to write once (a one-time job after an update, a counter) is not a writer for good: only the third
+// time does the action start with the lock, or one such moment would put a screen back in the queue until a restart
+function countUpgrade(eng, action) {
+  if (!action) return false;
+  const l = eng.learned.get(action) || { tables: new Set(), write: false };
+  l.ups = (l.ups || 0) + 1; eng.learned.set(action, l);
+  return l.ups >= 3;
 }
 
 function noteLearn(eng, action, sess, wrote) {
