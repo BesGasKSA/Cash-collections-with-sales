@@ -8056,7 +8056,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-02 19:31 · a13bce1';
+var BUILD_ID = '2027-01-02 20:57 · f509865';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -10182,6 +10182,8 @@ function errMsg_(res){
     if (hd.batches) bits.push(t('hc_batches').replace('{n}', hd.batches));
     return t('hc_lead').replace('{who}', userName(res.holderId)) + (bits.length ? ' ' + bits.join('، ') + '.' : '') + ' ' + t('hc_how');
   }
+  // one code, two meanings: a branch day not confirmed yet (it carries the net), or a word typed wrong
+  if (code === 'confirm_required') return t(res.net != null ? 'err_confirmReq' : 'err_confirmWord');
   if (code === 'bank_date_too_old') return t('err_bankDateOld').split('{n}').join(String(res.max || 60));
   if (code === 'bank_date_before_last') return t('err_bankDateBefore').split('{d}').join(res.last ? fmtDay_(res.last) : '');
   if (code === 'no_held_cash_on_date') return t('err_noHeldOnDate').split('{d}').join(res.bankDate ? fmtDay_(res.bankDate) : '');
@@ -11081,6 +11083,8 @@ function logout(all){
   localStorage.removeItem('bgc_user');
   localStorage.removeItem('bgc_meta');
   localStorage.removeItem('bgc_tabOnly');
+  // the branch day kept for a lost connection goes with the person; what they typed stays
+  try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('bgc_adyl_') === 0) localStorage.removeItem(k); }); } catch (e) {}
   clearScreenCache_();
   render();
 }
@@ -11180,6 +11184,19 @@ var MFA_QR_URL_ = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4
 var MFA_QR_SRI_ = 'sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==';
 ERROR_KEYS_.branch_day_whole = 'err_adyWhole'; ERROR_KEYS_.branch_day_split = 'err_adySplit'; ERROR_KEYS_.use_branch_day = 'err_adyUse'; ERROR_KEYS_.branch_day_rejected = 'err_adyRejected'; ERROR_KEYS_.product_required = 'err_adyProduct';
 ERROR_KEYS_.line_total_mismatch = 'err_adyTotal'; ERROR_KEYS_.no_sales_and_sales = 'err_adyBoth'; ERROR_KEYS_.source_inactive = 'err_adyInactive'; ERROR_KEYS_.one_branch_only = 'err_adyBranch'; ERROR_KEYS_.one_day_only = 'err_adyDay';
+// refusals that showed their code instead of words (2027-01-02)
+(function(){
+  var add = {
+    en: { err_confirmWord:'The confirmation word is not right. Type it exactly as shown.', err_invalidReturnLink:'The item that comes back must be a cylinder in use, and the sale an exchange.', err_invalidBoxSize:'The box size must be a whole number from 1 to 1000, on a cylinder item.', err_invalidNewCylinders:'New cylinders can only be marked on a purchase of full cylinders.',
+      err_monthHasEntries:'This month already has daily entries, so its sales cannot be loaded from a file.', err_notConfirmed:'This cash has not been received yet, so there is no receipt to correct.', err_tooMany:'Too many tries. Wait a few minutes and try again.', err_subReused:'This save belongs to another day or branch. Refresh the page and try again.' },
+    ar: { err_confirmWord:'كلمة التأكيد غير صحيحة. اكتبها كما هي معروضة.', err_invalidReturnLink:'الصنف الراجع يجب أن يكون أسطوانة مفعّلة، وأن يكون البيع استبدالًا.', err_invalidBoxSize:'حجم الصندوق رقم صحيح من 1 إلى 1000، ولصنف أسطوانة فقط.', err_invalidNewCylinders:'الأسطوانات الجديدة تُحدَّد فقط عند شراء أسطوانات مليانة.',
+      err_monthHasEntries:'لهذا الشهر إدخالات يومية، فلا يمكن تحميل مبيعاته من ملف.', err_notConfirmed:'هذا النقد لم يُستلم بعد، فلا يوجد استلام لتصحيحه.', err_tooMany:'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.', err_subReused:'هذا الحفظ يخص يومًا أو فرعًا آخر. حدّث الصفحة وحاول مرة أخرى.' },
+    ur: { err_confirmWord:'تصدیقی لفظ درست نہیں۔ اسے بالکل ویسے ہی لکھیں جیسے دکھایا گیا ہے۔', err_invalidReturnLink:'واپس آنے والی چیز فعال سلنڈر ہونی چاہیے اور فروخت تبادلہ ہونی چاہیے۔', err_invalidBoxSize:'باکس کا سائز 1 سے 1000 تک پورا عدد ہو، صرف سلنڈر کے لیے۔', err_invalidNewCylinders:'نئے سلنڈر صرف بھرے سلنڈروں کی خریداری پر درج ہو سکتے ہیں۔',
+      err_monthHasEntries:'اس مہینے کے روزانہ اندراجات موجود ہیں، اس لیے فروخت فائل سے نہیں لی جا سکتی۔', err_notConfirmed:'یہ نقدی ابھی وصول نہیں ہوئی، اس لیے درست کرنے کو کوئی وصولی نہیں۔', err_tooMany:'بہت زیادہ کوششیں۔ چند منٹ بعد دوبارہ کوشش کریں۔', err_subReused:'یہ محفوظ کرنا کسی اور دن یا برانچ کا ہے۔ صفحہ تازہ کریں اور دوبارہ کوشش کریں۔' }
+  };
+  Object.keys(add).forEach(function(l){ Object.assign(L[l], add[l]); });
+  Object.assign(ERROR_KEYS_, { month_has_entries:'err_monthHasEntries', not_confirmed:'err_notConfirmed', too_many_requests:'err_tooMany', submission_reused:'err_subReused' });
+})();
 ERROR_KEYS_.twofa_invalid_code = 'err_mfaInvalid'; ERROR_KEYS_.twofa_expired = 'err_mfaExpired'; ERROR_KEYS_.twofa_setup_expired = 'err_mfaSetupExp';
 ERROR_KEYS_.twofa_already_on = 'err_mfaAlreadyOn'; ERROR_KEYS_.twofa_not_on = 'err_mfaNotOn'; ERROR_KEYS_.twofa_required_role = 'err_mfaReqRole'; ERROR_KEYS_.twofa_setup_required = 'err_mfaSetupReq';
 function mfaFill_(s, o){ Object.keys(o).forEach(function(k){ s = s.split('{' + k + '}').join(String(o[k])); }); return s; }
@@ -21946,7 +21963,7 @@ function collectorLedgerCard_(userId){
   }
   function sheets(){
     var d = data, asc = d.rows.slice().reverse(), drT = 0, crT = 0;
-    var rows = [[t('soa_date'), t('soa_ref'), t('handoff_ref') || 'Bank ref', t('soa_desc'), t('soa_dr'), t('soa_cr'), t('cl_bal')], ['', '', '', t('soa_open'), '', '', d.opening]];
+    var rows = [[t('soa_date'), t('soa_ref'), t('handoff_bankRef'), t('soa_desc'), t('soa_dr'), t('soa_cr'), t('cl_bal')], ['', '', '', t('soa_open'), '', '', d.opening]];
     asc.forEach(function(r){ if (r.amount > 0) drT += r.amount; else crT -= r.amount;
       rows.push([String(r.day || '').slice(0, 10), r.txNo || '', r.ref || '', desc(r, true), r.amount > 0 ? r.amount : '', r.amount < 0 ? -r.amount : '', r.balance]); });
     rows.push([t('rp_total'), '', '', t('soa_close'), Math.round(drT * 100) / 100, Math.round(crT * 100) / 100, d.closing != null ? d.closing : d.ledgerBalance]);
@@ -23727,7 +23744,7 @@ function slipField_(opts){
       send(o && o.base64, o && o.name, 'image/jpeg');
     });
   }
-  function ocrDrop_(){ [cur.ocr, cur.pf].forEach(function(u){ if (u) { try { URL.revokeObjectURL(u); } catch (e) {} } }); cur.ocr = null; cur.pf = null; }
+  function ocrDrop_(){ [cur.ocr, cur.pf].forEach(function(u){ if (u) setTimeout(function(){ try { URL.revokeObjectURL(u); } catch (e) {} }, 180000); }); cur.ocr = null; cur.pf = null; }  // the reader may still be on it
   function reset(){
     token++; cur.id = null; cur.busy = false; cur.src = null; cur.pdf = false; ocrDrop_();
     img.removeAttribute('src'); img.hidden = true; qs('.slipf-name', node).textContent = '';
@@ -27945,7 +27962,7 @@ function adyPlate_(u){
 // the POS devices of a store or a car, by the number printed on them
 function adyPos_(u){
   var k = adyUk_(u), m = ADY_.pos;
-  if (!m) { m = ADY_.pos = {}; ((state.meta || {}).pos || []).forEach(function(p){ if (p.active === false || !p.ownerId) return; var n = String(p.posId || '').trim(); if (n) (m[p.ownerType + ':' + p.ownerId] || (m[p.ownerType + ':' + p.ownerId] = [])).push(n); }); }
+  if (!m) { m = ADY_.pos = {}; ((state.meta || {}).pos || []).forEach(function(p){ var o = mvtAt_(p, ADY_.date); if (p.active === false || !o.ownerId) return; var n = String(p.posId || '').trim(); if (n) (m[o.ownerType + ':' + o.ownerId] || (m[o.ownerType + ':' + o.ownerId] = [])).push(n); }); }
   return m[k] || [];
 }
 function adyPosHtml_(u){ var l = adyPos_(u); return '<small class="ady-pos">' + (l.length ? esc(t('ady_pos')) + ' ' + l.map(function(n){ return '<span class="n" data-notr>' + esc(n) + '</span>'; }).join(' ') : esc(t('ady_noPos'))) + '</small>'; }
@@ -28085,6 +28102,8 @@ function adySub_(s){
 function userRole_(id){ return (byId((state.meta || {}).users, id) || {}).role || ''; }
 // the whole branch: what needs the reader first
 function adyWhere_(b){
+  // everything here was added after this day: nothing was sent (2027-01-02)
+  if (!b.submissions.length && b.units.length && b.units.every(function(u){ return u.later; })) return t('ady_later');
   var all = b.submissions.map(adySub_), order = ['ady_disp', 'ady_toRcv', 'ady_rcvd', 'ady_saved', 'ady_byBranch', 'ady_byArea', 'ady_atArea', 'ady_sent', 'ady_rcvArea', 'ady_moved'];
   var k = order.filter(function(x){ return all.indexOf(x) >= 0; })[0];
   return t(k || 'ady_moved');
@@ -28206,11 +28225,17 @@ function adyFetch_(root, done){
   });
 }
 // what is kept on the device, against what the server now has
+// a branch's typed day is finished with: what was set aside while an earlier save was corrected comes back,
+// its money lines too (an expense typed before any car used to vanish, 2027-01-02)
+function adyDone_(all, loc){
+  var k = (all[loc] || {}).keep;
+  if (k && (Object.keys(k.rows || {}).length || (k.mon || []).length)) all[loc] = k; else delete all[loc];
+}
 function adyTidy_(b){
   var d = ADY_.d[b.locationId]; if (!d || d.sending) return;
   var known = b.submissions.filter(function(s){ return s.submissionId === d.sid; })[0];
-  if (known) { delete ADY_.d[b.locationId]; adyKeep_(); return; } // saved after all
-  if (d.rep && !b.submissions.some(function(s){ return s.submissionId === d.rep.sid && s.open; })) { delete ADY_.d[b.locationId]; adyKeep_(); return; }
+  if (known) { adyDone_(ADY_.d, b.locationId); adyKeep_(); return; } // saved after all
+  if (d.rep && !b.submissions.some(function(s){ return s.submissionId === d.rep.sid && s.open; })) { adyDone_(ADY_.d, b.locationId); adyKeep_(); return; }
   if (!d.rep) b.units.forEach(function(u){ if (u.status !== 'missing') delete d.rows[adyUk_(u)]; });
 }
 function adyDraw_(root){
@@ -28783,7 +28808,7 @@ function adyBad_(r, who){
   qs('.dOk', ov).addEventListener('click', ov.close);
 }
 function adyPost_(root, b, who){
-  var d = adyD_(b); if (!d.sending || d.busy) return;
+  var d = adyD_(b); if (!d.sending || adyPost_.busy) return;
   var date = ADY_.date, p = JSON.parse(JSON.stringify(d.sending)), key = adyKey_(date);
   adyPost_.busy = true;
   api('importDailyEntries', p).then(function(r){
@@ -28792,7 +28817,7 @@ function adyPost_(root, b, who){
     // no answer: nobody knows whether it was saved. The lines stay as sent and the same request is sent again
     if (!r.ok && ['network', 'timeout', 'server_error', 'busy', 'auth_required'].indexOf(r.error) >= 0) { if (root.isConnected) { showToast_(errMsg_(r), 'err'); adyDraw_(root); } return; }
     if (!r.ok) { delete dd.sending; try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {} if (root.isConnected) { adyFetch_(root, function(){ adyBad_(r, who); }); } return; }
-    if (dd.keep && Object.keys(dd.keep.rows || {}).length) all[b.locationId] = dd.keep; else delete all[b.locationId];
+    adyDone_(all, b.locationId);
     try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) {}
     state.pendDirty = true;
     if (root.isConnected) { ADY_.open = null; adyFetch_(root, function(){ window.scrollTo({ top: 0 }); }); }
