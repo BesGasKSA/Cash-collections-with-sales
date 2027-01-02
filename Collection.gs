@@ -1407,7 +1407,7 @@ function actionBranchDayStatus_(req, user) {
     // entered at another branch that day: not missing here. Added after the day: it can still be entered, nobody waits for
     // it (the morning mail already counts this way, 2027-01-02, the owner: "why its pending")
     b.units = b.units.filter(function (u) { return u.status !== 'missing' || !sold[u.type + ':' + u.id]; });
-    b.units.forEach(function (u) { if (u.status !== 'missing' || !b.entries.length) delete u.later; });
+    b.units.forEach(function (u) { if (u.status !== 'missing') delete u.later; });
     // a branch day typed whole on the old form covers the store and every car
     if (b.whole) b.units.forEach(function (u) { if (u.status === 'missing') u.status = 'whole'; });
     b.mode = b.whole ? 'whole' : b.entries.some(function (e) { return e.branchDay === true; }) ? 'split' : b.entries.length ? 'old' : 'none';

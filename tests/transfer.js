@@ -34,8 +34,9 @@ var size = function () { return ['CARS', 'POS', 'USERS', 'ENTRIES'].map(function
 console.log('--- who a past day waits for ---');
 (function () {
   var d = D(-4); function b(l) { c.resetExecMemo_(); return c.actionBranchDayStatus_({ date: d }, { id: 'adm', role: 'admin' }).branches.filter(function (x) { return x.locationId === l; })[0]; }
-  entry(d, 'store', 'sA', 'A'); entry(d, 'car', 'c1', 'A'); entry(d, 'store', 'sB', 'B'); entry(d, 'car', 'c3', 'B');
   w('CARS', { id: 'nw', code: 'CR-9', label: 'nw', locationId: 'A', driverUserId: 'd4', active: true, createdAt: T + 'T08:00:00Z' });
+  check(b('A').units.filter(function (z) { return z.later; }).map(function (z) { return z.id; }).join() === 'nw', 'a day not entered yet does not wait for it either');
+  entry(d, 'store', 'sA', 'A'); entry(d, 'car', 'c1', 'A'); entry(d, 'store', 'sB', 'B'); entry(d, 'car', 'c3', 'B');
   var x = b('A'), u = x.units.filter(function (z) { return z.id === 'nw'; })[0];
   check(u && u.later === true && u.status === 'missing' && x.done === x.units.length - 1, 'a car added later is open but not waited for; c2 still is', x);
   entry(d, 'car', 'c2', 'B'); x = b('A'); check(!x.units.some(function (z) { return z.id === 'c2'; }) && x.done === x.units.length, 'a car entered at another branch that day is not missing here', x);

@@ -4306,7 +4306,7 @@ function waAiAnswer_(job) {
   var asked = job.voice ? '[' + WA_AI_VOICE_TAG_ + '] ' + question : question;
   var msgs = hist.concat([{ role: 'user', content: asked }]), sys = waAiSystem_(who, lang), reply = '';
   // in the app: figures and a chart only. Files and actions stay with the screens that own them.
-  var tools = app ? WA_AI_TOOLS_.filter(function (x) { return x.name !== 'send_file' && x.name !== 'propose_action'; }) : WA_AI_TOOLS_;
+  var tools = app ? WA_AI_TOOLS_.filter(function (x) { return x.name !== 'send_file' && x.name !== 'propose_action' && x.name !== 'remember'; }) : WA_AI_TOOLS_;
   if (app) sys = sys.replace('the WhatsApp assistant', 'the assistant inside the app') + '\nYou are inside the app, not WhatsApp: files and actions are not available here, so never offer them; name the screen where the person can do it. Keep it short enough for a phone screen.';
   var toolCtx = { from: app ? null : job.from, app: app, lang: lang, charts: 0, files: [] };   // shared by every tool call of this answer: one chart at most
   var noWeb = false;
@@ -4410,11 +4410,17 @@ function appEasy_(who, text, lang) {
   var s = String(text).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, ''), y = yesterdayRiyadh_(), pl = waPlace_(who, text), inp = {}, r, d;
   if (pl) inp.place = pl.name;
   var k = /مخزون|اسطوان|أسطوان|stock|cylinder|inventory|اسٹاک|سلنڈر/.test(s) ? 'stock' : /ربح|أرباح|ارباح|خسار|profit|margin|منافع|نفع/.test(s) ? 'profit' : /بلا ادخال|بلا إدخال|لم يدخل|لم تدخل|ناقص|missing|not entered|no entries|اندراج نہیں|درج نہیں/.test(s) ? 'missing' : null;
-  if (!k) return null;
+  // "cylinder sales yesterday" asks for sales
+  if (!k || (k === 'stock' && /sales|sold|مبيع|بيع|فروخت/.test(s))) return null;
   if (k === 'profit') { inp.date_from = /شهر|month|مہین/.test(s) ? y.slice(0, 8) + '01' : y; inp.date_to = y; } if (k === 'missing') inp = { date: y };
   r = waAiTool_(who, k === 'stock' ? 'stock_now' : k === 'profit' ? 'profit_report' : 'branches_without_entries', inp, { app: true, lang: lang, charts: 0, files: [] });
+  if (r && /^branch_only/.test(String(r.error || ''))) return { ok: true, intent: k, kind: k, oneBranch: true };
   if (!r || r.error) return { ok: true, intent: k, kind: k, refused: true };
   d = r.data || {};
+  if (k === 'missing' && pl) {
+    var mr = (actionMissingEntryBranches_({ date: y }, who).branches || []).filter(function (x) { var l = getById_(SHEETS.LOCATIONS, x.locationId) || {}; return pl.locationId ? l.id === pl.locationId : pl.clusterId ? l.clusterId === pl.clusterId : l.city === pl.city; });
+    d = { date: y, count: mr.length, branches: mr.map(function (x) { return waTrName_(x.name || '', lang); }) };
+  }
   var out = { ok: true, intent: k, kind: k, place: pl ? pl.name : '' };
   if (k === 'stock') { out.n = d.belowZero || 0; out.total = d.lines || 0; out.rows = (d.stock || []).slice(0, 12).map(function (x) { return [x.item, x.branch, x.onHand, x.belowZero ? 1 : 0]; }); }
   if (k === 'profit') { out.from = inp.date_from; out.to = y; out.big = d.netProfit || 0; out.pct = d.netMarginPct; out.steps = [d.netSalesBeforeVat || 0, d.grossMargin || 0, d.contributionMargin || 0]; out.rows = (d.mostProfitable || []).slice(0, 3).map(function (x) { return [x.branch, '', x.netProfit, 0]; }); out.low = (d.leastProfitable || []).slice(0, 3).map(function (x) { return [x.branch, '', x.netProfit, x.netProfit < 0 ? 1 : 0]; }); }

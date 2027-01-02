@@ -201,12 +201,15 @@ function waAiQueue(job) {
 }
 
 // The app's own assistant (WhatsApp.gs actionAssistantAsk_): `run` is the server's word, never the caller's.
+let appAiRun = 0; const appAiWait = [];   // two at a time: each holds a database connection until the model has answered
 async function appAssistant(body) {
   let o; try { o = JSON.parse(body); } catch { return body; }
   if (!o || !o.ok || !o.run) return body;
   const job = o.run; delete o.run;
   let out = null;
+  if (appAiRun >= 2) await new Promise(r => appAiWait.push(r)); else appAiRun++;
   try { out = await runGs('waAiAnswer_', job, 'appAi', 'read', 40); } catch (e) { console.error(new Date().toISOString(), 'appAi', e && e.message || e); }
+  finally { const nx = appAiWait.shift(); if (nx) nx(); else appAiRun--; }
   try { await runGs('waAiAudit_', out || { app: true, userId: job.userId, lang: job.lang, error: 'failed' }, 'waAiAudit', 'write'); } catch { /* the answer still goes out */ }
   if (!out || !out.ok) return JSON.stringify(Object.assign(o, { ok: false, error: 'ai_failed' }));
   return JSON.stringify(Object.assign(o, { ai: true, intent: 'ai', text: out.text, chart: out.chart || null }));
