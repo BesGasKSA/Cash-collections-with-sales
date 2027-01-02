@@ -453,7 +453,9 @@ function posTrail_(before, after) {
 // the history as it goes to people who may not see ID numbers: the days and places, without the numbers or the reasons
 function trailPlain_(t) { return Array.isArray(t) ? t.map(function (r) { var o = {}; ['from', 'locationId', 'driverUserId', 'ownerType', 'ownerId', 'assignedUserId', 'holderName', 'ref'].forEach(function (k) { if (hasOwn_(r, k)) o[k] = r[k]; }); return o; }) : t; }
 // A form or an import that moves a car or a machine: refused where a transfer would be
-function trFormError_(kind, rec, after) {
+function trFormError_(kind, rec, after, user) {
+  // moving is a transfer, which needs its approval: only the admin may do it from a form or a file
+  if (user && user.role !== 'admin' && ['locationId', 'driverUserId', 'ownerType', 'ownerId', 'assignedUserId'].some(function (k) { return TR_KEYS_[kind].indexOf(k) >= 0 && rec[k] && String(rec[k]) !== String(after[k] || ''); })) return { ok: false, error: 'transfer_only' };
   var ks = TR_KEYS_[kind], today = todayRiyadh_(), t = Array.isArray(rec.trail) ? rec.trail : [];
   if (!ks.some(function (k) { return String(rec[k] || '') !== String(after[k] || ''); })) return null;
   if (t.length && t[t.length - 1].from > today) return { ok: false, error: 'transfer_before_last', date: t[t.length - 1].from };
@@ -583,8 +585,9 @@ function trPlan_(req) {
 }
 function trRef_(r, no) { return !!r && (r.ref === no || trRef_(r.was, no)); }
 function trPublic_(c) { var o = { kind: c.kind, id: c.rec.id, before: {}, after: {} }; TR_KEYS_[c.kind].forEach(function (k) { if (k === 'holderIqama') return; o.before[k] = c.rec[k] || ''; o.after[k] = c.after[k] || ''; }); return o; }
-function actionTransfer_(req, user) {
-  requireMd_(user, 'md_edit');
+// via: an approved request being carried out (never from the caller: the route passes two arguments)
+function actionTransfer_(req, user, via) {
+  if (!via) requireAdmin_(user);
   var tid = String(req.clientRef || ''), dry = req.dryRun === true, reason = String(req.reason || '').trim().slice(0, 1000);
   if (!dry) {
     if (!/^[\w-]{8,64}$/.test(tid)) return { ok: false, error: 'invalid_input' };
@@ -595,7 +598,8 @@ function actionTransfer_(req, user) {
     if (!reason) return { ok: false, error: 'reason_required' };
   }
   var plan = trPlan_(req); if (!plan.ok) return plan;
-  var from = plan.from, entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; }), meta = { tid: tid, at: new Date().toISOString(), by: user.id, reason: reason }, blocks = [], list = [];
+  var from = plan.from, entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; }), meta = { tid: tid, at: new Date().toISOString(), by: via ? via.by : user.id, reason: reason }, blocks = [], list = [];
+  if (via) ['approvedBy', 'receivedBy'].forEach(function (k) { if (via[k]) meta[k] = via[k]; });
   plan.changes.forEach(function (c) {
     var t = trTrail_(c.kind, c.rec, c.after, from, meta);
     if (!t) return; // nothing to change on this one
@@ -617,11 +621,13 @@ function actionTransfer_(req, user) {
   // what the page confirmed is what is written: any of these records changed since is shown again
   var stamp = plan.changes.map(function (c) { return c.rec.id + ':' + (c.rec.updatedAt || ''); }).sort().join('|');
   var out = { ok: true, from: from, changes: list.map(trPublic_), notes: plan.notes.concat(trNotEntered_(plan, from, entries), trLate_(list, from, entries)), blocks: blocks, stamp: stamp };
+  // what was approved is what happens: a car, a driver or a machine changed since needs a new request
+  if (via && via.changes && trqSame_(out.changes) !== trqSame_(via.changes)) return { ok: false, error: 'transfer_changed' };
   if (dry) { out.dryRun = true; return out; }
   if (blocks.length) return { ok: false, error: blocks[0].error, blocks: blocks };
-  if (req.stamp !== stamp) return { ok: false, error: 'changed_since' };
+  if (!via && req.stamp !== stamp) return { ok: false, error: 'changed_since' };
   // the transfer's own number, the same on every record it moved
-  var ref = txNext_('TRF', todayRiyadh_().slice(0, 4));
+  var ref = via ? via.ref : txNext_('TRF', todayRiyadh_().slice(0, 4));
   list.forEach(function (c) { var l = c.trail[c.trail.length - 1]; l.ref = ref; l.n = list.length; });
   list.forEach(function (c) {
     if (c.kind === 'car' && c.after.driverUserId && c.after.locationId) {
@@ -664,7 +670,7 @@ function trNotEntered_(plan, from, entries) {
 }
 // Undo: the last transfer of every record it touched, while no day since would have to move
 function actionUndoTransfer_(req, user) {
-  requireMd_(user, 'md_edit');
+  requireAdmin_(user);
   var tid = String(req.tid || ''), reason = String(req.reason || '').trim().slice(0, 1000), hit = [], err = null;
   if (!tid) return { ok: false, error: 'not_found' };
   if (!reason) return { ok: false, error: 'reason_required' };
@@ -694,4 +700,142 @@ function actionUndoTransfer_(req, user) {
   });
   logAudit_('transfer_undo', user.id, (undoRef || tid) + ' ' + hit.map(function (h) { return h.kind + ':' + (h.rec.code || h.rec.id); }).join(',') + ': ' + reason.slice(0, 300));
   return { ok: true, n: hit.length };
+}
+
+// ---------- asking for a transfer, its approval and its receipt (2027-01-02, the owner) ----------
+// An area manager (his own branches) or a person with the edit right asks; the operations manager or the deputy
+// approves; each branch that receives something from another branch confirms it arrived and on which day. Nothing
+// moves before the last step, where every check of a transfer runs again. The admin may take any step, and his own
+// transfer needs none.
+var TRQ_OPEN_ = { pending_approval: 1, pending_receipt: 1 };
+// in the way only until the old branch hands its cash over or unloads the car: named when asking, refused on arrival
+var TRQ_LATER_ = { cash_in_flight: 1, car_has_stock: 1, person_holds_cash: 1 };
+function trqSame_(l) { return JSON.stringify((l || []).map(function (c) { return [c.kind, c.id, TR_KEYS_[c.kind].map(function (k) { return [(c.before || {})[k] || '', (c.after || {})[k] || '']; })]; }).sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; })); }
+function trqPlace_(kind, v) {
+  if (kind === 'car') return v.locationId || '';
+  var o = v.ownerId ? getById_(v.ownerType === 'car' ? SHEETS.CARS : SHEETS.STORES, v.ownerId) : null;
+  return o ? o.locationId || '' : '';
+}
+// the branches a list of changes leaves and the ones that receive something from another branch
+function trqBranches_(changes) {
+  var from = {}, to = {}, cars = readSheet(SHEETS.CARS), carAfter = {};
+  changes.forEach(function (c) { if (c.kind === 'car') carAfter[c.id] = c.after.locationId; });
+  changes.forEach(function (c) {
+    var a = trqPlace_(c.kind, c.before), b = c.kind === 'pos' && c.after.ownerType === 'car' && carAfter[c.after.ownerId] ? carAfter[c.after.ownerId] : trqPlace_(c.kind, c.after);
+    if (a) from[a] = 1; if (b && b !== a) to[b] = 1;
+    // a driver who comes from another branch arrives too
+    if (c.kind === 'car' && c.after.driverUserId && c.after.driverUserId !== c.before.driverUserId) {
+      var was = cars.filter(function (x) { return x.active !== false && x.driverUserId === c.after.driverUserId; })[0], u = was ? null : getById_(SHEETS.USERS, c.after.driverUserId), home = was ? was.locationId : u && u.locationId;
+      if (home && home !== b) { to[b] = 1; from[home] = 1; }
+    }
+  });
+  return { from: Object.keys(from), to: Object.keys(to) };
+}
+function trqManagers_(loc) {
+  var s = storeOfLocation_(loc), u = s && s.storeManagerUserId ? getById_(SHEETS.USERS, s.storeManagerUserId) : null;
+  return { branch: u && u.active !== false && u.role === 'store_manager' ? u.id : null, area: countAreaManager_(loc) };
+}
+function trqApprover_(user) { return user.role === 'operations_manager' || user.role === 'deputy_operations_manager'; }
+// the branches of a request this person may confirm now
+function trqMine_(q, user) {
+  if (q.status !== 'pending_receipt') return [];
+  return (q.receipts || []).filter(function (r) {
+    if (r.at) return false; if (user.role === 'admin') return true;
+    var m = trqManagers_(r.locationId); if (user.id !== m.branch && user.id !== m.area) return false;
+    if (q.approvedBy === user.id) return false;
+    // the one who asked confirms only where the branch has no manager of its own; the approval was someone else's
+    return q.requestedBy !== user.id || !m.branch;
+  }).map(function (r) { return r.locationId; });
+}
+function trqCan_(q, user) {
+  var open = hasOwn_(TRQ_OPEN_, q.status), adm = user.role === 'admin', ap = q.status === 'pending_approval' && (adm || (trqApprover_(user) && q.requestedBy !== user.id)), mine = trqMine_(q, user);
+  return { approve: ap, receive: mine, reject: ap || mine.length > 0, cancel: open && (adm || q.requestedBy === user.id) };
+}
+function trqRun_(q, user, date, dry) {
+  var p = {}; ['kind', 'id', 'locationId', 'driverUserId', 'other', 'machines', 'ownerType', 'ownerId', 'assignedUserId'].forEach(function (k) { if (q.ask[k] != null) p[k] = q.ask[k]; });
+  p.from = date; p.clientRef = q.tid; p.reason = q.reason; if (dry) p.dryRun = true;
+  return actionTransfer_(p, user, { ref: q.txNo, by: q.requestedBy, approvedBy: q.approvedBy, receivedBy: (q.receipts || []).map(function (r) { return r.by; }).filter(Boolean).join(','), changes: q.changes });
+}
+function trqRequest_(req, user) {
+  var kind = req.kind, rec = (kind === 'car' || kind === 'pos') && typeof req.id === 'string' ? getById_(trSheet_(kind), req.id) : null;
+  if (!rec) return { ok: false, error: 'not_found' };
+  var mine = user.role === 'cluster_manager' ? invBranches_(user) : null;
+  if (user.role === 'cluster_manager' ? mine.indexOf(trqPlace_(kind, rec)) < 0 : !can_(user, 'md_edit')) return { ok: false, error: 'forbidden' };
+  var dry = dryRun_(req), tid = String(req.clientRef || ''), reason = String(req.reason || '').trim().slice(0, 1000), all = readSheet(SHEETS.TRANSFER_REQS);
+  if (!dry) {
+    if (!/^[\w-]{8,64}$/.test(tid)) return { ok: false, error: 'invalid_input' };
+    var had = all.filter(function (q) { return q.tid === tid; })[0]; if (had) return { ok: true, already: true, requested: true, ref: had.txNo, id: had.id };
+    if (!reason) return { ok: false, error: 'reason_required' };
+  }
+  var ask = {}; ['kind', 'id', 'from', 'locationId', 'driverUserId', 'other', 'ownerType', 'ownerId', 'assignedUserId'].forEach(function (k) { if (typeof req[k] === 'string') ask[k] = req[k]; });
+  ask.machines = {}; safeOwnKeys_(req.machines || {}).forEach(function (k) { if (typeof req.machines[k] === 'string') ask.machines[k] = req.machines[k]; });
+  var out = actionTransfer_(Object.assign({}, ask, { dryRun: true }), user, {}); if (!out.ok) return out;
+  out.later = out.blocks.filter(function (b) { return hasOwn_(TRQ_LATER_, b.error); }); out.blocks = out.blocks.filter(function (b) { return !hasOwn_(TRQ_LATER_, b.error); });
+  out.changes.forEach(function (c) { all.forEach(function (q) { if (hasOwn_(TRQ_OPEN_, q.status) && q.changes.some(function (x) { return x.id === c.id; }) && !out.blocks.some(function (b) { return b.error === 'transfer_open'; })) out.blocks.push({ error: 'transfer_open', kind: c.kind, id: c.id, ref: q.txNo }); }); });
+  var br = trqBranches_(out.changes); out.approval = true; out.to = br.to;
+  if (dry) return out;
+  if (out.blocks.length) return { ok: false, error: out.blocks[0].error, blocks: out.blocks };
+  if (req.stamp !== out.stamp) return { ok: false, error: 'changed_since' };
+  var at = new Date().toISOString();
+  var q = writeRow(SHEETS.TRANSFER_REQS, { txNo: txNext_('TRF', todayRiyadh_().slice(0, 4)), tid: tid, kind: kind, recordId: rec.id, ask: ask, from: out.from, changes: out.changes, fromBranches: br.from, toBranches: br.to,
+    receipts: br.to.map(function (l) { return { locationId: l }; }), reason: reason, status: 'pending_approval', requestedBy: user.id, requestedAt: at, createdAt: at, history: [{ step: 'requested', by: user.id, at: at }] });
+  logAudit_('transfer_request', user.id, q.txNo + ' ' + out.from + ' ' + out.changes.map(function (c) { return c.kind + ':' + c.id; }).join(',') + ': ' + reason.slice(0, 300));
+  return { ok: true, requested: true, ref: q.txNo, id: q.id, from: out.from, changes: out.changes };
+}
+function trqSees_(q, user, mine) {
+  return isCompanyWide_(user.role) || can_(user, 'md_view') || q.requestedBy === user.id || (q.fromBranches || []).concat(q.toBranches || []).some(function (l) { return mine.indexOf(l) >= 0; });
+}
+function actionListTransferRequests_(req, user) {
+  if (['cluster_manager', 'store_manager'].indexOf(user.role) < 0 && !isCompanyWide_(user.role) && !can_(user, 'md_view')) return { ok: false, error: 'forbidden' };
+  var mine = invBranches_(user) || [];
+  var rows = readSheet(SHEETS.TRANSFER_REQS).filter(function (q) { return trqSees_(q, user, mine); }).map(function (q) {
+    var o = {}; ['id', 'txNo', 'kind', 'recordId', 'from', 'movedFrom', 'changes', 'fromBranches', 'toBranches', 'receipts', 'reason', 'status', 'requestedBy', 'requestedAt', 'approvedBy', 'approvedAt', 'closedBy', 'closedAt', 'closeReason'].forEach(function (k) { if (q[k] != null) o[k] = q[k]; });
+    o.can = trqCan_(q, user); return o;
+  }).sort(function (a, b) { var x = hasOwn_(TRQ_OPEN_, a.status) ? 0 : 1, y = hasOwn_(TRQ_OPEN_, b.status) ? 0 : 1; return x - y || String(b.requestedAt).localeCompare(String(a.requestedAt)); });
+  return { ok: true, rows: rows.slice(0, 300) };
+}
+function actionTransferDecide_(req, user) {
+  var q0 = typeof req.id === 'string' ? getById_(SHEETS.TRANSFER_REQS, req.id) : null, d = String(req.decision || ''), dry = dryRun_(req), reason = String(req.reason || '').trim().slice(0, 1000);
+  if (['approve', 'reject', 'receive', 'cancel'].indexOf(d) < 0) return { ok: false, error: 'invalid_input' };
+  if (!q0) return { ok: false, error: 'not_found' };
+  if (!hasOwn_(TRQ_OPEN_, q0.status)) return { ok: false, error: 'transfer_closed', status: q0.status };
+  var q = JSON.parse(JSON.stringify(q0)), can = trqCan_(q, user), at = new Date().toISOString(), today = todayRiyadh_();
+  if (d === 'receive' ? !can.receive.length : !can[d]) return { ok: false, error: q.requestedBy === user.id && d !== 'cancel' ? 'conflict_of_interest' : 'forbidden' };
+  function close(status) { q.status = status; q.closedBy = user.id; q.closedAt = at; q.closeReason = reason; }
+  if (d === 'reject' || d === 'cancel') {
+    if (!reason) return { ok: false, error: 'reason_required' };
+    close(d === 'reject' ? 'rejected' : 'cancelled'); q.history.push({ step: q.status, by: user.id, at: at, reason: reason }); writeRow(SHEETS.TRANSFER_REQS, q);
+    logAudit_('transfer_' + d, user.id, q.txNo + ': ' + reason.slice(0, 300)); return { ok: true, status: q.status };
+  }
+  var date = q.from, last = true, r;
+  if (d === 'receive') {
+    date = String(req.date || '');
+    if (!invDateOk_(date) || date < q.from) return { ok: false, error: 'transfer_date_early', date: q.from };
+    if (date > costDateAdd_(today, 1)) return { ok: false, error: 'transfer_future' };
+    q.receipts.forEach(function (x) { if (can.receive.indexOf(x.locationId) >= 0) { x.by = user.id; x.at = at; x.date = date; } });
+    last = q.receipts.every(function (x) { return x.at; });
+    q.receipts.forEach(function (x) { if (x.date && x.date > date) date = x.date; });
+  } else { q.approvedBy = user.id; q.approvedAt = at; last = !q.receipts.length; }
+  // the plan as it stands now: on approval what only the old branch can clear does not stop it, on the last step everything does
+  r = trqRun_(q, user, date, true); if (!r.ok) return r;
+  var stop = r.blocks.filter(function (b) { return last || !hasOwn_(TRQ_LATER_, b.error); });
+  // an approval is not about the day: a later arrival day settles a day entered meanwhile
+  if (d === 'approve' && !last) stop = stop.filter(function (b) { return b.error !== 'transfer_day_entered'; });
+  if (dry) return { ok: true, dryRun: true, from: date, blocks: stop, notes: r.notes, changes: r.changes, last: last };
+  if (stop.length) return { ok: false, error: stop[0].error, blocks: stop };
+  q.history.push({ step: d === 'approve' ? 'approved' : 'received', by: user.id, at: at, date: d === 'receive' ? req.date : null, branches: d === 'receive' ? can.receive : null });
+  if (last) { r = trqRun_(q, user, date, false); if (!r.ok) return r; q.status = 'done'; q.movedFrom = date; q.closedBy = user.id; q.closedAt = at; }
+  else if (d === 'approve') q.status = 'pending_receipt';
+  writeRow(SHEETS.TRANSFER_REQS, q);
+  logAudit_('transfer_' + d, user.id, q.txNo + (d === 'receive' ? ' ' + req.date + ' ' + can.receive.join(',') : ''));
+  return { ok: true, status: q.status, ref: q.txNo, from: date };
+}
+// the to-do lines: one a request
+function trqPending_(user, add) {
+  if (['admin', 'operations_manager', 'deputy_operations_manager', 'cluster_manager', 'store_manager'].indexOf(user.role) < 0 && !can_(user, 'md_edit')) return;
+  var n = 0, old = new Date(Date.now() - 3 * 864e5).toISOString();
+  readSheet(SHEETS.TRANSFER_REQS).forEach(function (q) {
+    if (n >= 20) return; var c = trqCan_(q, user), k = c.approve ? 'transfer_approve' : c.receive.length ? 'transfer_receive' : q.status === 'rejected' && q.requestedBy === user.id && q.closedAt > old ? 'transfer_rejected' : null;
+    if (k) { n++; add(k, { count: 1, amount: 0, refId: q.id, ref: q.txNo, locationId: (c.receive[0] || (q.toBranches || [])[0] || (q.fromBranches || [])[0]) || null, since: k === 'transfer_receive' ? q.approvedAt : k === 'transfer_rejected' ? q.closedAt : q.requestedAt }); }
+  });
 }

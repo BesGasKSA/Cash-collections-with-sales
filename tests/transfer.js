@@ -39,7 +39,7 @@ check(pv.changes.length === 2 && pv.changes[0].after.locationId === 'B' && pv.ch
 check(pv.notes.some(function (x) { return x.k === 'not_entered' && x.date === D(-1) && x.locationId === 'A'; }), 'it says which day is not entered and whose it stays', pv.notes);
 check(tr({ kind: 'car', id: 'c1', from: T, locationId: 'B', clientRef: 'abcdefgh' }).error === 'reason_required', 'a reason is needed');
 check(tr({ kind: 'car', id: 'c1', from: T, locationId: 'B', clientRef: 'abcdefgh', reason: 'x' }).error === 'changed_since', 'nothing is written without the preview it confirms');
-check(tr({ kind: 'car', id: 'c1', from: T, locationId: 'B', dryRun: true, token: tok('am1') }).error === 'forbidden', 'an area manager cannot transfer');
+check(tr({ kind: 'car', id: 'c1', from: T, locationId: 'B', dryRun: true, token: tok('am2') }).error === 'forbidden', 'an area manager cannot ask for a car of another area');
 check(tr({ kind: 'car', id: 'c1', from: D(2), locationId: 'B', dryRun: true }).error === 'transfer_future', 'not further than tomorrow');
 check(tr({ kind: 'car', id: 'c1', from: T, locationId: 'Z', dryRun: true }).error === 'branch_inactive', 'not to an inactive branch');
 check(tr({ kind: 'car', id: 'c1', from: T, dryRun: true }).changes.length === 1, 'the same branch and driver: only the machine in the wrong name');

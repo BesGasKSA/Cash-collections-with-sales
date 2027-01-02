@@ -85,7 +85,9 @@ var SHEETS = {
   CONTRACTS: 'contracts',
   CUSTOMER_COMPANIES: 'customer_companies',
   // imports of people, cars and devices, with what each record was before (BaseRecords.gs, 2026-12-27)
-  BASE_BATCHES: 'base_batches'
+  BASE_BATCHES: 'base_batches',
+  // transfers waiting for approval or for the receiving branch (BaseRecords.gs, 2027-01-02)
+  TRANSFER_REQS: 'transfer_requests'
 };
 
 var IDLE_MS = 2 * 3600 * 1000;   // was 12h; the screens sign out after 10 idle minutes (security review 2026-10-04)
@@ -457,7 +459,7 @@ var TX_PREFIX_ = {
   customer_payments: 'CPY', sales_invoices: 'INV', stock_counts: 'CNT',
   quotations: 'QT', contracts: 'CON',
   // an answer that no purchase came, an import of base records, an archive run (2027-01-02)
-  purchase_days: 'PUD', base_batches: 'IMP', archive_runs: 'ARC'
+  purchase_days: 'PUD', base_batches: 'IMP', archive_runs: 'ARC', transfer_requests: 'TRF'
 };
 var TX_HANDOFF_PREFIX_ = { car_to_location: 'HCB', location_to_cluster: 'HBA', cluster_to_collector: 'HAC', collector_to_collector: 'HCC', deposit: 'DEP' };
 var TX_FLAG_ = 'TX_NUMBERED_V1';
@@ -1414,7 +1416,10 @@ function route_(req) {
     // plus clusters. One generic save/delete pair per entity kind so every
     // level (including reassigning a POS device to a different driver) goes
     // through the same reviewed path.
-    transfer: function () { return dryRun_(req) ? actionTransfer_(req, user) : withMeta_(withCashLock_(function () { return actionTransfer_(req, user); }), req, user); },
+    // the admin's transfer takes effect at once; anyone else's is a request (2027-01-02, the owner)
+    transfer: function () { return user.role !== 'admin' ? (dryRun_(req) ? trqRequest_(req, user) : withCashLock_(function () { return trqRequest_(req, user); })) : dryRun_(req) ? actionTransfer_(req, user) : withMeta_(withCashLock_(function () { return actionTransfer_(req, user); }), req, user); },
+    listTransferRequests: function () { return actionListTransferRequests_(req, user); },
+    transferDecide: function () { return dryRun_(req) ? actionTransferDecide_(req, user) : withMeta_(withCashLock_(function () { return actionTransferDecide_(req, user); }), req, user); },
     undoTransfer: function () { return withMeta_(withCashLock_(function () { return actionUndoTransfer_(req, user); }), req, user); },
     adminSaveEntity: function () { return withMeta_(actionAdminSaveEntity_(req, user), req, user); },
     adminDeleteEntity: function () { return withMeta_(actionAdminDeleteEntity_(req, user), req, user); },

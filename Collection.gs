@@ -4651,7 +4651,7 @@ function actionDashboard_(req, user) {
 // a person is told only about what they may act on. Nothing is written.
 // kind order below is the order the client lists them in.
 var PENDING_KINDS_ = ['confirm_receipt', 'deputy_validate', 'deputy_batch', 'returned_fix', 'batch_rejected',
-  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'deposit_confirm', 'purchases_due', 'count_approve', 'count_recount', 'stock_short', 'risk_high',
+  'send_ready', 'car_handover', 'dispute_open', 'diff_approve', 'second_approval', 'deposit_due', 'deposit_confirm', 'purchases_due', 'count_approve', 'count_recount', 'transfer_approve', 'transfer_receive', 'transfer_rejected', 'stock_short', 'risk_high',
   'quote_approve', 'contract_approve', 'quote_returned', 'contract_returned', 'contract_renewal', 'credit_over_limit'];
 function actionMyPendingActions_(req, user) {
   var items = [];
@@ -4709,6 +4709,9 @@ function actionMyPendingActions_(req, user) {
     var dueKeys = Object.keys(due).sort(function (a, b) { return a.slice(a.indexOf('|')).localeCompare(b.slice(b.indexOf('|'))); });
     if (dueKeys.length) add('purchases_due', { count: dueKeys.length, amount: 0, refId: dueKeys[0], since: purchToday });
   }
+
+  // transfers of cars and machines (2027-01-02)
+  trqPending_(user, add);
 
   // physical counts waiting for this person's approval (2026-11-04)
   if (['admin', 'finance', 'cluster_manager', 'operations_manager', 'deputy_operations_manager'].indexOf(user.role) >= 0) {

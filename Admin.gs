@@ -1513,7 +1513,7 @@ function saveEntity_(req, user) {
     // an inventory item with movements or sales items keeps its kind (full and empty would lose their meaning)
     if (kind === 'stock_item' && merged.kind !== obj.kind && stockItemInUse_(obj.id)) return { ok: false, error: 'has_stock' };
     // a car or machine changed by a form or an import passes the same checks as a transfer (2027-01-02)
-    var moveErr = (kind === 'car' || kind === 'pos') ? trFormError_(kind, obj, merged) : null;
+    var moveErr = (kind === 'car' || kind === 'pos') ? trFormError_(kind, obj, merged, user) : null;
     if (moveErr) return moveErr;
     var flightErr = inFlightError_(kind, obj, merged);
     if (flightErr) { var hc = exec_().holdsCash || {}; return { ok: false, error: flightErr, holderId: hc.userId || null, held: hc.held || null }; }

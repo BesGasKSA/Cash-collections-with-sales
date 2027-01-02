@@ -33,7 +33,7 @@ var used = c.scriptProps_()['TXSEQ_TRF_' + Y], p = call(Object.assign({}, q, { d
 check(p.ok && !p.blocks.length, 'the preview is clear', p); c.resetExecMemo_();
 check(c.scriptProps_()['TXSEQ_TRF_' + Y] === used, 'a preview uses no number');
 var s = call(Object.assign({}, q, { stamp: p.stamp, clientRef: 'transfer-ref-1', reason: 'needed there' }));
-check(s.ok && s.ref === 'TRF-' + Y + '-000001', 'the transfer answers with its number', s);
+check(s.ok && new RegExp('^TRF-' + Y + '-\\d{6}$').test(s.ref), 'the transfer answers with its number', s);
 c.resetExecMemo_(); var car = c.getById_(S.CARS, U(31)); check(car.trail[car.trail.length - 1].ref === s.ref, 'the car keeps it', car.trail);
 var tr = call({ action: 'traceNumber', token: a, no: s.ref }); check(tr.ok && tr.live.length === 1 && tr.live[0].code === 'CR-9001' && tr.issued === true, 'the number finds the car', tr);
 // the log speaks in numbers
