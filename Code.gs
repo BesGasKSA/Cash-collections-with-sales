@@ -1258,6 +1258,7 @@ function route_(req) {
     firstDataDay: function () { return actionFirstDataDay_(); },
     getInventoryLive: function () { return actionInventoryLive_(req, user); },
     purchasePlan: function () { return actionPurchasePlan_(req, user); },
+    setPlanSeason: function () { return actionSetPlanSeason_(req, user); },
     getStockLedger: function () { return actionStockLedger_(req, user); },
     recordCustomerPayment: function () { return actionRecordCustomerPayment_(req, user); },
     voidCustomerPayment: function () { return actionVoidCustomerPayment_(req, user); },

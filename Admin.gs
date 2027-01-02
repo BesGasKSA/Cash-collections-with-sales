@@ -1858,6 +1858,7 @@ function adminSetConfigLocked_(req, user) {
   }
   // branch managers enter their own store and cars on the same page (off by default)
   if (d.branchDayStores != null) cfg.branchDayStores = d.branchDayStores === true;
+  if (d.planWeather != null) cfg.planWeather = d.planWeather === true; // the weather in the purchasing plan, off by default
   if (d.purchasePlan != null) cfg.purchasePlan = d.purchasePlan === true; // the daily purchasing plan, off by default
   if (d.posSalesEnabled != null) cfg.posSalesEnabled = !!d.posSalesEnabled;
   // whether the prices typed at the branches hold VAT (profit is read without it)
@@ -1890,7 +1891,7 @@ function adminSetConfigLocked_(req, user) {
   writeRow(SHEETS.CONFIG, cfg);
   // what changed, from what to what — a settings change moves money too
   var was = JSON.parse(before), diff = [];
-  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'receiptDiffLimit', 'blindReceipt', 'areaManagerBulkUploadEnabled', 'branchDayFrom', 'branchDayStores', 'purchasePlan', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
+  ['vatRate', 'staleThresholdHours', 'heldThresholdHours', 'secondApprovalThreshold', 'receiptDiffLimit', 'blindReceipt', 'areaManagerBulkUploadEnabled', 'branchDayFrom', 'branchDayStores', 'purchasePlan', 'planWeather', 'posSalesEnabled', 'salesIncludeVat', 'costIncludeVat', 'liveLocked', 'senderName'].forEach(function (k) {
     if (String(was[k]) !== String(cfg[k])) diff.push(k + ': ' + was[k] + ' → ' + cfg[k]);
   });
   if (JSON.stringify(was.company || {}) !== JSON.stringify(cfg.company || {})) diff.push('company: ' + JSON.stringify(cfg.company || {}));
@@ -2450,7 +2451,7 @@ function actionMeta_(req, user) {
     translations: metaTranslations_(user),
     // the admin's permissions table, so menus and buttons follow what the server allows (2026-12-11)
     perms: permMeta_(user),
-    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), branchDayFrom: branchDayFrom_(), branchDayStores: branchDayStores_(), purchasePlan: planOn_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
+    config: { vatRate: vatRate_(), vatHistory: vatHistory_(), staleThresholdHours: staleThresholdHours_(), heldThresholdHours: heldThresholdHours_(), secondApprovalThreshold: secondApprovalThreshold_(), receiptDiffLimit: receiptDiffLimit_(), blindReceipt: blindReceipt_(), areaManagerBulkUploadEnabled: areaManagerBulkUploadEnabled_(), branchDayFrom: branchDayFrom_(), branchDayStores: branchDayStores_(), purchasePlan: planOn_(), planWeather: planWxOn_(), posSalesEnabled: posSalesEnabled_(), salesIncludeVat: salesIncludeVat_(), costIncludeVat: costIncludesVat_(), invControls: config_().invControls !== false, discountLimit: Number(config_().discountLimit || 0), invValuation: config_().invValuation || 'average', company: companyProfile_(), liveLocked: config_().liveLocked === true, liveLockedAt: config_().liveLockedAt || null, stockItemsLive: stockItemsLive_(), push: pushPublic_(), quotesContracts: true, customerCompanies: true }
   };
 }
 

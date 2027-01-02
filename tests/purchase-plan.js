@@ -124,4 +124,64 @@ console.log('--- dates, levels, nothing written ---');
 var lv = ['lean', 'normal', 'safe'].map(function (v) { return line(plan('ppAdm', { date: satD, level: v }), 'wave'); }); check(lv[0].safety <= lv[1].safety && lv[1].safety <= lv[2].safety, 'more safety never means less');
 check(plan('ppAdm', { level: 'constructor' }).level === 'normal', 'an unknown level is normal');
 var ver = function () { return Object.keys(S).map(function (k) { return k + c.version_(S[k]); }).join(); }; c.resetExecMemo_(); var v0 = ver(); plan('ppAdm', { date: satD }); plan('ppAm', { counts: cnt }); c.resetExecMemo_(); check(ver() === v0, 'the plan writes nothing');
+
+console.log('--- weather and season ---');
+var plain = JSON.stringify(plan('ppAdm', { date: satD }).branches);
+check(plan('ppAdm').weather.on === false && plan('ppAdm').season.set === false, 'both off by default');
+// the calendar in the code is the Umm al-Qura calendar
+var fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }), cal = { ramadan: [], fitr: [], adha: [] };
+for (var ms = Date.parse('2026-01-01'); ms < Date.parse('2034-01-01'); ms += 864e5) { var md = fmt.format(new Date(ms)).split(' ')[0].split('/'), iso = new Date(ms).toISOString().slice(0, 10); if (md[1] === '1' && md[0] === '9') cal.ramadan.push(iso); if (md[1] === '1' && md[0] === '10') cal.fitr.push(iso); if (md[1] === '10' && md[0] === '12') cal.adha.push(iso); }
+check(JSON.stringify(cal) === JSON.stringify(c.PLAN_HIJRI_), 'the dates are those of the official calendar ' + JSON.stringify(cal));
+var anc = c.planAnchors_({}), part = function (d) { var p = c.planPart_(anc, d); return p && p.key; };
+check([part('2027-02-05'), part('2027-02-06'), part('2027-02-07'), part('2027-02-08'), part('2027-02-11'), part('2027-02-12'), part('2027-03-08'), part('2027-03-09'), part('2027-03-10'), part('2027-03-18'), part('2027-03-19')].join() === ',r_b2,r_b1,r_1,r_1,r_2,r_5,f_0,f_1,f_2,', 'every day of Ramadan and Eid al-Fitr falls in its part');
+check([part('2027-05-11'), part('2027-05-12'), part('2027-05-14'), part('2027-05-15'), part('2027-05-16'), part('2027-05-18'), part('2027-05-19')].join() === ',a_b4,a_b2,a_b1,a_0,a_1,', 'and Eid al-Adha');
+check(c.planPart_(c.planAnchors_({ dates: { 'ramadan|2027-02-08': '2027-02-09' } }), '2027-02-08').key === 'r_b1', 'a first day announced a day later moves its parts');
+// a season put on the coming days: the calendar of this run is moved so that Eid falls on the Saturday after next
+var keep = c.PLAN_HIJRI_.fitr, keepR = c.PLAN_HIJRI_.ramadan; c.PLAN_HIJRI_.fitr = [satD]; c.PLAN_HIJRI_.ramadan = [c.costDateAdd_(satD, -29)];
+var setS = function (u, d) { return call({ action: 'setPlanSeason', token: T[u], data: d }); };
+check(!setS('ppFin', { on: true }).ok && !setS('ppAm', { on: true }).ok && !setS('ppBm', { on: true }).ok, 'only the admin saves the season');
+check(setS('ppAdm', { on: true, pct: { f_0: -101 } }).error === 'invalid_setting' && setS('ppAdm', { on: true, pct: { f_0: 'x' } }).error === 'invalid_setting' && setS('ppAdm', { on: true, dates: (function () { var o = {}; o['fitr|' + satD] = c.costDateAdd_(satD, 3); return o; })() }).error === 'invalid_date', 'nonsense is refused');
+check(setS('ppAdm', { on: true, pct: {} }).ok && JSON.stringify(plan('ppAdm', { date: satD }).branches) === plain, 'switched on with nothing filled in: not one figure moves');
+check(setS('ppAdm', { on: false, pct: { f_0: 50 } }).ok && JSON.stringify(plan('ppAdm', { date: satD }).branches) === plain, 'filled in and switched off: not one figure moves');
+var n0 = line(plan('ppAdm', { date: satD }), 'even'); setS('ppAdm', { on: true, pct: { r_1: 20 } }); check(plan('ppAdm', { date: satD }).season.next.key === 'fitr' && plan('ppAdm', { date: satD }).season.next.set === false, 'a change saved for Ramadan is not a change for the Eid'); setS('ppAdm', { on: true, pct: { f_0: 50 } }); check(plan('ppAdm', { date: satD }).season.next.set === true, 'one saved for the Eid is'); var n1 = line(plan('ppAdm', { date: satD }), 'even');
+check(n1.days[0].base === n0.days[0].qty && n1.days[0].season === Math.round(n0.days[0].qty * 0.5) && n1.days[0].qty === n1.days[0].base + n1.days[0].season, 'half as much again on the day of Eid, and the parts add up ' + JSON.stringify(n1.days));
+check(n1.need === n1.days.reduce(function (a, d) { return a + d.qty; }, 0) && n1.buy >= n1.need + n1.safety - n1.start && n1.buy - Math.max(0, n1.need + n1.safety - n1.start) < n1.lot, 'expected, safety and stock give the quantity ' + JSON.stringify(n1));
+setS('ppAdm', { on: true, pct: { f_0: -100 } }); var n2 = plan('ppAdm', { date: satD }), l2 = line(n2, 'even'); check(l2.days[0].qty === 0 && l2.need === 0, 'a closed day sells nothing');
+var n3 = plan('ppAdm', { date: c.costDateAdd_(satD, -1) }); check(n3.until >= satD, 'the day before covers a closed day ' + n3.until);
+setS('ppAdm', { on: true, pct: { f_0: 50 }, cities: ['City'] }); check(line(plan('ppAdm', { date: satD }), 'even').days[0].season > 0, 'limited to its city: counts there'); c.writeRow(S.LOCATIONS, Object.assign({}, c.getById_(S.LOCATIONS, 'other'), { city: 'Town' })); check(!line(plan('ppAdm', { date: satD }), 'other').days[0].season, 'and not in another city');
+check(!plan('ppAm', { date: satD }).season.cfg && !!plan('ppAdm', { date: satD }).season.cfg, 'the form is for the admin');
+// past season days: a week that sold 50% more, said to be so, leaves the forecast at its normal level
+var nz = []; for (var z = 0; z < 42; z++) nz.push(z >= 35 ? 150 : 100); var sh = nz.map(function (v, i) { return i >= 35 ? 1.5 : 1; }); check(Math.abs(c.planForecast_(c.planLevel_(nz, sh), 42, 42, 0) - 100) < 1e-6, 'a season behind us is not counted twice');
+check(c.planLevel_([5, 0, null], [0, 0.1, 1]).every(function (v) { return v === null; }), 'a closed day says nothing about a normal one');
+setS('ppAdm', { on: false, pct: {}, cities: [] }); c.PLAN_HIJRI_.fitr = keep; c.PLAN_HIJRI_.ramadan = keepR; c.writeRow(S.LOCATIONS, Object.assign({}, c.getById_(S.LOCATIONS, 'other'), { city: 'City' }));
+check(JSON.stringify(plan('ppAdm', { date: satD }).branches) === plain, 'back to what it was');
+// weather: nothing asked while it is off
+check(c.planWeatherAsk_({}).off === true && c.planWeatherStore_([]).off === true, 'nothing leaves the system while it is off');
+check(!call({ action: 'adminSetConfig', token: T.ppAm, data: { planWeather: true } }).ok && call({ action: 'adminSetConfig', token: T.ppAdm, data: { planWeather: true } }).ok && call({ action: 'listMeta', token: T.ppAdm }).config.planWeather === true, 'an admin switches it on');
+check(JSON.stringify(plan('ppAdm', { date: satD }).branches) === plain, 'on with no weather yet: not one figure moves');
+c.resetExecMemo_(); check(c.planWeatherAsk_({}).list.length === 0, 'a city with no known place is not asked for');
+c.readSheet(S.LOCATIONS).forEach(function (l) { c.writeRow(S.LOCATIONS, Object.assign({}, l, { city: 'الرياض' })); });
+// made-up sales that follow a made-up temperature: 1% more for a degree colder
+var tem = {}, K = 107, deg = function (i) { return 20 + 8 * Math.sin(i * i * 0.71) + 4 * Math.sin(i * 1.9); }; for (z = -7; z < K; z++) tem[D(K - z)] = deg(z);
+c.writeRow(S.STORES, { id: 's_cold', name: 'Store cold', locationId: 'cold', storeManagerUserId: 'nobody' }); c.writeRow(S.LOCATIONS, { id: 'cold', name: 'Branch cold', city: 'الرياض', clusterId: 'ppA', collectorUserId: 'ppCol', active: true }); ent = [];
+for (z = 0; z < K; z++) { var av = 0; for (var y = 1; y <= 7; y++) av += tem[D(K - z + y)] / 7; sell('cold', D(K - z), Math.round(4000 * Math.exp(-0.01 * (deg(z) - av)))); } c.writeRows_(S.ENTRIES, ent); c.resetExecMemo_();
+var ask = c.planWeatherAsk_({}), one = ask.list[0]; check(ask.list.length === 1 && /^https:\/\/power\.larc\.nasa\.gov\//.test(one.past) && /^https:\/\/api\.met\.no\//.test(one.next), 'one question for a city, to the two services');
+check(!/[^\x20-\x7e]|Branch|City|cold/.test(one.past + one.next) && /^[\d.]+$/.test(one.next.match(/lat=([^&]*)/)[1]), 'only coordinates and dates go out');
+var nasa = { properties: { parameter: { T2M: {} } } }; Object.keys(tem).forEach(function (d) { if (d <= D(3)) nasa.properties.parameter.T2M[d.replace(/-/g, '')] = tem[d]; }); nasa.properties.parameter.T2M[D(2).replace(/-/g, '')] = -999;
+var met = function (days, t) { return { properties: { timeseries: [].concat.apply([], days.map(function (d) { return [0, 6, 12, 18].map(function (h) { return { time: new Date(Date.parse(d + 'T00:00:00Z') + (h - 3) * 36e5).toISOString(), data: { instant: { details: { air_temperature: t(d) } } } }; }); })) } }; };
+check(c.planWeatherStore_([{ id: one.id, city: one.city, past: null, next: null }]).error === 'weather_unreachable', 'neither service answers: said, nothing stored');
+check(c.planWeatherStore_([{ id: one.id, city: one.city, past: { a: 1 }, next: { properties: { timeseries: 'x' } } }]).error === 'weather_unreachable', 'an answer that is not weather is not stored');
+c.resetExecMemo_(); check(c.planWeatherStore_([{ id: one.id, city: one.city, past: nasa, next: met([1, 2, 3].map(function (n) { return c.costDateAdd_(today, n); }), function () { return 5; }) }]).cities === 1, 'the answers are stored');
+c.resetExecMemo_(); var wx = c.planWxAll_()[one.id]; check(!wx.days[D(2)] && wx.days[D(3)].n != null, 'a missing value is not a temperature');
+check(wx.slope < -0.0055 && wx.slope >= -0.015, 'what a degree is worth is learned from the sales, on the careful side: ' + wx.slope);
+check(line(plan('ppAdm', { date: today }), 'cold').days.every(function (d) { return d.weather == null; }), 'a forecast that cannot be put on the same scale yet changes nothing ');
+// the two services have met on past days: the forecast is moved by their usual difference (here 2 degrees)
+Object.keys(wx.days).forEach(function (d) { if (d > D(20) && d <= D(3)) wx.days[d].m = Math.round((wx.days[d].n - 2) * 10) / 10; }); [D(2), D(1), D(0)].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return c.costDateAdd_(today, n); })).forEach(function (d) { wx.days[d] = { m: 3 }; });
+var all = {}; all[one.id] = wx; c.setScriptProp_('PLAN_WX', JSON.stringify(all)); c.bumpVersion_(S.CONFIG); var t2 = c.planTemps_(wx); check(Math.abs(t2[today] - 5) < 0.11, 'moved onto the scale of the past: ' + t2[today]);
+var w1 = plan('ppAdm', { date: today }), wl = line(w1, 'cold'); check(w1.weather.cities[0].ready && w1.weather.cities[0].deg < 0 && wl.days.every(function (d) { return d.weather > 0 && d.qty === d.base + (d.season || 0) + d.weather; }), 'a cold day expects more, and the parts add up ' + JSON.stringify(wl.days));
+check(wl.days.every(function (d) { return d.weather <= d.base * 0.1 + 1; }), 'never more than a tenth');
+check(wl.need === wl.days.reduce(function (a, d) { return a + d.qty; }, 0), 'the total is the sum of its days');
+check(JSON.stringify(line(plan('ppAm', { date: today }), 'cold')) === JSON.stringify(wl), 'the same for the area manager');
+call({ action: 'adminSetConfig', token: T.ppAdm, data: { planWeather: false } }); check(line(plan('ppAdm', { date: today }), 'cold').days.every(function (d) { return d.weather == null; }), 'switched off: gone at once');
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'purchase-plan: all ' + pass + ' passed'); process.exit(fail ? 1 : 0);

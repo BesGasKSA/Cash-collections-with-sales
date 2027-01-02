@@ -2224,7 +2224,17 @@ function actionPurchasePlan_(req, user) {
   function at(d) { return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); }
   function day(i) { return costDateAdd_(from, i); }
   var closed = planClosed_(sc.moves, costDateAdd_(date, -56), last), until = date;
-  while (closed.indexOf(planWd_(costDateAdd_(until, 1))) >= 0 && at(until) < N + 3) until = costDateAdd_(until, 1);
+  // the season and the weather of a city (see the end of the file): both change nothing until they are switched on
+  var sCfg = planSeasonCfg_(), anc = planAnchors_(sCfg), wxAll = planWxOn_() ? planWxAll_() : {}, places = Object.create(null), wxOut = [];
+  function place(city) {
+    var id = planWxId_(city); if (places[id]) return places[id];
+    var row = hasOwn_(wxAll, id) ? wxAll[id] : null, p = places[id] = { temps: planTemps_(row), slope: row && Number(row.slope) || 0, season: [], share: [], until: date };
+    for (var i = 0; i < N + 12; i++) { p.season.push(planSeasonOf_(sCfg, anc, city, day(i))); p.share.push(planShare_(p.season[i])); }
+    // the day before a day nobody buys covers it: a Friday, or a day of the season that is closed
+    while ((closed.indexOf(planWd_(costDateAdd_(p.until, 1))) >= 0 || p.share[at(p.until) + 1] === 0) && at(p.until) < N + 5) p.until = costDateAdd_(p.until, 1);
+    if (row) { var u = planAnomaly_(p.temps, date, date); wxOut.push({ city: String(row.city || city), at: row.at, slope: p.slope, learnedOn: row.learnedOn || 0, ready: u != null, deg: u == null ? null : Math.round(u * 10) / 10, days: [0, 1, 2, 3, 4].map(function (k) { var d = costDateAdd_(date, k); return { date: d, t: p.temps[d] == null ? null : Math.round(p.temps[d] * 10) / 10 }; }) }); }
+    return p;
+  }
   var locs = readSheet(SHEETS.LOCATIONS).filter(function (l) { return l.active !== false && (!scope || scope.indexOf(l.id) >= 0) && (!req.locationId || l.id === req.locationId); });
   var mine = Object.create(null); locs.forEach(function (l) { mine[l.id] = { on: Object.create(null), full: Object.create(null), empty: Object.create(null), unit: Object.create(null) }; });
   // what was sold, a day at a time
@@ -2256,23 +2266,31 @@ function actionPurchasePlan_(req, user) {
   locs.forEach(function (l) {
     var L = mine[l.id], idx = Object.keys(L.on).map(Number).sort(function (x, y) { return x - y; }), lastIn = idx.length ? idx[idx.length - 1] : -1;
     function series(s) { var a = []; for (var i = 0; i < N; i++) a.push(L.on[i] ? (s[i] || 0) : null); return a; }
-    var miss = N - 1 - lastIn, b = { locationId: l.id, lastDay: lastIn >= 0 ? day(lastIn) : null, missing: miss, gas: [], other: [] };
+    var miss = N - 1 - lastIn, P = place(l.city), b = { locationId: l.id, lastDay: lastIn >= 0 ? day(lastIn) : null, missing: miss, until: P.until, gas: [], other: [] };
+    if (P.until > until) until = P.until;
     out.push(b);
     if (!idx.length || miss > PLAN_STALE_) { b.stale = true; return; }
-    var first = lastIn + 1, h = at(until) - first + 1, ahead = N - first;
+    var first = lastIn + 1, h = at(P.until) - first + 1, ahead = N - first, wx = [];
+    for (var w = first; w < first + h; w++) { var deg = planAnomaly_(P.temps, day(first), day(w)); wx[w] = { deg: deg, by: planWx_(P.slope, deg) }; }
     Object.keys(L.full).forEach(function (id) {
       var it = sc.item(id); if (!it || it.active === false) return;
-      var a = series(L.full[id]), kF = invOpeningKey_(l.id, id, 'full');
-      for (var j = Math.max(14, first - 14); j < first; j++) if (a[j] != null) { var f = planForecast_(a, j, j, wd0); chk.off += Math.abs(f - a[j]); chk.sold += a[j]; dayF[j] = (dayF[j] || 0) + f; dayS[j] = (dayS[j] || 0) + a[j]; }
-      var before = planSum_(a, first, ahead, wd0), all = planSum_(a, first, h, wd0), need = all - before; if (all < 0.5) return;
+      var a = series(L.full[id]), lv = planLevel_(a, P.share), kF = invOpeningKey_(l.id, id, 'full');
+      // a day: its normal sales, what the season does to them, then the weather
+      for (var j = Math.max(14, first - 14); j < first; j++) if (a[j] != null && P.share[j] > 0) { var f = planForecast_(lv, j, j, wd0) * P.share[j]; chk.off += Math.abs(f - a[j]); chk.sold += a[j]; dayF[j] = (dayF[j] || 0) + f; dayS[j] = (dayS[j] || 0) + a[j]; }
+      var before = 0, need = 0, t; for (t = first; t < N; t++) before += planForecast_(lv, first, t, wd0) * P.share[t] * wx[t].by;
+      if (planSum_(lv, first, h, wd0) < 0.5) return;
       var typed = counts[l.id + '|' + id], full = hold[kF], mv = net[kF] || {}, lot = planLot_(it, lots[id]), m = [], since = 0;
       for (var x = 0; x < N; x++) { m.push(mv[x] || 0); if (x >= first) since += mv[x] || 0; }
       // the count is taken on the morning of the day; the rest is read on the last day entered and brought to that morning
       var state = typed != null ? 'typed' : good[kF] && full >= 0 ? 'counted' : 'proven', start = state === 'typed' ? typed : state === 'counted' ? full - before : planHeld_(a, m, first) + since - before;
       // whole cylinders, rounded to the safe side and before they are added up: the figures shown give the quantity exactly
       start = Math.floor(Math.max(0, start) + 1e-6);
-      var safety = Math.ceil(planSafety_(a, first, h, wd0, PLAN_LEVELS_[level]) - 1e-6), got = bought[kF] || 0, days = [];
-      for (var t = N; t <= at(until); t++) days.push({ date: day(t), qty: Math.round(planForecast_(a, first, t, wd0)) });
+      var safety = Math.ceil(planSafety_(lv, first, h, wd0, PLAN_LEVELS_[level]) - 1e-6), got = bought[kF] || 0, days = [];
+      for (t = N; t <= at(P.until); t++) {
+        var f0 = planForecast_(lv, first, t, wd0), f1 = f0 * P.share[t], q0 = Math.round(f0), q1 = Math.round(f1), q = Math.round(f1 * wx[t].by), o = { date: day(t), qty: q };
+        if (q !== q0) { o.base = q0; if (q1 !== q0) o.season = q1 - q0; if (q !== q1) o.weather = q - q1; }
+        days.push(o);
+      }
       need = days.reduce(function (s, x) { return s + x.qty; }, 0);
       var buy = planRound_(need + safety - start, lot);
       var r = { stockItemId: id, name: it.name || '', last: [lastIn - 1, lastIn].map(function (x) { return x >= 0 ? { date: day(x), qty: a[x] } : null; }), week: Math.round(planMean_(a.slice(Math.max(0, first - 7), first))), days: days,
@@ -2292,6 +2310,167 @@ function actionPurchasePlan_(req, user) {
     });
   });
   Object.keys(dayS).forEach(function (j) { chk.tOff += Math.abs(dayF[j] - dayS[j]); chk.tSold += dayS[j]; });
+  // the next part of a season, and whether anyone has said what it does
+  var next = null; Object.keys(anc).forEach(function (k) { anc[k].forEach(function (d) { var n = planDays_(date, d); if (n >= (k === 'ramadan' ? -29 : -9) && n <= 45 && (!next || Math.abs(n) < Math.abs(next.inDays))) next = { key: k, date: d, inDays: n }; }); });
+  if (next) next.set = sCfg.on === true && PLAN_PARTS_.some(function (p) { return p[1] === next.key && Number((sCfg.pct || {})[p[0]] || 0) !== 0; });
+  var partDays = []; for (var pd = 0; pd <= planDays_(date, until); pd++) { var pk = planPart_(anc, costDateAdd_(date, pd)); partDays.push(pk ? pk.key : null); }
+  var season = { on: sCfg.on === true, set: sCfg.on === true && Object.keys(sCfg.pct || {}).length > 0, next: next, parts: partDays };
+  if (user.role === 'admin') { season.cfg = { on: sCfg.on === true, pct: sCfg.pct || {}, dates: sCfg.dates || {}, cities: sCfg.cities || [] }; season.keys = PLAN_PARTS_.map(function (p) { return p[0]; }); season.anchors = PLAN_HIJRI_; }
   return { ok: true, date: date, until: until, today: today, level: level, closed: closed, closedDay: closed.indexOf(planWd_(date)) >= 0, branches: out,
+    weather: { on: planWxOn_(), cities: wxOut }, season: season,
     check: { days: chk.days, line: chk.sold ? Math.round(chk.off / chk.sold * 1000) / 10 : null, total: chk.tSold ? Math.round(chk.tOff / chk.tSold * 1000) / 10 : null } };
+}
+
+// ---------- Weather and season in the purchasing plan (2027-01-02, the owner) ----------
+// Weather. Cold sells more gas. How much is learned city by city from the company's own sales (planWeatherStore_, every six
+// hours): the city's forecast against what it sold, beside how far the day's temperature stood from the seven days before it.
+// A city with no such link gets nothing, a few days of evidence count for little, and one day never moves by more than 10%.
+// Only the coordinates of a city go out. Past days: NASA POWER (about three days late). Coming days: MET Norway, moved onto
+// the same scale once the two have three days in common; until then the weather changes nothing.
+// Season. Ramadan and the two Eids, by parts (PLAN_PARTS_): the change a manager saved for each part, 0 until then. The
+// figures live in the settings, never here. A day of such a part is read at its normal level before the forecast is made, so
+// a season is never counted twice, and a part at -100% is a closed day: the purchase before it covers it.
+var PLAN_XY_ = { 'الرياض': [24.71, 46.68], 'مكة المكرمة': [21.42, 39.83], 'مكه': [21.42, 39.83], 'جدة': [21.54, 39.17], 'المدينة المنورة': [24.47, 39.61], 'الدمام': [26.43, 50.1], 'الخبر': [26.28, 50.21], 'الظهران': [26.29, 50.11],
+  'القصيم': [26.33, 43.97], 'بريدة': [26.33, 43.97], 'عنيزة': [26.09, 43.99], 'حائل': [27.52, 41.69], 'عرعر': [30.98, 41.02], 'تبوك': [28.38, 36.57], 'أبها': [18.22, 42.5], 'خميس مشيط': [18.31, 42.73], 'جازان': [16.89, 42.55],
+  'نجران': [17.49, 44.13], 'الباحة': [20.01, 41.47], 'سكاكا': [29.97, 40.2], 'الطائف': [21.27, 40.42], 'الخرج': [24.15, 47.31], 'الأحساء': [25.38, 49.59], 'الهفوف': [25.38, 49.59], 'الجبيل': [27.0, 49.66], 'حفر الباطن': [28.43, 45.96], 'ينبع': [24.09, 38.06] };
+var PLAN_HIJRI_ = {
+  ramadan: ['2026-02-18', '2027-02-08', '2028-01-28', '2029-01-16', '2030-01-05', '2030-12-26', '2031-12-16', '2032-12-04', '2033-11-23'],
+  fitr: ['2026-03-20', '2027-03-09', '2028-02-26', '2029-02-14', '2030-02-04', '2031-01-24', '2032-01-14', '2033-01-03', '2033-12-23'],
+  adha: ['2026-05-27', '2027-05-16', '2028-05-05', '2029-04-24', '2030-04-13', '2031-04-02', '2032-03-22', '2033-03-12'] };
+// [key, counted from, first day, last day]; null: to the day before Eid al-Fitr
+var PLAN_PARTS_ = [['r_b2', 'ramadan', -2, -2], ['r_b1', 'ramadan', -1, -1], ['r_1', 'ramadan', 0, 3], ['r_2', 'ramadan', 4, 8], ['r_3', 'ramadan', 9, 13], ['r_4', 'ramadan', 14, 20], ['r_5', 'ramadan', 21, null],
+  ['f_0', 'fitr', 0, 0], ['f_1', 'fitr', 1, 3], ['f_2', 'fitr', 4, 9], ['a_b4', 'adha', -4, -3], ['a_b2', 'adha', -2, -2], ['a_b1', 'adha', -1, -1], ['a_0', 'adha', 0, 0], ['a_1', 'adha', 1, 2]];
+var PLAN_WX_MAX_ = 0.1, PLAN_WX_SLOPE_ = 0.015;
+function planDays_(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
+function planXy_(city) { var n = normalizeName_(city), k = Object.keys(PLAN_XY_).filter(function (c) { return normalizeName_(c) === n; })[0]; return k ? PLAN_XY_[k] : null; }
+function planSeasonCfg_() { var s = config_().planSeason; return s && typeof s === 'object' ? s : {}; }
+// the dates by the Umm al-Qura calendar, each moved to the day announced when a manager changed it
+function planAnchors_(cfg) {
+  var out = {}; Object.keys(PLAN_HIJRI_).forEach(function (k) { out[k] = PLAN_HIJRI_[k].map(function (d) { var m = (cfg.dates || {})[k + '|' + d]; return m && invDateOk_(m) && Math.abs(planDays_(d, m)) <= 2 ? m : d; }); }); return out;
+}
+// the part of a season a date falls in, or null
+function planPart_(anchors, date) {
+  for (var i = PLAN_PARTS_.length - 1; i >= 0; i--) {
+    var p = PLAN_PARTS_[i], l = anchors[p[1]];
+    for (var j = 0; j < l.length; j++) {
+      var n = planDays_(l[j], date); if (n < p[2] || n > 40) continue;
+      if (p[3] != null) { if (n <= p[3]) return { key: p[0], anchor: l[j] }; continue; }
+      if (anchors.fitr.some(function (f) { var g = planDays_(l[j], f); return g > 25 && g < 32 && n < g; })) return { key: p[0], anchor: l[j] };
+    }
+  }
+  return null;
+}
+function planSeasonOf_(cfg, anchors, city, date) {
+  if (cfg.on !== true || (Array.isArray(cfg.cities) && cfg.cities.length && !cfg.cities.some(function (c) { return normalizeName_(c) === normalizeName_(city); }))) return null;
+  var p = planPart_(anchors, date), v = p ? (cfg.pct || {})[p.key] : null;
+  return p && typeof v === 'number' && isFinite(v) && v !== 0 ? { key: p.key, pct: v } : null;
+}
+// the share of a normal day's sales: 0 on a day the branches are closed (-100%), 1 when nothing is set
+function planShare_(s) { return s ? Math.max(0, 1 + s.pct / 100) : 1; }
+// what was sold, read at its normal level; a day sold at less than a fifth of it says nothing about a normal one
+function planLevel_(a, shares) { return a.map(function (v, i) { return v == null || shares[i] === 1 ? v : shares[i] < 0.2 ? null : v / shares[i]; }); }
+// one temperature a day on one scale: the past as measured, the coming days as forecast, moved by their usual difference
+function planTemps_(row) {
+  var d = row && row.days || {}, gap = [], out = Object.create(null);
+  Object.keys(d).sort().forEach(function (k) { if (d[k].n != null && d[k].m != null) gap.push(d[k].n - d[k].m); });
+  gap = gap.slice(-14); var off = gap.length >= 3 ? gap.reduce(function (s, x) { return s + x; }, 0) / gap.length : null;
+  Object.keys(d).forEach(function (k) { if (d[k].n != null) out[k] = d[k].n; else if (d[k].m != null && off != null) out[k] = d[k].m + off; });
+  return out;
+}
+// degrees between a day and the seven days before the day the forecast starts from; null when too little is known
+function planAnomaly_(temps, first, date) {
+  if (temps[date] == null) return null; var s = 0, n = 0;
+  for (var j = 1; j <= 7; j++) { var v = temps[costDateAdd_(first, -j)]; if (v != null) { s += v; n++; } }
+  return n >= 5 ? temps[date] - s / n : null;
+}
+function planWx_(slope, deg) { return slope && deg != null ? Math.max(1 - PLAN_WX_MAX_, Math.min(1 + PLAN_WX_MAX_, Math.exp(slope * deg))) : 1; }
+// what a degree is worth in each city, from every branch of it, so the same branch reads the same for everyone
+function planLearn_(all) {
+  var N = 98, today = todayRiyadh_(), from = costDateAdd_(today, -N), wd0 = planWd_(from), sc = invStockCtx_(), city = Object.create(null), on = Object.create(null), ser = Object.create(null), cfg = planSeasonCfg_(), anc = planAnchors_(cfg);
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) { city[l.id] = normalizeName_(l.city); });
+  readSheetRO_(SHEETS.ENTRIES).forEach(function (e) {
+    if (e.voided || e.date < from || e.date >= today || !city[e.locationId]) return; var i = planDays_(from, e.date); (on[e.locationId] = on[e.locationId] || {})[i] = 1;
+    var k = e.productId && Number(e.qty || 0) > 0 ? sc.saleLink(e.productId) : null; if (!k || k.effect === 'unit' || k.effect === 'sell_empty') return;
+    var q = e.locationId + '|' + k.item.id; (ser[q] = ser[q] || {})[i] = (ser[q][i] || 0) + Number(e.qty);
+  });
+  var F = Object.create(null), out = []; for (var x0 = 0; x0 < N; x0++) out.push(!!planPart_(anc, costDateAdd_(from, x0)));
+  Object.keys(ser).forEach(function (q) {
+    var l = q.split('|')[0], a = []; for (var i = 0; i < N; i++) a.push(on[l][i] && !out[i] ? (ser[q][i] || 0) : null);
+    for (i = 14; i < N; i++) { if (a[i] == null) continue; var c = F[city[l]] = F[city[l]] || {}, o = c[i] = c[i] || [0, 0]; o[0] += planForecast_(a, i, i, wd0); o[1] += a[i]; }
+  });
+  Object.keys(all).forEach(function (id) {
+    var row = all[id], T = planTemps_(row), c = F[normalizeName_(row.city)] || {}, w = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
+    Object.keys(c).forEach(function (i) {
+      var o = c[i], d = costDateAdd_(from, Number(i)), x = planAnomaly_(T, d, d); if (x == null || !(o[0] > 0) || !(o[1] > 0)) return;
+      var y = Math.log(o[1] / o[0]); if (Math.abs(y) > 0.2) return; n++; w += o[0]; sx += o[0] * x; sy += o[0] * y; sxx += o[0] * x * x; sxy += o[0] * x * y;
+    });
+    var v = w ? sxx / w - (sx / w) * (sx / w) : 0, b = n >= 14 && v > 0.05 ? (sxy / w - sx / w * (sy / w)) / v * n / (n + 20) : 0;
+    row.slope = Math.round(Math.max(-PLAN_WX_SLOPE_, Math.min(0, b)) * 1e5) / 1e5; row.learnedOn = n;
+  });
+}
+// The weather is kept as one settings value, PLAN_WX {id: {city, at, slope, learnedOn, days: {date: {n: measured, m: forecast}}}}.
+// The server asks planWeatherAsk_ what to fetch, fetches it with no lock held, and hands the answers to planWeatherStore_:
+// a slow weather service never holds up a save. What does not arrive leaves the plan as it was.
+function planWxAll_() { try { return JSON.parse(scriptProps_().PLAN_WX || '{}') || {}; } catch (e) { return {}; } }
+function planWxOn_() { return config_().planWeather === true; }
+function planWxId_(city) { return normalizeName_(city).replace(/\s+/g, '_'); }
+function planWeatherAsk_(e) {
+  if (!planOn_() || !planWxOn_()) return { off: true };
+  var today = todayRiyadh_(), all = planWxAll_(), want = Object.create(null), list = [], now = Date.now();
+  readSheet(SHEETS.LOCATIONS).forEach(function (l) { var xy = l.active !== false && l.city ? planXy_(l.city) : null; if (xy) want[planWxId_(l.city)] = { city: l.city, xy: xy }; });
+  Object.keys(want).slice(0, 30).forEach(function (id) {
+    var r = hasOwn_(all, id) ? all[id] : null, x = want[id]; if (r && r.at && now - Date.parse(r.at) < 6 * 36e5 && !(e && e.force)) return;
+    var ks = r ? Object.keys(r.days).filter(function (k) { return r.days[k].n != null; }).sort() : [], a = ks.length ? costDateAdd_(ks[ks.length - 1], -3) : costDateAdd_(today, -110);
+    list.push({ id: id, city: x.city, past: 'https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M&community=RE&longitude=' + x.xy[1] + '&latitude=' + x.xy[0] + '&start=' + a.replace(/-/g, '') + '&end=' + today.replace(/-/g, '') + '&format=JSON',
+      next: 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + x.xy[0] + '&lon=' + x.xy[1] });
+  });
+  return { list: list };
+}
+// answers: [{id, city, past, next}], each as the service sent it (an object) or null. Reads and learns only: the
+// server calls it in read mode, so nobody's save waits for it, and hands the result to planWeatherKeep_
+function planWeatherRead_(answers) {
+  if (!planOn_() || !planWxOn_()) return { off: true };
+  var today = todayRiyadh_(), all = planWxAll_(), old = costDateAdd_(today, -130), got = 0, cities = 0;
+  (answers || []).forEach(function (x) {
+    if (!x || !x.id || (!x.past && !x.next)) return;
+    var id = String(x.id), r = hasOwn_(all, id) ? all[id] : { days: {} }, D = r.days, sum = Object.create(null), had = got;
+    var t = x.past && x.past.properties && x.past.properties.parameter && x.past.properties.parameter.T2M || {};
+    Object.keys(t).forEach(function (k) { var v = Number(t[k]), d = k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8); if (!(v > -60 && v < 65) || !invDateOk_(d) || d > today || d < old) return; (D[d] = D[d] || {}).n = Math.round(v * 10) / 10; got++; });
+    var ts = x.next && x.next.properties && x.next.properties.timeseries;
+    (Array.isArray(ts) ? ts : []).forEach(function (p) {
+      var v = p && p.data && p.data.instant && p.data.instant.details ? p.data.instant.details.air_temperature : null, at = Date.parse(p && p.time); if (typeof v !== 'number' || !isFinite(at) || v < -60 || v > 65) return;
+      var z = new Date(at + 3 * 36e5), d = z.toISOString().slice(0, 10), q = Math.floor(z.getUTCHours() / 6), s = sum[d] = sum[d] || [null, null, null, null]; (s[q] = s[q] || []).push(v);
+    });
+    // a whole day only, a quarter of it at a time: an hourly morning does not outweigh the night
+    Object.keys(sum).forEach(function (d) { if (d <= today || d > costDateAdd_(today, 15) || sum[d].some(function (q) { return !q; })) return; (D[d] = D[d] || {}).m = Math.round(planMean_(sum[d].map(planMean_)) * 10) / 10; got++; });
+    if (got === had) return;
+    Object.keys(D).forEach(function (d) { if (d < old) delete D[d]; });
+    r.city = String(x.city || ''); r.at = new Date().toISOString(); all[id] = r; cities++;
+  });
+  if (!cities) return { error: 'weather_unreachable' };
+  planLearn_(all);
+  return { all: all, cities: cities, values: got };
+}
+function planWeatherKeep_(r) {
+  if (!planOn_() || !planWxOn_()) return { off: true };
+  setScriptProp_('PLAN_WX', JSON.stringify(r.all)); bumpVersion_(SHEETS.CONFIG);   // the plan kept for the next person is worked out again
+  return { cities: r.cities, values: r.values };
+}
+function planWeatherStore_(answers) { var r = planWeatherRead_(answers); return r.all ? planWeatherKeep_(r) : r; }
+// the change each part of a season brings, which cities it holds for, and a first day announced earlier or later
+function actionSetPlanSeason_(req, user) {
+  requireManager_(user);
+  var d = req.data && typeof req.data === 'object' ? req.data : {}, keys = PLAN_PARTS_.map(function (p) { return p[0]; }), s = { on: d.on === true, pct: {}, dates: {}, cities: [] };
+  for (var i = 0; i < keys.length; i++) { var v = hasOwn_(d.pct || {}, keys[i]) ? d.pct[keys[i]] : null; if (v === '' || v == null) continue; v = Number(v); if (!isFinite(v) || v < -100 || v > 200) return { ok: false, error: 'invalid_setting', field: keys[i] }; s.pct[keys[i]] = Math.round(v * 10) / 10; }
+  for (var k in PLAN_HIJRI_) for (i = 0; i < PLAN_HIJRI_[k].length; i++) {
+    var id = k + '|' + PLAN_HIJRI_[k][i], m = hasOwn_(d.dates || {}, id) ? String(d.dates[id] || '') : ''; if (!m || m === PLAN_HIJRI_[k][i]) continue;
+    if (!invDateOk_(m) || Math.abs(planDays_(PLAN_HIJRI_[k][i], m)) > 2) return { ok: false, error: 'invalid_date', field: id }; s.dates[id] = m;
+  }
+  var known = {}; readSheet(SHEETS.LOCATIONS).forEach(function (l) { if (l.city) known[normalizeName_(l.city)] = l.city; });
+  (Array.isArray(d.cities) ? d.cities : []).slice(0, 60).forEach(function (c) { var n = normalizeName_(c); if (known[n] && s.cities.indexOf(known[n]) < 0) s.cities.push(known[n]); });
+  var lock = scriptLock_(); lock.waitLock(30000);
+  try {
+    freshenExec_(); var cfg = configRW_(), old = JSON.stringify(cfg.planSeason || null);
+    cfg.planSeason = s; writeRow(SHEETS.CONFIG, cfg); logAudit_('plan_season_set', user.id, (old + ' → ' + JSON.stringify(s)).slice(0, 2000)); return { ok: true, season: s };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }

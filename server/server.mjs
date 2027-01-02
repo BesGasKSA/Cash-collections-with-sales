@@ -602,6 +602,25 @@ async function backupPart(table) {
   finally { conn.release(); }
 }
 
+// ---------- the weather of the purchasing plan ----------
+// Asked in read mode, fetched here with no lock held, stored in one short write. Only the coordinates of a city go out.
+// It runs every hour and asks for nothing younger than six hours; what does not arrive leaves the plan as it was.
+async function planWeather() {
+  const ask = await runGs('planWeatherAsk_', {}, 'planWeatherAsk', 'read');
+  if (ask.off || !ask.list || !ask.list.length) return ask.off ? { off: true } : { fresh: true };
+  const get = async (url) => {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'daily-purchasing-plan/1.0' }, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) return null;
+      const t = await r.text(); return t.length > 2e6 ? null : JSON.parse(t);
+    } catch (e) { return null; }
+  };
+  const answers = [];
+  for (const x of ask.list) { const [past, next] = await Promise.all([get(x.past), get(x.next)]); answers.push({ id: x.id, city: x.city, past, next }); }
+  const read = await runGs('planWeatherRead_', answers, 'planWeatherRead', 'read');
+  return read.all ? runGs('planWeatherKeep_', read, 'planWeatherKeep', 'write') : read;
+}
+
 // ---------- the schedule (was Apps Script time triggers) ----------
 // Riyadh is UTC+3 all year. Each job's own once-only flags stop a double send.
 const JOBS = {
@@ -614,6 +633,7 @@ const JOBS = {
   collectorsHold: () => runGs('collectorsHoldDaily_', {}, 'cron:collectorsHold', 'write'),
   waAlert: () => runGs('waAlertsDaily_', {}, 'cron:waAlert', 'write'),
   waPaper: () => waPaperMorning(),
+  planWeather: () => planWeather(),
   paperMail: () => paperMailMorning(),
   hourly: () => runGs('doGet', { parameter: {} }, 'doGet', 'write')
 };
@@ -630,9 +650,10 @@ function tick() {
   const h = now.getUTCHours(), m = now.getUTCMinutes();
   const due = SCHEDULE.filter(([H, M]) => H === h && M === m).map((x) => x[2]);
   if (m === 5) due.push('hourly');
+  if (m === 20) due.push('planWeather');
   if (h >= 8 && h < 12 && m % 15 === 0) due.push('paperMail');
   // the WhatsApp runs answer {sent, skipped, failed, off, already}: counts only, no names or numbers
-  for (const j of due) JOBS[j]().then((r) => console.log('job ' + j + ' done' + (/^(wa|paper)/.test(j) && r ? ' ' + JSON.stringify(r).slice(0, 200) : ''))).catch((e) => console.error('job ' + j + ' failed', e));
+  for (const j of due) JOBS[j]().then((r) => console.log('job ' + j + ' done' + (/^(wa|paper|planWeather)/.test(j) && r ? ' ' + JSON.stringify(r).slice(0, 200) : ''))).catch((e) => console.error('job ' + j + ' failed', e));
 }
 setInterval(tick, 20000);
 

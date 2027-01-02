@@ -73,10 +73,10 @@ const BPORT = 9100 + Math.floor(Math.random() * 90);
 await new Promise((r) => bridge.listen(BPORT, '127.0.0.1', r));
 
 // ---- the server, as its own process ----
-const PORT = 8900 + Math.floor(Math.random() * 90);
+const PORT = 18900 + Math.floor(Math.random() * 90);   // clear of the test copies on 89xx
 const srv = spawn(process.execPath, [path.join(ROOT, 'server', 'server.mjs')], {
   env: { ...process.env, DATABASE_URL: `postgres://postgres@127.0.0.1:${PGPORT}/postgres`, APP_SECRET: SECRET, PORT: String(PORT),
-    MAIL_OFF: '0', CRON_OFF: '1', WA_COUNT_MS: '400', PG_POOL: '1', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' },
+    MAIL_OFF: '0', CRON_OFF: '1', WA_COUNT_MS: '400', PG_POOL: '1', CRON_SECRET: 'cron-test', BRIDGE_SECRET: 'bridge-test', BRIDGE_URL: `http://127.0.0.1:${BPORT}/`, TZ: 'UTC' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let srvLog = '';
@@ -108,6 +108,9 @@ try {
   const T = (o) => Object.assign({ token: tok }, o);
   const u = (r) => { if (r && r.token) tok = r.token; return r; };
 
+  // the weather job of the purchasing plan, as the schedule runs it: nothing is asked while it is switched off
+  const cron = async (job) => { const t = Date.now(); const r = await (await fetch(BASE + '/cron/' + job, { method: 'POST', body: JSON.stringify({ secret: 'cron-test' }) })).json(); times.push(['cron ' + job, Date.now() - t, '', '']); return r; };
+  check((await cron('planWeather')).ok === true && (await db.query("select count(*)::int as n from app.settings where key = 'PLAN_WX'")).rows[0].n === 0, 'the weather job runs and leaves nothing while it is off');
   // an admin sets up two-step sign-in before anything else (2026-12-12): done here with a code worked out as a phone does
   const gate = u(await call(T({ action: 'listMeta' }), 'before 2FA'));
   check(!gate.ok && gate.error === 'twofa_setup_required', 'an admin without 2FA reaches nothing but its setup');
