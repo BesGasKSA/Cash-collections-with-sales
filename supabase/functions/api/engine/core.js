@@ -625,7 +625,11 @@ function* loadContext(eng, mode) {
   const list = [q(COMMON.role), q(COMMON.timeouts)];
   if (mode === 'write') list.push(q(COMMON.lock));
   list.push(q(COMMON.meta), q(COMMON.settings), q(COMMON.kvLive), q(COMMON.txCounters));
-  const res = yield* qs([q(mode === 'write' ? COMMON.begin : COMMON.beginRead)].concat(list));
+  let res;
+  // the wait for the lock can time out here: undo it, or the connection goes back to the pool stuck in a
+  // failed transaction and every later request that gets it fails too (live, 2027-01-02)
+  try { res = yield* qs([q(mode === 'write' ? COMMON.begin : COMMON.beginRead)].concat(list)); }
+  catch (e) { try { yield* qs([q(COMMON.rollback)]); } catch (e2) { /* the connection may be gone */ } throw e; }
   const off = mode === 'write' ? 4 : 3;
   const settings = {}; for (const r of res[off + 1]) settings[r.key] = r.value;
   const kv = {}; for (const r of res[off + 2]) kv[r.key] = { v: r.value, exp: Number(r.exp) };
