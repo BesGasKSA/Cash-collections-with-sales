@@ -3978,7 +3978,7 @@ function waAiTool_(user, name, inp, ctx) {
     }
     if (name === 'my_cash') {
       var d = actionDashboard_({}, user), toRec = (d.pendingForMe || []).filter(function (h) { return h.toUserId === user.id; });
-      return { data: { currency: 'SAR', cashHeldNow: waAiR2_(d.heldAmount), waitingToReceive: { count: toRec.length, amount: waAiR2_(toRec.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0)) },
+      return { data: { currency: 'SAR', cashHeldNow: waAiR2_(d.heldAmount), waitingToReceive: { count: toRec.length, amount: blindReceipt_() ? 'not shown: count the cash first' : waAiR2_(toRec.reduce(function (s, h) { return s + Number(h.amount || 0); }, 0)) },
         openDisputes: (d.disputedInvolvingMe || []).length, companyNotDepositedYet: d.companyOutstanding != null ? waAiR2_(d.companyOutstanding) : undefined } };
     }
     if (name === 'pending_actions') {

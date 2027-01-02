@@ -1852,6 +1852,7 @@ function entryCarId_(e, posById) {
 function areaManagersEntry_(e, cluster) { return !!(cluster && cluster.clusterManagerUserId && e.enteredBy === cluster.clusterManagerUserId); }
 function posById_() { var m = {}; readSheet(SHEETS.POS).forEach(function (p) { m[p.id] = p; }); return m; }
 
+function areaManagersEntryAt_(e) { var l = getById_(SHEETS.LOCATIONS, e.locationId); return areaManagersEntry_(e, l && l.clusterId ? getById_(SHEETS.CLUSTERS, l.clusterId) : null); }
 function createCarHandoff_(req, user) {
   var car = getById_(SHEETS.CARS, req.carId);
   if (!car) return { ok: false, error: 'not_found' };
@@ -1859,7 +1860,7 @@ function createCarHandoff_(req, user) {
   // Each day's cash belongs to who drove the car that day and goes to the branch it was sold at, so a transfer
   // in between never sends it to the new branch or puts it on the new driver (2027-01-02). The oldest goes first.
   var today = todayRiyadh_(), posMap = posById_(), held = readSheet(SHEETS.ENTRIES).filter(function (e) { return entryCarId_(e, posMap) === car.id && !e.consumedBy && !e.voided; })
-    .filter(function (e) { var l = getById_(SHEETS.LOCATIONS, e.locationId), k = l && l.clusterId ? getById_(SHEETS.CLUSTERS, l.clusterId) : null; return !areaManagersEntry_(e, k); })
+    .filter(function (e) { return !areaManagersEntryAt_(e); })
     .sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
   function who(e) { return trailAt_(car, e.date).driverUserId || ''; }
   if (user.role === 'driver') {
@@ -4768,7 +4769,8 @@ function actionMyPendingActions_(req, user) {
     var myCars = {};
     readSheet(SHEETS.CARS).forEach(function (c) { myCars[c.id] = c; });
     var pm = posById_();
-    var ownD = openEntries_().filter(function (e) { var cid = entryCarId_(e, pm); return cid && myCars[cid] && trailAt_(myCars[cid], e.date).driverUserId === user.id; });
+    // what the area manager entered for the car is his cash, not the driver's (createCarHandoff_ leaves it out too)
+    var ownD = openEntries_().filter(function (e) { if (areaManagersEntryAt_(e)) return false; var cid = entryCarId_(e, pm); return cid && myCars[cid] && trailAt_(myCars[cid], e.date).driverUserId === user.id; });
     if (ownD.length) {
       var net = computeNet_(ownD).netCashOwed;
       if (net > 0) add('car_handover', { count: ownD.length, amount: net, since: ownD.map(function (e) { return e.createdAt; }).filter(Boolean).sort()[0] });
@@ -5048,8 +5050,9 @@ function jrOpenKey_(c, e) {
   if (!c.posMap) c.posMap = posById_();
   var store = c.storeByLoc[e.locationId], loc = c.locById[e.locationId], area = loc ? c.clusterById[loc.clusterId] : null;
   var carId = entryCarId_(e, c.posMap);
+  // a car's day the area manager typed is his cash, not the driver's
+  if (area && areaManagersEntry_(e, area)) return { k: 'open_area', to: area.clusterManagerUserId };
   if (carId && !(store && e.enteredBy === store.storeManagerUserId)) return { k: 'open_car', to: c.carById[carId] ? trailAt_(c.carById[carId], e.date).driverUserId : e.enteredBy };
-  if (area && e.enteredBy === area.clusterManagerUserId) return { k: 'open_area', to: area.clusterManagerUserId };
   return { k: 'open_branch', to: store ? store.storeManagerUserId : null };
 }
 function jrEntrySteps_(c, e) {

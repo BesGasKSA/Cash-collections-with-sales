@@ -61,6 +61,15 @@ console.log('--- the switch ---');
   eq(w.call({ action: 'listMeta', token: w.t.am }).config.branchDayFrom, '', 'the screen is told');
 })();
 
+console.log('--- a car day the area manager typed is his cash, not the driver\'s ---');
+(function () {
+  var w = world(); eq(w.save([w.sell('SL1', 2), w.sell('C1', 3)]).created, 2, 'the store and a car are entered');
+  check(!w.call({ action: 'myPendingActions', token: w.t.dr }).items.some(function (i) { return i.kind === 'car_handover'; }), 'the driver is not asked to hand over cash he never had');
+  eq(w.call({ action: 'createHandoff', token: w.t.dr, kind: 'car_to_location', carId: 'C1' }).ok, false, 'and could not');
+  var e = w.live().filter(function (x) { return x.sourceId === 'C1'; })[0], j = w.call({ action: 'getJourney', token: w.t.am, entryId: e.id }).steps, last = j[j.length - 1];
+  eq(last.k, 'open_area', 'the car line waits for the area manager'); eq(last.to, 'am', 'by name');
+})();
+
 console.log('--- from the first day the old form takes nothing, from nobody ---');
 (function () {
   var w = world(null); w.call({ action: 'adminSetConfig', token: w.t.adm, data: { areaManagerBulkUploadEnabled: true } });
