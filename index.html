@@ -2113,6 +2113,7 @@
   /* a transaction's number: monospace digits, quiet, always left to right */
   .tx-no{display:inline-block;margin-inline-end:6px;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--border-soft);color:var(--muted);font:600 .75rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0;vertical-align:middle;white-space:nowrap;}
   .el-who .tx-no{margin-bottom:3px;}
+  .ref-no{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:.875rem;font-weight:500}
   /* gas and cylinders, the refill cycle, the stock card (2026-10-06) */
   .gc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:12px;}
   .gc-t{border:1px solid var(--border-soft);border-radius:14px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:10px;}
@@ -7194,6 +7195,19 @@
   }
   @media (prefers-reduced-motion:reduce){.oct-stage.mv .oct-world,.oct-stage.mv .oct-n,.oct-stage.mv .oct-l,.oct-tg svg,.oct-b,.oct-lvs button{transition:none;}}
   /* ---- the area manager's branch day (2027): one branch, its store and every car ---- */
+  /* filters and pivot on every table (2027-01-02) */
+  .tf-off{display:none!important} .tfp{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 10px} .tfp-f{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 320px;min-width:0} .tfp-s{flex:0 1 170px;min-width:130px;margin:0;text-transform:none;letter-spacing:0} .tfp-s[hidden]{display:none} .tfp-s select,.tfp-s .dd-btn{width:100%;min-height:42px} .tfp-s.on .dd-btn,.tfp-s.on select{border-color:var(--green);background:#EEF3EE;font-weight:600}
+  .tfp-x{display:flex;align-items:center;gap:8px 12px;margin-inline-start:auto;flex-wrap:wrap} .tfp-n{font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums} .tfp-c,.tfp-m{border:0;background:none;color:var(--green);font:inherit;font-size:.9375rem;font-weight:600;min-height:42px;padding:0 6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .tfp .pur-seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)} .tfp .pur-seg button{min-height:40px;padding:0 14px;border:0;border-inline-start:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:.9375rem;cursor:pointer} .tfp .pur-seg button:first-child{border-inline-start:0} .tfp .pur-seg button[aria-pressed=true]{background:var(--green);color:#fff;font-weight:600} .tfp button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .ent-fl{flex:1 1 420px;min-width:0} .ent-fl .tfp{margin:0} .tfp-pv{margin:0 0 8px!important} .tfp-pv th[scope=row],.tfp-pv th[scope=row] button{font-size:.9375rem!important} .tfp-pc{display:flex;gap:10px 12px;flex-wrap:wrap;align-items:flex-end;padding:16px 18px} .tfp-pl{flex:0 1 190px;min-width:150px;margin:0;text-transform:none;letter-spacing:0;color:var(--text)} .tfp-pl span{display:block;font-size:.875rem;color:var(--muted);font-weight:400;margin-bottom:5px} .tfp-pl select,.tfp-pl .dd-btn{width:100%;min-height:42px} .tfp-pl .dd-btn span{margin:0;color:inherit;font-size:inherit;display:inline} .tfp-pb{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto} .tfp-pb .btn{min-height:40px} .tfp-pb .ex-bar{margin:0} .tfp-l{margin:0 0 12px} .tfp-l>.btn{min-height:42px;margin-bottom:10px} .tfp-l[hidden]{display:none}
+  @media (max-width:860px){.ent-fl{flex:1 1 100%;order:3} .tfp-s,.tfp-pl{flex:1 1 calc(50% - 6px);min-width:0} .tfp-x{width:100%;margin:0} .tfp-pb{width:100%;margin:0} .tfp-x .pur-seg{margin-inline-start:auto}}
+  /* transfers of cars and machines (2027-01-02) */
+  .mvt-ov .pa-top .muted{color:#E1EBE2!important;font-size:.9375rem} .mvt-ov .pa-card{width:min(680px,100%);max-height:min(90vh,860px)} .mvt-b{padding:16px 22px!important} .mvt-ov .field label,.mvt-ov legend{text-transform:none;letter-spacing:0} .mvt-h{font-size:.875rem;line-height:1.5;margin-top:6px} .mvt-b h3{font-size:1rem;font-weight:600;margin:16px 0 8px}
+  .mvt-mr{display:grid;grid-template-columns:minmax(90px,.5fr) minmax(0,1fr);gap:12px;align-items:center;margin-bottom:8px} .mvt-mr bdi{font-variant-numeric:tabular-nums;text-align:start} .mvt-o fieldset{border:1px solid #E5C98F;background:#FBF1DE;border-radius:12px;padding:12px 16px;margin:14px 0 0} .mvt-o legend{font-weight:600;color:#7A4C08;padding:0 6px;font-size:1rem} .mvt-o label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:1rem;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text);margin:0} .mvt-o input{width:20px;height:20px;flex:none}
+  .mvt-p{margin:14px 0;border-top:1px solid var(--border)} .mvt-p>p{margin:14px 0} .mvt-c{padding:10px 0;border-top:1px solid var(--border-soft)} .mvt-c:first-of-type{border-top:0} .mvt-c>div{display:flex;gap:4px 16px;justify-content:space-between;flex-wrap:wrap;line-height:1.6} .mvt-c>div>span:first-child{color:var(--muted)} .mvt-c b{font-weight:600} .mvt-n{margin:8px 0 12px;padding:10px 32px;background:#FBF1DE;color:#7A4C08;border-radius:10px;line-height:1.6} .mvt-p .msg>div+div{margin-top:6px}
+  .mvt-u{padding:4px 0 16px} .mvt-u label{display:block;text-transform:none;letter-spacing:0;font-size:1rem;font-weight:400;color:var(--text);margin-bottom:10px} .mvt-u textarea{width:100%;margin-top:8px} .mvt-u .btn{min-height:44px}
+  .mvt-f{display:flex;gap:10px;padding:14px 22px;border-top:1px solid var(--border)} .mvt-f .btn{min-height:44px;min-width:120px} .mvt-lock{font-size:.875rem;line-height:1.5;margin-top:6px} .mvt-hr{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--border-soft)} .mvt-hr:first-child{border-top:0} .mvt-hr b{font-weight:600;display:block} .mvt-hr span{display:block;line-height:1.5} .mvt-hr small{display:block;color:var(--muted);font-size:.875rem;line-height:1.5}
+  @media (max-width:640px){.mvt-b{padding:14px 16px!important} .mvt-mr{grid-template-columns:minmax(0,1fr);gap:4px} .mvt-f{padding:12px 16px} .mvt-f .btn{flex:1}}
   /* the daily purchasing plan (2027-01-01): one order sheet, a branch a line, its arithmetic under it */
   .pur{padding-bottom:40px;color:var(--text)} .pur .n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate} .pur p{margin:0}
   .pur-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:16px}
@@ -7929,6 +7943,30 @@
   }
   @media (max-width:768px) and (max-height:720px){ .rt-logo{width:130px;margin:0 auto 10px;} .brand-page.si:not(.si-code) .si-stage{padding-bottom:16px;} .si-chain li .ic2{width:36px;height:36px;padding:8px;} .si-chain li + li::before{top:16px;} }
   @media (prefers-reduced-motion:reduce){ .rt-filt i{transition:none;} :root body .ms-on #screenBody .btn:active{transform:none;} }
+  .mvl-h{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap} .mvl-h h2{margin:0 0 4px} .mvl-h p{margin:0} .mvl-b{display:flex;gap:8px;flex-wrap:wrap} .mvl-f{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:16px 0 0;padding:16px;border-radius:12px;background:#EEF3EE} .mvl-f[hidden]{display:none} .mvl-f label{flex:1 1 320px;margin:0} .mvl-f label>span{display:block;margin-bottom:6px;font-size:.9375rem} .mvl-f select,.mvl-f .dd-btn{width:100%}
+  .mvl-k{display:flex;gap:12px 32px;flex-wrap:wrap;margin:16px 0;padding:0} .mvl-k div{margin:0} .mvl-k dt{font-size:.875rem;color:var(--muted)} .mvl-k dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums} .mvl-c{font-weight:600;color:#1F2720;background:#E5ECE5;border-radius:6px;padding:4px 8px;display:inline-block} .mvl td.ent-name,.mvl td.ent-code{white-space:nowrap} .mvl-s{font-size:.8125rem;color:#8F5A0C;background:#FBF1DE;border-radius:6px;padding:2px 8px;white-space:nowrap}
+  /* ---------- spacing and emphasis, every screen (2027-01-02, the owner: "highlight and the padding space") ---------- */
+  /* an icon never touches its words */
+  :root body #screenBody .btn:has(> svg):not([hidden]),:root body .ady-modal .btn:has(> svg):not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px} :root body .btn:has(> svg) > svg{margin:0;flex:none}
+  /* a label never sits on the chips or the title above it */
+  :root body .pl-bar .pl-place{margin-top:14px} :root body .pv-head h2{margin-bottom:8px} :root body .pv-sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px} :root body .pv-sub i{margin:0}
+  /* the lines people look for first */
+  .ifrs .ifrs-t tbody th{padding:8px 12px} .ifrs .ifrs-t td{padding-inline:12px}
+  .ifrs .ifrs-t .ifrs-sub > *{background:#E5ECE5;padding-block:10px} .ifrs .ifrs-t .ifrs-sub .ifrs-c{border-top:1px solid #4D6D51} .ifrs .ifrs-t .ifrs-final > *{background:#D3DFD3}
+  :root body #screenBody .tbl-scroll tfoot :is(th,td),:root body #screenBody .tbl-scroll tr.total > *{background:#E5ECE5;font-weight:700;padding:12px;border-top:2px solid #4D6D51}
+  @media (max-width:860px){
+    /* one side margin for everything outside a card */
+    :root body .ent-head{padding-inline:16px;gap:12px} :root body .ent-tools,:root body .ent-fl{width:100%} :root body .ent-list .tbl-tools{margin-bottom:12px}
+    :root body .rp-tabs-head{padding-inline:16px} :root body .rp-tabs-head .rp-tabs{padding-inline:0;margin-inline:0;width:100%}
+    :root body .cus-hero .rp-tabs-head{padding-inline:0}
+  }
+  @media (max-width:640px){ :root body .qt-seg button{white-space:nowrap;padding-inline:8px;font-size:.8125rem;flex:1 1 auto} }
+  @media (max-width:640px){
+    .trx-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:16px 0} .trx-table tr[hidden],.trx-table tr.tf-off{display:none!important}
+    :root body #screenBody .trx-table td{display:block;padding:0;border:0;background:none;min-width:0} .trx-table td:nth-child(1){grid-area:1/1} .trx-table td:nth-child(5){grid-area:1/2;grid-column:2;align-self:start}
+    .trx-table td:nth-child(2),.trx-table td:nth-child(3),.trx-table td:nth-child(4){grid-column:1/-1;grid-row:auto}
+    :root body .cus-hero .ccv button,:root body .cus-hero [role=tab]{white-space:nowrap;padding-inline:10px;font-size:.875rem}
+  }
 </style>
 </head>
 <body>
@@ -7954,7 +7992,7 @@ var ICON_B64 = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAcG0lEQVR42u2dd1cU
 // Stamped by tools/stamp-build.js at publish time so the running app can
 // say which build it is — a cached page is the usual reason a shipped change
 // seems missing.
-var BUILD_ID = '2027-01-02 16:06 · 3d0f62b';
+var BUILD_ID = '2027-01-02 17:44 · de72466';
 var LOGO_SRC = 'data:image/png;base64,' + LOGO_B64;
 // The sign-in emblem as a vector outline (tools/make-emblem.py traces it from
 // LOGO_B64), without its BEST GAS. letters: those are set as real type on top.
@@ -9144,21 +9182,21 @@ var L = {
 // The daily purchasing plan (2027-01-01)
 (function(){
   var X = {
-    en: { ady_cuNo:'Customer no.', ady_cuNone:'No active customer has number {n}.', car_pos:'Card machine', nav_purchasePlan:'Purchasing plan', pur_wxOn:'Weather in the purchasing plan', pur_wxOnH:'Cold days sell more gas. The plan learns from your own sales how much a degree is worth in each city, and reads the forecast. Only the coordinates of the cities are sent out.', pur_wx:'Weather', pur_wxCold:'{c}: {t}°, {n}° colder than the week before', pur_wxWarm:'{c}: {t}°, {n}° warmer than the week before', pur_wxSame:'{c}: {t}°, like the week before', pur_wxWait:'The weather is collected. It starts to count after about a week.', pur_wxNone:'{c}: no effect on sales found', pur_dNormal:'Normal {n}', pur_dSeason:'season {n}', pur_dWeather:'weather {n}', pur_wxKnows:'It knows each weekday, the last week and the weather forecast.', pur_seKnows:'It uses the Ramadan and Eid changes saved by the admin.', pur_seNot:'It does not know Ramadan or Eid until their changes are saved.', pur_wxNot:'It does not know the weather.', pur_wxSrc:'Weather: MET Norway and NASA POWER.', pur_se:'Ramadan and Eid', pur_seSoon:'{s} starts in {n} days ({d}). No change is saved for it, so the plan reads those days as normal.', pur_seSoonSet:'{s} starts in {n} days ({d}). Its changes are saved.', pur_seNow:'{s} started on {d}.', pur_seNowNot:'{s} started on {d}. No change is saved for it, so the plan reads these days as normal.', pur_ramadan:'Ramadan', pur_fitr:'Eid al-Fitr', pur_adha:'Eid al-Adha', pur_seP:'How much more or less than a normal day each part sells. 20 is a fifth more, -10 a tenth less, -100 a closed day. Empty changes nothing.', pur_seUse:'Use these changes in the plan', pur_seCities:'Cities they hold for (none ticked: all)', pur_seDate:'First day of {s}', pur_seSave:'Save', pur_seClose:'Close', pur_seSaved:'Ramadan and Eid changes saved.', pur_p_r_b2:'Two days before', pur_p_r_b1:'The day before', pur_p_r_1:'Days 1 to 4', pur_p_r_2:'Days 5 to 9', pur_p_r_3:'Days 10 to 14', pur_p_r_4:'Days 15 to 21', pur_p_r_5:'Day 22 to the end', pur_p_f_0:'The day of Eid', pur_p_f_1:'Days 2 to 4', pur_p_f_2:'Days 5 to 10', pur_p_a_b4:'Three and four days before', pur_p_a_b2:'Two days before', pur_p_a_b1:'The day before', pur_p_a_0:'The day of Eid', pur_p_a_1:'Days 2 and 3', pur_shNormal:'Normal sales', pur_shSeason:'Season', pur_shWeather:'Weather', sde_t:'Branches', sde_inn:'{n} of {b} entered', sde_left:'{n} remaining', sde_all:'All {b} branches entered', sde_part:'{n} incomplete', sde_d:'on {d}', sde_lt:'Not entered yet', sde_pt:'Entered, with a store or a car left out', sde_show:'Show the branches', pur_trips:'Trips needed', pur_tripsH:'{q} / {c} = {x}', pur_tripsL:'Trips left', pur_pvT:'Trips needed', pur_pvWhere:'Place', pur_pvP:'Cylinders divided by 840, the load of one trip.', pur_pvProd:'By product', pur_pvPlace:'By place', pur_pvView:'Arrange the table', pur_pvCyl:'Cylinders', pur_pvTr:'Trips', pur_pvOpen:'Open all', pur_pvShut:'Close all', pur_pvWhole:'{n} whole trips', pur_pvWhole1:'1 whole trip', pur_pvNo:'No city', pur_pvX1:'Trips by product', pur_pvX2:'Trips by place', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
+    en: { ady_cuNo:'Customer no.', ady_cuNone:'No active customer has number {n}.', car_pos:'Card machine', nav_purchasePlan:'Purchasing plan', pur_wxOn:'Weather in the purchasing plan', pur_wxOnH:'Cold days sell more gas. The plan learns from your own sales how much a degree is worth in each city, and reads the forecast. Only the coordinates of the cities are sent out.', pur_wx:'Weather', pur_wxCold:'{c}: {t}°, {n}° colder than the week before', pur_wxWarm:'{c}: {t}°, {n}° warmer than the week before', pur_wxSame:'{c}: {t}°, like the week before', pur_wxWait:'The weather is collected. It starts to count after about a week.', pur_wxNone:'{c}: no effect on sales found', pur_dNormal:'Normal {n}', pur_dSeason:'season {n}', pur_dWeather:'weather {n}', pur_wxKnows:'It knows each weekday, the last week and the weather forecast.', pur_seKnows:'It uses the Ramadan and Eid changes saved by the admin.', pur_seNot:'It does not know Ramadan or Eid until their changes are saved.', pur_wxNot:'It does not know the weather.', pur_wxSrc:'Weather: MET Norway and NASA POWER.', pur_se:'Ramadan and Eid', pur_seSoon:'{s} starts in {n} days ({d}). No change is saved for it, so the plan reads those days as normal.', pur_seSoonSet:'{s} starts in {n} days ({d}). Its changes are saved.', pur_seNow:'{s} started on {d}.', pur_seNowNot:'{s} started on {d}. No change is saved for it, so the plan reads these days as normal.', pur_ramadan:'Ramadan', pur_fitr:'Eid al-Fitr', pur_adha:'Eid al-Adha', pur_seP:'How much more or less than a normal day each part sells. 20 is a fifth more, -10 a tenth less, -100 a closed day. Empty changes nothing.', pur_seUse:'Use these changes in the plan', pur_seCities:'Cities they hold for (none ticked: all)', pur_seDate:'First day of {s}', pur_seSave:'Save', pur_seClose:'Close', pur_seSaved:'Ramadan and Eid changes saved.', pur_p_r_b2:'Two days before', pur_p_r_b1:'The day before', pur_p_r_1:'Days 1 to 4', pur_p_r_2:'Days 5 to 9', pur_p_r_3:'Days 10 to 14', pur_p_r_4:'Days 15 to 21', pur_p_r_5:'Day 22 to the end', pur_p_f_0:'The day of Eid', pur_p_f_1:'Days 2 to 4', pur_p_f_2:'Days 5 to 10', pur_p_a_b4:'Three and four days before', pur_p_a_b2:'Two days before', pur_p_a_b1:'The day before', pur_p_a_0:'The day of Eid', pur_p_a_1:'Days 2 and 3', pur_shNormal:'Normal sales', pur_shSeason:'Season', pur_shWeather:'Weather', sde_t:'Branches', sde_inn:'{n} of {b} entered', sde_left:'{n} remaining', sde_all:'All {b} branches entered', sde_part:'{n} incomplete', sde_d:'on {d}', sde_lt:'Not entered yet', sde_pt:'Entered, with a store or a car left out', sde_show:'Show the branches', pur_trips:'Trips needed', pur_tripsH:'{q} / {c} = {x}', pur_tripsL:'Trips left', pur_pvT:'Trips needed', pur_pvWhere:'Place', pur_pvP:'Cylinders divided by 840, the load of one trip.', pur_pvProd:'By product', pur_pvPlace:'By place', pur_pvView:'Arrange the table', pur_pvCyl:'Cylinders', pur_pvTr:'Trips', pur_pvOpen:'Open all', pur_pvShut:'Close all', pur_pvWhole:'{n} whole trips', pur_pvWhole1:'1 whole trip', pur_pvNo:'No city', pur_pvX1:'Trips by product', pur_pvX2:'Trips by place', mvt_btn:'Transfer', mvt_t_car:'Transfer {x}', mvt_from_:'Starts on', mvt_fromH:'Every day before this date stays with the old branch and driver.', mvt_branch:'Branch', mvt_driver:'Driver', mvt_machines:'Card machines', mvt_stay:'Stays on the car', mvt_store:'Stays at {x}, in the store', mvt_toCar:'Move to car {x}', mvt_owner:'Goes to', mvt_holder:'Carried by', mvt_reason:'Reason', mvt_prev:'What will change', mvt_none:'Choose a new branch, driver or machine to see what changes.', mvt_was:'{a} to {b}', mvt_save:'Transfer', mvt_undo:'Undo transfer', mvt_undoQ:'Undo this transfer? Everything returns to how it was before it. Write the reason:', mvt_done:'Transferred', mvt_undone:'Transfer undone', mvt_hist:'Transfer history', mvt_histN:'No transfers yet.', mvt_since:'From {d}', mvt_start:'From the start', mvt_other:'{d} is already on {c}. What should happen?', mvt_swap:'Swap: the two drivers exchange cars', mvt_keep:'Keep this driver on both cars', mvt_n_not_entered:'{d} is not entered yet for this car. It stays with {b}.', mvt_n_driver_days:'Days already entered from that date count for {x}: {l}.', mvt_n_past_costs:'Its costs follow the car from {d}, so the profit of both branches changes for the days since.', mvl_tab:'Transfers', mvl_p:'Every move of a car, its driver or a card machine, newest first.', mvl_none:'No transfers yet.', mvl_newC:'Transfer a car', mvl_newP:'Transfer a machine', mvl_pick:'Which one?', mvl_go:'Continue', mvl_start:'From date', mvl_what:'Moved', mvl_type:'Type', mvl_fb:'From branch', mvl_tb:'To branch', mvl_fd:'Old driver or holder', mvl_td:'New driver or holder', mvl_why:'Reason', mvl_who:'Saved by', mvl_at:'Saved at', mvl_car:'Car', mvl_pos:'Card machine', mvl_up:'Starts {d}', mvl_cars:'Cars moved', mvl_poss:'Machines moved', mvl_soon:'Starting tomorrow', mvl_n30:'In the last 30 days', mvt_e_two:'This driver was given another car since. Transfer that car first.', mvt_n_two_cars:'{x} will be on {n} cars.', mvt_n_no_car:'{x} will have no car.', mvt_b_day:'Already entered: {l}. Choose a later date, or cancel those days first.', mvt_b_last:'There is already a change on {d}. Choose a date after it.', mvt_b_cash:'Cash is still open: {l}. Complete its handover first.', mvt_b_cash0:'Cash is still open here. Complete its handover first.', mvt_b_hold:'{x} still has open cash. Complete the handover first.', mvt_b_stock:'Cylinders are still loaded on the car. Return them to the branch first.', mvt_lock:'To change it, use Transfer, so earlier days stay where they were.', mvt_noCar:'No driver', mvt_store0:'Store', mvt_by:'By {x}', mvt_checking:'Checking', mvt_tomorrow:'Tomorrow', mvt_today:'Today', err_mvt1:'The date can be tomorrow at the latest', err_mvt2:'Nothing changes with these choices', err_mvt3:'Something changed meanwhile. Check the preview again', err_mvt4:'A later transfer comes after this one. Undo that first', tfp_all:'{x}: all', tfp_clear:'Clear filters', tfp_n:'{n} of {total}', tfp_table:'Table', tfp_pivot:'Pivot', tfp_view:'View', tfp_more:'More filters', tfp_less:'Fewer filters', tfp_lv:'Rows, level {n}', tfp_none:'None', tfp_col:'Columns', tfp_val:'Value', tfp_count:'Count', tfp_sum:'Total {x}', tfp_avg:'Average {x}', tfp_city:'City', tfp_area:'Area', tfp_branch:'Branch', tfp_status:'Status', tfp_on:'Active', tfp_off:'Inactive', tfp_open:'Open all', tfp_shut:'Close all', tfp_total:'Total', tfp_level:'Level', tfp_empty:'No rows match these filters.', tfp_otype:'On', tfp_lang:'Typed in', tfp_day:'Day', tfp_action:'Action', ref_no:'Reference', ref_saved:'Saved. Reference {n}', tfp_type:'Type', tfp_date:'Month', tfp_who:'Reported by', tfp_sev:'Severity', tfp_amount:'Amount', tfp_req:'Request', tfp_batch:'Area batch', tfp_pv:'Pivot', tfp_hide:'Hide pivot', pur_on:'Daily purchasing plan', pur_onH:'A page that works out what each branch should buy, from its own sales and purchases. It only reads.', pur_again:'Try again', pur_today:'Today', pur_tomorrow:'Tomorrow', pur_prev:'Day before', pur_next:'Day after', pur_level:'Safety', pur_lv_lean:'Less', pur_lv_normal:'Normal', pur_lv_safe:'More',
       pur_h1:'To buy on {d}', pur_h0:'Needed for {d}', pur_cyl:'cylinders', pur_lots:'{n} lots of {l}.', pur_cov1:'Covers the sales of {a}.', pur_cov2:'Covers the sales of {a} and {b}.', pur_closed:'Branches do not buy on {d}. The purchase of the day before covers it.', pur_goTo:'Go to {d}',
       pur_got:'Already bought', pur_gotS:'Bought', pur_left:'Still to buy', pur_stale1:'1 branch has no figure: its last days are not entered.', pur_staleN:'{n} branches have no figure: their last days are not entered.', pur_late1:'1 branch has not entered {d}. Its expected sales are used for that day.', pur_lateN:'{n} branches have not entered {d}. Their expected sales are used for that day.',
       pur_search:'Find a branch', pur_area:'Area', pur_allAreas:'All areas', pur_only:'Only what is still to buy', pur_branch:'Branch', pur_total:'Total', pur_done:'All bought', pur_enough:'Enough in stock', pur_lastDay:'Last day entered: {d}', pur_noDays:'No sales entered', pur_staleP:'Enter the missing days of this branch first. A quantity without them would be a guess.', pur_allDone:'Nothing left to buy.', pur_noMatch:'No branch matches.',
       pur_exp:'Expected sales, {d}', pur_safety:'Safety quantity', pur_held:'At least this many filled on hand', pur_have:'Filled on hand', pur_sProven:'From purchases less sales, last four weeks', pur_sTyped:'Counted this morning', pur_sCount:'From the count approved on {d}', pur_sCountS:'From an approved count', pur_miss:'Missing', pur_buy:'Buy', pur_buyL:'Buy {n} x {l}', pur_sold:'Sold {d}:', pur_week:'Average of the last seven days:', pur_below:'The system stock of this item is {n} below zero, so a purchase or a transfer is missing. This plan does not use that figure.',
       pur_count:'Filled cylinders counted, {d} morning', pur_badCount:'Type whole cylinders only.', pur_other:'Other items', pur_otherS:'Sold {s} in seven days, bought {b}.', pur_newCyl:'New cylinders.', pur_otherP:'What the last seven days sold and did not buy again.', pur_acc:'Over the last {n} days this forecast was off by {t}% on the total, and by {l}% on a single branch and item. The safety quantity covers that.', pur_knows:'It knows each weekday and the last week. It does not know Ramadan, holidays or the weather yet.',
       pur_qty:'qty', pur_item:'Item', pur_need:'Expected sales', pur_from:'Stock from', pur_lot:'Lot', pur_sold7:'Sold in 7 days', pur_got7:'Bought in 7 days', pur_shOrder:'Order', pur_shHow:'How it is worked out' },
-    ar: { ady_cuNo:'رقم العميل', ady_cuNone:'لا يوجد عميل نشط بالرقم {n}.', car_pos:'جهاز نقاط البيع', nav_purchasePlan:'خطة الشراء', pur_wxOn:'الطقس في خطة الشراء', pur_wxOnH:'الأيام الباردة تبيع غازاً أكثر. تتعلم الخطة من مبيعاتكم كم تساوي الدرجة الواحدة في كل مدينة، وتقرأ توقعات الطقس. لا يُرسل للخارج سوى إحداثيات المدن.', pur_wx:'الطقس', pur_wxCold:'{c}: {t}°، أبرد من الأسبوع السابق بمقدار {n}°', pur_wxWarm:'{c}: {t}°، أدفأ من الأسبوع السابق بمقدار {n}°', pur_wxSame:'{c}: {t}°، مثل الأسبوع السابق', pur_wxWait:'يجري جمع بيانات الطقس، ويبدأ احتسابها بعد أسبوع تقريباً.', pur_wxNone:'{c}: لم يظهر أثر على المبيعات', pur_dNormal:'المعتاد {n}', pur_dSeason:'الموسم {n}', pur_dWeather:'الطقس {n}', pur_wxKnows:'تعرف الخطة أيام الأسبوع والأسبوع الأخير وتوقعات الطقس.', pur_seKnows:'وتستخدم تغييرات رمضان والعيدين التي حفظها المدير.', pur_seNot:'ولا تعرف رمضان أو العيدين حتى تُحفظ تغييراتها.', pur_wxNot:'ولا تعرف الطقس.', pur_wxSrc:'الطقس: MET Norway و NASA POWER.', pur_se:'رمضان والعيدان', pur_seSoon:'يبدأ {s} بعد {n} يوماً ({d}). لم يُحفظ له أي تغيير، فتقرأ الخطة أيامه كأيام عادية.', pur_seSoonSet:'يبدأ {s} بعد {n} يوماً ({d}). تغييراته محفوظة.', pur_seNow:'بدأ {s} في {d}.', pur_seNowNot:'بدأ {s} في {d}. لم يُحفظ له أي تغيير، فتقرأ الخطة أيامه كأيام عادية.', pur_ramadan:'رمضان', pur_fitr:'عيد الفطر', pur_adha:'عيد الأضحى', pur_seP:'كم يزيد البيع أو ينقص عن اليوم العادي في كل جزء. 20 تعني أكثر بالخُمس، و‎-10 أقل بالعُشر، و‎-100 يوم إغلاق. الفارغ لا يغيّر شيئاً.', pur_seUse:'استخدام هذه التغييرات في الخطة', pur_seCities:'المدن التي تنطبق عليها (بلا اختيار: الكل)', pur_seDate:'أول أيام {s}', pur_seSave:'حفظ', pur_seClose:'إغلاق', pur_seSaved:'حُفظت تغييرات رمضان والعيدين.', pur_p_r_b2:'قبله بيومين', pur_p_r_b1:'قبله بيوم', pur_p_r_1:'الأيام 1 إلى 4', pur_p_r_2:'الأيام 5 إلى 9', pur_p_r_3:'الأيام 10 إلى 14', pur_p_r_4:'الأيام 15 إلى 21', pur_p_r_5:'من اليوم 22 إلى النهاية', pur_p_f_0:'يوم العيد', pur_p_f_1:'الأيام 2 إلى 4', pur_p_f_2:'الأيام 5 إلى 10', pur_p_a_b4:'قبله بثلاثة وأربعة أيام', pur_p_a_b2:'قبله بيومين', pur_p_a_b1:'قبله بيوم', pur_p_a_0:'يوم العيد', pur_p_a_1:'اليومان 2 و3', pur_shNormal:'المبيعات المعتادة', pur_shSeason:'الموسم', pur_shWeather:'الطقس', sde_t:'الفروع', sde_inn:'أُدخل {n} من {b}', sde_left:'المتبقي {n}', sde_all:'أُدخلت كل الفروع ({b})', sde_part:'ناقصة {n}', sde_d:'يوم {d}', sde_lt:'لم تُدخل بعد', sde_pt:'أُدخلت وينقصها متجر أو سيارة', sde_show:'عرض الفروع', pur_trips:'الرحلات المطلوبة', pur_tripsH:'{q} ÷ {c} = {x}', pur_tripsL:'الرحلات المتبقية', pur_pvT:'الرحلات المطلوبة', pur_pvWhere:'المكان', pur_pvP:'عدد الأسطوانات مقسومًا على 840، وهي حمولة الرحلة الواحدة.', pur_pvProd:'حسب المنتج', pur_pvPlace:'حسب المكان', pur_pvView:'ترتيب الجدول', pur_pvCyl:'الأسطوانات', pur_pvTr:'الرحلات', pur_pvOpen:'فتح الكل', pur_pvShut:'إغلاق الكل', pur_pvWhole:'عدد الرحلات الكاملة: {n}', pur_pvWhole1:'رحلة كاملة واحدة', pur_pvNo:'بلا مدينة', pur_pvX1:'الرحلات حسب المنتج', pur_pvX2:'الرحلات حسب المكان', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
+    ar: { ady_cuNo:'رقم العميل', ady_cuNone:'لا يوجد عميل نشط بالرقم {n}.', car_pos:'جهاز نقاط البيع', nav_purchasePlan:'خطة الشراء', pur_wxOn:'الطقس في خطة الشراء', pur_wxOnH:'الأيام الباردة تبيع غازاً أكثر. تتعلم الخطة من مبيعاتكم كم تساوي الدرجة الواحدة في كل مدينة، وتقرأ توقعات الطقس. لا يُرسل للخارج سوى إحداثيات المدن.', pur_wx:'الطقس', pur_wxCold:'{c}: {t}°، أبرد من الأسبوع السابق بمقدار {n}°', pur_wxWarm:'{c}: {t}°، أدفأ من الأسبوع السابق بمقدار {n}°', pur_wxSame:'{c}: {t}°، مثل الأسبوع السابق', pur_wxWait:'يجري جمع بيانات الطقس، ويبدأ احتسابها بعد أسبوع تقريباً.', pur_wxNone:'{c}: لم يظهر أثر على المبيعات', pur_dNormal:'المعتاد {n}', pur_dSeason:'الموسم {n}', pur_dWeather:'الطقس {n}', pur_wxKnows:'تعرف الخطة أيام الأسبوع والأسبوع الأخير وتوقعات الطقس.', pur_seKnows:'وتستخدم تغييرات رمضان والعيدين التي حفظها المدير.', pur_seNot:'ولا تعرف رمضان أو العيدين حتى تُحفظ تغييراتها.', pur_wxNot:'ولا تعرف الطقس.', pur_wxSrc:'الطقس: MET Norway و NASA POWER.', pur_se:'رمضان والعيدان', pur_seSoon:'يبدأ {s} بعد {n} يوماً ({d}). لم يُحفظ له أي تغيير، فتقرأ الخطة أيامه كأيام عادية.', pur_seSoonSet:'يبدأ {s} بعد {n} يوماً ({d}). تغييراته محفوظة.', pur_seNow:'بدأ {s} في {d}.', pur_seNowNot:'بدأ {s} في {d}. لم يُحفظ له أي تغيير، فتقرأ الخطة أيامه كأيام عادية.', pur_ramadan:'رمضان', pur_fitr:'عيد الفطر', pur_adha:'عيد الأضحى', pur_seP:'كم يزيد البيع أو ينقص عن اليوم العادي في كل جزء. 20 تعني أكثر بالخُمس، و‎-10 أقل بالعُشر، و‎-100 يوم إغلاق. الفارغ لا يغيّر شيئاً.', pur_seUse:'استخدام هذه التغييرات في الخطة', pur_seCities:'المدن التي تنطبق عليها (بلا اختيار: الكل)', pur_seDate:'أول أيام {s}', pur_seSave:'حفظ', pur_seClose:'إغلاق', pur_seSaved:'حُفظت تغييرات رمضان والعيدين.', pur_p_r_b2:'قبله بيومين', pur_p_r_b1:'قبله بيوم', pur_p_r_1:'الأيام 1 إلى 4', pur_p_r_2:'الأيام 5 إلى 9', pur_p_r_3:'الأيام 10 إلى 14', pur_p_r_4:'الأيام 15 إلى 21', pur_p_r_5:'من اليوم 22 إلى النهاية', pur_p_f_0:'يوم العيد', pur_p_f_1:'الأيام 2 إلى 4', pur_p_f_2:'الأيام 5 إلى 10', pur_p_a_b4:'قبله بثلاثة وأربعة أيام', pur_p_a_b2:'قبله بيومين', pur_p_a_b1:'قبله بيوم', pur_p_a_0:'يوم العيد', pur_p_a_1:'اليومان 2 و3', pur_shNormal:'المبيعات المعتادة', pur_shSeason:'الموسم', pur_shWeather:'الطقس', sde_t:'الفروع', sde_inn:'أُدخل {n} من {b}', sde_left:'المتبقي {n}', sde_all:'أُدخلت كل الفروع ({b})', sde_part:'ناقصة {n}', sde_d:'يوم {d}', sde_lt:'لم تُدخل بعد', sde_pt:'أُدخلت وينقصها متجر أو سيارة', sde_show:'عرض الفروع', pur_trips:'الرحلات المطلوبة', pur_tripsH:'{q} ÷ {c} = {x}', pur_tripsL:'الرحلات المتبقية', pur_pvT:'الرحلات المطلوبة', pur_pvWhere:'المكان', pur_pvP:'عدد الأسطوانات مقسومًا على 840، وهي حمولة الرحلة الواحدة.', pur_pvProd:'حسب المنتج', pur_pvPlace:'حسب المكان', pur_pvView:'ترتيب الجدول', pur_pvCyl:'الأسطوانات', pur_pvTr:'الرحلات', pur_pvOpen:'فتح الكل', pur_pvShut:'إغلاق الكل', pur_pvWhole:'عدد الرحلات الكاملة: {n}', pur_pvWhole1:'رحلة كاملة واحدة', pur_pvNo:'بلا مدينة', pur_pvX1:'الرحلات حسب المنتج', pur_pvX2:'الرحلات حسب المكان', mvt_btn:'نقل', mvt_t_car:'نقل {x}', mvt_from_:'يبدأ من', mvt_fromH:'كل يوم قبل هذا التاريخ يبقى على الفرع والسائق السابقين.', mvt_branch:'الفرع', mvt_driver:'السائق', mvt_machines:'أجهزة نقاط البيع', mvt_stay:'يبقى على السيارة', mvt_store:'يبقى في متجر {x}', mvt_toCar:'ينتقل إلى السيارة {x}', mvt_owner:'ينتقل إلى', mvt_holder:'يحمله', mvt_reason:'السبب', mvt_prev:'ما الذي سيتغير', mvt_none:'اختر فرعًا أو سائقًا أو جهازًا لترى ما سيتغير.', mvt_was:'من {a} إلى {b}', mvt_save:'نقل', mvt_undo:'تراجع عن النقل', mvt_undoQ:'التراجع عن هذا النقل؟ يعود كل شيء كما كان قبله. اكتب السبب:', mvt_done:'تم النقل', mvt_undone:'تم التراجع عن النقل', mvt_hist:'سجل النقل', mvt_histN:'لا يوجد نقل بعد.', mvt_since:'من {d}', mvt_start:'من البداية', mvt_other:'{d} على {c} الآن. ماذا تريد؟', mvt_swap:'تبديل: يتبادل السائقان السيارتين', mvt_keep:'يبقى السائق على السيارتين', mvt_n_not_entered:'لم يُدخل يوم {d} لهذه السيارة بعد. يبقى على {b}.', mvt_n_driver_days:'الأيام المُدخلة من ذلك التاريخ تُحسب على {x}: {l}.', mvt_n_past_costs:'تنتقل تكاليف السيارة معها من {d}، فيتغير ربح الفرعين للأيام الماضية منذ ذلك التاريخ.', mvl_tab:'عمليات النقل', mvl_p:'كل نقل لسيارة أو سائقها أو جهاز نقاط بيع، الأحدث أولاً.', mvl_none:'لا توجد عمليات نقل بعد.', mvl_newC:'نقل سيارة', mvl_newP:'نقل جهاز', mvl_pick:'أيّها؟', mvl_go:'متابعة', mvl_start:'من تاريخ', mvl_what:'المنقول', mvl_type:'النوع', mvl_fb:'من فرع', mvl_tb:'إلى فرع', mvl_fd:'السائق أو الحامل السابق', mvl_td:'السائق أو الحامل الجديد', mvl_why:'السبب', mvl_who:'حفظه', mvl_at:'وقت الحفظ', mvl_car:'سيارة', mvl_pos:'جهاز نقاط البيع', mvl_up:'يبدأ {d}', mvl_cars:'سيارات منقولة', mvl_poss:'أجهزة منقولة', mvl_soon:'تبدأ غداً', mvl_n30:'خلال آخر 30 يوماً', mvt_e_two:'أُعطي هذا السائق سيارة أخرى بعد ذلك. انقل تلك السيارة أولاً.', mvt_n_two_cars:'{x} سيكون على {n} سيارات.', mvt_n_no_car:'{x} سيبقى بلا سيارة.', mvt_b_day:'أيام مُدخلة بالفعل: {l}. اختر تاريخًا بعدها أو ألغِ هذه الأيام أولًا.', mvt_b_last:'يوجد تغيير بتاريخ {d}. اختر تاريخًا بعده.', mvt_b_cash:'توجد نقدية مفتوحة: {l}. أكمل تسليمها أولًا.', mvt_b_cash0:'توجد نقدية مفتوحة هنا. أكمل تسليمها أولًا.', mvt_b_hold:'لدى {x} نقدية مفتوحة. أكمل التسليم أولًا.', mvt_b_stock:'ما زالت على السيارة أسطوانات محمّلة. أرجعها إلى الفرع أولًا.', mvt_lock:'للتغيير استخدم زر نقل، حتى تبقى الأيام السابقة في مكانها.', mvt_noCar:'بلا سائق', mvt_store0:'المتجر', mvt_by:'بواسطة {x}', mvt_checking:'جارٍ التحقق', mvt_tomorrow:'غدًا', mvt_today:'اليوم', err_mvt1:'أبعد تاريخ هو الغد', err_mvt2:'لا يتغير شيء بهذه الاختيارات', err_mvt3:'تغيّر شيء في الأثناء. راجع ما سيتغير مرة أخرى', err_mvt4:'يوجد نقل بعد هذا. تراجع عنه أولًا', tfp_all:'{x}: الكل', tfp_clear:'مسح التصفية', tfp_n:'{n} من {total}', tfp_table:'جدول', tfp_pivot:'محوري', tfp_view:'طريقة العرض', tfp_more:'فلاتر أخرى', tfp_less:'فلاتر أقل', tfp_lv:'الصفوف، المستوى {n}', tfp_none:'بدون', tfp_col:'الأعمدة', tfp_val:'القيمة', tfp_count:'العدد', tfp_sum:'إجمالي {x}', tfp_avg:'متوسط {x}', tfp_city:'المدينة', tfp_area:'المنطقة', tfp_branch:'الفرع', tfp_status:'الحالة', tfp_on:'نشط', tfp_off:'غير نشط', tfp_open:'فتح الكل', tfp_shut:'إغلاق الكل', tfp_total:'الإجمالي', tfp_level:'المستوى', tfp_empty:'لا توجد سجلات بهذه الفلاتر.', tfp_otype:'مرتبط بـ', tfp_lang:'لغة الكتابة', tfp_day:'اليوم', tfp_action:'الإجراء', ref_no:'الرقم المرجعي', ref_saved:'تم الحفظ. الرقم المرجعي {n}', tfp_type:'النوع', tfp_date:'الشهر', tfp_who:'المُبلّغ', tfp_sev:'الخطورة', tfp_amount:'المبلغ', tfp_req:'طلب', tfp_batch:'دفعة منطقة', tfp_pv:'جدول محوري', tfp_hide:'إخفاء المحوري', pur_on:'خطة الشراء اليومية', pur_onH:'صفحة تحسب ما يشتريه كل فرع من مبيعاته ومشترياته. للعرض فقط ولا تحفظ شيئًا.', pur_again:'إعادة المحاولة', pur_today:'اليوم', pur_tomorrow:'غدًا', pur_prev:'اليوم السابق', pur_next:'اليوم التالي', pur_level:'الاحتياط', pur_lv_lean:'أقل', pur_lv_normal:'عادي', pur_lv_safe:'أكثر',
       pur_h1:'المطلوب شراؤه يوم {d}', pur_h0:'المطلوب ليوم {d}', pur_cyl:'أسطوانة', pur_lots:'{n} دفعة، كل دفعة {l}.', pur_cov1:'تغطي مبيعات {a}.', pur_cov2:'تغطي مبيعات {a} و{b}.', pur_closed:'لا تشتري الفروع يوم {d}. شراء اليوم السابق يغطيه.', pur_goTo:'الانتقال إلى {d}',
       pur_got:'تم شراؤه', pur_gotS:'تم شراء', pur_left:'المتبقي للشراء', pur_stale1:'فرع واحد بلا رقم: أيامه الأخيرة غير مُدخلة.', pur_staleN:'عدد الفروع بلا رقم: {n}. أيامها الأخيرة غير مُدخلة.', pur_late1:'فرع واحد لم يُدخل يوم {d}. استُخدمت مبيعاته المتوقعة لذلك اليوم.', pur_lateN:'عدد الفروع التي لم تُدخل يوم {d}: {n}. استُخدمت مبيعاتها المتوقعة لذلك اليوم.',
       pur_search:'ابحث عن فرع', pur_area:'المنطقة', pur_allAreas:'كل المناطق', pur_only:'المتبقي للشراء فقط', pur_branch:'الفرع', pur_total:'الإجمالي', pur_done:'تم الشراء', pur_enough:'المخزون يكفي', pur_lastDay:'آخر يوم مُدخل: {d}', pur_noDays:'لا توجد مبيعات مُدخلة', pur_staleP:'أدخل الأيام الناقصة لهذا الفرع أولًا. الكمية بدونها تخمين.', pur_allDone:'لا يوجد متبقٍ للشراء.', pur_noMatch:'لا يوجد فرع مطابق.',
       pur_exp:'المبيعات المتوقعة، {d}', pur_safety:'كمية الاحتياط', pur_held:'المليان الموجود على الأقل', pur_have:'المليان الموجود', pur_sProven:'من المشتريات ناقص المبيعات، آخر أربعة أسابيع', pur_sTyped:'جرد هذا الصباح', pur_sCount:'من الجرد المعتمد في {d}', pur_sCountS:'من جرد معتمد', pur_miss:'الناقص', pur_buy:'الشراء', pur_buyL:'الشراء {n} × {l}', pur_sold:'مبيعات {d}:', pur_week:'متوسط آخر سبعة أيام:', pur_below:'مخزون هذا الصنف في النظام أقل من الصفر بمقدار {n}، أي أن هناك شراء أو نقلًا غير مسجل. هذه الخطة لا تستخدم ذلك الرقم.',
       pur_count:'عدد المليان بالجرد، صباح {d}', pur_badCount:'اكتب عدد أسطوانات صحيحًا فقط.', pur_other:'أصناف أخرى', pur_otherS:'بيع {s} في سبعة أيام، وتم شراء {b}.', pur_newCyl:'أسطوانات جديدة.', pur_otherP:'ما بيع في آخر سبعة أيام ولم يُشترَ بدله.', pur_acc:'في آخر {n} يومًا كان فرق التوقع {t}% على الإجمالي و{l}% على الصنف الواحد في الفرع الواحد. كمية الاحتياط تغطي ذلك.', pur_knows:'التوقع يعرف أيام الأسبوع والأسبوع الأخير، ولا يعرف رمضان أو الإجازات أو الطقس بعد.',
       pur_qty:'كمية', pur_item:'الصنف', pur_need:'المبيعات المتوقعة', pur_from:'مصدر المخزون', pur_lot:'الدفعة', pur_sold7:'المبيع في 7 أيام', pur_got7:'المشترى في 7 أيام', pur_shOrder:'الطلب', pur_shHow:'طريقة الحساب' },
-    ur: { ady_cuNo:'کسٹمر نمبر', ady_cuNone:'نمبر {n} کا کوئی فعال کسٹمر نہیں۔', car_pos:'کارڈ مشین', nav_purchasePlan:'خریداری کا منصوبہ', pur_wxOn:'خریداری کے منصوبے میں موسم', pur_wxOnH:'سرد دنوں میں گیس زیادہ بکتی ہے۔ منصوبہ آپ کی اپنی فروخت سے سیکھتا ہے کہ ہر شہر میں ایک ڈگری کا کیا اثر ہے، اور پیش گوئی پڑھتا ہے۔ باہر صرف شہروں کے نقاط بھیجے جاتے ہیں۔', pur_wx:'موسم', pur_wxCold:'{c}: {t}°، پچھلے ہفتے سے {n}° سرد', pur_wxWarm:'{c}: {t}°، پچھلے ہفتے سے {n}° گرم', pur_wxSame:'{c}: {t}°، پچھلے ہفتے جیسا', pur_wxWait:'موسم کا ڈیٹا جمع ہو رہا ہے۔ تقریباً ایک ہفتے بعد شمار ہوگا۔', pur_wxNone:'{c}: فروخت پر کوئی اثر نہیں ملا', pur_dNormal:'معمول {n}', pur_dSeason:'سیزن {n}', pur_dWeather:'موسم {n}', pur_wxKnows:'یہ ہفتے کے ہر دن، پچھلے ہفتے اور موسم کی پیش گوئی کو جانتا ہے۔', pur_seKnows:'یہ ایڈمن کی محفوظ کردہ رمضان اور عید کی تبدیلیاں استعمال کرتا ہے۔', pur_seNot:'تبدیلیاں محفوظ ہونے تک یہ رمضان یا عید کو نہیں جانتا۔', pur_wxNot:'یہ موسم کو نہیں جانتا۔', pur_wxSrc:'موسم: MET Norway اور NASA POWER۔', pur_se:'رمضان اور عیدیں', pur_seSoon:'{s} {n} دن میں شروع ہوگا ({d})۔ اس کے لیے کوئی تبدیلی محفوظ نہیں، اس لیے منصوبہ ان دنوں کو عام دن سمجھتا ہے۔', pur_seSoonSet:'{s} {n} دن میں شروع ہوگا ({d})۔ اس کی تبدیلیاں محفوظ ہیں۔', pur_seNow:'{s} {d} کو شروع ہوا۔', pur_seNowNot:'{s} {d} کو شروع ہوا۔ کوئی تبدیلی محفوظ نہیں، اس لیے منصوبہ ان دنوں کو عام دن سمجھتا ہے۔', pur_ramadan:'رمضان', pur_fitr:'عید الفطر', pur_adha:'عید الاضحیٰ', pur_seP:'ہر حصے میں عام دن سے کتنی زیادہ یا کم فروخت ہوتی ہے۔ 20 یعنی پانچواں حصہ زیادہ، ‎-10 یعنی دسواں حصہ کم، ‎-100 یعنی بند دن۔ خالی سے کچھ نہیں بدلتا۔', pur_seUse:'منصوبے میں یہ تبدیلیاں استعمال کریں', pur_seCities:'جن شہروں پر لاگو ہیں (کوئی نہ چنیں: سب)', pur_seDate:'{s} کا پہلا دن', pur_seSave:'محفوظ کریں', pur_seClose:'بند کریں', pur_seSaved:'رمضان اور عید کی تبدیلیاں محفوظ ہو گئیں۔', pur_p_r_b2:'دو دن پہلے', pur_p_r_b1:'ایک دن پہلے', pur_p_r_1:'دن 1 سے 4', pur_p_r_2:'دن 5 سے 9', pur_p_r_3:'دن 10 سے 14', pur_p_r_4:'دن 15 سے 21', pur_p_r_5:'دن 22 سے آخر تک', pur_p_f_0:'عید کا دن', pur_p_f_1:'دن 2 سے 4', pur_p_f_2:'دن 5 سے 10', pur_p_a_b4:'تین اور چار دن پہلے', pur_p_a_b2:'دو دن پہلے', pur_p_a_b1:'ایک دن پہلے', pur_p_a_0:'عید کا دن', pur_p_a_1:'دن 2 اور 3', pur_shNormal:'معمول کی فروخت', pur_shSeason:'سیزن', pur_shWeather:'موسم', sde_t:'برانچیں', sde_inn:'{b} میں سے {n} درج', sde_left:'باقی {n}', sde_all:'تمام {b} برانچیں درج ہو گئیں', sde_part:'نامکمل {n}', sde_d:'{d} کو', sde_lt:'ابھی درج نہیں', sde_pt:'درج ہیں مگر کوئی دکان یا گاڑی رہ گئی', sde_show:'برانچیں دکھائیں', pur_trips:'درکار چکر', pur_tripsH:'{q} ÷ {c} = {x}', pur_tripsL:'باقی چکر', pur_pvT:'درکار چکر', pur_pvWhere:'جگہ', pur_pvP:'سلنڈر ÷ 840، جو ایک چکر کا بوجھ ہے۔', pur_pvProd:'پروڈکٹ', pur_pvPlace:'جگہ', pur_pvView:'جدول کی ترتیب', pur_pvCyl:'سلنڈر', pur_pvTr:'چکر', pur_pvOpen:'سب کھولیں', pur_pvShut:'سب بند کریں', pur_pvWhole:'پورے چکر: {n}', pur_pvWhole1:'ایک پورا چکر', pur_pvNo:'شہر درج نہیں', pur_pvX1:'پروڈکٹ کے حساب سے چکر', pur_pvX2:'جگہ کے حساب سے چکر', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
+    ur: { ady_cuNo:'کسٹمر نمبر', ady_cuNone:'نمبر {n} کا کوئی فعال کسٹمر نہیں۔', car_pos:'کارڈ مشین', nav_purchasePlan:'خریداری کا منصوبہ', pur_wxOn:'خریداری کے منصوبے میں موسم', pur_wxOnH:'سرد دنوں میں گیس زیادہ بکتی ہے۔ منصوبہ آپ کی اپنی فروخت سے سیکھتا ہے کہ ہر شہر میں ایک ڈگری کا کیا اثر ہے، اور پیش گوئی پڑھتا ہے۔ باہر صرف شہروں کے نقاط بھیجے جاتے ہیں۔', pur_wx:'موسم', pur_wxCold:'{c}: {t}°، پچھلے ہفتے سے {n}° سرد', pur_wxWarm:'{c}: {t}°، پچھلے ہفتے سے {n}° گرم', pur_wxSame:'{c}: {t}°، پچھلے ہفتے جیسا', pur_wxWait:'موسم کا ڈیٹا جمع ہو رہا ہے۔ تقریباً ایک ہفتے بعد شمار ہوگا۔', pur_wxNone:'{c}: فروخت پر کوئی اثر نہیں ملا', pur_dNormal:'معمول {n}', pur_dSeason:'سیزن {n}', pur_dWeather:'موسم {n}', pur_wxKnows:'یہ ہفتے کے ہر دن، پچھلے ہفتے اور موسم کی پیش گوئی کو جانتا ہے۔', pur_seKnows:'یہ ایڈمن کی محفوظ کردہ رمضان اور عید کی تبدیلیاں استعمال کرتا ہے۔', pur_seNot:'تبدیلیاں محفوظ ہونے تک یہ رمضان یا عید کو نہیں جانتا۔', pur_wxNot:'یہ موسم کو نہیں جانتا۔', pur_wxSrc:'موسم: MET Norway اور NASA POWER۔', pur_se:'رمضان اور عیدیں', pur_seSoon:'{s} {n} دن میں شروع ہوگا ({d})۔ اس کے لیے کوئی تبدیلی محفوظ نہیں، اس لیے منصوبہ ان دنوں کو عام دن سمجھتا ہے۔', pur_seSoonSet:'{s} {n} دن میں شروع ہوگا ({d})۔ اس کی تبدیلیاں محفوظ ہیں۔', pur_seNow:'{s} {d} کو شروع ہوا۔', pur_seNowNot:'{s} {d} کو شروع ہوا۔ کوئی تبدیلی محفوظ نہیں، اس لیے منصوبہ ان دنوں کو عام دن سمجھتا ہے۔', pur_ramadan:'رمضان', pur_fitr:'عید الفطر', pur_adha:'عید الاضحیٰ', pur_seP:'ہر حصے میں عام دن سے کتنی زیادہ یا کم فروخت ہوتی ہے۔ 20 یعنی پانچواں حصہ زیادہ، ‎-10 یعنی دسواں حصہ کم، ‎-100 یعنی بند دن۔ خالی سے کچھ نہیں بدلتا۔', pur_seUse:'منصوبے میں یہ تبدیلیاں استعمال کریں', pur_seCities:'جن شہروں پر لاگو ہیں (کوئی نہ چنیں: سب)', pur_seDate:'{s} کا پہلا دن', pur_seSave:'محفوظ کریں', pur_seClose:'بند کریں', pur_seSaved:'رمضان اور عید کی تبدیلیاں محفوظ ہو گئیں۔', pur_p_r_b2:'دو دن پہلے', pur_p_r_b1:'ایک دن پہلے', pur_p_r_1:'دن 1 سے 4', pur_p_r_2:'دن 5 سے 9', pur_p_r_3:'دن 10 سے 14', pur_p_r_4:'دن 15 سے 21', pur_p_r_5:'دن 22 سے آخر تک', pur_p_f_0:'عید کا دن', pur_p_f_1:'دن 2 سے 4', pur_p_f_2:'دن 5 سے 10', pur_p_a_b4:'تین اور چار دن پہلے', pur_p_a_b2:'دو دن پہلے', pur_p_a_b1:'ایک دن پہلے', pur_p_a_0:'عید کا دن', pur_p_a_1:'دن 2 اور 3', pur_shNormal:'معمول کی فروخت', pur_shSeason:'سیزن', pur_shWeather:'موسم', sde_t:'برانچیں', sde_inn:'{b} میں سے {n} درج', sde_left:'باقی {n}', sde_all:'تمام {b} برانچیں درج ہو گئیں', sde_part:'نامکمل {n}', sde_d:'{d} کو', sde_lt:'ابھی درج نہیں', sde_pt:'درج ہیں مگر کوئی دکان یا گاڑی رہ گئی', sde_show:'برانچیں دکھائیں', pur_trips:'درکار چکر', pur_tripsH:'{q} ÷ {c} = {x}', pur_tripsL:'باقی چکر', pur_pvT:'درکار چکر', pur_pvWhere:'جگہ', pur_pvP:'سلنڈر ÷ 840، جو ایک چکر کا بوجھ ہے۔', pur_pvProd:'پروڈکٹ', pur_pvPlace:'جگہ', pur_pvView:'جدول کی ترتیب', pur_pvCyl:'سلنڈر', pur_pvTr:'چکر', pur_pvOpen:'سب کھولیں', pur_pvShut:'سب بند کریں', pur_pvWhole:'پورے چکر: {n}', pur_pvWhole1:'ایک پورا چکر', pur_pvNo:'شہر درج نہیں', pur_pvX1:'پروڈکٹ کے حساب سے چکر', pur_pvX2:'جگہ کے حساب سے چکر', mvt_btn:'منتقل کریں', mvt_t_car:'{x} منتقل کریں', mvt_from_:'شروع', mvt_fromH:'اس تاریخ سے پہلے کا ہر دن پرانی برانچ اور ڈرائیور پر رہے گا۔', mvt_branch:'برانچ', mvt_driver:'ڈرائیور', mvt_machines:'کارڈ مشینیں', mvt_stay:'گاڑی پر رہے گی', mvt_store:'{x} کی دکان میں رہے گی', mvt_toCar:'گاڑی {x} پر جائے گی', mvt_owner:'کہاں جائے گی', mvt_holder:'کس کے پاس', mvt_reason:'وجہ', mvt_prev:'کیا بدلے گا', mvt_none:'تبدیلی دیکھنے کے لیے نئی برانچ، ڈرائیور یا مشین چنیں۔', mvt_was:'{a} سے {b}', mvt_save:'منتقل کریں', mvt_undo:'منتقلی واپس لیں', mvt_undoQ:'یہ منتقلی واپس لیں؟ سب کچھ پہلے جیسا ہو جائے گا۔ وجہ لکھیں:', mvt_done:'منتقل ہو گیا', mvt_undone:'منتقلی واپس ہو گئی', mvt_hist:'منتقلی کا ریکارڈ', mvt_histN:'ابھی کوئی منتقلی نہیں۔', mvt_since:'{d} سے', mvt_start:'شروع سے', mvt_other:'{d} ابھی {c} پر ہے۔ کیا کرنا ہے؟', mvt_swap:'تبادلہ: دونوں ڈرائیور گاڑیاں بدل لیں', mvt_keep:'ڈرائیور دونوں گاڑیوں پر رہے', mvt_n_not_entered:'اس گاڑی کا {d} ابھی درج نہیں۔ وہ {b} پر رہے گا۔', mvt_n_driver_days:'اس تاریخ سے درج شدہ دن {x} کے کھاتے میں شمار ہوں گے: {l}۔', mvt_n_past_costs:'گاڑی کے اخراجات {d} سے اس کے ساتھ جائیں گے، اس لیے ان دنوں کا دونوں برانچوں کا منافع بدلے گا۔', mvl_tab:'منتقلیاں', mvl_p:'گاڑی، اس کے ڈرائیور یا کارڈ مشین کی ہر منتقلی، تازہ ترین پہلے۔', mvl_none:'ابھی کوئی منتقلی نہیں۔', mvl_newC:'گاڑی منتقل کریں', mvl_newP:'مشین منتقل کریں', mvl_pick:'کون سی؟', mvl_go:'جاری رکھیں', mvl_start:'تاریخ سے', mvl_what:'منتقل شدہ', mvl_type:'قسم', mvl_fb:'پرانی برانچ', mvl_tb:'نئی برانچ', mvl_fd:'پرانا ڈرائیور یا حامل', mvl_td:'نیا ڈرائیور یا حامل', mvl_why:'وجہ', mvl_who:'محفوظ کرنے والا', mvl_at:'محفوظ ہونے کا وقت', mvl_car:'گاڑی', mvl_pos:'کارڈ مشین', mvl_up:'{d} سے شروع', mvl_cars:'منتقل شدہ گاڑیاں', mvl_poss:'منتقل شدہ مشینیں', mvl_soon:'کل سے شروع', mvl_n30:'پچھلے 30 دنوں میں', mvt_e_two:'اس ڈرائیور کو بعد میں دوسری گاڑی دی گئی۔ پہلے وہ گاڑی منتقل کریں۔', mvt_n_two_cars:'{x} {n} گاڑیوں پر ہوگا۔', mvt_n_no_car:'{x} کے پاس کوئی گاڑی نہیں ہوگی۔', mvt_b_day:'پہلے سے درج دن: {l}۔ بعد کی تاریخ چنیں، یا پہلے وہ دن منسوخ کریں۔', mvt_b_last:'{d} کو پہلے سے تبدیلی ہے۔ اس کے بعد کی تاریخ چنیں۔', mvt_b_cash:'نقدی ابھی کھلی ہے: {l}۔ پہلے اسے حوالے کریں۔', mvt_b_cash0:'یہاں نقدی کھلی ہے۔ پہلے اسے حوالے کریں۔', mvt_b_hold:'{x} کے پاس کھلی نقدی ہے۔ پہلے حوالگی مکمل کریں۔', mvt_b_stock:'گاڑی پر ابھی سلنڈر لدے ہیں۔ پہلے برانچ کو واپس کریں۔', mvt_lock:'بدلنے کے لیے منتقلی استعمال کریں تاکہ پچھلے دن اپنی جگہ رہیں۔', mvt_noCar:'ڈرائیور نہیں', mvt_store0:'دکان', mvt_by:'{x} کے ذریعے', mvt_checking:'جانچ ہو رہی ہے', mvt_tomorrow:'کل', mvt_today:'آج', err_mvt1:'تاریخ زیادہ سے زیادہ کل کی ہو سکتی ہے', err_mvt2:'ان انتخابات سے کچھ نہیں بدلتا', err_mvt3:'اس دوران کچھ بدل گیا۔ دوبارہ دیکھیں', err_mvt4:'اس کے بعد ایک اور منتقلی ہے۔ پہلے اسے واپس لیں', tfp_all:'{x}: سب', tfp_clear:'فلٹر صاف کریں', tfp_n:'{total} میں سے {n}', tfp_table:'جدول', tfp_pivot:'پیوٹ', tfp_view:'منظر', tfp_more:'مزید فلٹر', tfp_less:'کم فلٹر', tfp_lv:'قطاریں، سطح {n}', tfp_none:'کوئی نہیں', tfp_col:'کالم', tfp_val:'قدر', tfp_count:'تعداد', tfp_sum:'کل {x}', tfp_avg:'اوسط {x}', tfp_city:'شہر', tfp_area:'ایریا', tfp_branch:'برانچ', tfp_status:'حالت', tfp_on:'فعال', tfp_off:'غیر فعال', tfp_open:'سب کھولیں', tfp_shut:'سب بند کریں', tfp_total:'کل', tfp_level:'سطح', tfp_empty:'ان فلٹرز سے کوئی ریکارڈ نہیں ملا۔', tfp_otype:'کس پر', tfp_lang:'لکھنے کی زبان', tfp_day:'دن', tfp_action:'کارروائی', ref_no:'حوالہ نمبر', ref_saved:'محفوظ ہو گیا۔ حوالہ نمبر {n}', tfp_type:'قسم', tfp_date:'مہینہ', tfp_who:'رپورٹ کرنے والا', tfp_sev:'شدت', tfp_amount:'رقم', tfp_req:'درخواست', tfp_batch:'ایریا بیچ', tfp_pv:'پیوٹ', tfp_hide:'پیوٹ چھپائیں', pur_on:'روزانہ خریداری کا منصوبہ', pur_onH:'یہ صفحہ ہر برانچ کی اپنی فروخت اور خریداری سے حساب لگاتا ہے کہ کتنا خریدنا ہے۔ صرف دیکھنے کے لیے، کچھ محفوظ نہیں ہوتا۔', pur_again:'دوبارہ کوشش کریں', pur_today:'آج', pur_tomorrow:'کل', pur_prev:'پچھلا دن', pur_next:'اگلا دن', pur_level:'احتیاط', pur_lv_lean:'کم', pur_lv_normal:'عام', pur_lv_safe:'زیادہ',
       pur_h1:'{d} کو خریدنا ہے', pur_h0:'{d} کی ضرورت', pur_cyl:'سلنڈر', pur_lots:'{n} کھیپ، ہر کھیپ {l}۔', pur_cov1:'{a} کی فروخت کے لیے کافی۔', pur_cov2:'{a} اور {b} کی فروخت کے لیے کافی۔', pur_closed:'برانچیں {d} کو خریداری نہیں کرتیں۔ ایک دن پہلے کی خریداری اسے پورا کرتی ہے۔', pur_goTo:'{d} پر جائیں',
       pur_got:'خریدا جا چکا', pur_gotS:'خریدا', pur_left:'خریدنا باقی', pur_stale1:'1 برانچ کا عدد نہیں: اس کے آخری دن درج نہیں ہیں۔', pur_staleN:'{n} برانچوں کا عدد نہیں: ان کے آخری دن درج نہیں ہیں۔', pur_late1:'1 برانچ نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔', pur_lateN:'{n} برانچوں نے {d} درج نہیں کیا۔ اس دن کے لیے متوقع فروخت لی گئی ہے۔',
       pur_search:'برانچ تلاش کریں', pur_area:'ایریا', pur_allAreas:'تمام ایریاز', pur_only:'صرف جو خریدنا باقی ہے', pur_branch:'برانچ', pur_total:'کل', pur_done:'سب خرید لیا', pur_enough:'اسٹاک کافی ہے', pur_lastDay:'آخری درج دن: {d}', pur_noDays:'کوئی فروخت درج نہیں', pur_staleP:'پہلے اس برانچ کے رہ جانے والے دن درج کریں۔ ان کے بغیر مقدار صرف اندازہ ہوگی۔', pur_allDone:'خریدنے کو کچھ باقی نہیں۔', pur_noMatch:'کوئی برانچ نہیں ملی۔',
@@ -10044,6 +10082,7 @@ var ERROR_KEYS_ = { plan_changed:'err_bsrChanged', nothing_to_import:'err_bsrNot
   deposit_needs_reference:'err_depositNeedsReference', deposit_needs_photo:'err_depositNeedsPhoto', transfer_needs_photo:'ady_trNoSlip', transfer_photo_twice:'ady_trTwice', channel_qty_exceeds:'err_channelQtyExceeds', invalid_channel:'err_invalidChannel', deposit_needs_pos:'err_depositNeedsPos', invalid_photo:'err_invalidPhoto', invalid_pos:'err_invalidPos', deposit_exceeds_cash:'err_depositExceedsCash',
   confirm_required:'err_confirmRequired',
   manager_required:'err_managerRequired', collector_required:'err_collectorRequired',
+  driver_on_other_car:'mvt_e_two', transfer_future:'err_mvt1', nothing_changed:'err_mvt2', changed_since:'err_mvt3', transfer_later:'err_mvt4', transfer_day_entered:'mvt_b_cash0', transfer_before_last:'mvt_b_cash0', car_has_stock:'mvt_b_stock',
   driver_required:'err_driverRequired', holder_required:'err_holderRequired', wrong_role:'err_wrongRole',
   invite_pending:'err_invitePending', invite_invalid:'err_inviteInvalid', invite_used:'err_inviteUsed', invite_expired:'err_inviteExpired',
   already_accepted:'err_alreadyAccepted', user_inactive:'err_userInactive',
@@ -16679,7 +16718,7 @@ function sbRows_(entries, dim){
     city: [function(e){ var l = loc(e); return (l && l.city) || '_'; }, function(k){ return k === '_' ? un : k; }],
     stype: [function(e){ return e.sourceType || '_'; }, function(k){ return k === '_' ? un : t('entry_source_' + k); }],
     source: [function(e){ return (e.sourceType || '') + ':' + (e.sourceId || ''); }, function(k, e){ var nm = sourceName_(e); return t('entry_source_' + e.sourceType) + (nm ? ' — ' + nm : ''); }, function(g){ return locationName(g.e0.locationId); }],
-    driver: [function(e){ var x = e.sourceType === 'car' ? byId(meta.cars, e.sourceId) : e.sourceType === 'pos' ? byId(meta.pos, e.sourceId) : null; var u = x ? (x.driverUserId || x.assignedUserId) : ''; return u || (e.sourceType === 'store' ? '~store' : '_'); },
+    driver: [function(e){ var x = e.sourceType === 'car' ? byId(meta.cars, e.sourceId) : e.sourceType === 'pos' ? byId(meta.pos, e.sourceId) : null; x = mvtAt_(x, e.date); var u = x ? (x.driverUserId || x.assignedUserId) : ''; return u || (e.sourceType === 'store' ? '~store' : '_'); },
       function(k){ return k === '~store' ? t('sb_noDriver') : k === '_' ? un : (userName(k) || un); }],
     user: [function(e){ return e.enteredBy || '_'; }, function(k){ return k === '_' ? un : (userName(k) || un); }],
     channel: [function(e){ var cq = e.channelQtys ? Object.keys(e.channelQtys).filter(function(k){ return Number(e.channelQtys[k]) > 0; }) : []; return e.channelId || cq[0] || '_'; },
@@ -24260,8 +24299,8 @@ function tsEnhance_(table){
 (function(){
   function scan(root){
     if (!root || root.nodeType !== 1) return;
-    if (root.tagName === 'TABLE') { tsEnhance_(root); exEnhance_(root); }
-    else [].forEach.call(root.querySelectorAll('table'), function(tb){ tsEnhance_(tb); exEnhance_(tb); });
+    if (root.tagName === 'TABLE') { tsEnhance_(root); exEnhance_(root); tfEnhance_(root); }
+    else [].forEach.call(root.querySelectorAll('table'), function(tb){ tsEnhance_(tb); exEnhance_(tb); tfEnhance_(tb); });
   }
   function start(){
     scan(document.body);
@@ -24270,6 +24309,193 @@ function tsEnhance_(table){
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+// ---------- filters and a pivot on every table (2027-01-02, the owner: "pivot and filter pane in all tabs and screens") ----------
+// Attached like the header sort and the export buttons: any table with enough rows gets a filter for each column that
+// repeats, its city and area worked out from a branch column, and a pivot of exactly the rows on show.
+// A list may name its own fields (table._tfDims), where the pane goes (table._tfHost), ask for the pivot alone
+// (data-tf="pivot"), or hear about a change (table._tfAfter). Rows are only hidden, never rebuilt.
+var TFP_ = {}, TFP_MIN_ = 8;
+function tfF_(k, v){ var x = t('tfp_' + k); Object.keys(v || {}).forEach(function(q){ x = x.split('{' + q + '}').join(v[q]); }); return x; }
+function tfText_(td){
+  if (!td) return '';
+  var pick = td.firstElementChild && td.firstElementChild.tagName === 'SELECT' ? td.firstElementChild : null;
+  var x = (pick ? (pick.selectedIndex >= 0 ? pick.options[pick.selectedIndex].text : '') : td.textContent).replace(/\s+/g, ' ').trim();
+  return x === '-' || x === '–' ? '—' : x;
+}
+function tfNum_(x){
+  var n = x.replace(/ر\.س|SAR|[٬,\s\u2066-\u2069\u200e\u200f]/g, '').replace(/^[−–]/, '-');
+  if (/^0\d/.test(n) || /^\d{9,}$/.test(n)) return null;
+  return /^-?\d+(\.\d+)?%?$/.test(n) ? parseFloat(n) : null;
+}
+function tfIsTotal_(tr){ var c = tfText_(tr.cells[0]); return !!c && (c === t('rp_total') || c === t('tfp_total') || tr.classList.contains('total')); }
+function tfRows_(table){ var w = table.tHead.rows[table.tHead.rows.length - 1].cells.length; return [].filter.call(table.tBodies[0] ? table.tBodies[0].rows : [], function(tr){ return tr.cells.length === w && !tfIsTotal_(tr); }); }
+function tfSig_(table){ return (state.screen || '') + '|' + (state.screen === 'admin' || state.screen === 'users' ? adminTab : '') + '|' + tsSig_(table); }
+function tfEnhance_(table){
+  if (table._tf || !table.tHead || !table.tHead.rows.length || !table.tBodies.length) return;
+  if (!table.closest('#screenBody') || table.closest('.dr,.pur-pv') || (table.closest('[data-noexport]') && !table._tfDims) || table.classList.contains('pv-table') || table.classList.contains('ifrs-t')) return;
+  if (table.hasAttribute('data-nosort') && !table._tfDims) return;
+  table._tf = true; var due = null;
+  function soon(){ clearTimeout(due); due = setTimeout(function(){ if (table.isConnected) try { tfBuild_(table); } catch (e) { console.warn('filters', e); } }, 60); }
+  soon();
+  if (window.MutationObserver) {
+    new MutationObserver(soon).observe(table.tBodies[0], { childList: true });
+    new MutationObserver(function(){ if (!table._tfRun) return; var k = [].map.call(table.tBodies[0].rows, function(r){ return r.hidden ? 1 : 0; }).join(''); if (k === table._tfSeen) return; table._tfSeen = k; table._tfRun(true); }).observe(table.tBodies[0], { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  }
+}
+// what the columns hold: text that repeats is a filter, text is a pivot level, figures are values
+function tfModel_(table, rows){
+  var head = table.tHead.rows[table.tHead.rows.length - 1], dims = [], vals = [], own = table._tfDims || [], taken = {};
+  own.forEach(function(d){ taken[d.label] = 1; });
+  function dim(k, label, of, filter){ var seen = Object.create(null), n = 0; rows.forEach(function(tr){ var v = of(tr); if (!(v in seen)) { seen[v] = 1; n++; } }); if (n < 2) return; dims.push({ k: k, label: label, of: of, n: n, filter: filter !== false && n <= 150 && n <= Math.max(2, rows.length * 0.75) }); }
+  own.forEach(function(d){ dim(d.k, d.label, d.of); });
+  var places = null, placed = own.length > 0;
+  [].forEach.call(head.cells, function(th, i){
+    var label = th.textContent.replace(/[↕↑↓]/g, '').replace(/\s+/g, ' ').trim(); if (!label || th.classList.contains('col-actions') || taken[label]) return;
+    var tx = rows.map(function(tr){ return tfText_(tr.cells[i]); }), full = tx.filter(function(x){ return x && x !== '—'; }); if (!full.length) return;
+    if (full.every(function(x){ return /^\d+ \/ \d+$/.test(x); })) return; // a rank is neither a filter nor a figure
+    var nums = full.filter(function(x){ return tfNum_(x) !== null; }).length;
+    if (nums >= full.length * 0.85) { vals.push({ i: i, label: label, pct: full.some(function(x){ return /%$/.test(x); }) }); return; }
+    var of = function(tr){ return tfText_(tr.cells[i]) || '—'; };
+    if (!placed) {
+      // a column of branches brings its city and area with it
+      if (!places) { places = Object.create(null); ((state.meta || {}).locations || []).forEach(function(l){ [l.city + ' — ' + l.name, l.name].forEach(function(n){ places[n] = l; places[trText_(n)] = l; }); }); }
+      if (full.filter(function(x){ return places[x]; }).length >= full.length * 0.6) {
+        placed = true;
+        dim('city', t('tfp_city'), function(tr){ var l = places[tfText_(tr.cells[i])]; return (l && l.city) || '—'; });
+        dim('area', t('tfp_area'), function(tr){ var l = places[tfText_(tr.cells[i])]; return l && l.clusterId ? clusterName(l.clusterId) : '—'; });
+      }
+    }
+    dim('c' + i, label, of);
+  });
+  return { dims: dims, vals: vals };
+}
+function tfBuild_(table){
+  var rows = tfRows_(table), host = table._tfHost || null, mode = table.getAttribute('data-tf') || '', old = table._tfNode;
+  if (rows.length < (table._tfDims ? 2 : TFP_MIN_) && !(old && old.isConnected)) return;
+  var sig = tfSig_(table), st = TFP_[sig] || (TFP_[sig] = { f: {}, pivot: false, more: false, lv: null, col: '', val: 'n', open: {} }), M = tfModel_(table, rows);
+  if (!M.dims.length) return;
+  if (old && old.isConnected && table._tfN === rows.length) { table._tfM = M; return; }
+  table._tfN = rows.length; table._tfM = M;
+  var holder = table.closest('.tbl-scroll') || table;
+  var node = el('<div class="tfp"><div class="tfp-f"></div><div class="tfp-x"><span class="tfp-n" aria-live="polite"></span><button type="button" class="tfp-c" hidden>'+esc(t('tfp_clear'))+'</button><div class="pur-seg" role="group" aria-label="'+esc(t('tfp_view'))+'"><button type="button" data-v="0">'+esc(t('tfp_table'))+'</button><button type="button" data-v="1">'+esc(t('tfp_pivot'))+'</button></div></div></div>');
+  if (old) old.remove(); table._tfNode = node;
+  if (host) { host.innerHTML = ''; host.appendChild(node); } else { var at = holder.previousElementSibling && holder.previousElementSibling.classList.contains('tbl-tools') ? holder.previousElementSibling : holder; at.parentNode.insertBefore(node, at); }
+  var fs = mode === 'pivot' ? [] : M.dims.filter(function(d){ return d.filter; }), box = qs('.tfp-f', node), MAX = 4;
+  Object.keys(st.f).forEach(function(k){ if (!fs.some(function(d){ return d.k === k; })) delete st.f[k]; });
+  fs.forEach(function(d, i){ box.appendChild(el('<label class="tfp-s"'+(i >= MAX && !st.more && !st.f[d.k] ? ' hidden' : '')+'><select data-k="'+esc(d.k)+'" aria-label="'+esc(d.label)+'"></select></label>')); });
+  if (fs.length > MAX) { var mb = el('<button type="button" class="tfp-m">'+esc(t(st.more ? 'tfp_less' : 'tfp_more'))+'</button>'); box.appendChild(mb); mb.addEventListener('click', function(){ st.more = !st.more; mb.textContent = t(st.more ? 'tfp_less' : 'tfp_more'); qsa('.tfp-s', box).forEach(function(x, i){ x.hidden = i >= MAX && !st.more && !st.f[fs[i].k]; }); }); }
+  function pass(tr, skip){ return Object.keys(st.f).every(function(k){ if (k === skip) return true; var d = M.dims.filter(function(x){ return x.k === k; })[0]; return !d || d.of(tr) === st.f[k]; }); }
+  function hit(tr){ return tr._hit !== undefined ? tr._hit !== false : !tr.hidden; }
+  function fill(){
+    fs.forEach(function(d){
+      var sel = qs('select[data-k="'+d.k+'"]', box), by = Object.create(null); rows.forEach(function(tr){ if (pass(tr, d.k)) { var v = d.of(tr); by[v] = (by[v] || 0) + 1; } });
+      if (st.f[d.k] && !by[st.f[d.k]]) by[st.f[d.k]] = 0;
+      sel.innerHTML = '<option value="">'+esc(tfF_('all', { x: d.label }))+'</option>' + Object.keys(by).sort(function(a, b){ return a === '—' ? 1 : b === '—' ? -1 : a.localeCompare(b, 'ar', { numeric: true }); }).map(function(v){ return '<option value="'+esc(v)+'"'+(st.f[d.k] === v ? ' selected' : '')+'>'+esc(v)+' ('+by[v].toLocaleString('en-US')+')</option>'; }).join('');
+      sel.value = st.f[d.k] || ''; try { ddSync_(sel); } catch (e) {} sel.closest('.tfp-s').classList.toggle('on', !!st.f[d.k]);
+    });
+  }
+  function run(quiet){
+    if (!table.isConnected) return;
+    M = table._tfM || M; rows = tfRows_(table); var on = Object.keys(st.f).length > 0;
+    rows.forEach(function(tr){ tr.classList.toggle('tf-off', on && !pass(tr)); });
+    var shown = rows.filter(function(tr){ return hit(tr) && !tr.classList.contains('tf-off'); });
+    qs('.tfp-n', node).textContent = on || shown.length !== rows.length ? tfF_('n', { n: shown.length.toLocaleString('en-US'), total: rows.length.toLocaleString('en-US') }) : '';
+    qs('.tfp-c', node).hidden = !on; if (!quiet) fill();
+    tfTotals_(table, rows, shown, shown.length !== rows.length);
+    if (table._tfAfter) table._tfAfter(shown.length, rows.length, on);
+    qsa('.pur-seg button', node).forEach(function(b){ b.setAttribute('aria-pressed', String((b.getAttribute('data-v') === '1') === st.pivot)); });
+    holder.classList.toggle('tf-off', st.pivot); var tl = holder.previousElementSibling; if (tl && tl.classList.contains('tbl-tools')) tl.classList.toggle('tf-off', st.pivot);
+    if (st.pivot) {
+      if (!table._tfPv || !table._tfPv.isConnected) { table._tfPv = el('<div class="tfp-p"></div>'); holder.parentNode.insertBefore(table._tfPv, holder); }
+      tfPivot_(table._tfPv, { rows: shown, dims: M.dims, vals: M.vals.map(function(v){ return { k: 'c' + v.i, label: v.label, pct: v.pct, of: function(tr){ return tfNum_(tfText_(tr.cells[v.i])); } }; }), st: st, title: tfTitle_(table) });
+    } else if (table._tfPv) { table._tfPv.remove(); table._tfPv = null; }
+  }
+  table._tfRun = run;
+  box.addEventListener('change', function(e){ var k = e.target.getAttribute('data-k'); if (!k) return; if (e.target.value) st.f[k] = e.target.value; else delete st.f[k]; run(); });
+  qs('.tfp-c', node).addEventListener('click', function(){ st.f = {}; run(); });
+  qs('.pur-seg', node).addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; st.pivot = b.getAttribute('data-v') === '1'; run(true); });
+  run();
+}
+function tfTitle_(table){ var c = table.closest('.card'), h = c && qs('h2,h3', c), e = document.querySelector('#screenBody .ent-ht b'), m = document.querySelector('.mh-title, header h1, h1'); return ((h && h.textContent) || (e && e.textContent) || (m && m.textContent) || '').trim() || t('tfp_pv'); }
+// a total line follows the rows on show: only a column whose total is the sum of its rows is added up again
+function tfTotals_(table, rows, shown, part){
+  var trs = [].concat([].slice.call(table.tFoot ? table.tFoot.rows : []), [].filter.call(table.tBodies[0].rows, tfIsTotal_)); if (!trs.length) return;
+  trs.forEach(function(tr){
+    if (!rows.length || tr.cells.length !== rows[0].cells.length) { tr.classList.toggle('tf-off', part); return; }
+    [].forEach.call(tr.cells, function(td, i){
+      if (!i) return; if (td._tf0 === undefined) td._tf0 = td.innerHTML;
+      if (!part) { if (td.innerHTML !== td._tf0) td.innerHTML = td._tf0; return; }
+      var d = el('<div></div>'); d.innerHTML = td._tf0; var was = tfNum_(d.textContent.trim()); if (was === null) return;
+      var sum = function(l){ return l.reduce(function(a, r){ return a + (tfNum_(tfText_(r.cells[i])) || 0); }, 0); }, dec = (d.textContent.match(/\.(\d+)/) || ['', ''])[1].length;
+      td.textContent = Math.abs(sum(rows) - was) <= 0.005 * rows.length + 0.005 && !/%/.test(d.textContent) ? sum(shown).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—';
+    });
+  });
+}
+// the pivot itself: up to three levels, one field across, a count or any figure's total or average
+function tfPivot_(box, o){
+  var st = o.st, dims = o.dims, dk = function(k){ return dims.filter(function(d){ return d.k === k; })[0]; };
+  if (!st.lv || !st.lv.some(dk)) { var pref = ['city', 'area', 'branch'].filter(dk); if (!pref.length) pref = dims.slice().sort(function(a, b){ return a.n - b.n; }).slice(0, 2).map(function(d){ return d.k; }); st.lv = pref.slice(0, 3); }
+  st.lv = st.lv.filter(function(k, i){ return dk(k) && st.lv.indexOf(k) === i; }); if (st.col && (!dk(st.col) || st.lv.indexOf(st.col) >= 0)) st.col = '';
+  var vk = st.val.slice(1), V = st.val === 'n' ? null : o.vals.filter(function(v){ return v.k === vk; })[0]; if (!V) st.val = 'n'; var avg = V && st.val.charAt(0) === 'a';
+  function opt(v, l, on){ return '<option value="'+esc(v)+'"'+(on ? ' selected' : '')+'>'+esc(l)+'</option>'; }
+  function sel(id, label, inner){ return '<label class="tfp-pl"><span>'+esc(label)+'</span><select data-q="'+id+'" aria-label="'+esc(label)+'">'+inner+'</select></label>'; }
+  var root = { kids: [], ix: Object.create(null), n: 0, s: 0, c: 0, by: Object.create(null) }, cols = Object.create(null), cd = st.col ? dk(st.col) : null;
+  function add(n, v, c){ n.n++; if (v !== null) { n.s += v; n.c++; } if (c != null) { var b = n.by[c] || (n.by[c] = { n: 0, s: 0, c: 0 }); b.n++; if (v !== null) { b.s += v; b.c++; } } }
+  o.rows.forEach(function(r){
+    var v = V ? V.of(r) : null, c = cd ? cd.of(r) : null, n = root; if (c != null) cols[c] = (cols[c] || 0) + 1; add(root, v, c);
+    st.lv.forEach(function(k, d){ var x = dk(k).of(r), key = (n.key || '') + '\u0001' + x, q = n.ix[key]; if (!q) { q = n.ix[key] = { key: key, name: x, d: d, kids: [], ix: Object.create(null), n: 0, s: 0, c: 0, by: Object.create(null) }; n.kids.push(q); } add(q, v, c); n = q; });
+  });
+  var num = function(x){ return !x ? 0 : !V ? x.n : avg ? (x.c ? x.s / x.c : 0) : x.s; };
+  (function srt(n){ n.kids.sort(function(a, b){ return num(b) - num(a) || b.n - a.n || a.name.localeCompare(b.name, 'ar'); }); n.kids.forEach(srt); })(root);
+  var whole = !V || (!avg && o.rows.every(function(r){ var v = V.of(r); return v === null || v === Math.round(v); })), show = function(x){ var v = num(x); return x && (x.n || v) ? v.toLocaleString('en-US', whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (V && V.pct ? '%' : '') : '–'; };
+  var cl = Object.keys(cols).sort(function(a, b){ return cols[b] - cols[a]; }), cut = cl.length > 12; if (cut) cl = cl.slice(0, 12);
+  var vl = V ? tfF_(avg ? 'avg' : 'sum', { x: V.label }) : t('tfp_count'), both = !!V && !cd;
+  function cells(x){ return cl.map(function(c){ return '<td>'+esc(show(x.by[c]))+'</td>'; }).join('') + (both ? '<td>'+x.n.toLocaleString('en-US')+'</td>' : '') + '<td class="t"><b class="n">'+esc(show(x))+'</b></td>'; }
+  var h = '', any = Object.keys(st.open).length > 0;
+  (function go(n){ n.kids.forEach(function(k){ var op = !!st.open[k.key]; h += '<tr class="d'+k.d+'"><th scope="row" style="--d:'+k.d+'">'+(k.kids.length ? '<button type="button" data-o="'+esc(k.key)+'" aria-expanded="'+op+'"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>'+esc(k.name)+'</span></button>' : '<span class="lf">'+esc(k.name)+'</span>')+'</th>'+cells(k)+'</tr>'; if (op) go(k); }); })(root);
+  box.innerHTML = '<section class="pur-pv tfp-pv" data-noexport="1"><div class="tfp-pc">' +
+    [0, 1, 2].map(function(i){ return i > st.lv.length || i >= dims.length ? '' : sel('l' + i, tfF_('lv', { n: i + 1 }), (i ? opt('', t('tfp_none'), !st.lv[i]) : '') + dims.filter(function(d){ return d.k === st.lv[i] || st.lv.indexOf(d.k) < 0; }).map(function(d){ return opt(d.k, d.label, d.k === st.lv[i]); }).join('')); }).join('') +
+    sel('col', t('tfp_col'), opt('', t('tfp_none'), !st.col) + dims.filter(function(d){ return st.lv.indexOf(d.k) < 0 && d.n <= 30; }).map(function(d){ return opt(d.k, d.label, d.k === st.col); }).join('')) +
+    (o.vals.length ? sel('val', t('tfp_val'), opt('n', t('tfp_count'), !V) + o.vals.map(function(v){ return (v.pct ? '' : opt('s' + v.k, tfF_('sum', { x: v.label }), st.val === 's' + v.k)) + opt('a' + v.k, tfF_('avg', { x: v.label }), st.val === 'a' + v.k); }).join('')) : '') +
+    '<div class="tfp-pb">' + (st.lv.length > 1 ? '<button type="button" class="btn secondary" data-all="'+(any ? '' : '1')+'">'+esc(t(any ? 'tfp_shut' : 'tfp_open'))+'</button>' : '') + '</div></div>' +
+    (o.rows.length ? '<div class="sc"><table data-nosort="1"><thead><tr><th scope="col">'+esc(st.lv.map(function(k){ return dk(k).label; }).join(state.lang === 'en' ? ', ' : '، '))+'</th>' + cl.map(function(c){ return '<th scope="col">'+esc(c)+'</th>'; }).join('') + (both ? '<th scope="col">'+esc(t('tfp_count'))+'</th>' : '') + '<th scope="col">'+esc(cd ? t('tfp_total') : vl)+'</th></tr></thead><tbody>' + h + '</tbody><tfoot><tr><th scope="row">'+esc(t('tfp_total'))+'</th>'+cells(root)+'</tr></tfoot></table></div>' : '<p class="pur-none">'+esc(t('tfp_empty'))+'</p>') + '</section>';
+  var ex = exButtons_(function(){
+    var q = ' (' + t('pur_qty') + ')', val = function(x){ var v = num(x); return Math.round(v * 100) / 100; }, out = [[st.lv.map(function(k){ return dk(k).label; }).join(' / ')].concat(cl.map(function(c){ return c + (whole ? q : ''); }), both ? [t('tfp_count') + q] : [], [(cd ? t('tfp_total') : vl) + (whole ? q : '')])], ol = [];
+    var line = function(n, x){ return [n].concat(cl.map(function(c){ return val(x.by[c]); }), both ? [x.n] : [], [val(x)]); };
+    (function go(n){ n.kids.forEach(function(k){ out.push(line(k.name, k)); ol.push(k.d); go(k); }); })(root); out.push(line(t('rp_total'), root)); ol.push(0);
+    return [{ name: t('tfp_pv'), rows: out, outline: ol, keepCols: true, noPivot: true, noBars: true }];
+  }, function(){ return o.title + ', ' + t('tfp_pv'); }); qs('.tfp-pb', box).appendChild(ex);
+  var sec = qs('.tfp-pv', box);
+  sec.addEventListener('change', function(e){ var q = e.target.getAttribute('data-q'); if (!q) return; if (q === 'col') st.col = e.target.value; else if (q === 'val') st.val = e.target.value; else { var i = Number(q.slice(1)); if (e.target.value) st.lv[i] = e.target.value; else st.lv = st.lv.slice(0, i); st.open = {}; } tfPivot_(box, o); var f = qs('[data-q="'+q+'"]', box); if (f) try { (f.nextElementSibling && f.nextElementSibling.focus ? f.nextElementSibling : f).focus({ preventScroll: true }); } catch (x) {} });
+  sec.addEventListener('click', function(e){
+    var b = e.target.closest('[data-o],[data-all]'); if (!b) return; var k = b.getAttribute('data-o');
+    if (k) { if (st.open[k]) delete st.open[k]; else st.open[k] = 1; } else { st.open = {}; if (b.getAttribute('data-all')) (function go(n){ n.kids.forEach(function(x){ if (x.kids.length) st.open[x.key] = 1; go(x); }); })(root); }
+    tfPivot_(box, o); var f = k ? qsa('[data-o]', box).filter(function(x){ return x.getAttribute('data-o') === k; })[0] : qs('[data-all]', box); if (f) f.focus({ preventScroll: true });
+  });
+}
+// the same pivot for a list drawn as cards: a button that opens it over the items on show
+function tfListPivot_(key, title, get, dims, vals){
+  var st = TFP_['list|' + key] || (TFP_['list|' + key] = { pivot: false, lv: null, col: '', val: vals && vals.length ? 's' + vals[0].k : 'n', open: {} }), node = el('<div class="tfp-l"><button type="button" class="btn secondary"></button><div class="tfp-p"></div></div>'), b = qs('button', node), box = qs('.tfp-p', node);
+  function draw(){
+    var rows = get() || []; node.hidden = !rows.length; b.textContent = t(st.pivot ? 'tfp_hide' : 'tfp_pv'); b.setAttribute('aria-expanded', String(st.pivot)); if (!st.pivot) { box.innerHTML = ''; return; }
+    var D = dims.map(function(d){ var seen = {}, n = 0; rows.forEach(function(r){ var v = d.of(r); if (!seen['$' + v]) { seen['$' + v] = 1; n++; } }); return { k: d.k, label: d.label, of: d.of, n: n }; });
+    tfPivot_(box, { rows: rows, dims: D, vals: vals || [], st: st, title: title });
+  }
+  b.addEventListener('click', function(){ st.pivot = !st.pivot; draw(); }); node.draw = draw; draw(); return node;
+}
+function tfPlace_(loc){
+  var l = function(r){ return byId((state.meta || {}).locations, loc(r)) || null; };
+  return [{ k: 'city', label: t('tfp_city'), of: function(r){ var x = l(r); return (x && x.city) || '—'; } }, { k: 'area', label: t('tfp_area'), of: function(r){ var x = l(r); return x && x.clusterId ? clusterName(x.clusterId) : '—'; } }, { k: 'branch', label: t('tfp_branch'), of: function(r){ var x = l(r); return x ? x.name : '—'; } }];
+}
+// the fields of a master-data list that its columns do not show by themselves
+function tfEntityDims_(kind){
+  var it = function(tr){ return tr._item || {}; }, out = [];
+  if (['location', 'store', 'car', 'pos'].indexOf(kind) >= 0) out = tfPlace_(function(tr){ return kind === 'location' ? it(tr).id : kind === 'pos' ? posOwnerLocationId_(it(tr)) : it(tr).locationId; });
+  if (kind === 'pos') out.push({ k: 'otype', label: t('tfp_otype'), of: function(tr){ return t(it(tr).ownerType === 'car' ? 'admin_cars' : 'admin_stores'); } });
+  out.push({ k: 'active', label: t('tfp_status'), of: function(tr){ return t(it(tr).active === false ? 'tfp_off' : 'tfp_on'); } });
+  return out;
+}
 
 function listFilters_(opts){
   opts = opts || {};
@@ -25492,9 +25718,9 @@ function renderEntries(body){
     if (type==='store'){
       list = (meta.stores||[]).filter(function(x){ return inMyBranch_(x.locationId); });
     } else if (type==='car'){
-      list = (meta.cars||[]).filter(function(x){ return role==='driver' ? x.driverUserId===state.user.id : inMyBranch_(x.locationId); });
+      list = (meta.cars||[]).filter(function(x){ return role==='driver' ? mvtMine_(x, 'driverUserId') : inMyBranch_(x.locationId); });
     } else if (type==='pos'){
-      list = (meta.pos||[]).filter(function(x){ return (role==='driver' || role==='branch_worker') ? x.assignedUserId===state.user.id : inMyBranch_(posOwnerLocationId_(x)); });
+      list = (meta.pos||[]).filter(function(x){ return (role==='driver' || role==='branch_worker') ? mvtMine_(x, 'assignedUserId') : inMyBranch_(posOwnerLocationId_(x)); });
     }
     // an inactive branch takes no transactions (2026-11-25): its sources are not offered
     list = list.filter(function(x){ return !branchInactiveId_(type === 'pos' ? posOwnerLocationId_(x) : x.locationId); });
@@ -27495,7 +27721,7 @@ function adySq_(b, r){ return adyLines_(b, r).reduce(function(s, l){ return s + 
 function adyFilled_(b, r){ return !!r && (r.nil || adyLines_(b, r).length > 0); }
 function adyUnitName_(u){
   if (u.type === 'store') return t('ady_store');
-  var c = byId((state.meta || {}).cars, u.id) || {}, dn = c.driverUserId ? userName(c.driverUserId) : '';
+  var c0 = byId((state.meta || {}).cars, u.id) || {}, c = Object.assign({}, c0, { driverUserId: (mvtAt_(c0, ADY_.date) || {}).driverUserId }), dn = c.driverUserId ? userName(c.driverUserId) : '';
   return dn && dn !== '—' ? dn : (c.label || t('ady_car'));
 }
 // the driver and the plate: two cars may have one driver
@@ -27891,7 +28117,7 @@ function adyFromRows_(b, rows, d){
 // ---- الموازنة of a store or a car: what its card machine settled, with the receipt ----
 function adyPosNo_(id){ var p = id ? byId((state.meta || {}).pos, id) : null; return p ? String(p.posId || p.label || '').trim() : ''; }
 function adyDevs_(b, u){
-  var all = ((state.meta || {}).pos || []).filter(function(p){ return p.active !== false; }), mine = all.filter(function(p){ return p.ownerType === u.type && p.ownerId === u.id; });
+  var all = ((state.meta || {}).pos || []).filter(function(p){ return p.active !== false; }).map(function(p){ var o = mvtAt_(p, ADY_.date); return o === p ? p : Object.assign({}, p, { ownerType: o.ownerType, ownerId: o.ownerId, assignedUserId: o.assignedUserId }); }), mine = all.filter(function(p){ return p.ownerType === u.type && p.ownerId === u.id; });
   // none on file: any machine of the branch may be named
   return mine.length ? mine : all.filter(function(p){ return b.units.some(function(z){ return p.ownerType === z.type && p.ownerId === z.id; }); });
 }
@@ -29064,8 +29290,13 @@ function renderDeputyReview(body){
     // also when nothing waits; both lists follow it and one count says how many of how many.
     var cnt = { r: [0, 0], b: [0, 0] }, drawReq_ = function(){}, drawBat_ = function(){};
     var dpF = listFilters_({ fields: ['text', 'date', 'area', 'branch', 'amount'], state: DP_STATE_, onChange: function(){ drawReq_(); drawBat_(); } });
-    function recount_(){ dpF.count(cnt.r[0] + cnt.b[0], cnt.r[1] + cnt.b[1]); }
-    body.appendChild(dpF.node);
+    var dpPvR = [], dpPvB = [];
+    var dpPv = tfListPivot_('deputy', t('nav_deputyReview'), function(){ return dpPvR.concat(dpPvB); }, [
+      { k: 'kind', label: t('tfp_type'), of: function(x){ return t(x.batch ? 'tfp_batch' : 'tfp_req'); } }].concat(tfPlace_(function(x){ return x.loc; }).map(function(d){ return d.k !== 'area' ? d : { k: d.k, label: d.label, of: function(x){ return x.area ? clusterName(x.area) : d.of(x); } }; }), [
+      { k: 'who', label: t('report_enteredBy'), of: function(x){ return userName(x.who); } },
+      { k: 'day', label: t('tfp_day'), of: function(x){ return x.day || '—'; } }]), [{ k: 'amt', label: t('tfp_amount'), of: function(x){ return x.amount; } }]);
+    function recount_(){ dpF.count(cnt.r[0] + cnt.b[0], cnt.r[1] + cnt.b[1]); dpPv.draw(); }
+    body.appendChild(dpF.node); body.appendChild(dpPv);
 
     // Select several, approve in one click (2026-10-31): the screen's ticks, and one bar that keeps
     // the count and the total in view. Nothing is approved before the confirmation.
@@ -29199,6 +29430,7 @@ function renderDeputyReview(body){
       exBox.appendChild(exButtons_(function(){ return [{ name: t('dp_requests'), rows: handoffsAoa_(shownDp) }]; }, function(){ return t('dp_requests'); }, function(){ return { filters: dpF.pairs() }; }));
       drawReq_ = function(){
         shownDp = dpF.sort(waiting.filter(function(h){ return dpF.match(norm(h)); }), norm);
+        dpPvR = shownDp.map(function(h){ return { loc: h.locationId, area: h.clusterId, who: h.fromUserId, day: hoDay_(h), amount: Number(h.amount || 0) }; });
         cnt.r = [shownDp.length, waiting.length]; recount_();
         list.innerHTML = shownDp.length ? '' : '<div class="lf-empty">'+esc(t('lf_noMatch'))+'</div>';
         shownDp.forEach(function(h){
@@ -29248,6 +29480,7 @@ function renderDeputyReview(body){
       });
       shownB.forEach(function(x){ x.card.style.display = ''; batchList.appendChild(x.card); });
       barPaint_();
+      dpPvB = []; shownB.forEach(function(x){ var b = x.b, pl = b.perLocation && b.perLocation.length ? b.perLocation : [{ amount: (b.breakdown || {}).netCashOwed }]; pl.forEach(function(q){ dpPvB.push({ batch: 1, loc: q.locationId, area: b.clusterId, who: b.uploadedBy, day: hoDay_(b), amount: Number(q.amount || 0) }); }); });
       bNone.hidden = shownB.length > 0;
       cnt.b = [shownB.length, batEntries.length]; recount_();
     };
@@ -29696,6 +29929,8 @@ function hoGrouped_(host, list, makeItem){
 // one number per transaction (2026-10-09): the user reads a day as one transaction, never its lines
 function txNoText_(x){ return x && x.txNo ? x.txNo : ''; }
 function txBadge_(x, whole){ var s = whole && x ? (x.txNo || '') : txNoText_(x); return s ? '<span class="tx-no" dir="ltr">'+esc(s)+'</span>' : ''; }
+// the number of a record that has no page of its own
+function refTxt_(x){ var n = x && (x.txNo || x.ref); return n ? '<bdi dir="ltr" class="ref-no">'+esc(n)+'</bdi>' : '—'; }
 function hoSumLine_(h){
   var arrow = document.documentElement.dir === 'rtl' ? ' ← ' : ' → ';
   var who = userName(h.fromUserId) + arrow + (h.toUserId ? userName(h.toUserId) : t('entity_bank'));
@@ -33830,7 +34065,7 @@ function renderHandoffs(body){
 
     // action card: create outgoing handoff / record deposit
     if (role==='driver' || role==='admin'){
-      var myCars = (state.meta.cars||[]).filter(function(c){ return role==='admin' || c.driverUserId===state.user.id; });
+      var myCars = (state.meta.cars||[]).filter(function(c){ return role==='admin' || mvtMine_(c, 'driverUserId'); });
       if (myCars.length){
         var crc = el('<div class="card"><h2>'+esc(t('handoff_createCar'))+'</h2>' +
           '<div class="field"><select id="hCar">'+myCars.map(function(c){return '<option value="'+c.id+'">'+esc(c.label)+'</option>';}).join('')+'</select></div>' +
@@ -35057,7 +35292,7 @@ function renderReport(body){
         api('listAudit', { limit: 100 }).then(function(res2){
           var wrap = qs('#rAudit', auditCard);
           if (!res2.ok || !res2.audit.length){ wrap.innerHTML = '<div class="muted">'+esc(t('noData'))+'</div>'; return; }
-          wrap.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>action</th><th>'+esc(t('admin_name'))+'</th></tr></thead><tbody>' +
+          wrap.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>'+esc(t('tfp_action'))+'</th><th>'+esc(t('admin_name'))+'</th></tr></thead><tbody>' +
             res2.audit.map(function(a){ return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(auditLabel_(a.action))+'</td><td>'+esc(userName(a.userId))+'</td></tr>'; }).join('') +
             '</tbody></table>';
         });
@@ -35120,7 +35355,7 @@ function renderReconciliation(body){
       } else {
         res.unmatchedDeposits.forEach(function(d){
           var row = el('<div class="list-item">' +
-            '<div class="top"><div class="amount">'+money(d.amount)+'</div><div class="muted">'+esc(rdIso_(d.createdAt))+' · '+esc(d.bankReference||'—')+'</div></div>' +
+            '<div class="top"><div class="amount">'+money(d.amount)+'</div><div class="muted">'+(d.txNo ? txBadge_(d) : '')+esc(rdIso_(d.createdAt))+' · '+esc(d.bankReference||'—')+'</div></div>' +
             '<div class="field"><label>'+esc(t('recon_matchManually'))+'</label><select class="reconLineSel"><option value="">'+esc(t('recon_pickLine'))+'</option>' +
               res.unmatchedLines.map(function(l){ return '<option value="'+l.id+'">'+esc(l.date)+' — '+money(l.amount)+' — '+esc(l.reference||'—')+'</option>'; }).join('') +
             '</select></div>' +
@@ -35145,6 +35380,7 @@ function renderReconciliation(body){
         lineList.innerHTML = '<div class="muted">'+esc(t('recon_noUnmatchedLines'))+'</div>';
       } else {
         lineList.appendChild(sortableTable(res.unmatchedLines, [
+          { key:'txNo', label: t('ref_no'), render: function(r){ return refTxt_(r); } },
           { key:'date', label: t('recon_col_date') },
           { key:'amount', label: t('recon_col_amount'), render: function(r){ return money(r.amount); } },
           { key:'reference', label: t('recon_col_reference') }
@@ -36791,8 +37027,8 @@ function renderInventory(body){
       return { rows: rowsX, outline: outline };
     }
     function moveRows(){
-      return [[t('rp_date'), t('admin_location'), t('inv_item'), t('inv_kind'), t('inv_qty'), t('entry_note'), t('report_enteredBy'), t('rp_status')]].concat((res.moves || []).map(function(m){
-        return [m.date, locationName(m.locationId), invRowName_(m.stockItemId || m.productId, m.state), t('inv_k_' + m.kind) + (m.newCylinders ? ' · ' + t('sc_newCyl') : ''), Number(m.qty), m.note || '', userName(m.enteredBy), m.voided ? t('inv_voided') + ': ' + (m.voidReason || '') : ''];
+      return [[t('rp_date'), t('ref_no'), t('admin_location'), t('inv_item'), t('inv_kind'), t('inv_qty'), t('entry_note'), t('report_enteredBy'), t('rp_status')]].concat((res.moves || []).map(function(m){
+        return [m.date, m.txNo || '', locationName(m.locationId), invRowName_(m.stockItemId || m.productId, m.state), t('inv_k_' + m.kind) + (m.newCylinders ? ' · ' + t('sc_newCyl') : ''), Number(m.qty), m.note || '', userName(m.enteredBy), m.voided ? t('inv_voided') + ': ' + (m.voidReason || '') : ''];
       }));
     }
     var note = function(){ return { note: t('inv_period').replace('{from}', INV_.from).replace('{to}', INV_.to) }; };
@@ -36875,11 +37111,11 @@ function renderInventory(body){
     // the movements behind the figures
     var moves = res.moves || [];
     var mc = el('<div class="card inv-moves"><h2>'+esc(t('inv_moves'))+' <span class="rp-n">'+(res.movesTotal || moves.length)+'</span></h2>' +
-      (moves.length ? '<div class="tbl-scroll"><table class="rp-table"><thead><tr><th>'+esc(t('rp_date'))+'</th><th>'+esc(t('admin_location'))+'</th><th>'+esc(t('inv_item'))+'</th><th>'+esc(t('inv_kind'))+'</th><th class="n">'+esc(t('inv_qty'))+'</th><th>'+esc(t('entry_note'))+'</th><th>'+esc(t('report_enteredBy'))+'</th><th class="col-actions"></th></tr></thead><tbody>' +
+      (moves.length ? '<div class="tbl-scroll"><table class="rp-table"><thead><tr><th>'+esc(t('rp_date'))+'</th><th>'+esc(t('ref_no'))+'</th><th>'+esc(t('admin_location'))+'</th><th>'+esc(t('inv_item'))+'</th><th>'+esc(t('inv_kind'))+'</th><th class="n">'+esc(t('inv_qty'))+'</th><th>'+esc(t('entry_note'))+'</th><th>'+esc(t('report_enteredBy'))+'</th><th class="col-actions"></th></tr></thead><tbody>' +
         moves.map(function(m){
           var inMine = !mine || mine.indexOf(m.locationId) >= 0;
           var canVoid = role === 'admin' || role === 'finance' || (inMine && (m.enteredBy === state.user.id || role === 'cluster_manager'));
-          return '<tr class="'+(m.voided ? 'inv-void' : '')+'"><td><bdi dir="ltr">'+esc(m.date)+'</bdi></td><td>'+esc(locationName(m.locationId))+'</td><td>'+esc(invRowName_(m.stockItemId || m.productId, m.state))+'</td>' +
+          return '<tr class="'+(m.voided ? 'inv-void' : '')+'"><td><bdi dir="ltr">'+esc(m.date)+'</bdi></td><td>'+refTxt_(m)+'</td><td>'+esc(locationName(m.locationId))+'</td><td>'+esc(invRowName_(m.stockItemId || m.productId, m.state))+'</td>' +
             '<td><span class="inv-k inv-k-'+esc(m.kind)+'">'+esc(t('inv_k_' + m.kind) + (m.newCylinders ? ' · ' + t('sc_newCyl') : ''))+'</span></td><td class="n num">'+invQty_(m.qty)+'</td><td>'+esc(m.voided ? t('inv_voided') + ': ' + (m.voidReason || '') : (m.note || ''))+'</td><td>'+esc(userName(m.enteredBy))+'</td>' +
             '<td class="col-actions">'+(!m.voided && canVoid ? '<button type="button" class="ico-btn danger ivVoid" data-id="'+esc(m.id)+'" title="'+esc(t('inv_void'))+'" aria-label="'+esc(t('inv_void'))+'">'+icon_('close')+'</button>' : '')+'</td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="muted rp-empty">'+esc(t('inv_noMoves'))+'</div>') + '</div>');
@@ -40523,7 +40759,7 @@ function plProfileView_(kind, c, lc, month, canEdit, reload){
         var who = [l.label, l.employeeUserId ? userName(l.employeeUserId) : ''].filter(Boolean).join(' · ');
         var when = l.oneOff ? t('pl_onlyMonth').replace('{m}', plMonthName_(l.fromMonth, true)) : l.toMonth ? t('pl_fromTo').replace('{a}', plMonthName_(l.fromMonth, true)).replace('{b}', plMonthName_(l.toMonth, true)) : t('pl_since').replace('{a}', plMonthName_(l.fromMonth, true));
         var row = el('<div class="pl-line'+(running ? '' : ' off')+'"><div class="pl-line-main"'+(canEdit ? ' role="button" tabindex="0" aria-expanded="false"' : '')+'><span class="t"><b>'+esc(ty.name || '—')+'</b><small>'+(who ? esc(who) + ' · ' : '')+esc(when) +
-          (l.asset ? ' · ' + esc(t('pl_assetLine').replace('{c}', money(l.asset.cost)).replace('{n}', l.asset.lifeMonths)) : '')+(l.note ? ' · ' + esc(l.note) : '')+'</small></span>' +
+          (l.asset ? ' · ' + esc(t('pl_assetLine').replace('{c}', money(l.asset.cost)).replace('{n}', l.asset.lifeMonths)) : '')+(l.note ? ' · ' + esc(l.note) : '')+'</small>'+(l.txNo ? refTxt_(l) : '')+'</span>' +
           '<span class="a"><b class="num">'+money(l.amount)+'</b><small>'+esc(t(l.oneOff ? 'pl_once' : 'pl_perMonth'))+'</small></span></div>' +
           (canEdit ? '<div class="pl-line-acts">'+(!l.asset && !l.oneOff ? '<button type="button" data-a="change">'+esc(t('pl_actChange'))+'</button>' : '')+(!l.oneOff ? '<button type="button" data-a="end">'+esc(t('pl_actEnd'))+'</button>' : '')+'<button type="button" class="danger" data-a="void">'+esc(t('pl_actVoid'))+'</button></div><div class="pl-line-form" hidden></div>' : '') + '</div>');
         if (canEdit) {
@@ -40702,7 +40938,7 @@ function renderRisk(body){
       // the smart dashboard (2026-10-26): the items the bar lets through
       try {
         var sdItems = res.items.filter(function(it){ return riskFilter.match({ date: rdIso_(it.createdAt), status: it.status, people: [it.reportedBy],
-          text: [it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status), t('risk_severity_'+it.severity), it.resolutionNote].join(' ') }); });
+          text: [it.txNo, it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status), t('risk_severity_'+it.severity), it.resolutionNote].join(' ') }); });
         sdMount_(body, sdRiskModel_(sdItems, function(){ try { listCard.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e3) {} }), body.firstChild);
       } catch (e) { try { console.warn('smart dashboard', e); } catch (e2) {} }
       if (!res.items.length){ wrap.innerHTML = emptyOk_(t('risk_noItems')); return; }
@@ -40711,16 +40947,22 @@ function renderRisk(body){
       var riskShown = res.items.filter(function(it){
         return riskFilter.match({
           date: rdIso_(it.createdAt), status: it.status, people: [it.reportedBy],
-          text: [it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status),
+          text: [it.txNo, it.title, it.description, userName(it.reportedBy), t('risk_status_'+it.status),
             t('risk_severity_'+it.severity), it.resolutionNote].join(' ')
         });
       });
       riskShown = riskFilter.sort(riskShown, function(it){ return { date: it.createdAt || '' }; });
       riskFilter.count(riskShown.length, res.items.length);
       if (!riskShown.length){ wrap.innerHTML = '<div class="lf-empty">'+esc(t('lf_noMatch'))+'</div>'; return; }
+      wrap.appendChild(tfListPivot_('risk', t('nav_risk'), function(){ return riskShown; }, [
+        { k: 'type', label: t('tfp_type'), of: function(it){ return t(it.type === 'risk' ? 'risk_type_risk' : 'risk_type_complaint'); } },
+        { k: 'sev', label: t('tfp_sev'), of: function(it){ return t('risk_severity_' + it.severity); } },
+        { k: 'status', label: t('tfp_status'), of: function(it){ return t('risk_status_' + it.status); } },
+        { k: 'who', label: t('tfp_who'), of: function(it){ return userName(it.reportedBy); } },
+        { k: 'month', label: t('tfp_date'), of: function(it){ return String(it.createdAt || '').slice(0, 7) || '—'; } }]));
       riskShown.forEach(function(it){
         var row = el('<div class="list-item">' +
-          '<div class="top"><div><strong>'+esc(it.title)+'</strong> <span class="badge '+statusClass[it.status]+'">'+esc(t('risk_status_'+it.status))+'</span></div>' +
+          '<div class="top"><div>'+(it.txNo ? refTxt_(it)+' ' : '')+'<strong>'+esc(it.title)+'</strong> <span class="badge '+statusClass[it.status]+'">'+esc(t('risk_status_'+it.status))+'</span></div>' +
             '<div class="muted">'+esc(t(it.type==='risk'?'risk_type_risk':'risk_type_complaint'))+' · '+esc(t('risk_severity_'+it.severity))+'</div></div>' +
           '<div class="muted">'+esc(it.description||'')+'</div>' +
           '<div class="muted">'+esc(t('risk_reportedBy'))+': '+esc(userName(it.reportedBy))+' · '+esc(fmtStamp_(it.createdAt))+'</div>' +
@@ -40838,7 +41080,7 @@ function renderAdmin(body){
     { key:'system', label:'admin_groupSystem', tabs:[['users','admin_users'],['permissions','admin_permissions']] }
   ] : [
     { key:'master', label:'admin_groupMaster', tabs:[['chain','admin_chain'],['locations','admin_locations'],['stores','admin_stores'],
-        ['cars','admin_cars'],['pos','admin_pos'],['clusters','admin_clusters'],['zones','admin_zones'],['cities','admin_cities'],['stockItems','admin_stockItems'],['products','admin_products'],
+        ['cars','admin_cars'],['pos','admin_pos'],['transfers','mvl_tab'],['clusters','admin_clusters'],['zones','admin_zones'],['cities','admin_cities'],['stockItems','admin_stockItems'],['products','admin_products'],
         ['incomeItems','admin_incomeItems'],['expenseItems','admin_expenseItems'],['costTypes','admin_costTypes'],['customers','admin_customers'],['channels','admin_channels'],['translations','admin_translations']] },
     { key:'other', label:'admin_groupOther', tabs:[['base','admin_base'],['config','admin_config'],['audit','admin_audit']] }
   ];
@@ -40857,7 +41099,7 @@ function renderAdmin(body){
     var groupWrap = el('<div style="margin-bottom:8px;"><div class="muted" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">'+esc(t(g.label))+'</div></div>');
     var tabBar = el('<div class="tabs adm-tabs"></div>');
     // each section with its icon and how many records it holds (2026-10-01)
-    var ADM_IC = { chain: 'check', locations: 'pin', stores: 'home', cars: 'truck', pos: 'card', clusters: 'dashboard', zones: 'layers', cities: 'bank',
+    var ADM_IC = { chain: 'check', locations: 'pin', stores: 'home', cars: 'truck', pos: 'card', transfers: 'handoffs', clusters: 'dashboard', zones: 'layers', cities: 'bank',
       products: 'inventory', stockItems: 'box', incomeItems: 'wallet', expenseItems: 'percent', costTypes: 'profit', customers: 'users', channels: 'paperPlane', translations: 'doc', base: 'areaBulk',
       config: 'admin', audit: 'eye', users: 'users', permissions: 'key' };
     var ADM_N = { locations: 'locations', stores: 'stores', cars: 'cars', pos: 'pos', clusters: 'clusters', zones: 'zones', cities: 'cities', stockItems: 'stockItems', products: 'products',
@@ -40885,7 +41127,7 @@ function renderAdmin(body){
     locations: function(c){ renderAdminEntity(c,'location'); },
     stores: function(c){ renderAdminEntity(c,'store'); }, cars: function(c){ renderAdminEntity(c,'car'); },
     pos: function(c){ renderAdminEntity(c,'pos'); }, clusters: function(c){ renderAdminEntity(c,'cluster'); },
-    zones: function(c){ renderAdminEntity(c,'zone'); },
+    zones: function(c){ renderAdminEntity(c,'zone'); }, transfers: renderAdminTransfers_,
     products: function(c){ renderAdminEntity(c,'product'); },
     stockItems: function(c){ renderAdminEntity(c,'stock_item'); },
     incomeItems: function(c){ renderAdminEntity(c,'income_item'); },
@@ -41457,6 +41699,7 @@ function renderAdminUsers(content){
     '<th>'+esc(t('rec_code'))+'</th><th>'+esc(t('us_user'))+'</th><th>'+esc(t('admin_role'))+'</th><th>'+esc(t('admin_cluster'))+'</th><th>'+esc(t('us_status'))+'</th><th>'+esc(t('us_lastLogin'))+'</th><th>'+esc(t('admin_iqamaId'))+'</th><th class="col-actions"></th>' +
     '</tr></thead><tbody id="uBody"></tbody></table></div>' +
     '<div class="ent-empty" hidden>'+esc(t('lf_noMatch'))+'</div></div>');
+  qs('table', listCard).setAttribute('data-tf', 'pivot');
   listCard.insertBefore(chips, qs('.us-tools', listCard));
   content.appendChild(listCard);
   var tbody = qs('#uBody', listCard);
@@ -42161,6 +42404,143 @@ function wireBranchCollector_(grid, item){
   areaSel.addEventListener('change', function(){ refresh(false); });
   refresh(true);
 }
+// ---------- transfers: a car, its driver and its machines, or one machine alone (2027-01-02, the owner) ----------
+var MVT_LOCK_ = { car: ['locationId', 'driverUserId'], pos: ['ownerType', 'ownerId', 'assignedUserId'] };
+// what held on a day; mirrors trailAt_ on the server
+function mvtAt_(x, date){
+  var tr = x && Array.isArray(x.trail) ? x.trail : null; if (!tr || !tr.length || !date) return x;
+  for (var i = tr.length - 1; i >= 0; i--) if (!tr[i].from || tr[i].from <= String(date)) return i === tr.length - 1 ? x : tr[i];
+  return tr.length === 1 ? x : tr[0];
+}
+// a car or a machine I had on any of the last seven days, today included: the server asks who had it on the day entered
+function mvtMine_(x, key){ var today = localToday_(), i, d; for (i = 0; i < 8; i++) { d = new Date(Date.parse(today + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10); if (mvtAt_(x, d)[key] === state.user.id) return true; } return false; }
+function mvtF_(k, v){ var s = t('mvt_' + k); Object.keys(v || {}).forEach(function(x){ s = s.split('{' + x + '}').join(v[x]); }); return s; }
+function mvtCar_(id){ var c = byId((state.meta || {}).cars, id); return c ? (c.plate || c.label || c.code) : '—'; }
+function mvtOwner_(ty, id){ if (ty === 'car') return mvtCar_(id); var s = byId((state.meta || {}).stores, id); return s ? t('mvt_store0') + ' ' + locationName(s.locationId) : '—'; }
+function mvtMachine_(id){ var p = byId((state.meta || {}).pos, id); return p ? String(p.posId || p.label || p.code) : '—'; }
+function mvtD_(d){ return purDay_(d, true); }
+function mvtOpen_(kind, id){
+  var meta = state.meta || {}, r = byId(kind === 'car' ? meta.cars : meta.pos, id); if (!r) return;
+  var today = localToday_(), isCar = kind === 'car', seq = 0, plan = null, other = '', ref = 'mv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), busy = false, back = document.activeElement;
+  var act = function(x){ return x.active !== false; }, cars = (meta.cars || []).filter(act), machines = (meta.pos || []).filter(function(p){ return act(p) && p.ownerType === 'car' && p.ownerId === id; });
+  function branches(sel){ var by = {}; (meta.locations || []).filter(function(l){ return act(l) || l.id === sel; }).forEach(function(l){ (by[l.city || '—'] = by[l.city || '—'] || []).push(l); }); return Object.keys(by).sort().map(function(c){ return '<optgroup label="'+esc(c)+'">' + by[c].sort(function(a, b){ return a.name.localeCompare(b.name, 'ar'); }).map(function(l){ return '<option value="'+esc(l.id)+'"'+(l.id === sel ? ' selected' : '')+'>'+esc(l.name)+'</option>'; }).join('') + '</optgroup>'; }).join(''); }
+  function carOpts(pre, skip){ var by = {}; cars.forEach(function(c){ if (c.id === skip) return; var n = locationName(c.locationId); (by[n] = by[n] || []).push(c); }); return Object.keys(by).sort().map(function(n){ return '<optgroup label="'+esc(n)+'">' + by[n].map(function(c){ return '<option value="'+pre+esc(c.id)+'">'+esc(mvtCar_(c.id) + (c.driverUserId ? ' — ' + userName(c.driverUserId) : ''))+'</option>'; }).join('') + '</optgroup>'; }).join(''); }
+  function people(sel, roles){ return (meta.users || []).filter(function(u){ return (roles.indexOf(u.role) >= 0 && act(u)) || u.id === sel; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar'); }).map(function(u){ var on = cars.filter(function(c){ return c.driverUserId === u.id; })[0]; return '<option value="'+esc(u.id)+'"'+(u.id === sel ? ' selected' : '')+'>'+esc(u.name + (on ? ' — ' + locationName(on.locationId) : ''))+'</option>'; }).join(''); }
+  var f = function(label, inner, cls){ return '<div class="field '+(cls || '')+'"><label>'+esc(label)+'</label>'+inner+'</div>'; };
+  var ov = el('<div class="pa-ov sc-ov mvt-ov" role="dialog" aria-modal="true" aria-labelledby="mvtT" data-noexport><div class="pa-bg"></div><div class="pa-card"><div class="pa-top"><div><h2 id="mvtT">'+esc(mvtF_('t_car', { x: isCar ? mvtCar_(id) : mvtMachine_(id) }))+'</h2><div class="muted">'+esc(isCar ? [locationName(r.locationId), r.driverUserId ? userName(r.driverUserId) : t('mvt_noCar')].join(state.lang === 'en' ? ', ' : '، ') : mvtOwner_(r.ownerType, r.ownerId))+'</div></div><button type="button" class="pa-x" aria-label="'+esc(t('cancel'))+'">×</button></div>' +
+    '<div class="hp-body mvt-b"><div class="grid">' +
+      (isCar ? f(t('mvt_branch'), '<select class="mvL">'+branches(r.locationId)+'</select>') + f(t('mvt_driver'), '<select class="mvD">'+(r.driverUserId ? '' : '<option value="">'+esc(t('mvt_noCar'))+'</option>')+people(r.driverUserId, ['driver'])+'</select>')
+        : f(t('mvt_owner'), '<select class="mvO"><option value="">—</option><optgroup label="'+esc(t('mvt_store0'))+'">' + (meta.stores || []).filter(act).map(function(x){ return '<option value="store:'+esc(x.id)+'">'+esc(mvtOwner_('store', x.id))+'</option>'; }).join('') + '</optgroup>'+carOpts('car:', r.ownerType === 'car' ? r.ownerId : '')+'</select>')) +
+      f(t('mvt_from_'), '<input type="date" class="mvF" value="'+today+'" max="'+ovAddDays_(today, 1)+'"><div class="muted mvt-h">'+esc(t('mvt_fromH'))+'</div>') + '</div>' +
+      (isCar && machines.length ? '<div class="mvt-m"><h3>'+esc(t('mvt_machines'))+'</h3>' + machines.map(function(p){ return '<div class="mvt-mr"><bdi dir="ltr">'+esc(mvtMachine_(p.id))+'</bdi><select class="mvP" data-id="'+esc(p.id)+'" aria-label="'+esc(mvtMachine_(p.id))+'"><option value="car">'+esc(t('mvt_stay'))+'</option><option value="store">'+esc(mvtF_('store', { x: locationName(r.locationId) }))+'</option>'+carOpts('', id)+'</select></div>'; }).join('') + '</div>' : '') +
+      '<div class="mvt-o"></div><div class="mvt-p" aria-live="polite"></div>' + f(t('mvt_reason'), '<textarea class="mvR" rows="2" maxlength="1000"></textarea>') + '<div class="mvt-e" role="alert"></div></div>' +
+    '<div class="mvt-f"><button type="button" class="btn mvGo">'+esc(t('mvt_save'))+'</button><button type="button" class="btn secondary mvX">'+esc(t('cancel'))+'</button></div></div></div>');
+  function close(){ document.removeEventListener('keydown', key); ov.remove(); try { if (back && back.isConnected) back.focus(); } catch (e) {} }
+  function key(e){ if (e.key === 'Escape' && !busy && !document.querySelector('.dd-pop,.dp-pop')) close(); }
+  document.addEventListener('keydown', key); ['.pa-bg', '.pa-x', '.mvX'].forEach(function(q){ qs(q, ov).addEventListener('click', function(){ if (!busy) close(); }); });
+  function ask(){
+    var p = { kind: kind, id: id, from: qs('.mvF', ov).value };
+    if (isCar) { p.locationId = qs('.mvL', ov).value; p.driverUserId = qs('.mvD', ov).value; p.machines = {}; qsa('.mvP', ov).forEach(function(x){ if (x.value !== 'car') p.machines[x.getAttribute('data-id')] = x.value; }); if (other) p.other = other; }
+    else { var o = qs('.mvO', ov).value.split(':'); p.ownerType = o[0]; p.ownerId = o[1] || ''; }
+    return p;
+  }
+  function touched(p){ return isCar ? p.locationId !== r.locationId || p.driverUserId !== (r.driverUserId || '') || Object.keys(p.machines).length > 0 || (r.trail && r.trail.length > 1 && p.from !== today) : !!p.ownerId; }
+  function look(){
+    var my = ++seq, p = ask(), box = qs('.mvt-p', ov); plan = null; qs('.mvt-e', ov).innerHTML = '';
+    if (!touched(p)) { qs('.mvt-o', ov).innerHTML = ''; box.innerHTML = '<p class="muted">'+esc(t('mvt_none'))+'</p>'; return; }
+    box.innerHTML = '<p class="muted">'+esc(t('mvt_checking'))+'…</p>'; p.dryRun = true;
+    api('transfer', p, { silent: true, fresh: true }).then(function(x){
+      if (my !== seq || !ov.isConnected) return;
+      if (x && x.error === 'driver_on_other_car') { askOther(p, x); box.innerHTML = ''; return; }
+      if (!other) qs('.mvt-o', ov).innerHTML = '';
+      if (!x || !x.ok) { box.innerHTML = '<div class="msg err">'+esc(errMsg_(x || {}))+'</div>'; return; }
+      plan = x; box.innerHTML = draw(x);
+    });
+  }
+  function askOther(p, x){
+    var c = (x.cars || []).map(function(z){ return mvtCar_(z.id) + ' (' + locationName(z.locationId) + ')'; }).join(state.lang === 'en' ? ', ' : '، ');
+    qs('.mvt-o', ov).innerHTML = '<fieldset><legend>'+esc(mvtF_('other', { d: userName(p.driverUserId), c: c }))+'</legend>' + (x.canSwap ? '<label><input type="radio" name="mvOther" value="swap">'+esc(t('mvt_swap'))+'</label>' : '') + '<label><input type="radio" name="mvOther" value="keep">'+esc(t('mvt_keep'))+'</label></fieldset>';
+  }
+  function line(c){
+    var out = [], v = function(k, x){ return k === 'locationId' ? locationName(x) : x ? userName(x) : t('mvt_noCar'); };
+    if (c.kind === 'car') ['locationId', 'driverUserId'].forEach(function(k){ if (c.before[k] !== c.after[k]) out.push([t(k === 'locationId' ? 'mvt_branch' : 'mvt_driver'), v(k, c.before[k]), v(k, c.after[k])]); });
+    else { if (c.before.ownerType + c.before.ownerId !== c.after.ownerType + c.after.ownerId) out.push([t('mvt_owner'), mvtOwner_(c.before.ownerType, c.before.ownerId), mvtOwner_(c.after.ownerType, c.after.ownerId)]); if (c.before.assignedUserId !== c.after.assignedUserId) out.push([t('mvt_holder'), c.before.assignedUserId ? userName(c.before.assignedUserId) : (c.before.holderName || '—'), c.after.assignedUserId ? userName(c.after.assignedUserId) : '—']); }
+    return '<div class="mvt-c"><b><bdi>'+esc(c.kind === 'car' ? mvtCar_(c.id) : mvtMachine_(c.id))+'</bdi></b>' + out.map(function(o){ return '<div><span>'+esc(o[0])+'</span><span>'+esc(mvtF_('was', { a: '\u2068' + o[1] + '\u2069', b: '\u2068' + o[2] + '\u2069' }))+'</span></div>'; }).join('') + '</div>';
+  }
+  function days(l){ return l.map(function(d){ return mvtD_(d.date) + (d.txNo ? ' (\u2068' + d.txNo + '\u2069)' : ''); }).join(state.lang === 'en' ? ', ' : '، '); }
+  function block(b){
+    var nm = b.id === id ? '' : (b.kind === 'car' ? mvtCar_(b.id) : mvtMachine_(b.id)) + ': ';
+    return nm + (b.error === 'transfer_day_entered' ? mvtF_('b_day', { l: days(b.days || []) }) : b.error === 'transfer_before_last' ? mvtF_('b_last', { d: mvtD_(b.date) }) : b.error === 'cash_in_flight' ? ((b.open || []).length ? mvtF_('b_cash', { l: days(b.open) }) : t('mvt_b_cash0')) : b.error === 'person_holds_cash' ? mvtF_('b_hold', { x: b.userId ? userName(b.userId) : '' }) : b.error === 'car_has_stock' ? t('mvt_b_stock') : errMsg_({ error: b.error }));
+  }
+  function draw(x){
+    return '<h3>'+esc(t('mvt_prev'))+'</h3>' + x.changes.map(line).join('') +
+      (x.notes.length ? '<ul class="mvt-n">' + x.notes.map(function(n){ return '<li>'+esc(mvtF_('n_' + n.k, { d: n.date || n.from ? mvtD_(n.date || n.from) : '', l: (n.days || []).map(mvtD_).join(state.lang === 'en' ? ', ' : '، '), b: n.locationId ? locationName(n.locationId) : '', x: n.userId ? userName(n.userId) : '', n: n.n || '' }))+'</li>'; }).join('') + '</ul>' : '') +
+      (x.blocks.length ? '<div class="msg err">' + x.blocks.map(function(b){ return '<div>'+esc(block(b))+'</div>'; }).join('') + '</div>' : '');
+  }
+  ov.addEventListener('change', function(e){ if (e.target.name === 'mvOther') other = e.target.value; else if (e.target.classList.contains('mvD')) { other = ''; qs('.mvt-o', ov).innerHTML = ''; } else if (e.target.classList.contains('mvR')) return; look(); });
+  qs('.mvGo', ov).addEventListener('click', function(){
+    var err = qs('.mvt-e', ov), say = function(s, at){ err.innerHTML = '<div class="msg err">'+esc(s)+'</div>'; if (at) at.focus(); err.scrollIntoView({ block: 'nearest' }); }, rs = qs('.mvR', ov);
+    if (busy) return; if (!plan) { say(t(qs('.mvt-o fieldset', ov) && !other ? 'mvt_prev' : 'mvt_none')); return; }
+    if (plan.blocks.length) { say(block(plan.blocks[0])); return; }
+    if (!rs.value.trim()) { say(t('err_reasonRequired'), rs); return; }
+    var p = ask(), b = this; p.reason = rs.value.trim(); p.stamp = plan.stamp; p.clientRef = ref; busy = true; b.disabled = true;
+    api('transfer', p).then(function(x){
+      busy = false; b.disabled = false;
+      if (!x || !x.ok) { if (x && x.error === 'changed_since') refreshMetaThen(function(){ look(); }); say(x && x.blocks && x.blocks.length ? block(x.blocks[0]) : errMsg_(x || {})); return; }
+      close(); if (x.ref) toastRaw_(t('ref_saved').replace('{n}', x.ref), 'ok'); else toast('mvt_done', 'ok'); refreshMetaThen(function(){ render(); }, x);
+    });
+  });
+  document.body.appendChild(ov); look(); setTimeout(function(){ var x = qs('.pa-x', ov); if (x) x.focus(); }, 30);
+}
+// every change of a car or machine, the newest first; the last transfer can be undone
+function mvtHistory_(kind, r){
+  var tr = (r.trail || []).slice(), card = el('<div class="card pf-card pf-wide no-collapse"><h2>'+icon_('handoffs')+esc(t('mvt_hist'))+'</h2><div class="mvt-hl"></div></div>'), box = qs('.mvt-hl', card);
+  if (tr.length < 2) { box.innerHTML = '<div class="muted pf-none">'+esc(t('mvt_histN'))+'</div>'; return card; }
+  tr.forEach(function(x, i){
+    var last = i === tr.length - 1, v = last ? r : x, who = kind === 'car' ? [locationName(v.locationId), v.driverUserId ? userName(v.driverUserId) : t('mvt_noCar')] : [mvtOwner_(v.ownerType, v.ownerId), v.assignedUserId ? userName(v.assignedUserId) : (v.holderName || '')];
+    var row = el('<div class="mvt-hr"><div><b>'+esc(x.from ? mvtF_('since', { d: mvtD_(x.from) }) : t('mvt_start'))+'</b><span>'+esc(who.filter(Boolean).join(state.lang === 'en' ? ', ' : '، '))+'</span>' + (x.reason ? '<small>'+(x.ref ? refTxt_(x)+' ' : '')+esc(x.reason)+(x.by ? '. ' + esc(mvtF_('by', { x: userName(x.by) })) : '')+'</small>' : '') + '</div></div>');
+    if (last && x.tid && mdCan_('md_edit')) { var b = el('<button type="button" class="btn secondary btn-sm">'+esc(t('mvt_undo'))+'</button>'); row.appendChild(b); b.addEventListener('click', function(){
+      b.hidden = true; var fm = el('<div class="mvt-u"><label>'+esc(t('mvt_undoQ'))+'<textarea rows="2" maxlength="1000"></textarea></label><div class="mvt-e" role="alert"></div><div><button type="button" class="btn">'+esc(t('mvt_undo'))+'</button> <button type="button" class="btn secondary">'+esc(t('cancel'))+'</button></div></div>'), tx = qs('textarea', fm), go = qsa('button', fm)[0], say = function(m){ qs('.mvt-e', fm).innerHTML = '<div class="msg err">'+esc(m)+'</div>'; };
+      row.insertAdjacentElement('afterend', fm); tx.focus(); qsa('button', fm)[1].addEventListener('click', function(){ fm.remove(); b.hidden = false; b.focus(); });
+      go.addEventListener('click', function(){
+        if (!tx.value.trim()) { say(t('err_reasonRequired')); tx.focus(); return; } go.disabled = true;
+        api('undoTransfer', { tid: x.tid, reason: tx.value.trim() }).then(function(z){ go.disabled = false; if (!z || !z.ok) { var bl = z && z.blocks && z.blocks[0]; say(bl && bl.days ? mvtF_('b_day', { l: bl.days.map(function(d){ return mvtD_(d.date); }).join(state.lang === 'en' ? ', ' : '، ') }) : errMsg_(z || {})); return; } toast('mvt_undone', 'ok'); refreshMetaThen(function(){ render(); }, z); });
+      });
+    }); }
+    box.insertBefore(row, box.firstChild);
+  });
+  return card;
+}
+// Every transfer in one place, read from the dated story each car and machine carries (2027-01-02)
+function mvtRows_(){
+  var m = state.meta || {}, out = [], place = function(kind, v){ return kind === 'car' ? v.locationId : posOwnerLocationId_(v); }, person = function(kind, v){ var id = kind === 'car' ? v.driverUserId : v.assignedUserId; return id ? userName(id) : v.holderName || ''; };
+  [['car', m.cars || []], ['pos', m.pos || []]].forEach(function(k){ k[1].forEach(function(x){ (x.trail || []).forEach(function(r, i){
+    if (!i && !r.was) return; var b = r.was && i ? x.trail[i - 1] : x.trail[i - 1] || r.was; if (!b) return;
+    out.push({ kind: k[0], rec: x, from: r.from || '', ref: r.ref || '', reason: r.reason || '', by: r.by || '', at: r.at || '', lb: place(k[0], b), la: place(k[0], r), pb: person(k[0], b), pa: person(k[0], r) });
+  }); }); });
+  return out.sort(function(a, b){ return b.from.localeCompare(a.from) || b.at.localeCompare(a.at); });
+}
+function renderAdminTransfers_(content){
+  var rows = mvtRows_(), today = localToday_(), can = mdCan_('md_edit'), d30 = new Date(Date.parse(today + 'T12:00:00Z') - 30 * 864e5).toISOString().slice(0, 10);
+  var card = el('<div class="card ent-list no-collapse mvl"><div class="mvl-h"><div><h2>'+esc(t('mvl_tab'))+'</h2><p class="muted">'+esc(t('mvl_p'))+'</p></div>' + (can ? '<div class="mvl-b"><button type="button" class="btn" data-k="car">'+esc(t('mvl_newC'))+'</button><button type="button" class="btn secondary" data-k="pos">'+esc(t('mvl_newP'))+'</button></div>' : '') + '</div><form class="mvl-f" hidden></form>' +
+    (rows.length ? '<dl class="mvl-k">' + [['n30', rows.filter(function(r){ return r.from >= d30 && r.from <= today; }).length], ['cars', rows.filter(function(r){ return r.kind === 'car'; }).length], ['poss', rows.filter(function(r){ return r.kind === 'pos'; }).length], ['soon', rows.filter(function(r){ return r.from > today; }).length]].map(function(x){ return '<div><dt>'+esc(t('mvl_' + x[0]))+'</dt><dd>'+x[1].toLocaleString('en-US')+'</dd></div>'; }).join('') + '</dl>' +
+      '<div class="tbl-scroll"><table class="rp-table"><thead><tr>' + [t('ref_no'), t('mvl_start'), t('mvl_type'), t('mvl_what'), t('mvl_fb'), t('mvl_tb'), t('mvl_fd'), t('mvl_td'), t('mvl_why'), t('mvl_who')].map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, i){
+        var mv = r.lb !== r.la, pc = r.pb !== r.pa, c = function(k, v, on){ return '<td data-label="'+esc(t(k))+'">'+(on ? '<b class="mvl-c">'+esc(v)+'</b>' : esc(v))+'</td>'; };
+        return '<tr class="pf-row" tabindex="0" data-i="'+i+'"><td class="ent-code">'+refTxt_(r)+'</td><td data-label="'+esc(t('mvl_start'))+'"><bdi dir="ltr">'+esc(r.from || '—')+'</bdi>'+(r.from > today ? ' <span class="mvl-s">'+esc(t('mvl_soon'))+'</span>' : '')+'</td>' + c('mvl_type', t('mvl_' + r.kind)) + '<td class="ent-name">'+esc(r.kind === 'car' ? carPlate_(r.rec) || r.rec.label || r.rec.code : r.rec.posId || r.rec.label || r.rec.code)+'</td>' +
+          c('mvl_fb', r.lb ? locationName(r.lb) : '—') + c('mvl_tb', r.la ? locationName(r.la) : '—', mv) + c('mvl_fd', r.pb || '—') + c('mvl_td', r.pa || '—', pc) + c('mvl_why', r.reason || '—') + c('mvl_who', r.by ? userName(r.by) : '—') + '</tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="lf-empty">'+esc(t('mvl_none'))+'</div>') + '</div>');
+  if (rows.length) qs('table', card)._tfDims = []; // filters even on a short list
+  content.appendChild(card);
+  card.addEventListener('click', function(e){ var tr = e.target.closest('tr[data-i]'); if (tr) { var r = rows[+tr.getAttribute('data-i')]; openProfile_(r.kind, r.rec.id); } });
+  card.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.matches('tr[data-i]')) e.target.click(); });
+  var f = qs('.mvl-f', card);
+  qsa('.mvl-b button', card).forEach(function(b){ b.addEventListener('click', function(){
+    var k = b.getAttribute('data-k'), list = ((state.meta || {})[k === 'car' ? 'cars' : 'pos'] || []).filter(function(x){ return x.active !== false; }); if (!f.hidden && f.getAttribute('data-k') === k) { f.hidden = true; return; }
+    f.setAttribute('data-k', k); f.hidden = false;
+    f.innerHTML = '<label><span>'+esc(t('mvl_pick'))+'</span><select>' + list.map(function(x){ return [x.id, k === 'car' ? (carPlate_(x) || x.label || x.code) + ', ' + locationName(x.locationId) + (x.driverUserId ? ', ' + userName(x.driverUserId) : '') : (x.posId || x.label) + ', ' + locationName(posOwnerLocationId_(x))]; }).sort(function(a, c){ return a[1].localeCompare(c[1], 'ar', { numeric: true }); }).map(function(o){ return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'; }).join('') + '</select></label><button class="btn">'+esc(t('mvl_go'))+'</button>';
+  }); });
+  f.addEventListener('submit', function(e){ e.preventDefault(); var v = qs('select', f).value; if (v) mvtOpen_(f.getAttribute('data-k'), v); });
+}
 function entityForm_(kind, item){
   var spec = ENTITY_FIELDS[kind], meta = state.meta || {};
   var grid = el('<div class="grid"></div>');
@@ -42178,6 +42558,7 @@ function entityForm_(kind, item){
     grid.appendChild(wrap);
   });
   if (kind === 'pos') wirePosOwner_(grid, item && item.ownerId);
+  if (item && item.id && MVT_LOCK_[kind]) MVT_LOCK_[kind].forEach(function(k, i){ var x = qs('[data-k="'+k+'"]', grid); if (!x || (!item[k] && k !== 'locationId')) return; x.disabled = true; if (!i) x.closest('.field').appendChild(el('<div class="muted mvt-lock">'+esc(t('mvt_lock'))+'</div>')); });
   if (kind === 'location') wireBranchCollector_(grid, item);
   if (kind === 'stock_item') wireStockItem_(grid);
   if (kind === 'product') wireProductStock_(grid);
@@ -42733,7 +43114,7 @@ function renderAdminEntity(content, kind){
   var head = el('<div class="ent-head">' +
     '<div class="ent-ht"><span class="ent-ic">'+icon_(KIND_ICON_[kind])+'</span>' +
       '<div><b>'+esc(title)+'</b><span class="ent-count" aria-live="polite">'+esc(t('pf_count').replace('{n}', list.length))+'</span></div></div>' +
-    '<div class="ent-tools">' +
+    '<div class="ent-fl"></div><div class="ent-tools">' +
       '<label class="ent-search">'+icon_('search')+'<input type="search" placeholder="'+esc(t('lf_searchHint'))+'"></label>' +
       (kind === 'location' ? '<label class="ent-sort"><span>'+esc(t('br_group'))+'</span><select class="brGroupSel"><option value="1">'+esc(t('br_groupCity'))+'</option><option value="0">'+esc(t('br_groupFlat'))+'</option></select></label>' : '') +
       '<label class="ent-sort"><span>'+esc(t('sort_by'))+'</span><select class="entSort"><option value="">'+esc(t('sort_default'))+'</option>' +
@@ -42786,6 +43167,8 @@ function renderAdminEntity(content, kind){
     cols.map(function(c){ return '<th>'+esc(fieldLabel_(kind, c))+'</th>'; }).join('') +
     '<th class="col-actions"></th></tr></thead><tbody></tbody></table></div>' +
     '<div class="ent-empty" hidden>'+esc(t(list.length ? 'lf_noMatch' : 'pf_emptyList'))+'</div></div>');
+  var tfT = qs('table', listCard); tfT._tfDims = tfEntityDims_(kind); tfT._tfHost = qs('.ent-fl', head);
+  tfT._tfAfter = function(shown, n, on){ brVis_(); qs('.ent-empty', listCard).hidden = shown > 0; qs('.ent-count', head).textContent = on || shown !== n ? t('lf_showing').replace('{n}', shown).replace('{total}', n) : t('pf_count').replace('{n}', n); };
   content.appendChild(listCard);
   var tbody = qs('tbody', listCard);
   // Branches read by city, then area (2026-10-07): a folding header per city and per
@@ -42814,8 +43197,8 @@ function renderAdminEntity(content, kind){
     if (!brGroup) return;
     var hitC = Object.create(null), hitA = Object.create(null);
     qsa('tr.pf-row', tbody).forEach(function(tr){
-      var hit = tr._hit !== false; if (hit) { hitC[tr.dataset.city] = 1; hitA[tr.dataset.area] = 1; }
-      tr.hidden = !hit || !!brFold['city:' + tr.dataset.city] || !!brFold['area:' + tr.dataset.area];
+      var hit = tr._hit !== false && !tr.classList.contains('tf-off'); if (hit) { hitC[tr.dataset.city] = 1; hitA[tr.dataset.area] = 1; }
+      var hide = !hit || !!brFold['city:' + tr.dataset.city] || !!brFold['area:' + tr.dataset.area]; if (tr.hidden !== hide) tr.hidden = hide; // only a change: the filters listen to it
     });
     qsa('tr.br-g', tbody).forEach(function(h){
       var k = h.dataset.key, lv = k.slice(0, k.indexOf(':')), id = k.slice(k.indexOf(':') + 1);
@@ -42834,7 +43217,7 @@ function renderAdminEntity(content, kind){
       if (c === 'code') return '<td class="ent-code"><bdi dir="ltr">'+esc(v)+'</bdi></td>';
       return '<td data-label="'+esc(fieldLabel_(kind, c))+'"'+(i===1?' class="ent-name"':'')+'>'+(off ? '<span class="us-badge disabled">'+esc(v)+'</span>' : esc(v))+'</td>';
     }).join('');
-    var tr = el('<tr class="pf-row" tabindex="0">'+cells+'<td class="col-actions"></td></tr>');
+    var tr = el('<tr class="pf-row" tabindex="0">'+cells+'<td class="col-actions"></td></tr>'); tr._item = item;
     tr.dataset.text = (cols.map(function(c){ return fieldDisplay_(kind, item, c); }).join(' ') + (kind === 'car' ? ' ' + carPosOf_(item).map(function(p){ return p.label || ''; }).join(' ') : '')).toLowerCase();
     if (brGroup) { tr.dataset.city = brCityOf_(item); tr.dataset.area = brAreaOf_(item); }
     var acts = el('<div class="us-acts"></div>');
@@ -42864,6 +43247,7 @@ function renderAdminEntity(content, kind){
       var hit = !q || tr.dataset.text.indexOf(q) >= 0;
       tr.hidden = !hit; tr._hit = hit; if (hit) shown++;
     });
+    if (tfT._tfRun) { tfT._tfRun(true); return; }
     brVis_();
     empty.hidden = shown > 0;
     qs('.ent-count', head).textContent = q ? t('lf_showing').replace('{n}', shown).replace('{total}', list.length) : t('pf_count').replace('{n}', list.length);
@@ -43148,11 +43532,12 @@ function productLedgerCard_(p, entries){
 // ledger, the change log, the history) start folded. What a person folds is kept on
 // this device per kind of record. Cards added later (the ledger, after its sales load)
 // are folded the same way by a watcher.
-var PF_OPEN_DEFAULT_ = ['details', 'links', 'cost', 'activity', 'collectors', 'map', 'prices', 'stock'];
+var PF_OPEN_DEFAULT_ = ['details', 'links', 'transfers', 'cost', 'activity', 'collectors', 'map', 'prices', 'stock'];
 function pfFoldKey_(card){
   if (card.classList.contains('ce-card')) return 'cost';
   if (card.classList.contains('pl-card')) return 'ledger';
   if (card.classList.contains('sic')) return 'stock';
+  if (qs('.mvt-hl', card)) return 'transfers';
   if (qs('.rh-body', card)) return 'changes';
   if (qs('.pf-hist', card)) return 'history';
   if (qs('.pf-act', card)) return 'activity';
@@ -43866,6 +44251,11 @@ function renderAdminProfile(content, kind, id){
       });
     });
   }
+  var mvCar = kind === 'user' && r.role === 'driver' ? (meta.cars || []).filter(function(c){ return c.active !== false && c.driverUserId === r.id; })[0] : null;
+  if (mdCan_('md_edit') && r.active !== false && (kind === 'car' || kind === 'pos' || mvCar)) {
+    var mvBtn = el('<button type="button" class="btn secondary">'+esc(t('mvt_btn'))+'</button>'); qs('.pf-save', details).insertAdjacentElement('afterend', mvBtn);
+    mvBtn.addEventListener('click', function(){ mvtOpen_(mvCar ? 'car' : kind, mvCar ? mvCar.id : r.id); });
+  }
   if (kind !== 'user' && !mdCan_('md_edit')) qs('.pf-actions', details).hidden = true;
   qs('.pf-save', details).addEventListener('click', function(){
     var btn = qs('.pf-save', details);
@@ -43898,6 +44288,7 @@ function renderAdminProfile(content, kind, id){
     relBox.appendChild(row);
   });
 
+  if (kind === 'car' || kind === 'pos') content.appendChild(mvtHistory_(kind, r));
   if (kind === 'location'){ content.appendChild(branchCollectorsCard_(r)); content.appendChild(branchMapCard_(r)); }
   if (kind === 'user' && r.role === 'collector'){ try { content.appendChild(collectorLedgerCard_(r.id)); } catch (eCL) {} }
   // the person's screens and rights, each one changeable for them alone (2026-12-17)
@@ -43975,14 +44366,14 @@ function renderAdminProfile(content, kind, id){
       function viaOf(c){ return c.via ? t('rh_via_' + c.via) : ''; }
       function shown(c, v){ return c.field === 'priceLocked' ? t(v ? 'rh_yes' : 'rh_no') : money(v); }
       function cellV(c, v){ return c.field === 'priceLocked' ? t(v ? 'rh_yes' : 'rh_no') : Math.round(Number(v || 0) * 10000) / 10000; }
-      var head = [t('rh_when'), t('rh_what'), t('rh_old'), t('rh_new'), t('rh_vat'), t('rh_fromDate'), t('rh_via'), t('rh_by')];
-      box.innerHTML = '<div class="tbl-scroll"><table class="rp-table rh-table"><thead><tr>' + head.map(function(h, i){ return '<th'+(i === 2 || i === 3 ? ' class="n"' : '')+'>'+esc(h)+'</th>'; }).join('') + '</tr></thead><tbody>' +
+      var head = [t('rh_when'), t('ref_no'), t('rh_what'), t('rh_old'), t('rh_new'), t('rh_vat'), t('rh_fromDate'), t('rh_via'), t('rh_by')];
+      box.innerHTML = '<div class="tbl-scroll"><table class="rp-table rh-table"><thead><tr>' + head.map(function(h, i){ return '<th'+(i === 3 || i === 4 ? ' class="n"' : '')+'>'+esc(h)+'</th>'; }).join('') + '</tr></thead><tbody>' +
         list.map(function(c){
-          return '<tr><td><bdi dir="ltr">'+esc(fmtStamp_(c.at))+'</bdi></td><td>'+esc(what(c))+'</td><td class="n num">'+esc(shown(c, c.from))+'</td>' +
+          return '<tr><td><bdi dir="ltr">'+esc(fmtStamp_(c.at))+'</bdi></td><td>'+refTxt_(c)+'</td><td>'+esc(what(c))+'</td><td class="n num">'+esc(shown(c, c.from))+'</td>' +
             '<td class="n num"><b>'+esc(shown(c, c.to))+'</b></td><td>'+esc(vatOf(c))+'</td><td><bdi dir="ltr">'+esc(c.fromDate || '')+'</bdi></td><td>'+esc(viaOf(c))+'</td><td>'+esc(c.by === 'system' ? '—' : userName(c.by))+'</td></tr>';
         }).join('') + '</tbody></table></div>';
       qs('.rp-head', rh).appendChild(exButtons_(function(){
-        return [{ name: t('rh_title'), rows: [head].concat(list.map(function(c){ return [fmtStamp_(c.at), what(c), cellV(c, c.from), cellV(c, c.to), vatOf(c), c.fromDate || '', viaOf(c), c.by === 'system' ? '' : userName(c.by)]; })), noBars: true }];
+        return [{ name: t('rh_title'), rows: [head].concat(list.map(function(c){ return [fmtStamp_(c.at), c.txNo || '', what(c), cellV(c, c.from), cellV(c, c.to), vatOf(c), c.fromDate || '', viaOf(c), c.by === 'system' ? '' : userName(c.by)]; })), noBars: true }];
       }, function(){ return t('rh_title') + ' - ' + (r.name || r.label || ''); }));
     });
   }
@@ -44173,7 +44564,7 @@ function bsrList_(){
 function bsrHistHtml_(){
   if (!BSR_.hist || !BSR_.hist.length) return '<p>' + esc(t('bsr_hist0')) + '</p>';
   var top = BSR_.hist.filter(function(b){ return !b.undoneAt; })[0];
-  return BSR_.hist.map(function(b){ return '<div class="bsr-h' + (b.undoneAt ? ' un' : '') + '"><div><b data-notr>' + esc(b.file || '—') + '</b><small>' + esc([new Date(b.at).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }), userName(b.by), bsrFill_('bsr_hl', { n: b.changed, m: b.created })].join(' / ')) + '</small>' + (b.undoneAt ? '<small>' + esc(t('bsr_undone') + ': ' + b.undoReason) + '</small>' : '') + '</div>' + (top && top.id === b.id ? '<button type="button" class="ady-b red" data-undo="' + esc(b.id) + '">' + esc(t('bsr_undo')) + '</button>' : '') + '</div>'; }).join('');
+  return BSR_.hist.map(function(b){ return '<div class="bsr-h' + (b.undoneAt ? ' un' : '') + '"><div><b data-notr>' + esc(b.file || '—') + '</b>' + (b.txNo ? '<small>' + refTxt_(b) + '</small>' : '') + '<small>' + esc([new Date(b.at).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }), userName(b.by), bsrFill_('bsr_hl', { n: b.changed, m: b.created })].join(' / ')) + '</small>' + (b.undoneAt ? '<small>' + esc(t('bsr_undone') + ': ' + b.undoReason) + '</small>' : '') + '</div>' + (top && top.id === b.id ? '<button type="button" class="ady-b red" data-undo="' + esc(b.id) + '">' + esc(t('bsr_undo')) + '</button>' : '') + '</div>'; }).join('');
 }
 // ---- what the person does ----
 function bsrChange_(e){
@@ -44250,6 +44641,10 @@ function renderAdminTranslations(content){
     '<button class="btn" id="trSave" disabled>'+esc(t('tr_save'))+'</button></div>' +
     '<div id="trMsg"></div>' +
     '<div class="tbl-scroll"><table class="rp-table trx-table" data-noexport><thead><tr><th>'+esc(t('tr_ar'))+'</th><th>العربية</th><th>English</th><th>اردو</th><th>'+esc(t('tr_state'))+'</th></tr></thead><tbody></tbody></table></div></div>');
+  qs('.trx-table', card).setAttribute('data-tf', 'pivot'); // it has its own state filter
+  qs('.trx-table', card)._tfDims = [
+    { k: 'lang', label: t('tfp_lang'), of: function(tr){ var r = rows[+tr.getAttribute('data-i')]; return r ? ({ ar: 'العربية', en: 'English', ur: 'اردو' })[r.sl] || r.sl : '—'; } },
+    { k: 'st', label: t('tr_state'), of: function(tr){ return t('tr_st_' + tr.getAttribute('data-st')); } }];
   content.appendChild(card);
   var tb = qs('tbody', card), dirty = {};
   rows.forEach(function(r, i){
@@ -45202,15 +45597,20 @@ function renderAdminAudit(content){
     if (v.from && v.to && v.from > v.to) { box.innerHTML = '<div class="msg err" role="alert">'+esc(t('err_invalidRange'))+'</div>'; return; }
     var mine = ++seq;
     box.setAttribute('aria-busy', 'true');
-    api('listAudit', { limit: 200, dateFrom: v.from, dateTo: v.to, text: v.text, userId: v.person, order: auditFilter.sortMode() === 'old' ? 'old' : 'new' }, { silent: true }).then(function(res){
+    api('listAudit', { limit: 200, dateFrom: v.from, dateTo: v.to, text: v.text, userId: v.person, order: auditFilter.sortMode() === 'old' ? 'old' : 'new', refs: true }, { silent: true }).then(function(res){
       if (mine !== seq) return;
       box.removeAttribute('aria-busy');
       if (!res.ok) { box.innerHTML = '<div class="msg err">'+esc(errMsg_(res))+'</div>'; return; }
       auditFilter.count(res.audit.length, res.matched);
       if (!res.audit.length) { box.innerHTML = '<div class="lf-empty">'+esc(t(auditFilter.active() ? 'lf_noMatch' : 'noData'))+'</div>'; return; }
-      box.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>action</th><th>'+esc(t('admin_name'))+'</th><th></th></tr></thead><tbody>' +
+      var refs = res.refs || {}, idRe = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+      box.innerHTML = '<table><thead><tr><th>'+esc(t('handoff_created'))+'</th><th>'+esc(t('ref_no'))+'</th><th>'+esc(t('tfp_action'))+'</th><th>'+esc(t('admin_name'))+'</th><th>'+esc(t('entry_note'))+'</th></tr></thead><tbody>' +
         res.audit.map(function(a){
-          return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+esc(auditLabel_(a.action))+'</td><td>'+esc(userName(a.userId))+'</td><td>'+esc(a.detail||'')+'</td></tr>';
+          // the detail holds ids: shown as the numbers people know
+          var d = String(a.detail || ''), nos = [], add = function(n){ if (n && nos.indexOf(n) < 0) nos.push(n); };
+          (d.match(idRe) || []).forEach(function(x){ add(refs[x]); }); (d.match(/\b[A-Z]{2,4}-\d{4}-\d{6}\b/g) || []).forEach(add);
+          d = d.replace(idRe, function(x){ return refs[x] || x; }); if (nos.length === 1 && d === nos[0]) d = '';
+          return '<tr><td>'+esc((a.at||'').slice(0,19).replace('T',' '))+'</td><td>'+(nos.length ? nos.slice(0, 3).map(function(n){ return refTxt_({ txNo: n }); }).join(' ') + (nos.length > 3 ? ' +' + (nos.length - 3) : '') : '—')+'</td><td>'+esc(auditLabel_(a.action))+'</td><td>'+esc(userName(a.userId))+'</td><td>'+esc(d)+'</td></tr>';
         }).join('') + '</tbody></table>' +
         '<div class="muted" style="margin-top:8px;font-size:12px;">'+esc(t('lf_showing').replace('{n}', res.audit.length).replace('{total}', res.matched) + ' · ' + t('au_logTotal').replace('{t}', res.total))+'</div>' +
         (res.matched > res.audit.length ? '<div class="msg" style="margin-top:8px;">'+esc(t('au_capped').replace('{n}', res.audit.length).replace('{m}', res.matched))+'</div>' : '');
