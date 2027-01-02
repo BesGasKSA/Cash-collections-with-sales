@@ -5678,6 +5678,68 @@ function actionHeldCashTrend_(req, user) {
 // time; case-blind), userId, auditAction (the route key "action" is taken).
 // order 'old' lists the oldest first. Returns audit (at most limit rows),
 // matched (rows passing the filters) and total (the whole log).
+// ---------- Who did what on a business day (2027-01-02, the owner: "the timeline actions by users in details") ----------
+// Read only. The days' saves, corrections and cancellations, each request on its way to the bank, the purchases and
+// the cars moved, in the order they happened, and on one day what is still missing. A person sees the branches
+// their own entries list shows; a handover's figures follow the journey's rule.
+function actionDayTimeline_(req, user) {
+  var from = String(req.dateFrom || ''), to = String(req.dateTo || from);
+  if (!invDateOk_(from) || !invDateOk_(to) || from > to) return { ok: false, error: 'invalid_date' };
+  if (costDateAdd_(from, 31) < to) return { ok: false, error: 'period_too_long' };
+  var c = jrCtx_(user), see = entriesScope_(user), out = [], subs = Object.create(null), ids = Object.create(null), hs = Object.create(null), q = [];
+  function place(id) { var l = c.locById[id]; return !!l && (!req.locationId || id === req.locationId) && (!req.clusterId || l.clusterId === req.clusterId) && (!req.city || l.city === req.city); }
+  function mine(id) { return place(id) && see({ locationId: id, id: '' }); }
+  function add(k, st, o) { var s = jrStep_(c, k, st, o); if (!s.at) return; if (s.by) s.role = (c.uById[s.by] || {}).role || ''; out.push(s); }
+  c.entries.forEach(function (e) {
+    if (e.date < from || e.date > to || !place(e.locationId) || !see(e)) return;
+    ids[e.id] = 1;
+    var key = e.submissionId || e.txNo || e.id, s = subs[key] = subs[key] || { loc: e.locationId, by: e.enteredBy, at: e.createdAt, ref: e.txNo, amount: 0, card: 0, units: Object.create(null), day: e.date, dead: 0, all: 0, fix: e.correctedFrom ? e.correctionReason || '-' : '' };
+    s.amount += Number(e.cashSales || 0) + Number(e.posSales || 0); s.card += Number(e.directDepositAmount || 0); s.all++; s.units[dayUnitOf_(e.sourceType, e.sourceId, c.posMap || (c.posMap = posById_()), e.date)] = 1;
+    if (e.voided) { s.dead++; s.va = e.voidedAt; s.vb = e.voidedBy; s.vr = e.voidReason; }
+    (c.byEntry[e.id] || []).forEach(function (h) { if (!hs[h.id]) { hs[h.id] = h; q.push(h); } });
+    if (e.consumedBy && c.hById[e.consumedBy] && !hs[e.consumedBy]) { hs[e.consumedBy] = c.hById[e.consumedBy]; q.push(c.hById[e.consumedBy]); }
+  });
+  Object.keys(subs).forEach(function (k) {
+    var s = subs[k], n = Object.keys(s.units).length, r2 = function (x) { return Math.round(x * 100) / 100; };
+    add(s.fix ? 'tl_resaved' : 'tl_saved', 'done', { at: s.at, by: s.by, loc: s.loc, ref: s.ref, amount: r2(s.amount), card: s.card ? r2(s.card) : null, n: n, day: s.day, reason: s.fix && s.fix !== '-' ? s.fix : null });
+    if (s.dead) add('tl_cancelled', 'bad', { at: s.va, by: s.vb, loc: s.loc, ref: s.ref, reason: s.vr, n: s.dead < s.all ? s.dead : null, day: s.day });
+  });
+  // the requests these lines are in, then up to the bank
+  while (q.length) {
+    var h = q.shift(); (c.bySource[h.id] || []).concat(h.consumedBy && c.hById[h.consumedBy] ? [c.hById[h.consumedBy]] : []).forEach(function (u) { if (!hs[u.id]) { hs[u.id] = u; q.push(u); } });
+  }
+  Object.keys(hs).forEach(function (id) {
+    var h = hs[id]; if (h.direct) return; // said on the save itself
+    jrHandoffSteps_(c, h, { resent: !!h.resubmitOf }).forEach(function (s) {
+      if (s.st === 'wait' || !s.at) return;
+      s.tx = h.txNo || ''; s.loc = s.loc || h.locationId || ''; s.day = h.handoffDate || ''; if (h.kind === 'deposit') s.amount = null; // one deposit carries many branches
+      if (s.by) s.role = (c.uById[s.by] || {}).role || ''; out.push(s);
+    });
+  });
+  if (['collector', 'driver', 'branch_worker'].indexOf(user.role) < 0) {
+    var buys = Object.create(null);
+    readSheet(SHEETS.INV_MOVES).forEach(function (m) {
+      if (m.kind !== 'purchase' || m.voided || m.date < from || m.date > to || !mine(m.locationId)) return;
+      var k = m.locationId + '|' + m.enteredBy + '|' + String(m.createdAt).slice(0, 16), b = buys[k] = buys[k] || { at: m.createdAt, by: m.enteredBy, loc: m.locationId, n: 0, day: m.date }; b.n++;
+    });
+    Object.keys(buys).forEach(function (k) { add('tl_bought', 'done', buys[k]); });
+    readSheet(SHEETS.PURCHASE_DAYS).forEach(function (r) { if (r.date >= from && r.date <= to && mine(r.locationId)) (r.history || [r]).forEach(function (x) { add(x.status === 'deferred' ? 'tl_buyLater' : 'tl_noBuy', 'done', { at: x.at, by: x.by, loc: r.locationId, reason: x.reason, day: r.date }); }); });
+    readSheet(SHEETS.CARS).forEach(function (car) {
+      (Array.isArray(car.trail) ? car.trail : []).forEach(function (x, i, t) {
+        if (!x.from || !x.at || x.from < from || x.from > costDateAdd_(to, 1)) return;
+        var a = i ? t[i - 1].locationId : '', b = x.locationId; if (a === b || !(mine(a) || mine(b))) return;
+        add('tl_moved', 'done', { at: x.at, by: x.by, loc: mine(a) ? a : b, car: car.id, fromLoc: a, toLoc: b, day: x.from, reason: x.reason });
+      });
+    });
+  }
+  out.sort(function (a, b) { return String(a.at) < String(b.at) ? -1 : String(a.at) > String(b.at) ? 1 : 0; });
+  var miss = [];
+  if (from === to && from <= todayRiyadh_() && (branchDayUser_(user) || isCompanyWide_(user.role))) {
+    var bd = actionBranchDayStatus_({ date: from }, user);
+    (bd.branches || []).forEach(function (b) { if (place(b.locationId)) b.units.forEach(function (u) { if (u.status === 'missing' && !u.later) miss.push({ loc: b.locationId, type: u.type, id: u.id }); }); });
+  }
+  return { ok: true, from: from, to: to, steps: out.slice(-1500), cut: Math.max(0, out.length - 1500), missing: miss };
+}
 function actionListAudit_(req, user) {
   requirePerm_(user, 'audit');
   var dayRe = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;

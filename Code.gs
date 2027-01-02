@@ -1419,6 +1419,7 @@ function route_(req) {
     // the admin's transfer takes effect at once; anyone else's is a request (2027-01-02, the owner)
     transfer: function () { return user.role !== 'admin' ? (dryRun_(req) ? trqRequest_(req, user) : withCashLock_(function () { return trqRequest_(req, user); })) : dryRun_(req) ? actionTransfer_(req, user) : withMeta_(withCashLock_(function () { return actionTransfer_(req, user); }), req, user); },
     getAssistant: function () { return actionAssistantAsk_(req, user); },
+    getDayTimeline: function () { return actionDayTimeline_(req, user); },
     listTransferRequests: function () { return actionListTransferRequests_(req, user); },
     transferDecide: function () { return dryRun_(req) ? actionTransferDecide_(req, user) : withMeta_(withCashLock_(function () { return actionTransferDecide_(req, user); }), req, user); },
     undoTransfer: function () { return withMeta_(withCashLock_(function () { return actionUndoTransfer_(req, user); }), req, user); },
@@ -1877,6 +1878,9 @@ function actionLoginTwoFactor_(req) {
   var lt0 = Date.now(), lms = {};
   var c = tfaReadChallenge_(req.challenge);
   if (!c) return { ok: false, error: 'twofa_expired' };
+  // one password sign-in gives one session: a used challenge is spent
+  var once = 'tfaused_' + String(hmac_(String(req.challenge), 'once')).slice(0, 40), oc = CacheService.getScriptCache();
+  if (oc.get(once)) return { ok: false, error: 'twofa_expired' };
   var lock = scriptLock_();
   lock.waitLock(30000);
   var how = '', user = null, viaReset = false;
@@ -1890,7 +1894,7 @@ function actionLoginTwoFactor_(req) {
     if (tfaLocked_(user.id)) return { ok: false, error: 'locked' };
     var code = tfaNorm_(req.code);
     var step = tfaMatchStep_(user.id, tfaOpen_(user.id, user.tfaSecret), code);
-    if (step >= 0) { tfaNoteStep_(user.id, step); how = 'twofa'; }
+    if (step >= 0) { if (oc.get(once)) return { ok: false, error: 'twofa_expired' }; tfaNoteStep_(user.id, step); how = 'twofa'; oc.put(once, '1', 1800); }
     else {
       var ri = tfaRcIndex_(user, code);
       if (ri < 0) { tfaFail_(user.id); return { ok: false, error: 'twofa_invalid_code' }; }
@@ -1898,6 +1902,7 @@ function actionLoginTwoFactor_(req) {
       writeRow(SHEETS.USERS, user);
       logAudit_('twofa_recovery_used', user.id, String(user.tfaCodes.length));
       how = 'recovery';
+      oc.put(once, '1', 1800);
     }
     tfaClearFails_(user.id);
   } finally { lock.releaseLock(); }

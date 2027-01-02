@@ -4076,6 +4076,11 @@ function waAiTool_(user, name, inp, ctx) {
     if (name === 'who_runs') {
       if (!place) return { error: 'place_required' };
       if (!isCompanyWide_(user.role) && ['cluster_manager', 'collector', 'admin', 'finance'].indexOf(user.role) < 0) return { error: 'not_allowed' };
+      // names of the people on one's own branches and areas only
+      if (!isCompanyWide_(user.role) && ['admin', 'finance'].indexOf(user.role) < 0) {
+        var inPl = readSheetRO_(SHEETS.LOCATIONS).filter(function (l) { return l && (place.locationId ? l.id === place.locationId : place.clusterId ? l.clusterId === place.clusterId : l.city === place.city); });
+        if (!inPl.some(function (l) { return user.role === 'collector' ? branchCollector_(l.id) === user.id : clusterManagerOwnsCluster_(user.id, l.clusterId); })) return { error: 'not_allowed' };
+      }
       var nm2 = waAiNames_(), out = { place: place.name };
       if (place.locationId) {
         var st = storeOfLocation_(place.locationId), lo = getById_(SHEETS.LOCATIONS, place.locationId), cl = lo && lo.clusterId ? getById_(SHEETS.CLUSTERS, lo.clusterId) : null;
@@ -4334,7 +4339,7 @@ function waAiAnswer_(job) {
         out.tools.push(b.name);
         var r = waAiTool_(who, b.name, b.input, toolCtx);
         return r.error ? { type: 'tool_result', tool_use_id: b.id, content: r.error, is_error: true }
-          : { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r.data).slice(0, 24000) };
+          : { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r.data === undefined ? null : r.data).slice(0, 24000) };
       });
       msgs.push({ role: 'user', content: results });
       continue;
@@ -4357,7 +4362,8 @@ function waAiAnswer_(job) {
   parts.push(rest.slice(0, 3000));
   var sent = parts.map(function (p) { return waSendText_(job.from, p); });
   out.ok = !out.error && sent.every(function (s) { return s.ok; });
-  if (!sent[0].ok) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (sent[0].code || '') + ' ' + (sent[0].error || '');
+  var bad = sent.filter(function (s) { return !s.ok; })[0];   // any part that did not arrive, not only the first
+  if (bad) out.error = (out.error ? out.error + '; ' : '') + 'send ' + (bad.code || '') + ' ' + (bad.error || '');
   out.chars = reply.length;
   if (toolCtx.files && toolCtx.files.length && sent[0].ok) out.files = toolCtx.files;   // the server makes them after this run (server/wa-file.mjs)
   if (cache && !out.error) {
