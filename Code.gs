@@ -1418,6 +1418,7 @@ function route_(req) {
     // through the same reviewed path.
     // the admin's transfer takes effect at once; anyone else's is a request (2027-01-02, the owner)
     transfer: function () { return user.role !== 'admin' ? (dryRun_(req) ? trqRequest_(req, user) : withCashLock_(function () { return trqRequest_(req, user); })) : dryRun_(req) ? actionTransfer_(req, user) : withMeta_(withCashLock_(function () { return actionTransfer_(req, user); }), req, user); },
+    getAssistant: function () { return actionAssistantAsk_(req, user); },
     listTransferRequests: function () { return actionListTransferRequests_(req, user); },
     transferDecide: function () { return dryRun_(req) ? actionTransferDecide_(req, user) : withMeta_(withCashLock_(function () { return actionTransferDecide_(req, user); }), req, user); },
     undoTransfer: function () { return withMeta_(withCashLock_(function () { return actionUndoTransfer_(req, user); }), req, user); },

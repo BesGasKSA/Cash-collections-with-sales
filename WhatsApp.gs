@@ -4019,6 +4019,12 @@ function waAiTool_(user, name, inp, ctx) {
       return { data: waAiProfit_(pr, lang) };
     }
     if (name === 'send_chart') {
+      if (ctx && ctx.app) {
+        if (ctx.charts >= 1) return { error: 'one_chart_per_answer' };
+        var spA = waAiChartSpec_(inp, ctx.lang || lang); if (spA.error) return { error: spA.error };
+        ctx.charts++; ctx.chart = { kind: spA.spec.b[0].k, title: spA.spec.title, unit: spA.spec.unit, items: spA.spec.b[0].items };
+        return { data: 'the chart is shown above your answer' };
+      }
       if (!ctx || !ctx.from) return { error: 'no_chat' };
       if (ctx.charts >= 1) return { error: 'one_chart_per_answer' };
       var spec = waAiChartSpec_(inp, ctx.lang || lang);
@@ -4285,24 +4291,27 @@ function waAiTidy_(t) {
 function waAiAnswer_(job) {
   var out = { ok: false, userId: job && job.userId || '', lang: job && job.lang || 'en', calls: 0, tools: [], inTok: 0, outTok: 0 };
   var c = waProps_();
-  if (!job || !job.userId || !job.from || !waAiOn_(c)) { out.error = 'off'; return out; }
+  var app = !!(job && job.app === true); if (!job || !job.userId || !(app ? c.ai && c.aiKey : job.from && waAiOn_(c))) { out.error = 'off'; return out; }
   var user = null;
   readSheetRO_(SHEETS.USERS).forEach(function (u) { if (u && u.id === job.userId && u.active !== false) user = u; });
-  if (!user || waNumber_(user.phone) !== waNumber_(job.from)) { out.error = 'no_user'; return out; }
+  if (!user || (!app && waNumber_(user.phone) !== waNumber_(job.from))) { out.error = 'no_user'; return out; }
   var question = String(job.text || '').slice(0, 1500);
   if (job.voice && !question.trim()) { out.error = 'empty_voice'; return out; }
   // a voice note answers in the language spoken (the transcript), a typed question in the one detected at the webhook
   var lang = job.voice ? waMsgLang_(question, user) : WA_AI_T_[job.lang] ? job.lang : userLang_(user), who = waAsLang_(user, lang);
   out.lang = lang; if (job.voice) out.voice = true;
-  var cache = null, memKey = 'waai_' + user.id, hist = [];
+  var cache = null, memKey = (app ? 'appai_' : 'waai_') + user.id, hist = [];
   try { cache = CacheService.getScriptCache(); hist = JSON.parse((cache && cache.get(memKey)) || '[]'); } catch (eM) { hist = []; }
   if (!Array.isArray(hist)) hist = [];
   var asked = job.voice ? '[' + WA_AI_VOICE_TAG_ + '] ' + question : question;
   var msgs = hist.concat([{ role: 'user', content: asked }]), sys = waAiSystem_(who, lang), reply = '';
-  var toolCtx = { from: job.from, lang: lang, charts: 0, files: [] };   // shared by every tool call of this answer: one chart at most
+  // in the app: figures and a chart only. Files and actions stay with the screens that own them.
+  var tools = app ? WA_AI_TOOLS_.filter(function (x) { return x.name !== 'send_file' && x.name !== 'propose_action'; }) : WA_AI_TOOLS_;
+  if (app) sys = sys.replace('the WhatsApp assistant', 'the assistant inside the app') + '\nYou are inside the app, not WhatsApp: files and actions are not available here, so never offer them; name the screen where the person can do it. Keep it short enough for a phone screen.';
+  var toolCtx = { from: app ? null : job.from, app: app, lang: lang, charts: 0, files: [] };   // shared by every tool call of this answer: one chart at most
   var noWeb = false;
   for (var round = 0; round < WA_AI_ROUNDS_; round++) {
-    var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: noWeb ? WA_AI_TOOLS_ : WA_AI_TOOLS_.concat(WA_AI_WEB_),
+    var body = { model: WA_AI_MODEL_, max_tokens: 16000, system: sys, messages: msgs, tools: noWeb ? tools : tools.concat(WA_AI_WEB_),
       tool_choice: { type: round === WA_AI_ROUNDS_ - 1 ? 'none' : 'auto' }, output_config: { effort: 'medium' }, fallbacks: 'default' };
     var res, j = null, code = 0;
     try {
@@ -4336,6 +4345,11 @@ function waAiAnswer_(job) {
   }
   if (!reply) reply = waAiT_(lang).fail;
   reply = waAiTidy_(reply);
+  if (app) {
+    out.ok = !out.error; out.app = true; out.text = reply; if (toolCtx.chart) out.chart = toolCtx.chart; out.chars = reply.length;
+    if (cache && out.ok) { try { cache.put(memKey, JSON.stringify(hist.concat([{ role: 'user', content: asked }, { role: 'assistant', content: reply.slice(0, 3000) }]).slice(-WA_AI_MEMORY_N_)), WA_AI_MEMORY_SEC_); } catch (eA) {} }
+    return out;
+  }
   reply = waDir_(reply, lang);
   // WhatsApp takes 4,096 characters a message: two parts at most, split on a line
   var parts = [], rest = reply;
@@ -4355,7 +4369,7 @@ function waAiAnswer_(job) {
 function waAiAudit_(o) {
   o = o || {};
   try {
-    logAudit_('whatsapp_ai', String(o.userId || 'system'), (o.ok ? 'answered' : 'failed') + ' ' + (o.lang || '') + ' calls ' + Number(o.calls || 0) +
+    logAudit_(o.app ? 'app_ai' : 'whatsapp_ai', String(o.userId || 'system'), (o.ok ? 'answered' : 'failed') + ' ' + (o.lang || '') + ' calls ' + Number(o.calls || 0) +
       ' tools ' + ((o.tools || []).join(',') || '-') + ' tokens ' + Number(o.inTok || 0) + '/' + Number(o.outTok || 0) + (o.error ? ' (' + String(o.error).slice(0, 120) + ')' : ''));
   } catch (e) {}
   return { ok: true };
@@ -4364,4 +4378,46 @@ function waAiAudit_(o) {
 function waAiFail_(job) {
   if (job && job.from && waCanSend_()) waSendText_(job.from, waAiT_(job.lang)[job.voice ? 'voiceFail' : 'fail']);
   return waAiAudit_({ userId: job && job.userId, lang: job && job.lang, error: job && job.error || 'run_failed' });
+}
+
+// ---------- The assistant inside the app (2027-01-02, the owner) ----------
+// The same brain as the chatbot, for the person who is signed in and only what that person may see. It reads and
+// never writes. The ready answers need no key; a free question goes to the AI once the admin has switched it on
+// (server/server.mjs runs waAiAnswer_ for it and returns the text).
+var APP_AI_DAY_ = 60;
+function actionAssistantAsk_(req, user) {
+  var text = String(req.text == null ? '' : req.text).trim().slice(0, 1500), c = waProps_(), ready = !!(c.ai && c.aiKey), lang = WA_AI_T_[req.lang] ? req.lang : userLang_(user);
+  if (!text) return { ok: true, hello: true, ai: ready };
+  var intent = waIntent_(text), who = waAsLang_(user, lang), card = {};
+  // pairing, opt-out and the picture menu belong to WhatsApp alone
+  if (['stop', 'start', 'full', 'paired'].indexOf(intent) >= 0) intent = 'help';
+  var easy = appEasy_(who, text, lang); if (easy && (req.tap === true || !ready)) { easy.ai = ready; return easy; }
+  if (ready && waIsQuestion_(intent, text, req.tap === true)) {
+    var cache = CacheService.getScriptCache(), k = 'appain_' + user.id + '_' + todayRiyadh_(), n = Number(cache.get(k) || 0);
+    if (n >= APP_AI_DAY_) return { ok: false, error: 'ai_day_limit' };
+    cache.put(k, String(n + 1), 86400);
+    return { ok: true, run: { app: true, userId: user.id, text: text, lang: lang } };
+  }
+  if (intent === 'help' && waIsQuestion_(intent, text, false)) return { ok: true, ai: false, intent: 'help', unknown: true };
+  if (intent === 'help' && !waPlace_(who, text)) return { ok: true, ai: ready, intent: 'help', hello: true };
+  if (intent === 'help' || ((intent === 'report' || intent === 'cash') && waPlace_(who, text))) intent = intent === 'cash' ? 'collect' : 'yday';
+  var said = waAnswer_(who, intent, card, req.tap === true ? '' : text), sp = card.spec || null;
+  return { ok: true, ai: ready, intent: intent, text: waAiTidy_(String(said || '')).slice(0, 6000),
+    card: sp ? { title: sp.title, sub: sp.sub, big: sp.big, unit: sp.unit, bigLabel: sp.bigLabel, rows: sp.rows } : null };
+}
+// stock, profit and the branches not entered yet, answered from the assistant's own tools without the AI
+function appEasy_(who, text, lang) {
+  var s = String(text).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, ''), y = yesterdayRiyadh_(), pl = waPlace_(who, text), inp = {}, r, d;
+  if (pl) inp.place = pl.name;
+  var k = /مخزون|اسطوان|أسطوان|stock|cylinder|inventory|اسٹاک|سلنڈر/.test(s) ? 'stock' : /ربح|أرباح|ارباح|خسار|profit|margin|منافع|نفع/.test(s) ? 'profit' : /بلا ادخال|بلا إدخال|لم يدخل|لم تدخل|ناقص|missing|not entered|no entries|اندراج نہیں|درج نہیں/.test(s) ? 'missing' : null;
+  if (!k) return null;
+  if (k === 'profit') { inp.date_from = /شهر|month|مہین/.test(s) ? y.slice(0, 8) + '01' : y; inp.date_to = y; } if (k === 'missing') inp = { date: y };
+  r = waAiTool_(who, k === 'stock' ? 'stock_now' : k === 'profit' ? 'profit_report' : 'branches_without_entries', inp, { app: true, lang: lang, charts: 0, files: [] });
+  if (!r || r.error) return { ok: true, intent: k, kind: k, refused: true };
+  d = r.data || {};
+  var out = { ok: true, intent: k, kind: k, place: pl ? pl.name : '' };
+  if (k === 'stock') { out.n = d.belowZero || 0; out.total = d.lines || 0; out.rows = (d.stock || []).slice(0, 12).map(function (x) { return [x.item, x.branch, x.onHand, x.belowZero ? 1 : 0]; }); }
+  if (k === 'profit') { out.from = inp.date_from; out.to = y; out.big = d.netProfit || 0; out.pct = d.netMarginPct; out.steps = [d.netSalesBeforeVat || 0, d.grossMargin || 0, d.contributionMargin || 0]; out.rows = (d.mostProfitable || []).slice(0, 3).map(function (x) { return [x.branch, '', x.netProfit, 0]; }); out.low = (d.leastProfitable || []).slice(0, 3).map(function (x) { return [x.branch, '', x.netProfit, x.netProfit < 0 ? 1 : 0]; }); }
+  if (k === 'missing') { var l = d.branches || d.missing || []; out.day = d.date || y; out.n = d.count != null ? d.count : l.length; out.rows = l.slice(0, 40).map(function (x) { return [typeof x === 'string' ? x : x.branch || x.name || '', x.area || x.areaName || '', null, 1]; }); }
+  return out;
 }

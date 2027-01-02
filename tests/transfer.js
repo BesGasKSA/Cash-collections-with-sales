@@ -31,6 +31,20 @@ function part(d) { c.resetExecMemo_(); return c.branchDayPartial_(d).map(functio
 function units(d, l) { c.resetExecMemo_(); var r = c.actionBranchDayStatus_({ date: d }, { id: 'adm', role: 'admin' }); return r.branches.filter(function (b) { return b.locationId === l; })[0].units.map(function (u) { return u.id + ':' + u.status; }).sort(); }
 var size = function () { return ['CARS', 'POS', 'USERS', 'ENTRIES'].map(function (s) { return JSON.stringify(c.readSheet(S[s])); }).join(''); };
 
+console.log('--- who a past day waits for ---');
+(function () {
+  var d = D(-4); function b(l) { c.resetExecMemo_(); return c.actionBranchDayStatus_({ date: d }, { id: 'adm', role: 'admin' }).branches.filter(function (x) { return x.locationId === l; })[0]; }
+  entry(d, 'store', 'sA', 'A'); entry(d, 'car', 'c1', 'A'); entry(d, 'store', 'sB', 'B'); entry(d, 'car', 'c3', 'B');
+  w('CARS', { id: 'nw', code: 'CR-9', label: 'nw', locationId: 'A', driverUserId: 'd4', active: true, createdAt: T + 'T08:00:00Z' });
+  var x = b('A'), u = x.units.filter(function (z) { return z.id === 'nw'; })[0];
+  check(u && u.later === true && u.status === 'missing' && x.done === x.units.length - 1, 'a car added later is open but not waited for; c2 still is', x);
+  entry(d, 'car', 'c2', 'B'); x = b('A'); check(!x.units.some(function (z) { return z.id === 'c2'; }) && x.done === x.units.length, 'a car entered at another branch that day is not missing here', x);
+  check(b('B').units.some(function (z) { return z.id === 'c2' && z.status === 'entered'; }), 'and shows where it was entered');
+  entry(d, 'car', 'nw', 'A'); u = b('A').units.filter(function (z) { return z.id === 'nw'; })[0]; check(u.status === 'entered' && !u.later, 'its late sales count like any other', u);
+  check(c.branchDayPartial_(d).length === 0, 'the morning list agrees');
+  c.readSheet(S.ENTRIES).filter(function (e) { return e.date === d; }).forEach(function (e) { w('ENTRIES', Object.assign({}, e, { voided: true })); }); w('CARS', { id: 'nw', code: 'CR-9', label: 'nw', locationId: 'Z', driverUserId: '', active: false });
+})();
+
 console.log('--- the preview writes nothing ---');
 check(part(D(-1)).join() === 'A', 'yesterday: branch A still waits for c1', part(D(-1)));
 var before = size(), pv = tr({ kind: 'car', id: 'c1', from: T, locationId: 'B', dryRun: true }); c.resetExecMemo_();

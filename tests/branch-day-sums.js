@@ -29,7 +29,7 @@ var T = {}; ['am', 'dep', 'col'].forEach(function (u) { T[u] = call({ action: 'l
 var box = { console: console, state: { user: { id: 'am', role: 'cluster_manager' }, meta: call({ action: 'listMeta', token: T.am }) }, ADY_: { d: {}, cols: ['iron', 'fiber', 'five', 'cyl', 'hose'], date: '' }, localStorage: { setItem: function () {} }, t: function (k) { return k; }, esc: String, money: function (v) { return Number(v).toFixed(2); }, sid: 0 };
 box.newSubmissionId_ = function () { return 'sub' + (++box.sid); }; box.productName_ = String; box.adyFull_ = function (u) { return u.id; }; box.userName = String;
 vm.createContext(box);
-['byId', 'vatRateClient_', 'vatRateFor_', 'entryAmt_', 'adyNum_', 'adyR2_', 'adyFill_', 'adyUk_', 'adyD_', 'adyRow_', 'adyEdit_', 'adyProduct_', 'adyPrice_', 'adyChannel_', 'adyLines_', 'adySum_', 'adyFilled_', 'adyTrF_', 'adyRows_', 'adyRich_', 'adyParts_', 'adyTotals_', 'adySg_', 'adyStmt_', 'adySavedParts_', 'adySame_', 'adyPosNo_', 'adyMonOf_', 'adyFromRows_'].forEach(function (n) { vm.runInContext(fn(n), box); });
+['byId', 'vatRateClient_', 'vatRateFor_', 'entryAmt_', 'adyNum_', 'adyR2_', 'adyFill_', 'adyUk_', 'adyD_', 'adyRow_', 'adyRo_', 'adyEdit_', 'adyProduct_', 'adyPrice_', 'adyChannel_', 'adyLines_', 'adySum_', 'adyFilled_', 'adyTrF_', 'adyRows_', 'adyRich_', 'adyParts_', 'adyTotals_', 'adySg_', 'adyStmt_', 'adySavedParts_', 'adySame_', 'adyPosNo_', 'adyMonOf_', 'adyFromRows_'].forEach(function (n) { vm.runInContext(fn(n), box); });
 // ---- typing ----
 [['16,5', 16.5], ['16,50', 16.5], ['16.5', 16.5], ['1,250', 1250], ['1,250.75', 1250.75], ['1.250,75', 1250.75], ['1,234,567', 1234567], ['١٢٫٥', 12.5], ['١٬٢٥٠', 1250], ['۱۲', 12], ['16،5', 16.5], ['-5', 0], ['', 0], ['abc', 0], ['1.2.3', 0], ['0.05', 0.05], [' 10 ', 10], ['.5', 0.5]].forEach(function (x) { check(box.adyNum_(x[0]) === x[1], 'typed ' + x[0] + ' is ' + box.adyNum_(x[0]) + ', want ' + x[1]); });
 // ---- what a bank receipt says ----
@@ -92,8 +92,8 @@ for (var i = 0; i < N; i++) {
   check(box.adySame_(x, dry.breakdown), tag + 'every part on the page is the server\'s part');
   if (i === 5) check(box.adyStmt_(x).indexOf('ady_smBad') < 0, 'no warning in the statement');
   q.confirmedNet = x.net; var sv = call(q); check(sv.ok, tag + 'saved ' + (sv.error || '')); if (!sv.ok) continue;
-  // some days get a late expense on the old form
-  if (i % 9 === 0) { var le = call({ action: 'importDailyEntries', token: T.am, activeAreaId: '', rows: [{ date: date, sourceType: 'store', sourceId: 'ST', submissionId: 'late' + i, expenseAmount: 7.77, expenseItemId: 'X', expenseReason: 'late' }] }); check(le.created === 1, tag + 'late expense ' + JSON.stringify(le).slice(0, 160)); if (le.created === 1) want -= 7.77; }
+  // some days a late expense is tried on the old form: refused since 2027-01-01
+  if (i % 9 === 0) { var le = call({ action: 'importDailyEntries', token: T.am, activeAreaId: '', rows: [{ date: date, sourceType: 'store', sourceId: 'ST', submissionId: 'late' + i, expenseAmount: 7.77, expenseItemId: 'X', expenseReason: 'late' }] }); check(le.created !== 1 && JSON.stringify(le).indexOf('use_branch_day') > 0, tag + 'late expense refused ' + JSON.stringify(le).slice(0, 160)); }
   var back = load(), y = box.adySavedParts_(back);
   check(h(y.net) === h(want) && h(back.net) === h(want) && y.ok && h(y.s) === w.sales, tag + 'read back: page ' + y.net + ', server ' + back.net + ', by hand ' + want);
   // corrected without a change: the same day comes back out

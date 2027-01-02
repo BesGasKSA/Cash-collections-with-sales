@@ -200,6 +200,18 @@ function waAiQueue(job) {
   });
 }
 
+// The app's own assistant (WhatsApp.gs actionAssistantAsk_): `run` is the server's word, never the caller's.
+async function appAssistant(body) {
+  let o; try { o = JSON.parse(body); } catch { return body; }
+  if (!o || !o.ok || !o.run) return body;
+  const job = o.run; delete o.run;
+  let out = null;
+  try { out = await runGs('waAiAnswer_', job, 'appAi', 'read', 40); } catch (e) { console.error(new Date().toISOString(), 'appAi', e && e.message || e); }
+  try { await runGs('waAiAudit_', out || { app: true, userId: job.userId, lang: job.lang, error: 'failed' }, 'waAiAudit', 'write'); } catch { /* the answer still goes out */ }
+  if (!out || !out.ok) return JSON.stringify(Object.assign(o, { ok: false, error: 'ai_failed' }));
+  return JSON.stringify(Object.assign(o, { ai: true, intent: 'ai', text: out.text, chart: out.chart || null }));
+}
+
 // a bank slip sent on WhatsApp (WhatsApp.gs waSlipIn_): downloaded here, kept as the person's slip, then the assistant
 // is asked to offer the deposit with Confirm / Cancel. Runs on the assistant's chain, so the answer follows the slip.
 const WA_SLIP_MAX_BYTES = 5 * 1024 * 1024;
@@ -571,6 +583,8 @@ const server = http.createServer(async (req, res) => {
       if (action === 'newspaperPdf') return send(req, res, 200, JSON.stringify(await newspaperPdf(text)));
       const r = await runGs('doPost', { postData: { contents: text, type: 'text/plain' }, parameter: {} }, action, isRead(action) ? 'read' : 'write');
       if (env.LOG_REQUESTS) console.log(new Date().toISOString(), action, (Date.now() - t0) + 'ms');
+      // a free question to the assistant inside the app: the rights were checked above, the model is asked here
+      if (action === 'getAssistant') return send(req, res, 200, await appAssistant(contentOf(r)));
       return send(req, res, 200, contentOf(r));
     }
     send(req, res, 404, '{"ok":false,"error":"not_found"}');

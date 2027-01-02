@@ -1353,6 +1353,7 @@ function actionBranchDayStatus_(req, user) {
   function unit(type, s) {
     var b = by[trailAt_(s, date).locationId]; if (!b || s.active === false || s.sells === false) return;
     var u = { type: type, id: s.id, status: 'missing', sales: 0, qty: 0, lines: 0, txNo: '' };
+    if (s.createdAt) { var made = new Date(s.createdAt); if (!isNaN(made.getTime()) && riyadhDayOf_(made) > date) u.later = true; }
     units[type + ':' + s.id] = u; b.units.push(u);
   }
   readSheet(SHEETS.STORES).forEach(function (s) { unit('store', s); });
@@ -1360,9 +1361,10 @@ function actionBranchDayStatus_(req, user) {
   // the last 30 days before this one: which products a branch sells and at what price, and what each
   // store and car usually sells in a day, so the page opens on the right columns and can ask about an odd figure
   var from30 = Utilities.formatDate(new Date(new Date(date + 'T12:00:00Z').getTime() - 30 * 864e5), 'UTC', 'yyyy-MM-dd'), usual = Object.create(null), daily = Object.create(null);
-  var all = readSheet(SHEETS.ENTRIES);
+  var all = readSheet(SHEETS.ENTRIES), sold = Object.create(null);
   all.forEach(function (e) {
     if (e.voided) return;
+    if (e.date === date && (unitSold_(e) || e.noSales === true)) sold[dayUnitOf_(e.sourceType, e.sourceId, posMap, e.date)] = true;
     var b = by[e.locationId]; if (!b) return;
     if (e.date < date && e.date >= from30 && e.productId && Number(e.qty || 0) > 0) {
       var ub = usual[e.locationId] || (usual[e.locationId] = Object.create(null)), up = ub[e.productId] || (ub[e.productId] = { n: 0, price: 0, at: '' });
@@ -1402,10 +1404,14 @@ function actionBranchDayStatus_(req, user) {
   all.forEach(function (e) { if (e.date === date && back[e.id]) backBy[back[e.id].locationId] = back[e.id]; });
   branches.forEach(function (b) {
     var rh = user.role === 'store_manager' ? null : backBy[b.locationId]; if (rh) b.returned = { id: rh.id, txNo: rh.txNo || '', reason: rh.returnReason || '', at: rh.deputyReturnedAt || null, own: (rh.sourceEntryIds || []).length > 0 };
+    // entered at another branch that day: not missing here. Added after the day: it can still be entered, nobody waits for
+    // it (the morning mail already counts this way, 2027-01-02, the owner: "why its pending")
+    b.units = b.units.filter(function (u) { return u.status !== 'missing' || !sold[u.type + ':' + u.id]; });
+    b.units.forEach(function (u) { if (u.status !== 'missing' || !b.entries.length) delete u.later; });
     // a branch day typed whole on the old form covers the store and every car
     if (b.whole) b.units.forEach(function (u) { if (u.status === 'missing') u.status = 'whole'; });
     b.mode = b.whole ? 'whole' : b.entries.some(function (e) { return e.branchDay === true; }) ? 'split' : b.entries.length ? 'old' : 'none';
-    b.done = b.units.filter(function (u) { return u.status !== 'missing'; }).length;
+    b.done = b.units.filter(function (u) { return u.status !== 'missing' || u.later; }).length;
     b.net = computeNet_(b.entries).netCashOwed;
     b.sales = b.entries.reduce(function (s, e) { return s + Number(e.cashSales || 0) + Number(e.posSales || 0); }, 0);
     var subs = Object.create(null);
