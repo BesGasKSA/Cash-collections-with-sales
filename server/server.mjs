@@ -17,6 +17,7 @@
 //   CRON_SECRET      not needed by the built-in schedule; guards POST /cron/<job> for a manual run
 //   PORT (8080), ALLOWED_ORIGINS (comma list), MAIL_OFF=1 (log instead of send: the parallel run)
 import http from 'node:http';
+import net from 'node:net';
 import zlib from 'node:zlib';
 import { timingSafeEqual, createHash, createHmac, randomBytes } from 'node:crypto';
 import postgres from 'postgres';
@@ -25,6 +26,9 @@ import { COMMON, TABLE, SHEET_NAMES } from '../supabase/functions/api/engine/sta
 import * as bundle from '../supabase/functions/api/_gen/gs-bundle.js';
 
 const env = process.env;
+// under main.mjs: STANDBY warms up before it answers anyone, and only the one in charge keeps the timetable
+const UNDER = env.UNDER_MAIN === '1' && !!process.send, STANDBY = UNDER && env.STANDBY === '1', BOOT = Date.now();
+let inCharge = !STANDBY, retiring = false;
 const need = (k) => { if (!env[k]) { console.error('missing ' + k); process.exit(1); } return env[k]; };
 const PORT = Number(env.PORT || 8080);
 const ORIGINS = (env.ALLOWED_ORIGINS || 'https://besgasksa.github.io,http://localhost:8903,https://localhost,capacitor://localhost,http://localhost')
@@ -41,7 +45,8 @@ export const PG_TYPES = {
   jsonText114: { to: 114, from: [], serialize: asText, parse: (x) => x }
 };
 const sql = postgres(need('DATABASE_URL'), {
-  max: Number(env.PG_POOL || 8), idle_timeout: 60, connect_timeout: 15,
+  max: Number(env.PG_POOL || (UNDER ? 6 : 8)),   // the pooler takes 15 in all: two servers overlap during an update
+  idle_timeout: 60, connect_timeout: 15,
   prepare: false,               // the pooler does not keep prepared statements
   types: PG_TYPES, transform: { undefined: null }
 });
@@ -424,7 +429,7 @@ async function newspaperPdf(text) {
 // the same newspaper by email at 8 (WhatsApp.gs paperMailStart_): one PDF per language, drawn as the chat's is, sent
 // through the bridge as an attachment. Asked every quarter hour from 8 to noon and once after a start, and it sends only
 // to those who have not had today's: a failed send or a server that was down at 8 is made good, nobody gets it twice.
-let paperMailBusy = false;
+let paperMailBusy = false, paperElsewhere = false;   // elsewhere: the server this one replaced is still sending them
 async function paperMailMorning() {
   const res = { sent: 0, failed: 0, none: 0 };
   if (paperMailBusy) return Object.assign(res, { busy: true });
@@ -502,10 +507,11 @@ async function waCard(data, sig) {
 
 const server = http.createServer(async (req, res) => {
   const t0 = Date.now();
+  if (retiring) res.setHeader('Connection', 'close');   // the next request goes to the new server
   const url = new URL(req.url, 'http://x');
   try {
     if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders(req)); return res.end(); }
-    if (req.method === 'GET' && url.pathname === '/health') return send(req, res, 200, JSON.stringify({ ok: true, gs: bundle.GS_HASH }));
+    if (req.method === 'GET' && url.pathname === '/health') return send(req, res, 200, JSON.stringify({ ok: true, gs: bundle.GS_HASH, up: BOOT }));
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/exec')) {
       const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, 'doGet', 'write');
       return send(req, res, 200, contentOf(r));
@@ -660,7 +666,7 @@ const SCHEDULE = [   // [Riyadh hour, minute, job]
 ];
 let lastTick = '';
 function tick() {
-  if (env.CRON_OFF === '1') return;
+  if (env.CRON_OFF === '1' || !inCharge) return;
   const now = new Date(Date.now() + 3 * 3600e3);   // Riyadh wall clock
   const key = now.toISOString().slice(0, 16);
   if (key === lastTick) return; lastTick = key;
@@ -674,21 +680,30 @@ function tick() {
 }
 setInterval(tick, 20000);
 
-server.keepAliveTimeout = 65000;
+server.keepAliveTimeout = 130000;   // longer than Caddy keeps an idle connection (2 min): Caddy closes it, never this side under a request
 // only this machine: Caddy (VM) or Tailscale Funnel (office PC) brings the outside in over HTTPS
-server.listen(PORT, env.HOST || '127.0.0.1', () => {
+const listen = () => new Promise((ok) => server.listen(PORT, env.HOST || '127.0.0.1', () => {
   console.log('bestgas api on :' + PORT + ' (gs ' + bundle.GS_HASH + ')' + (MAIL_OFF ? ' MAIL OFF' : '') + (env.CRON_OFF === '1' ? ' CRON OFF' : ''));
-  // warm: load every table once, so the first person waits for nothing
-  runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm'))
+  ok();
+}));
+// warm: load every table once, so the first person waits for nothing
+const warmUp = () => runGs('doGet', { parameter: {} }, 'doGet', 'write').then(() => console.log('warm'));
+if (STANDBY) {
+  // beside a server that is answering: everything is loaded and worked out first, then this one takes over.
+  // A failure leaves the other in charge.
+  warmUp().then(() => warmScreens(true)).then(listen).then(() => process.send({ t: 'ready' }))
+    .catch((e) => { console.error('warm-up failed', e); process.exit(1); });
+} else {
+  listen().then(warmUp)
     .then(() => runGs('waStatus_', null, 'waStatus', 'read').then((s) => console.log('waStatus ' + JSON.stringify(s)), (e) => console.error('waStatus failed', e && e.message)))
-    .then(warmScreens).catch((e) => console.error('warm-up failed', e))
+    .then(() => warmScreens()).catch((e) => console.error('warm-up failed', e))
     .then(() => { if (env.PAPER_MAIL_NOW === '1' || (env.CRON_OFF !== '1' && riyadhHour() >= 8 && riyadhHour() < 20)) return paperMailMorning().then((r) => console.log('job paperMail done ' + JSON.stringify(r))); }).catch((e) => console.error('job paperMail failed', e));
-});
+}
 
 // After a restart the first people waited 3-12 s while every report ran cold (2026-12-03). The server now
 // opens the main screens once itself, as the first active admin, with a token it signs and never sends out.
 // Reads only; any failure is ignored. WARM_SCREENS=0 turns it off.
-async function warmScreens() {
+async function warmScreens(strict) {
   if (env.WARM_SCREENS === '0') return;
   const t0 = Date.now();
   const [u] = await sql.unsafe("select id, data->>'tokenEpoch' ep from app.users where data->>'role' = 'admin' and coalesce(data->>'active', 'true') <> 'false' order by seq limit 1");
@@ -702,13 +717,37 @@ async function warmScreens() {
   if (!token) return;
   for (const action of ['bootstrap', 'getDashboardAll', 'myPendingActions', 'missingEntryBranches', 'getInventoryLive', 'getHeldCashTrend',
     'getDashboardComparison', 'getSalesReport', 'listHandoffs', 'listEntries', 'collectionsData']) {
-    await runGs('doPost', { postData: { contents: JSON.stringify({ action, token }), type: 'text/plain' }, parameter: {} }, action, 'read').catch(() => null);
+    const open = () => runGs('doPost', { postData: { contents: JSON.stringify({ action, token }), type: 'text/plain' }, parameter: {} }, action, 'read');
+    await open().catch(() => strict ? open() : null);   // beside a working server: twice failed is not ready
   }
   console.log('screens warm in ' + (Date.now() - t0) + 'ms');
 }
 // a restart lets the saves and the WhatsApp answers already running finish first, 25 seconds at most (2026-12-28)
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
-  const closed = new Promise((ok) => server.close(ok));
-  Promise.race([Promise.all([closed, waPdfChain]), new Promise((ok) => setTimeout(ok, 25000))])
+let leaving = false;
+function leave(ms, gently) {
+  if (leaving) { if (!gently) { server.closeIdleConnections(); setTimeout(() => process.exit(0), ms); } return; } leaving = true;
+  // gently: only the door shuts. An idle connection stays until it is used once more (and told to close) or runs out:
+  // closing it here could cut a request that was just being sent on it
+  const closed = new Promise((ok) => (gently ? net.Server.prototype.close : server.close).call(server, ok));
+  const quiet = async () => { await closed; await Promise.all([waPdfChain, waAiChain, waVideoChain]); while (paperMailBusy && !paperElsewhere) await new Promise((ok) => setTimeout(ok, 500)); await waCountFlush(); };
+  Promise.race([quiet().catch(() => {}), new Promise((ok) => setTimeout(ok, ms))])
     .finally(() => sql.end({ timeout: 5 }).finally(() => process.exit(0)));
-});
+}
+if (!UNDER) for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => leave(25000));
+else {
+  // systemd signals every process of the service: main.mjs decides, and says so
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => leave(25000));
+  process.on('SIGHUP', () => {});
+  process.on('disconnect', () => { if (!leaving) leave(25000); });
+  process.on('message', (m) => {
+    if (!m) return;
+    if (m.t === 'stop') leave(25000);
+    if (m.t === 'retire') {
+      tick(); inCharge = false; retiring = true;       // this minute's jobs are done here, the next ones there
+      process.send({ t: 'retired', tick: lastTick, paper: paperMailBusy });
+      setTimeout(() => leave(280000, true), 3000);           // what is running finishes; kept connections are closed as they answer
+    }
+    if (m.t === 'go') { lastTick = m.tick || ''; if (m.paper) { paperMailBusy = true; paperElsewhere = true; } inCharge = true; tick(); console.log('in charge'); }
+    if (m.t === 'alone' && paperElsewhere) { paperMailBusy = false; paperElsewhere = false; }
+  });
+}

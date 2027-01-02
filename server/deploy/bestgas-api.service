@@ -7,7 +7,9 @@ Wants=network-online.target
 [Service]
 User=bestgas
 WorkingDirectory=/opt/bestgas/app/server
-ExecStart=/usr/bin/node --env-file=/opt/bestgas/app/server/.env server.mjs
+ExecStart=/usr/bin/node --env-file=/opt/bestgas/app/server/.env main.mjs
+# the next version takes over from the running one (server/main.mjs)
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=3
 Environment=NODE_ENV=production TZ=UTC
