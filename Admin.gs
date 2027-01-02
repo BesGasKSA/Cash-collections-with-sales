@@ -1512,6 +1512,9 @@ function saveEntity_(req, user) {
     if (kind === 'product' && !!merged.cylinder !== !!obj.cylinder && invHasMoves_(obj.id)) return { ok: false, error: 'has_stock' };
     // an inventory item with movements or sales items keeps its kind (full and empty would lose their meaning)
     if (kind === 'stock_item' && merged.kind !== obj.kind && stockItemInUse_(obj.id)) return { ok: false, error: 'has_stock' };
+    // a car or machine changed by a form or an import passes the same checks as a transfer (2027-01-02)
+    var moveErr = (kind === 'car' || kind === 'pos') ? trFormError_(kind, obj, merged) : null;
+    if (moveErr) return moveErr;
     var flightErr = inFlightError_(kind, obj, merged);
     if (flightErr) { var hc = exec_().holdsCash || {}; return { ok: false, error: flightErr, holderId: hc.userId || null, held: hc.held || null }; }
   }
@@ -1524,9 +1527,11 @@ function saveEntity_(req, user) {
   // the branch's collector before the save, to move its waiting requests
   var colBefore = kind === 'location' && req.id ? (obj.collectorUserId || branchCollector_(obj.id) || null) : null;
   var carWas = kind === 'car' && req.id ? { driverUserId: obj.driverUserId, locationId: obj.locationId, trail: obj.trail } : null;
-  if (kind === 'car') delete d.trail;
+  var posWas = kind === 'pos' && req.id ? { ownerType: obj.ownerType, ownerId: obj.ownerId, assignedUserId: obj.assignedUserId, holderName: obj.holderName, holderIqama: obj.holderIqama, trail: obj.trail } : null;
+  if (kind === 'car' || kind === 'pos') delete d.trail;
   safeOwnKeys_(d).forEach(function (k) { obj[k] = d[k]; });
   if (kind === 'car') { var trail = carTrail_(carWas, obj); if (trail) obj.trail = trail; }
+  if (kind === 'pos') { var ptrail = posTrail_(posWas, obj); if (ptrail) obj.trail = ptrail; }
   if (obj.active === undefined) obj.active = true;
   if ((kind === 'customer' || kind === 'city') && obj.name) obj.name = String(obj.name).replace(/\s+/g, ' ').trim();
   if (kind === 'customer') ['vatNumber', 'crNumber', 'postalCode', 'buildingNo', 'additionalNo'].forEach(function (k) { if (obj[k] != null) obj[k] = String(obj[k]).replace(/\s+/g, ''); });
@@ -2190,6 +2195,7 @@ function runOneTimeMigrations_() {
   backfillCodesOnce_();
   seedCostTypesOnce_();
   seedCustomerPaymentItemOnce_(); seedCompanyOnce_();
+  txNumberLater_();
   // the translations catch-up is not here: it runs from doGet only (translationsCatchUpStep_)
   // the app became Best Gas Collections; the sender name saved at setup still
   // said the old default (a name someone chose is kept)
@@ -2387,12 +2393,14 @@ function actionMeta_(req, user) {
   if (isCompanyWide_(user.role) && user.role !== 'admin' && user.role !== 'finance') {
     // the deputy, the accountant and operations see people, not their sign-in
     // names or iqama numbers (security review 2026-10-04)
-    pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
+    pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = k === 'trail' ? trailPlain_(p[k]) : p[k]; }); return o; });
+    cars = cars.map(function (x) { return x.trail ? trCopy_(x, { trail: trailPlain_(x.trail) }) : x; });
     users = users.map(function (u) { var o = {}; safeOwnKeys_(u).forEach(function (k) { if (k !== 'email' && k !== 'iqamaId' && k !== 'phone') o[k] = u[k]; }); return o; });
   }
   if (!isCompanyWide_(user.role)) {
     // holders' iqama numbers are private, and they are sign-in names
-    pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = p[k]; }); return o; });
+    pos = pos.map(function (p) { var o = {}; safeOwnKeys_(p).forEach(function (k) { if (k !== 'holderIqama') o[k] = k === 'trail' ? trailPlain_(p[k]) : p[k]; }); return o; });
+    cars = cars.map(function (x) { return x.trail ? trCopy_(x, { trail: trailPlain_(x.trail) }) : x; });
     customers = customers.map(function (c) { return { id: c.id, code: c.code, name: c.name, city: c.city, active: c.active, deliveryFees: metaRates_(c.deliveryFees), commissions: metaRates_(c.commissions), creditLimit: c.creditLimit != null ? c.creditLimit : null, contract: c.contract || null, companyId: c.companyId || null, branchName: c.branchName || '' }; });
     // non-admins get every row (ids needed for pickers/labels) but only the
     // safe columns per the reference app's rule: restrict fields, not rows.
@@ -2808,6 +2816,10 @@ function actionTraceNumber_(req, user) {
   var sheets = [SHEETS.HANDOFFS].concat(Object.keys(TX_PREFIX_)), live = [], ids = {}, needle = '"txNo":"' + no + '"';
   sheets.forEach(function (s) {
     readSheet(s).forEach(function (r) { if (String(r.txNo || '').toUpperCase() === no) { live.push(traceView_(s, r)); ids[r.id] = 1; } });
+  });
+  // a transfer lives on the car and the machines it moved
+  if (/^TRF-/.test(no)) [['car', SHEETS.CARS], ['pos', SHEETS.POS]].forEach(function (k) {
+    readSheet(k[1]).forEach(function (x) { (x.trail || []).forEach(function (r) { if (trRef_(r, no)) { live.push({ sheet: k[1], id: x.id, txNo: no, kind: 'transfer', status: '', date: r.from || '', amount: 0, voided: false, voidReason: '', voidedBy: null, voidedAt: null, locationId: x.locationId || null, by: r.by || null, code: x.code || '' }); ids[x.id] = 1; } }); });
   });
   var runs = {}, archived = [];
   readSheet(SHEETS.ARCHIVE_RUNS).forEach(function (r) { runs[r.id] = r; });

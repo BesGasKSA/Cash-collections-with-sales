@@ -60,25 +60,27 @@ function branchCollector_(locationId) {
   return c && c.collectorUserId ? c.collectorUserId : null;
 }
 
-function resolveSourceLocation_(sourceType, sourceId) {
+// `date` (2027-01-02): the branch the car or machine belonged to on that day; without one, where it is now
+function resolveSourceLocation_(sourceType, sourceId, date) {
   if (sourceType === 'store') {
     var s = getById_(SHEETS.STORES, sourceId);
     return s ? s.locationId : null;
   }
   if (sourceType === 'car') {
     var c = getById_(SHEETS.CARS, sourceId);
-    return c ? c.locationId : null;
+    return c ? trailAt_(c, date).locationId : null;
   }
   if (sourceType === 'pos') {
     var p = getById_(SHEETS.POS, sourceId);
     if (!p) return null;
+    p = trailAt_(p, date);
     if (p.ownerType === 'store') {
       var st = getById_(SHEETS.STORES, p.ownerId);
       return st ? st.locationId : null;
     }
     if (p.ownerType === 'car') {
       var cr = getById_(SHEETS.CARS, p.ownerId);
-      return cr ? cr.locationId : null;
+      return cr ? trailAt_(cr, date).locationId : null;
     }
   }
   return null;
@@ -92,8 +94,9 @@ function branchInactive_(locationId) {
   return !!(loc && loc.active === false);
 }
 
-function checkEntryScope_(user, sourceType, sourceId) {
-  var locationId = resolveSourceLocation_(sourceType, sourceId);
+function checkEntryScope_(user, sourceType, sourceId, date, at) {
+  // `at`: the branch a day being corrected is already on file at; it stays there
+  var locationId = at || resolveSourceLocation_(sourceType, sourceId, date);
   if (!locationId) return { ok: false, error: 'not_found' };
   // an inactive branch takes no transactions, from anyone (2026-11-25)
   if (branchInactive_(locationId)) return { ok: false, error: 'branch_inactive' };
@@ -122,19 +125,20 @@ function checkEntryScope_(user, sourceType, sourceId) {
   if (user.role === 'branch_worker') {
     if (sourceType !== 'pos') return { ok: false, error: 'forbidden' };
     var bwPos = getById_(SHEETS.POS, sourceId);
-    if (!bwPos || bwPos.assignedUserId !== user.id) return { ok: false, error: 'forbidden' };
+    if (!bwPos || trailAt_(bwPos, date || todayRiyadh_()).assignedUserId !== user.id) return { ok: false, error: 'forbidden' };
     return { ok: true, locationId: locationId };
   }
 
   if (user.role === 'driver') {
     if (sourceType === 'car') {
       var car = getById_(SHEETS.CARS, sourceId);
-      if (!car || car.driverUserId !== user.id) return { ok: false, error: 'forbidden' };
+      // whoever drove it that day: a transfer from tomorrow changes nothing today (2027-01-02)
+      if (!car || trailAt_(car, date || todayRiyadh_()).driverUserId !== user.id) return { ok: false, error: 'forbidden' };
       return { ok: true, locationId: locationId };
     }
     if (sourceType === 'pos') {
       var pos = getById_(SHEETS.POS, sourceId);
-      if (!pos || pos.assignedUserId !== user.id) return { ok: false, error: 'forbidden' };
+      if (!pos || trailAt_(pos, date || todayRiyadh_()).assignedUserId !== user.id) return { ok: false, error: 'forbidden' };
       return { ok: true, locationId: locationId };
     }
     return { ok: false, error: 'forbidden' };
@@ -464,7 +468,7 @@ function checkDepositSlip_(r, user, locationId, freed) {
   // `freed`: entries this same request cancels and replaces, whose slip is free again
   if (!ph || ph.uploadedBy !== user.id || (ph.usedBy && !(freed && freed[ph.usedBy]))) return 'invalid_photo';
   var devices = readSheet(SHEETS.POS).filter(function (m) {
-    return m.active !== false && resolveSourceLocation_('pos', m.id) === locationId;
+    return m.active !== false && resolveSourceLocation_('pos', m.id, r.date) === locationId;
   });
   // A day entered for the branch itself (2026-10-01) may bank one الموازنة for
   // all its devices together: no device named means the branch as a whole. A
@@ -921,7 +925,7 @@ function dayGuard_(req, rows, r) {
 }
 function actionCreateEntry_(req, user) {
   if (!req.date || !req.sourceType || !req.sourceId) return { ok: false, error: 'source_required' };
-  var scope = checkEntryScope_(user, req.sourceType, req.sourceId);
+  var scope = checkEntryScope_(user, req.sourceType, req.sourceId, req.date);
   if (!scope.ok) return { ok: false, error: scope.error };
   var again = savedSubmission_(req.submissionId).filter(function (e) { return e.enteredBy === user.id; });
   if (again.length) return { ok: true, already: true, entry: again[0] };
@@ -1042,7 +1046,7 @@ function actionImportEntries_(req, user) {
       results.push({ row: i, ok: false, error: 'source_required' });
       continue;
     }
-    var scope = checkEntryScope_(user, r.sourceType, r.sourceId);
+    var scope = checkEntryScope_(user, r.sourceType, r.sourceId, r.date, bd && bd.onFile && bd.onFile[r.sourceType + ':' + r.sourceId] ? bd.locationId : null);
     if (!scope.ok) {
       results.push({ row: i, ok: false, error: scope.error });
       continue;
@@ -1156,8 +1160,8 @@ function branchDayUser_(user) { return user.role === 'cluster_manager' || (user.
 // the branch a branch manager enters for, the same one checkEntryScope_ lets them enter
 function branchDayOwnStore_(user) { var s = user.role === 'store_manager' ? storeOfManager_(user.id) : null; return s ? s.locationId : ''; }
 // the store or car a source belongs to: a POS device is part of what it is mounted on
-function dayUnitOf_(sourceType, sourceId, posMap) {
-  if (sourceType === 'pos') { var p = posMap[sourceId]; if (p && p.ownerId) return p.ownerType + ':' + p.ownerId; }
+function dayUnitOf_(sourceType, sourceId, posMap, date) {
+  if (sourceType === 'pos') { var p = trailAt_(posMap[sourceId], date); if (p && p.ownerId) return p.ownerType + ':' + p.ownerId; }
   return sourceType + ':' + sourceId;
 }
 // what makes a store or a car 'entered': its own sales. The branch's credit rides on the store row and
@@ -1170,11 +1174,11 @@ function branchDayIndex_(date, ignore) {
 function branchDayClash_(day, split, r, locationId) {
   var sells = split ? Number(r.cashSales || 0) > 0 || Number(r.posSales || 0) > 0 || Number(r.qty || 0) > 0 : entryHasSales_(r);
   if (!sells && !(split && r.noSales === true)) return null;
-  var unit = dayUnitOf_(r.sourceType, r.sourceId, day.pos);
+  var unit = dayUnitOf_(r.sourceType, r.sourceId, day.pos, r.date);
   for (var i = 0; i < day.rows.length; i++) {
     var e = day.rows[i], code = null;
     if (!split && e.branchDay !== true) continue; // two entries of the old kind: the old rules
-    if (dayUnitOf_(e.sourceType, e.sourceId, day.pos) === unit) code = split && e.branchDay !== true && e.sourceType === 'store' ? 'branch_day_whole' : 'day_already_entered';
+    if (dayUnitOf_(e.sourceType, e.sourceId, day.pos, e.date) === unit) code = split && e.branchDay !== true && e.sourceType === 'store' ? 'branch_day_whole' : 'day_already_entered';
     else if (split && e.branchDay !== true && e.sourceType === 'store' && e.locationId === locationId) code = 'branch_day_whole';
     else if (!split && r.sourceType === 'store' && e.locationId === locationId) code = 'branch_day_split';
     if (code) return { ok: false, error: code, existingTxNo: e.txNo || '', existingId: e.id, enteredBy: e.enteredBy };
@@ -1219,7 +1223,8 @@ function branchDayPlan_(req, rows, user) {
     var plan = voidPlan_(old.map(function (e) { return e.id; }), user);
     if (!plan.ok) return plan;
     bd.replace = plan; bd.correctedFrom = old[0].txNo || ''; bd.freed = Object.create(null);
-    old.forEach(function (e) { bd.freed[e.id] = true; });
+    bd.onFile = Object.create(null);
+    old.forEach(function (e) { bd.freed[e.id] = true; bd.onFile[e.sourceType + ':' + e.sourceId] = true; });
   }
   var seen = Object.create(null);
   rows.forEach(function (r) { var k = r.sourceType + ':' + r.sourceId, s = seen[k] || (seen[k] = {}); if (r.noSales === true) s.none = (s.none || 0) + 1; if (Number(r.cashSales || 0) > 0 || Number(r.posSales || 0) > 0 || Number(r.qty || 0) > 0) s.sales = true; });
@@ -1275,7 +1280,7 @@ function branchDayRowError_(bd, r, locationId) {
   if (Number(r.bankTransferAmount || 0) > 0 && r.bankTransferKind !== 'normal' && r.bankTransferKind !== 'channel') return 'invalid_transfer_kind';
   // the الموازنة of a store or a car names one of its own devices; one with no device on file may name any of the branch's
   if (Number(r.directDepositAmount || 0) > 0 && r.directDepositPosId) {
-    var mine = readSheet(SHEETS.POS).filter(function (m) { return m.active !== false && m.ownerType === r.sourceType && m.ownerId === r.sourceId; });
+    var mine = readSheet(SHEETS.POS).filter(function (m) { var o = trailAt_(m, r.date); return m.active !== false && o.ownerType === r.sourceType && o.ownerId === r.sourceId; });
     if (mine.length && !mine.some(function (m) { return m.id === r.directDepositPosId; })) return 'deposit_pos_mismatch';
   }
   return null;
@@ -1305,13 +1310,14 @@ function branchDayPartial_(date) {
   readSheet(SHEETS.ENTRIES).forEach(function (e) {
     if (e.voided || e.date !== date) return;
     if (e.branchDay === true) split[e.locationId] = true; else if (e.sourceType === 'store' && entryHasSales_(e)) whole[e.locationId] = true;
-    if (unitSold_(e) || e.noSales === true) done[dayUnitOf_(e.sourceType, e.sourceId, pos)] = true;
+    if (unitSold_(e) || e.noSales === true) done[dayUnitOf_(e.sourceType, e.sourceId, pos, e.date)] = true;
   });
   var miss = Object.create(null);
   function look(type, s) {
-    if (s.active === false || s.sells === false || !split[s.locationId] || whole[s.locationId] || done[type + ':' + s.id]) return;
+    var at = trailAt_(s, date).locationId;
+    if (s.active === false || s.sells === false || !split[at] || whole[at] || done[type + ':' + s.id]) return;
     if (s.createdAt) { var made = new Date(s.createdAt); if (!isNaN(made.getTime()) && riyadhDayOf_(made) > date) return; }
-    (miss[s.locationId] || (miss[s.locationId] = [])).push({ type: type, id: s.id });
+    (miss[at] || (miss[at] = [])).push({ type: type, id: s.id });
   }
   readSheet(SHEETS.STORES).forEach(function (s) { look('store', s); });
   readSheet(SHEETS.CARS).forEach(function (s) { look('car', s); });
@@ -1345,7 +1351,7 @@ function actionBranchDayStatus_(req, user) {
     by[l.id] = b; branches.push(b);
   });
   function unit(type, s) {
-    var b = by[s.locationId]; if (!b || s.active === false || s.sells === false) return;
+    var b = by[trailAt_(s, date).locationId]; if (!b || s.active === false || s.sells === false) return;
     var u = { type: type, id: s.id, status: 'missing', sales: 0, qty: 0, lines: 0, txNo: '' };
     units[type + ':' + s.id] = u; b.units.push(u);
   }
@@ -1369,7 +1375,7 @@ function actionBranchDayStatus_(req, user) {
     if (e.branchDay !== true && e.sourceType === 'store' && entryHasSales_(e)) b.whole = b.whole || e;
     if (e.consumedBy) hand[e.consumedBy] = 1;
     // a car moved since then keeps its day on the branch it was entered at
-    var k = dayUnitOf_(e.sourceType, e.sourceId, posMap), u = units[k];
+    var k = dayUnitOf_(e.sourceType, e.sourceId, posMap, e.date), u = units[k];
     if (!u || b.units.indexOf(u) < 0) {
       if (!unitSold_(e) && e.noSales !== true) return;
       u = b.units.filter(function (x) { return x.type + ':' + x.id === k; })[0];
@@ -1832,7 +1838,7 @@ function createCollectorHandoff_(req, user) {
 // POS day must go through his own handover like a car day).
 function entryCarId_(e, posById) {
   if (e.sourceType === 'car') return e.sourceId;
-  if (e.sourceType === 'pos') { var p = posById[e.sourceId]; if (p && p.ownerType === 'car') return p.ownerId; }
+  if (e.sourceType === 'pos') { var p = trailAt_(posById[e.sourceId], e.date); if (p && p.ownerType === 'car') return p.ownerId; }
   return null;
 }
 // Whose cash an open day entry is (one rule for the three requests that sweep them, 2027): what the
@@ -1843,20 +1849,24 @@ function posById_() { var m = {}; readSheet(SHEETS.POS).forEach(function (p) { m
 function createCarHandoff_(req, user) {
   var car = getById_(SHEETS.CARS, req.carId);
   if (!car) return { ok: false, error: 'not_found' };
-  if (user.role !== 'admin' && (user.role !== 'driver' || car.driverUserId !== user.id)) {
-    return { ok: false, error: 'forbidden' };
+  if (user.role !== 'admin' && user.role !== 'driver') return { ok: false, error: 'forbidden' };
+  // Each day's cash belongs to who drove the car that day and goes to the branch it was sold at, so a transfer
+  // in between never sends it to the new branch or puts it on the new driver (2027-01-02). The oldest goes first.
+  var today = todayRiyadh_(), posMap = posById_(), held = readSheet(SHEETS.ENTRIES).filter(function (e) { return entryCarId_(e, posMap) === car.id && !e.consumedBy && !e.voided; })
+    .filter(function (e) { var l = getById_(SHEETS.LOCATIONS, e.locationId), k = l && l.clusterId ? getById_(SHEETS.CLUSTERS, l.clusterId) : null; return !areaManagersEntry_(e, k); })
+    .sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+  function who(e) { return trailAt_(car, e.date).driverUserId || ''; }
+  if (user.role === 'driver') {
+    held = held.filter(function (e) { return who(e) === user.id; });
+    if (!held.length && trailAt_(car, today).driverUserId !== user.id) return { ok: false, error: 'forbidden' };
   }
-
-  var location = getById_(SHEETS.LOCATIONS, car.locationId);
+  var first = held[0], holder = first ? who(first) : trailAt_(car, today).driverUserId;
+  var location = getById_(SHEETS.LOCATIONS, first ? first.locationId : trailAt_(car, today).locationId);
   if (!location) return { ok: false, error: 'not_found' };
   var store = storeOfLocation_(location.id);
   if (!store || !store.storeManagerUserId) return { ok: false, error: 'no_store_manager' };
   if (store.storeManagerUserId === user.id) return { ok: false, error: 'conflict_of_interest' };
-
-  var posMap = posById_(), carArea = location.clusterId ? getById_(SHEETS.CLUSTERS, location.clusterId) : null;
-  var entries = readSheet(SHEETS.ENTRIES).filter(function (e) {
-    return entryCarId_(e, posMap) === car.id && !e.consumedBy && !e.voided && !areaManagersEntry_(e, carArea);
-  });
+  var entries = held.filter(function (e) { return e.locationId === location.id && who(e) === holder; });
   if (!entries.length) return { ok: false, error: 'no_entries' };
   var totals = computeNet_(entries);
   if (totals.netCashOwed <= 0) return { ok: false, error: 'nothing_owed' };
@@ -1865,7 +1875,7 @@ function createCarHandoff_(req, user) {
     id: Utilities.getUuid(),
     kind: 'car_to_location',
     // the driver holds this cash, whoever pressed the button
-    fromUserId: user.role === 'admin' ? car.driverUserId : user.id,
+    fromUserId: user.role === 'admin' ? holder : user.id,
     createdBy: user.id,
     toUserId: store.storeManagerUserId,
     locationId: location.id,
@@ -2136,13 +2146,13 @@ function resendError_(prior, cluster, user) {
 // actions too, a real widening of authority that would stay live even with
 // this feature's toggle off (checkEntryScope_ has no knowledge of the
 // config flag).
-function checkClusterBulkEntryScope_(user, clusterId, sourceType, sourceId) {
+function checkClusterBulkEntryScope_(user, clusterId, sourceType, sourceId, date) {
   if (!areaManagerBulkUploadEnabled_()) return { ok: false, error: 'feature_disabled' };
   if (user.role !== 'cluster_manager' && user.role !== 'admin') return { ok: false, error: 'forbidden' };
   if (user.role === 'cluster_manager' && !clusterManagerOwnsCluster_(user.id, clusterId)) {
     return { ok: false, error: 'forbidden' };
   }
-  var locationId = resolveSourceLocation_(sourceType, sourceId);
+  var locationId = resolveSourceLocation_(sourceType, sourceId, date);
   if (!locationId) return { ok: false, error: 'not_found' };
   var loc = getById_(SHEETS.LOCATIONS, locationId);
   if (!loc || loc.clusterId !== clusterId) return { ok: false, error: 'forbidden' };
@@ -2203,7 +2213,7 @@ function actionBulkSubmitAreaBatch_(req, user) {
       errors.push({ row: i, error: 'source_required' });
       continue;
     }
-    var scope = checkClusterBulkEntryScope_(user, cluster.id, r.sourceType, r.sourceId);
+    var scope = checkClusterBulkEntryScope_(user, cluster.id, r.sourceType, r.sourceId, r.date);
     if (!scope.ok) {
       errors.push({ row: i, error: scope.error });
       continue;
@@ -4747,9 +4757,9 @@ function actionMyPendingActions_(req, user) {
     if (rs.count && rs.amount > 0) add('send_ready', rs);
   } else if (user.role === 'driver') {
     var myCars = {};
-    readSheet(SHEETS.CARS).forEach(function (c) { if (c.driverUserId === user.id) myCars[c.id] = true; });
+    readSheet(SHEETS.CARS).forEach(function (c) { myCars[c.id] = c; });
     var pm = posById_();
-    var ownD = openEntries_().filter(function (e) { var cid = entryCarId_(e, pm); return cid && myCars[cid]; });
+    var ownD = openEntries_().filter(function (e) { var cid = entryCarId_(e, pm); return cid && myCars[cid] && trailAt_(myCars[cid], e.date).driverUserId === user.id; });
     if (ownD.length) {
       var net = computeNet_(ownD).netCashOwed;
       if (net > 0) add('car_handover', { count: ownD.length, amount: net, since: ownD.map(function (e) { return e.createdAt; }).filter(Boolean).sort()[0] });
@@ -5029,7 +5039,7 @@ function jrOpenKey_(c, e) {
   if (!c.posMap) c.posMap = posById_();
   var store = c.storeByLoc[e.locationId], loc = c.locById[e.locationId], area = loc ? c.clusterById[loc.clusterId] : null;
   var carId = entryCarId_(e, c.posMap);
-  if (carId && !(store && e.enteredBy === store.storeManagerUserId)) return { k: 'open_car', to: c.carById[carId] ? c.carById[carId].driverUserId : e.enteredBy };
+  if (carId && !(store && e.enteredBy === store.storeManagerUserId)) return { k: 'open_car', to: c.carById[carId] ? trailAt_(c.carById[carId], e.date).driverUserId : e.enteredBy };
   if (area && e.enteredBy === area.clusterManagerUserId) return { k: 'open_area', to: area.clusterManagerUserId };
   return { k: 'open_branch', to: store ? store.storeManagerUserId : null };
 }
@@ -5214,11 +5224,13 @@ function actionSalesReport_(req, user) {
   // The person behind the source (a car's driver, a POS machine's holder),
   // which is a different question from who typed the entry in.
   if (req.driverUserId) {
-    var myCars = readSheet(SHEETS.CARS).filter(function (c) { return c.driverUserId === req.driverUserId; }).map(function (c) { return c.id; });
-    var myPos = readSheet(SHEETS.POS).filter(function (p) { return p.assignedUserId === req.driverUserId; }).map(function (p) { return p.id; });
+    // who drove the car or carried the machine on that day, not who does now
+    var drvCar = Object.create(null), drvPos = posById_();
+    readSheet(SHEETS.CARS).forEach(function (c) { drvCar[c.id] = c; });
     entries = entries.filter(function (e) {
-      return (e.sourceType === 'car' && myCars.indexOf(e.sourceId) >= 0) ||
-        (e.sourceType === 'pos' && myPos.indexOf(e.sourceId) >= 0);
+      var x = e.sourceType === 'car' ? drvCar[e.sourceId] : e.sourceType === 'pos' ? drvPos[e.sourceId] : null;
+      if (!x) return false;
+      x = trailAt_(x, e.date); return (e.sourceType === 'car' ? x.driverUserId : x.assignedUserId) === req.driverUserId;
     });
   }
 
@@ -5668,6 +5680,7 @@ function actionListAudit_(req, user) {
   var act = req.auditAction ? String(req.auditAction) : '';
   var names = {};
   if (text) readSheet(SHEETS.USERS).forEach(function (u) { names[u.id] = String(u.name || ''); });
+  var refIds = idsOfRef_(text); // a transaction's number finds what was done to it
   var rows = readSheet(SHEETS.AUDIT);
   var total = rows.length;
   rows = rows.filter(function (a) {
@@ -5678,7 +5691,7 @@ function actionListAudit_(req, user) {
     if (act && a.action !== act) return false;
     if (text) {
       var hay = [a.action, names[a.userId] || '', a.detail, String(a.at || '').slice(0, 19)].join(' ').toLowerCase();
-      if (hay.indexOf(text) < 0) return false;
+      if (hay.indexOf(text) < 0 && !refIds.some(function (x) { return hay.indexOf(x) >= 0; })) return false;
     }
     return true;
   });
@@ -5687,7 +5700,7 @@ function actionListAudit_(req, user) {
   rows.sort(function (a, b) { return oldFirst ? new Date(a.at) - new Date(b.at) : new Date(b.at) - new Date(a.at); });
   var limit = Number(req.limit);
   if (limit > 0) rows = rows.slice(0, Math.min(Math.floor(limit), 2000));
-  return { ok: true, audit: rows, matched: matched, total: total };
+  return { ok: true, audit: rows, matched: matched, total: total, refs: req.refs === true ? refsOf_(rows.map(function (a) { return a.detail; })) : undefined };
 }
 
 // ---------- Search everything (2026-10-19) ----------

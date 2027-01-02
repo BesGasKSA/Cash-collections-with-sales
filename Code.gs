@@ -455,7 +455,9 @@ var TX_PREFIX_ = {
   daily_entries: 'DAY', area_bulk_batches: 'ABU', inventory_moves: 'STM', bank_statement_lines: 'BST',
   risk_items: 'RSK', cost_lines: 'CSL', product_costs: 'PCH', rate_changes: 'RCH', entry_photos: 'PHO',
   customer_payments: 'CPY', sales_invoices: 'INV', stock_counts: 'CNT',
-  quotations: 'QT', contracts: 'CON'
+  quotations: 'QT', contracts: 'CON',
+  // an answer that no purchase came, an import of base records, an archive run (2027-01-02)
+  purchase_days: 'PUD', base_batches: 'IMP', archive_runs: 'ARC'
 };
 var TX_HANDOFF_PREFIX_ = { car_to_location: 'HCB', location_to_cluster: 'HBA', cluster_to_collector: 'HAC', collector_to_collector: 'HCC', deposit: 'DEP' };
 var TX_FLAG_ = 'TX_NUMBERED_V1';
@@ -495,6 +497,37 @@ function txStamp_(name, obj) {
     return;
   }
   obj.txNo = txNext_(prefix, txYearOf_(obj));
+}
+// The three record types numbered since 2027-01-02: what was saved before gets its number once, oldest first.
+function txNumberLater_() {
+  if (!scriptProps_()[TX_FLAG_]) return;
+  runOnce_('TX_NUMBERED_V2', function () {
+    var lock = scriptLock_(); lock.waitLock(30000);
+    try {
+      freshenExec_();
+      [SHEETS.PURCHASE_DAYS, SHEETS.BASE_BATCHES, SHEETS.ARCHIVE_RUNS].forEach(function (name) {
+        readSheet(name).filter(function (o) { return !o.txNo; }).sort(function (a, b) { return String(a.at || a.date || '').localeCompare(String(b.at || b.date || '')); })
+          .forEach(function (o) { var x = Object.assign({}, o); x.txNo = txNext_(TX_PREFIX_[name], String(x.at || x.date || new Date().toISOString()).slice(0, 4)); writeRow(name, x); });
+      });
+    } finally { try { lock.releaseLock(); } catch (e) {} }
+  });
+}
+// What the ids in some text stand for: each transaction's number, each record's code (the audit log shows them)
+function refsOf_(texts) {
+  var want = Object.create(null), out = {}, re = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, left = 0;
+  texts.forEach(function (x) { (String(x || '').match(re) || []).forEach(function (id) { if (!want[id]) { want[id] = true; left++; } }); });
+  if (!left) return out;
+  var names = [SHEETS.ENTRIES, SHEETS.HANDOFFS].concat(Object.keys(TX_PREFIX_).filter(function (n) { return n !== SHEETS.ENTRIES; }), Object.keys(CODE_PREFIX_).map(codeSheet_));
+  names.some(function (n) { readSheetRO_(n).forEach(function (o) { var no = o.txNo || o.code; if (no && want[o.id] && !hasOwn_(out, o.id)) { out[o.id] = no; left--; } }); return left <= 0; });
+  return out;
+}
+// the ids behind a number typed in a search
+function idsOfRef_(no) {
+  var out = [];
+  if (!/^[a-z]{2,4}-[0-9-]{3,}$/i.test(no)) return out;
+  no = no.toUpperCase();
+  [SHEETS.HANDOFFS].concat(Object.keys(TX_PREFIX_), Object.keys(CODE_PREFIX_).map(codeSheet_)).forEach(function (n) { readSheetRO_(n).forEach(function (o) { if (String(o.txNo || o.code || '').toUpperCase() === no) out.push(o.id); }); });
+  return out;
 }
 function isTxSheet_(name) { return name === SHEETS.HANDOFFS || hasOwn_(TX_PREFIX_, name); }
 // Numbers every transaction saved before numbers existed: one read and one write
@@ -1381,6 +1414,8 @@ function route_(req) {
     // plus clusters. One generic save/delete pair per entity kind so every
     // level (including reassigning a POS device to a different driver) goes
     // through the same reviewed path.
+    transfer: function () { return dryRun_(req) ? actionTransfer_(req, user) : withMeta_(withCashLock_(function () { return actionTransfer_(req, user); }), req, user); },
+    undoTransfer: function () { return withMeta_(withCashLock_(function () { return actionUndoTransfer_(req, user); }), req, user); },
     adminSaveEntity: function () { return withMeta_(actionAdminSaveEntity_(req, user), req, user); },
     adminDeleteEntity: function () { return withMeta_(actionAdminDeleteEntity_(req, user), req, user); },
     adminImportCustomers: function () { return withMeta_(actionAdminImportCustomers_(req, user), req, user); },

@@ -713,7 +713,7 @@ function costUnitOf_(e, posById, known) {
   var k = null;
   if (e.sourceType === 'store' || e.sourceType === 'car') k = e.sourceType + ':' + e.sourceId;
   else if (e.sourceType === 'pos') {
-    var p = posById[e.sourceId];
+    var p = trailAt_(posById[e.sourceId], e.date);
     if (p && (p.ownerType === 'store' || p.ownerType === 'car') && p.ownerId) k = p.ownerType + ':' + p.ownerId;
   }
   return k && known[k] ? k : 'none:' + (e.locationId || '');
@@ -726,6 +726,15 @@ function costMaps_() {
   return m;
 }
 
+// The branches a car stood at over some days, each with its share of them: a car that moved leaves the cost of the
+// days before at the branch it left (2027-01-02). null for a car that stayed in one place, as nearly all do.
+function carShares_(car, from, n) {
+  var t = car && Array.isArray(car.trail) ? car.trail : null;
+  if (!t || t.length < 2 || t.every(function (r) { return r.locationId === car.locationId; })) return null;
+  var by = Object.create(null);
+  for (var i = 0; i < n; i++) { var at = trailAt_(car, costDateAdd_(from, i)).locationId || car.locationId; by[at] = (by[at] || 0) + 1 / n; }
+  return by;
+}
 // ---------- the monthly expenses report ----------
 // Every cost line month by month, with the branch, area and city it sits
 // under, plus what the day entries show was paid out of the takings and the
@@ -743,7 +752,8 @@ function actionCostReport_(req, user) {
   var maps = costMaps_(), typeById = Object.create(null);
   readSheet(SHEETS.COST_TYPES).forEach(function (t) { typeById[t.id] = t; });
   function place(row) {
-    var locId = row.centreType === 'location' ? row.centreId : (row.centreType === 'car' || row.centreType === 'store') ? maps.unitLoc[row.centreType + ':' + row.centreId] : null;
+    var at = row.at; delete row.at;
+    var locId = at ? at : row.centreType === 'location' ? row.centreId : (row.centreType === 'car' || row.centreType === 'store') ? maps.unitLoc[row.centreType + ':' + row.centreId] : null;
     var loc = locId ? maps.locById[locId] : null;
     row.locationId = loc ? loc.id : null;
     row.clusterId = loc ? (loc.clusterId || null) : row.centreType === 'cluster' ? row.centreId : null;
@@ -757,8 +767,17 @@ function actionCostReport_(req, user) {
     var total = amounts.reduce(function (x, y) { return x + y; }, 0);
     if (!total) return;
     var t = typeById[l.typeId] || {};
-    rows.push(place({ source: 'line', lineId: l.id, centreType: l.centreType, centreId: l.centreId, typeId: l.typeId, group: t.group || 'operations', nature: t.nature || 'fixed',
+    var parts = [{ loc: null, amounts: amounts, total: total }];
+    if (l.centreType === 'car') {
+      var car = maps.unitRow['car:' + l.centreId], split = Object.create(null), moved = false;
+      amounts.forEach(function (a, i) { var sh = a ? carShares_(car, months[i] + '-01', costDaysIn_(months[i])) : null; if (sh) moved = true; else if (a) { sh = Object.create(null); sh[maps.unitLoc['car:' + l.centreId]] = 1; }
+        Object.keys(sh || {}).forEach(function (k) { (split[k] || (split[k] = months.map(function () { return 0; })))[i] += a * sh[k]; }); });
+      if (moved) parts = Object.keys(split).map(function (k) { var am = split[k].map(function (v) { return Math.round(v * 100) / 100; }); return { loc: k, amounts: am, total: am.reduce(function (x, y) { return x + y; }, 0) }; });
+    }
+    parts.forEach(function (pt) { amounts = pt.amounts; total = pt.total;
+    rows.push(place({ at: pt.loc, source: 'line', lineId: l.id, centreType: l.centreType, centreId: l.centreId, typeId: l.typeId, group: t.group || 'operations', nature: t.nature || 'fixed',
       label: l.label || '', employeeUserId: l.employeeUserId || null, oneOff: !!l.oneOff, depreciation: !!l.asset, amounts: amounts, total: Math.round(total * 100) / 100 }));
+    });
   });
   // from the day entries: paid out of the takings (by expense item) and commissions
   var from = mf + '-01', to = mt + '-' + costDaysIn_(mt), mIdx = Object.create(null), extra = Object.create(null);
@@ -770,7 +789,7 @@ function actionCostReport_(req, user) {
     var uk = costUnitOf_(e, maps.posById, maps.unitRow), sep = uk.indexOf(':');
     var ct = uk.slice(0, sep) === 'none' ? 'location' : uk.slice(0, sep), cid = uk.slice(sep + 1);
     // a car's day at a branch it has since left: the cost stays with that branch
-    if (e.branchDay === true && ct === 'car' && e.locationId && maps.unitLoc[uk] && maps.unitLoc[uk] !== e.locationId) { ct = 'location'; cid = e.locationId; uk = 'none:' + cid; }
+    if (ct === 'car' && e.locationId && maps.unitLoc[uk] && maps.unitLoc[uk] !== e.locationId) { ct = 'location'; cid = e.locationId; uk = 'none:' + cid; }
     function add(source, itemId, amt) {
       var k = source + '|' + uk + '|' + (itemId || '');
       if (!extra[k]) extra[k] = place({ source: source, lineId: null, centreType: ct, centreId: cid, typeId: null, expenseItemId: itemId || null, group: 'operations', nature: 'variable',
@@ -870,7 +889,7 @@ function profitCompute_(from, to, basis, vatIncl, bucket, opts) {
     if (e.voided || !e.date || e.date < from || e.date > to) return;
     var homeKey = costUnitOf_(e, maps.posById, maps.unitRow), b = bIdx[byMonth ? e.date.slice(0, 7) : e.date];
     // a car that changed branch keeps the days it was entered at the old one (branch days carry their branch, 2027)
-    if (e.branchDay === true && e.sourceType === 'car' && e.locationId && maps.unitLoc[homeKey] && maps.unitLoc[homeKey] !== e.locationId) homeKey += '@' + e.locationId;
+    if (homeKey.indexOf('car:') === 0 && e.locationId && maps.unitLoc[homeKey] && maps.unitLoc[homeKey] !== e.locationId) homeKey += '@' + e.locationId;
     // VAT inside the prices at the rate the day was saved with
     var div = vatIncl ? 1 + entryVatRate_(e, vatHist) : 1;
     // a discount (2026-10-07) is revenue not earned: sales are recorded at full price, the discount comes off
@@ -961,9 +980,16 @@ function profitCompute_(from, to, basis, vatIncl, bucket, opts) {
     if (b) estBasis[s.month] = b;
   });
   var pools = [];
-  function placeCost(l, ser, total, est) {
+  function placeCost(l, ser, total, est, key) {
+    if (l.centreType === 'car' && !key) {
+      var cr = maps.unitRow['car:' + l.centreId], parts = Object.create(null), any = false;
+      ser.forEach(function (v, i) { if (!v) return; var s0 = byMonth ? (buckets[i] + '-01' < from ? from : buckets[i] + '-01') : buckets[i], e0 = byMonth ? buckets[i] + '-' + ('0' + costDaysIn_(buckets[i])).slice(-2) : s0; if (e0 > to) e0 = to;
+        var sh = carShares_(cr, s0, costDaysBetween_(s0, e0)); if (sh) any = true; else return;
+        Object.keys(sh).forEach(function (k) { (parts[k] || (parts[k] = zeros()))[i] += v * sh[k]; }); });
+      if (any) { Object.keys(parts).forEach(function (k) { placeCost(l, parts[k], parts[k].reduce(function (x, y) { return x + y; }, 0), est, 'car:' + l.centreId + (k === cr.locationId ? '' : '@' + k)); }); return; }
+    }
     if (l.centreType === 'car' || l.centreType === 'store' || l.centreType === 'channel') {
-      var u = unit(l.centreType + ':' + l.centreId), g = COST_GROUP_FIELD_[(typeById[l.typeId] || {}).group] || 'fixedOperations';
+      var u = unit(key || l.centreType + ':' + l.centreId), g = COST_GROUP_FIELD_[(typeById[l.typeId] || {}).group] || 'fixedOperations';
       u.touched = true; u.T.fixed += total; u.T[g] += total; costAddType_(u, g, l.typeId, total); tmSer(u, g, l.typeId, ser, 1);
       if (est) u.T.estimated += total;
       if (l.asset || (typeById[l.typeId] || {}).depreciation) { costAddType_(u, 'dep', l.typeId, total); tmSer(u, 'dep', l.typeId, ser, 1); }

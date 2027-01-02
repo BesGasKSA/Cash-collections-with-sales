@@ -354,7 +354,7 @@ function actionBaseRecordsApply_(req, user) {
       }
       var before = null, after = {};
       if (cur) before = {};
-      Object.keys(a).concat(it.kind === 'car' ? ['trail'] : []).forEach(function (k) { if (cur) before[k] = hasOwn_(cur, k) ? cur[k] : null; after[k] = baseVal_(saved[k]); });
+      Object.keys(a).concat(it.kind === 'car' || it.kind === 'pos' ? ['trail'] : []).forEach(function (k) { if (cur) before[k] = hasOwn_(cur, k) ? cur[k] : null; after[k] = baseVal_(saved[k]); });
       changes.push({ kind: it.kind, id: saved.id, name: it.name, created: !cur, before: before, after: after });
       if (!cur) made.push(saved.id);
       return { ok: true, id: saved.id };
@@ -426,7 +426,7 @@ function actionBaseRecordsUndo_(req, user) {
 function actionBaseRecordsList_(req, user) {
   requireAdmin_(user);
   return { ok: true, batches: baseBatches_().slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 30).map(function (b) {
-    return { id: b.id, at: b.at, by: b.by, file: b.file, rows: b.rows, changed: b.changes.length, created: b.changes.filter(function (c) { return c.created; }).length, failed: b.failed || [], left: b.left || 0, undoneAt: b.undoneAt || null, undoneBy: b.undoneBy || null, undoReason: b.undoReason || '' };
+    return { id: b.id, txNo: b.txNo || '', at: b.at, by: b.by, file: b.file, rows: b.rows, changed: b.changes.length, created: b.changes.filter(function (c) { return c.created; }).length, failed: b.failed || [], left: b.left || 0, undoneAt: b.undoneAt || null, undoneBy: b.undoneBy || null, undoReason: b.undoReason || '' };
   }) };
 }
 // A car's own dated story: who drove it and at which branch, from which day (saveEntity_ writes it)
@@ -434,7 +434,264 @@ function carTrail_(before, after) {
   var t = (before && Array.isArray(before.trail) ? before.trail : []).slice(), today = todayRiyadh_(), same = before && String(before.driverUserId || '') === String(after.driverUserId || '') && String(before.locationId || '') === String(after.locationId || '');
   if (same) return t.length ? t : undefined;
   if (before && !t.length) t.push({ from: '', driverUserId: before.driverUserId || '', locationId: before.locationId || '' });
-  if (t.length && t[t.length - 1].from === today) t.pop();
-  t.push({ from: today, driverUserId: after.driverUserId || '', locationId: after.locationId || '' });
+  var was = t.length && t[t.length - 1].from === today ? t.pop() : null, row = { from: today, driverUserId: after.driverUserId || '', locationId: after.locationId || '' };
+  if (was && (was.tid || was.was)) row.was = was; // a transfer under an edit keeps its number
+  t.push(row);
   return t.slice(-60);
+}
+// the same for a POS machine: what it sat on and who carried it
+function posTrail_(before, after) {
+  var ks = ['ownerType', 'ownerId', 'assignedUserId', 'holderName', 'holderIqama'], pick = function (x, from) { var o = { from: from }; ks.forEach(function (k) { o[k] = x[k] || ''; }); return o; };
+  var t = (before && Array.isArray(before.trail) ? before.trail : []).slice(), today = todayRiyadh_();
+  if (before && ks.every(function (k) { return String(before[k] || '') === String(after[k] || ''); })) return t.length ? t : undefined;
+  if (before && !t.length) t.push(pick(before, ''));
+  var was = t.length && t[t.length - 1].from === today ? t.pop() : null, row = pick(after, today);
+  if (was && (was.tid || was.was)) row.was = was; // a transfer under an edit keeps its number
+  t.push(row);
+  return t.slice(-60);
+}
+// the history as it goes to people who may not see ID numbers: the days and places, without the numbers or the reasons
+function trailPlain_(t) { return Array.isArray(t) ? t.map(function (r) { var o = {}; ['from', 'locationId', 'driverUserId', 'ownerType', 'ownerId', 'assignedUserId', 'holderName', 'ref'].forEach(function (k) { if (hasOwn_(r, k)) o[k] = r[k]; }); return o; }) : t; }
+// A form or an import that moves a car or a machine: refused where a transfer would be
+function trFormError_(kind, rec, after) {
+  var ks = TR_KEYS_[kind], today = todayRiyadh_(), t = Array.isArray(rec.trail) ? rec.trail : [];
+  if (!ks.some(function (k) { return String(rec[k] || '') !== String(after[k] || ''); })) return null;
+  if (t.length && t[t.length - 1].from > today) return { ok: false, error: 'transfer_before_last', date: t[t.length - 1].from };
+  var place = kind === 'car' ? ['locationId'] : ['ownerType', 'ownerId'];
+  if (!place.some(function (k) { return rec[k] && String(rec[k]) !== String(after[k] || ''); })) return null;
+  if (kind === 'car' && carStockLeft_(rec.id)) return { ok: false, error: 'car_has_stock' };
+  var bad = trDayConflicts_(kind, rec, after, (kind === 'car' ? carTrail_ : posTrail_)(rec, after), readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided && e.date >= today; }));
+  return bad.length ? { ok: false, error: 'transfer_day_entered', days: bad.slice(0, 20) } : null;
+}
+// What held on a day (2027-01-02, the owner: cars, drivers and machines move between branches): a past day belongs
+// to what was true on that day. The last row is the record itself; a day before the first row reads the first.
+function trailAt_(x, date) {
+  var t = x && Array.isArray(x.trail) ? x.trail : null;
+  if (!t || !t.length || !date) return x;
+  for (var i = t.length - 1; i >= 0; i--) if (!t[i].from || t[i].from <= String(date)) return i === t.length - 1 ? x : t[i];
+  return t.length === 1 ? x : t[0];
+}
+
+// ---------- the transfer (2027-01-02) ----------
+// One action moves a car, its driver and its machines together from a date, or one machine alone. Nothing entered is
+// touched: every record keeps a dated row, readers ask trailAt_ for the day, and a change that would put an entered
+// day somewhere else is refused. dryRun answers with what would change and what stands in the way, written by nobody.
+var TR_KEYS_ = { car: ['locationId', 'driverUserId'], pos: ['ownerType', 'ownerId', 'assignedUserId', 'holderName', 'holderIqama'] };
+// this row, or one it replaced on the same day, came from that transfer
+function trHas_(t, tid) { for (; t; t = t.was) if (t.tid === tid) return true; return false; }
+function trSheet_(kind) { return kind === 'car' ? SHEETS.CARS : SHEETS.POS; }
+// the trail with the new values from a date on; the same values again correct the date of the last row
+function trTrail_(kind, rec, after, from, meta) {
+  var ks = TR_KEYS_[kind], row = function (x, d) { var o = { from: d }; ks.forEach(function (k) { o[k] = x[k] || ''; }); return o; };
+  var t = (Array.isArray(rec.trail) ? rec.trail : []).slice(), same = ks.every(function (k) { return String(rec[k] || '') === String(after[k] || ''); });
+  if (!t.length) t.push(row(rec, ''));
+  var last = t[t.length - 1], was = null;
+  if (same) { if (t.length < 2 || last.from === from) return null; was = t.pop(); }
+  else if (last.from && last.from === from) was = t.pop();
+  if (t.length && t[t.length - 1].from && t[t.length - 1].from >= from) return { error: 'transfer_before_last', date: t[t.length - 1].from };
+  var n = row(after, from); Object.keys(meta).forEach(function (k) { n[k] = meta[k]; }); if (was) n.was = was;
+  // the only row of a car made the same day: it was there from its first day
+  if (!t.length) t.push(row(was || rec, ''));
+  t.push(n);
+  return { trail: t.slice(-60) };
+}
+// days already entered that the new history would move, or that keep a machine on its old car
+function trDayConflicts_(kind, rec, after, trail, entries) {
+  var next = {}, bad = Object.create(null); safeOwnKeys_(rec).forEach(function (k) { next[k] = rec[k]; }); TR_KEYS_[kind].forEach(function (k) { next[k] = after[k]; }); next.trail = trail;
+  var pos = kind === 'car' ? posById_() : null;
+  entries.forEach(function (e) {
+    if (kind === 'car') {
+      // the car's own days, and the days of a machine that sat on it
+      if (e.sourceType === 'pos') { var m = pos[e.sourceId] && trailAt_(pos[e.sourceId], e.date); if (!m || m.ownerType !== 'car' || m.ownerId !== rec.id) return; }
+      else if (e.sourceType !== 'car' || e.sourceId !== rec.id) return;
+      var a = trailAt_(rec, e.date).locationId, b = trailAt_(next, e.date).locationId;
+      if (a !== b && e.locationId !== b) bad[e.date] = e.txNo || '';
+    } else {
+      var on = e.sourceType === 'pos' ? e.sourceId === rec.id : e.directDepositPosId === rec.id;
+      if (!on) return;
+      var p = trailAt_(rec, e.date), q = trailAt_(next, e.date);
+      if (p.ownerType + p.ownerId !== q.ownerType + q.ownerId && !(e.sourceType !== 'pos' && e.sourceType === q.ownerType && e.sourceId === q.ownerId)) bad[e.date] = e.txNo || '';
+    }
+  });
+  return Object.keys(bad).sort().map(function (d) { return { date: d, txNo: bad[d] }; });
+}
+// the open cash behind cash_in_flight, by name
+function trOpen_(kind, id, entries) {
+  var out = [], seen = {};
+  entries.forEach(function (e) { if (e.consumedBy || e.sourceType !== kind || e.sourceId !== id) return; var k = e.date + '|' + (e.txNo || ''); if (!seen[k]) { seen[k] = 1; out.push({ what: 'day', date: e.date, txNo: e.txNo || '', locationId: e.locationId }); } });
+  if (kind === 'car') readSheet(SHEETS.HANDOFFS).forEach(function (h) { if (h.carId === id && (h.status === 'pending' || h.status === 'disputed' || (h.status === 'confirmed' && !h.consumedBy))) out.push({ what: 'handoff', date: h.handoffDate || (h.createdAt ? riyadhDayOf_(new Date(h.createdAt)) : ''), txNo: h.txNo || '', locationId: h.locationId || null }); });
+  return out.slice(0, 20);
+}
+function trCopy_(x, over) { var o = {}; safeOwnKeys_(x).forEach(function (k) { o[k] = x[k]; }); Object.keys(over || {}).forEach(function (k) { o[k] = over[k]; }); return o; }
+// the whole plan: every record that changes, before and after
+function trPlan_(req) {
+  function no(error, more) { var r = { ok: false, error: error }; Object.keys(more || {}).forEach(function (k) { r[k] = more[k]; }); return r; }
+  var kind = req.kind, from = String(req.from || ''), today = todayRiyadh_();
+  if (kind !== 'car' && kind !== 'pos') return no('invalid_kind');
+  if (!invDateOk_(from)) return no('invalid_date');
+  if (from > costDateAdd_(today, 1)) return no('transfer_future');
+  var rec = typeof req.id === 'string' ? getById_(trSheet_(kind), req.id) : null;
+  if (!rec) return no('not_found');
+  var changes = [], notes = [], cars = readSheet(SHEETS.CARS), pos = readSheet(SHEETS.POS);
+  // a machine handed to an account drops the name typed for the one before; its history keeps it, so undo brings it back
+  function add(k, r, over) { if (k === 'pos' && over.assignedUserId && over.assignedUserId !== r.assignedUserId && r.holderName) { over.holderName = ''; over.holderIqama = ''; } changes.push({ kind: k, rec: r, after: trCopy_(r, over) }); }
+  function carOf(id) { return cars.filter(function (c) { return c.id === id; })[0] || null; }
+  function machines(c) { return pos.filter(function (p) { return p.active !== false && p.ownerType === 'car' && p.ownerId === c.id; }); }
+  function follow(c, drv) { machines(c).forEach(function (p) { if (drv && p.assignedUserId !== drv) add('pos', p, { assignedUserId: drv }); }); }
+  if (kind === 'pos') {
+    var ot = String(req.ownerType || ''), oid = String(req.ownerId || '');
+    if (ot !== 'car' && ot !== 'store') return no('owner_required');
+    var ow = oid ? getById_(ot === 'car' ? SHEETS.CARS : SHEETS.STORES, oid) : null;
+    if (!ow || ow.active === false) return no('invalid_owner');
+    add('pos', rec, { ownerType: ot, ownerId: oid, assignedUserId: req.assignedUserId || (ot === 'car' ? ow.driverUserId : ow.storeManagerUserId) || rec.assignedUserId || '' });
+  } else {
+    var loc = String(req.locationId || rec.locationId || ''), drv = req.driverUserId == null ? rec.driverUserId || '' : String(req.driverUserId), old = rec.driverUserId || '';
+    var L = getById_(SHEETS.LOCATIONS, loc); if (!L) return no('branch_required');
+    if (L.active === false) return no('branch_inactive');
+    var dest = req.machines || {}, stay = [];
+    machines(rec).forEach(function (p) {
+      var to = typeof dest[p.id] === 'string' ? dest[p.id] : 'car';
+      if (to === 'car') { stay.push(p); return; }
+      if (to === 'store') { var st = storeOfLocation_(rec.locationId); if (!st) { changes.push({ error: 'invalid_owner' }); return; } add('pos', p, { ownerType: 'store', ownerId: st.id, assignedUserId: st.storeManagerUserId || p.assignedUserId || '' }); return; }
+      var oc = carOf(to); if (oc && oc.id !== rec.id && oc.active !== false) add('pos', p, { ownerType: 'car', ownerId: oc.id, assignedUserId: (req.other === 'swap' && drv && oc.driverUserId === drv ? old : oc.driverUserId) || '' }); // after a swap the other car has this one's driver
+      else changes.push({ error: 'invalid_owner' });
+    });
+    if (changes.some(function (c) { return c.error; })) return no('invalid_owner');
+    // the car itself: when its branch or driver changes, or when nothing else was asked and its last move gets another
+    // date. Moving a machine alone never touches the car's own history.
+    var carMoves = loc !== (rec.locationId || '') || drv !== old, redate = !carMoves && !changes.length;
+    if (carMoves || redate) changes.unshift({ kind: 'car', rec: rec, after: trCopy_(rec, { locationId: loc, driverUserId: drv }) });
+    if (redate) {
+      // what moved with it moves its date with it
+      var lastT = (rec.trail || [])[(rec.trail || []).length - 1];
+      if (lastT && lastT.tid) cars.filter(function (x) { return x.id !== rec.id; }).map(function (x) { return ['car', x]; }).concat(pos.map(function (x) { return ['pos', x]; })).forEach(function (x) { var l = (x[1].trail || [])[(x[1].trail || []).length - 1]; if (l && l.tid === lastT.tid) changes.push({ kind: x[0], rec: x[1], after: trCopy_(x[1], {}) }); });
+    }
+    stay.forEach(function (p) { if (drv && p.assignedUserId !== drv) add('pos', p, { assignedUserId: drv }); });
+    if (drv && drv !== old) {
+      var others = cars.filter(function (c) { return c.id !== rec.id && c.active !== false && c.driverUserId === drv; });
+      if (others.length) {
+        if (req.other !== 'swap' && req.other !== 'keep') return no('driver_on_other_car', { cars: others.map(function (c) { return { id: c.id, locationId: c.locationId }; }), canSwap: others.length === 1 && !!old });
+        if (req.other === 'swap') {
+          if (others.length !== 1 || !old) return no('driver_on_other_car', { cars: others.map(function (c) { return { id: c.id, locationId: c.locationId }; }), canSwap: false });
+          add('car', others[0], { driverUserId: old }); follow(others[0], old);
+        } else notes.push({ k: 'two_cars', userId: drv, n: others.length + 1 });
+      }
+      if (old && req.other !== 'swap' && !cars.some(function (c) { return c.id !== rec.id && c.active !== false && c.driverUserId === old; })) notes.push({ k: 'no_car', userId: old });
+    }
+  }
+  return { ok: true, from: from, changes: changes, notes: notes, rec: rec };
+}
+function trRef_(r, no) { return !!r && (r.ref === no || trRef_(r.was, no)); }
+function trPublic_(c) { var o = { kind: c.kind, id: c.rec.id, before: {}, after: {} }; TR_KEYS_[c.kind].forEach(function (k) { if (k === 'holderIqama') return; o.before[k] = c.rec[k] || ''; o.after[k] = c.after[k] || ''; }); return o; }
+function actionTransfer_(req, user) {
+  requireMd_(user, 'md_edit');
+  var tid = String(req.clientRef || ''), dry = req.dryRun === true, reason = String(req.reason || '').trim().slice(0, 1000);
+  if (!dry) {
+    if (!/^[\w-]{8,64}$/.test(tid)) return { ok: false, error: 'invalid_input' };
+    // sent twice (a second tap, an answer lost on the way): once is enough
+    var done = null, have = 0; readSheet(SHEETS.CARS).concat(readSheet(SHEETS.POS)).forEach(function (x) { (x.trail || []).forEach(function (t) { if (trHas_(t, tid)) { have++; for (var q = t; q; q = q.was) if (q.tid === tid) done = q; } }); });
+    // a save cut short half-way is finished by the second press, not called done
+    if (done && have >= Number(done.n || have)) return { ok: true, already: true, ref: done.ref || '' };
+    if (!reason) return { ok: false, error: 'reason_required' };
+  }
+  var plan = trPlan_(req); if (!plan.ok) return plan;
+  var from = plan.from, entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; }), meta = { tid: tid, at: new Date().toISOString(), by: user.id, reason: reason }, blocks = [], list = [];
+  plan.changes.forEach(function (c) {
+    var t = trTrail_(c.kind, c.rec, c.after, from, meta);
+    if (!t) return; // nothing to change on this one
+    if (t.error) { blocks.push({ error: t.error, kind: c.kind, id: c.rec.id, date: t.date }); return; }
+    c.trail = t.trail; list.push(c);
+    var bad = trDayConflicts_(c.kind, c.rec, c.after, t.trail, entries);
+    if (bad.length) blocks.push({ error: 'transfer_day_entered', kind: c.kind, id: c.rec.id, days: bad.slice(0, 20) });
+    var err = validateEntity_(c.kind, c.after); if (err) { blocks.push({ error: err, kind: c.kind, id: c.rec.id }); return; }
+    var fl = inFlightError_(c.kind, c.rec, c.after);
+    if (fl === 'cash_in_flight') blocks.push({ error: fl, kind: c.kind, id: c.rec.id, open: trOpen_(c.kind, c.rec.id, entries) });
+    else if (fl) blocks.push({ error: fl, kind: c.kind, id: c.rec.id, userId: (exec_().holdsCash || {}).userId || null });
+    if (c.kind === 'car' && c.after.locationId !== c.rec.locationId) {
+      // its machines' own days, and stock loaded on it, sit at the branch it leaves
+      posOfCar_(c.rec.id).forEach(function (p) { if (placeBusy_('pos', p.id)) blocks.push({ error: 'cash_in_flight', kind: 'pos', id: p.id, open: trOpen_('pos', p.id, entries) }); });
+      if (carStockLeft_(c.rec.id)) blocks.push({ error: 'car_has_stock', kind: 'car', id: c.rec.id });
+    }
+  });
+  if (!list.length && !blocks.length) return { ok: false, error: 'nothing_changed' };
+  // what the page confirmed is what is written: any of these records changed since is shown again
+  var stamp = plan.changes.map(function (c) { return c.rec.id + ':' + (c.rec.updatedAt || ''); }).sort().join('|');
+  var out = { ok: true, from: from, changes: list.map(trPublic_), notes: plan.notes.concat(trNotEntered_(plan, from, entries), trLate_(list, from, entries)), blocks: blocks, stamp: stamp };
+  if (dry) { out.dryRun = true; return out; }
+  if (blocks.length) return { ok: false, error: blocks[0].error, blocks: blocks };
+  if (req.stamp !== stamp) return { ok: false, error: 'changed_since' };
+  // the transfer's own number, the same on every record it moved
+  var ref = txNext_('TRF', todayRiyadh_().slice(0, 4));
+  list.forEach(function (c) { var l = c.trail[c.trail.length - 1]; l.ref = ref; l.n = list.length; });
+  list.forEach(function (c) {
+    if (c.kind === 'car' && c.after.driverUserId && c.after.locationId) {
+      var u = getById_(SHEETS.USERS, c.after.driverUserId);
+      // the driver's own record follows, where it names a branch at all
+      if (u && u.locationId && u.locationId !== c.after.locationId) { c.trail[c.trail.length - 1].userWas = { id: u.id, locationId: u.locationId }; u.locationId = c.after.locationId; writeRow(SHEETS.USERS, u); }
+    }
+    c.after.trail = c.trail; writeRow(trSheet_(c.kind), c.after);
+  });
+  logAudit_('transfer_' + req.kind, user.id, ref + ' ' + from + ' ' + list.map(function (c) { return c.kind + ':' + (c.rec.code || c.rec.id); }).join(',') + ': ' + reason.slice(0, 300));
+  out.tid = tid; out.ref = ref; return out;
+}
+function posOfCar_(id) { return readSheet(SHEETS.POS).filter(function (p) { return p.active !== false && p.ownerType === 'car' && p.ownerId === id; }); }
+// cylinders still loaded on a car: asked only where a car was ever loaded
+function carStockLeft_(id) {
+  if (!readSheet(SHEETS.INV_MOVES).some(function (m) { return !m.voided && m.carId === id; })) return false;
+  var car = getById_(SHEETS.CARS, id), t = todayRiyadh_(), r = actionInventoryReport_({ dateFrom: t, dateTo: t, locationId: car.locationId }, { id: 'system', role: 'admin' });
+  return !r.ok || (r.cars || []).some(function (c) { return c.carId === id && Math.abs(Number(c.onCar || 0)) > 0.0005; });
+}
+// a start date in the past: which days already entered go to the new driver, and that the cost of those days follows the car
+function trLate_(list, from, entries) {
+  var out = [], today = todayRiyadh_(); if (from >= today) return out;
+  list.forEach(function (c) {
+    var key = c.kind === 'car' ? 'driverUserId' : 'assignedUserId', next = Object.assign({}, c.after, { trail: c.trail }), days = {};
+    entries.forEach(function (e) {
+      if (e.sourceType !== c.kind || e.sourceId !== c.rec.id || e.date < from) return;
+      if (String(trailAt_(c.rec, e.date)[key] || '') !== String(trailAt_(next, e.date)[key] || '')) days[e.date] = 1;
+    });
+    var l = Object.keys(days).sort(); if (l.length) out.push({ k: 'driver_days', kind: c.kind, id: c.rec.id, userId: c.after[key] || null, days: l.slice(0, 20), n: l.length });
+  });
+  if (list.some(function (c) { return c.kind === 'car' && c.after.locationId !== c.rec.locationId; })) out.push({ k: 'past_costs', from: from });
+  return out;
+}
+// the days before the transfer this car has not entered yet: they stay with the branch it leaves
+function trNotEntered_(plan, from, entries) {
+  if (!plan.changes.length || plan.changes[0].kind !== 'car' || plan.changes[0].after.locationId === plan.rec.locationId) return [];
+  var out = [], start = branchDayFrom_(), d = costDateAdd_(from, -1), today = todayRiyadh_(), car = plan.rec, made = car.createdAt ? riyadhDayOf_(new Date(car.createdAt)) : '';
+  for (var i = 0; i < 7 && start && d >= start && d >= made; i++, d = costDateAdd_(d, -1)) if (d < today && !entries.some(function (e) { return e.date === d && e.sourceType === 'car' && e.sourceId === car.id; })) out.push({ k: 'not_entered', date: d, locationId: trailAt_(car, d).locationId });
+  return out;
+}
+// Undo: the last transfer of every record it touched, while no day since would have to move
+function actionUndoTransfer_(req, user) {
+  requireMd_(user, 'md_edit');
+  var tid = String(req.tid || ''), reason = String(req.reason || '').trim().slice(0, 1000), hit = [], err = null;
+  if (!tid) return { ok: false, error: 'not_found' };
+  if (!reason) return { ok: false, error: 'reason_required' };
+  ['car', 'pos'].forEach(function (k) { readSheet(trSheet_(k)).forEach(function (x) { var t = x.trail || [], at = -1; t.forEach(function (r, i) { if (trHas_(r, tid)) at = i; }); if (at < 0) return; hit.push({ kind: k, rec: x }); if (at !== t.length - 1 || t[at].tid !== tid) err = 'transfer_later'; }); });
+  if (!hit.length) return { ok: false, error: 'not_found' };
+  if (err) return { ok: false, error: err };
+  var undoRef = hit[0].rec.trail[hit[0].rec.trail.length - 1].ref || '';
+  var entries = readSheet(SHEETS.ENTRIES).filter(function (e) { return !e.voided; }), blocks = [];
+  hit.forEach(function (h) {
+    var t = h.rec.trail.slice(), last = t.pop(); if (last.was) t.push(last.was);
+    var b = t[t.length - 1], over = {}; TR_KEYS_[h.kind].forEach(function (k) { over[k] = b[k] || ''; });
+    h.userWas = last.userWas; h.after = trCopy_(h.rec, over); h.trail = t;
+    var bad = trDayConflicts_(h.kind, h.rec, h.after, t, entries); if (bad.length) blocks.push({ error: 'transfer_day_entered', kind: h.kind, id: h.rec.id, days: bad.slice(0, 20) });
+    var e1 = validateEntity_(h.kind, h.after) || inFlightError_(h.kind, h.rec, h.after); if (e1) blocks.push({ error: e1, kind: h.kind, id: h.rec.id, open: trOpen_(h.kind, h.rec.id, entries) });
+    // its driver was given another car since: putting him back would leave him on both
+    if (h.kind === 'car' && h.after.driverUserId && h.after.driverUserId !== h.rec.driverUserId) readSheet(SHEETS.CARS).forEach(function (x) {
+      var l = (x.trail || [])[(x.trail || []).length - 1];
+      if (x.id !== h.rec.id && x.active !== false && x.driverUserId === h.after.driverUserId && l && String(l.at || '') > String(last.at || '') && !hit.some(function (y) { return y.rec.id === x.id; })) blocks.push({ error: 'driver_on_other_car', kind: 'car', id: x.id, userId: h.after.driverUserId });
+    });
+    if (h.kind === 'car' && h.after.locationId !== h.rec.locationId) posOfCar_(h.rec.id).forEach(function (p) { if (placeBusy_('pos', p.id)) blocks.push({ error: 'cash_in_flight', kind: 'pos', id: p.id, open: trOpen_('pos', p.id, entries) }); });
+    if (h.kind === 'car' && h.after.locationId !== h.rec.locationId) { var L = getById_(SHEETS.LOCATIONS, h.after.locationId); if (!L || L.active === false) blocks.push({ error: 'branch_inactive', kind: 'car', id: h.rec.id }); if (carStockLeft_(h.rec.id)) blocks.push({ error: 'car_has_stock', kind: 'car', id: h.rec.id }); }
+  });
+  if (blocks.length) return { ok: false, error: blocks[0].error, blocks: blocks };
+  hit.forEach(function (h) {
+    if (h.userWas) { var u = getById_(SHEETS.USERS, h.userWas.id); if (u && u.locationId === h.rec.locationId) { u.locationId = h.userWas.locationId; writeRow(SHEETS.USERS, u); } }
+    h.after.trail = h.trail; writeRow(trSheet_(h.kind), h.after);
+  });
+  logAudit_('transfer_undo', user.id, (undoRef || tid) + ' ' + hit.map(function (h) { return h.kind + ':' + (h.rec.code || h.rec.id); }).join(',') + ': ' + reason.slice(0, 300));
+  return { ok: true, n: hit.length };
 }

@@ -502,8 +502,9 @@ function actionCarStockMove_(req, user) {
   if (lf.error) return { ok: false, error: lf.error };
   if (lf.loc.active === false) return { ok: false, error: 'branch_inactive' };
   var car = getById_(SHEETS.CARS, req.carId);
-  if (!car || car.locationId !== lf.loc.id) return { ok: false, error: 'invalid_car' };
   var kind = String(req.kind || '');
+  // the branch the car stood at that day; nothing more is loaded for a branch it has since left (2027-01-02)
+  if (!car || trailAt_(car, String(req.date || '') || todayRiyadh_()).locationId !== lf.loc.id || (kind === 'car_load' && trailAt_(car, todayRiyadh_()).locationId !== lf.loc.id)) return { ok: false, error: 'invalid_car' };
   if (!hasOwn_(INV_CAR_, kind)) return { ok: false, error: 'invalid_kind' };
   var date = String(req.date || ''), list = Array.isArray(req.lines) ? req.lines : [];
   if (!list.length || list.length > 50) return { ok: false, error: 'invalid_input' };
@@ -722,7 +723,7 @@ function purchaseGateRows_(user, rows) {
   rows.forEach(function (r) {
     if (!r || !r.date || !r.sourceType || !r.sourceId || !purchaseGateOn_(user, r.date) || String(r.date) > todayRiyadh_()) return;
     if (!entryHasSales_(r) && !(Array.isArray(r.creditItems) && r.creditItems.length)) return;
-    var sc = checkEntryScope_(user, r.sourceType, r.sourceId);
+    var sc = checkEntryScope_(user, r.sourceType, r.sourceId, r.date);
     if (!sc.ok || !sc.locationId) return;
     var k = sc.locationId + '|' + r.date;
     if (!want[k]) { want[k] = 1; list.push({ locationId: sc.locationId, date: String(r.date) }); }
@@ -1584,12 +1585,14 @@ function actionInventoryReport_(req, user, scOverride, extraEntries, pre) {
   var carSince = Object.create(null);
   sc.moves.forEach(function (m) {
     if (m.voided || !hasOwn_(INV_CAR_, m.kind) || !m.carId || !inScope(m.locationId) || m.date > to) return;
-    if (!carSince[m.carId] || m.date < carSince[m.carId]) carSince[m.carId] = m.date;
+    // per branch: a car that moved starts again at the branch it came to (2027-01-02)
+    var sk = m.locationId + '|' + m.carId;
+    if (!carSince[sk] || m.date < carSince[sk]) carSince[sk] = m.date;
   });
   var carRows = Object.create(null), carOrder = [];
   function carRow(locId, carId, it, st) {
-    var k = carId + '|' + it.id + '|' + (st || '');
-    if (!carRows[k]) { carRows[k] = { locationId: locId, carId: carId, stockItemId: it.id, state: st || null, loaded: 0, returned: 0, sold: 0, exchangeIn: 0, onCar: 0, since: carSince[carId] }; carOrder.push(k); }
+    var k = locId + '|' + carId + '|' + it.id + '|' + (st || '');
+    if (!carRows[k]) { carRows[k] = { locationId: locId, carId: carId, stockItemId: it.id, state: st || null, loaded: 0, returned: 0, sold: 0, exchangeIn: 0, onCar: 0, since: carSince[locId + '|' + carId] }; carOrder.push(k); }
     return carRows[k];
   }
   sc.moves.forEach(function (m) {
@@ -1603,7 +1606,7 @@ function actionInventoryReport_(req, user, scOverride, extraEntries, pre) {
     entriesRead().forEach(function (e) {
       if (e.voided || !e.productId || !e.date || e.date > to || !Number(e.qty || 0)) return;
       var carId = entryCarId_(e, posMap);
-      if (!carId || !carSince[carId] || e.date < carSince[carId]) return;
+      if (!carId || !inScope(e.locationId) || !carSince[e.locationId + '|' + carId] || e.date < carSince[e.locationId + '|' + carId]) return;
       var link = sc.saleLink(e.productId); if (!link) return;
       var q = Number(e.qty || 0);
       var st = link.effect === 'unit' ? null : link.effect === 'sell_empty' ? 'empty' : 'full';
