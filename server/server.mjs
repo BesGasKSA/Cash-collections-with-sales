@@ -528,7 +528,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, corsHeaders(req)); return res.end(); }
     if (req.method === 'GET' && url.pathname === '/health') return send(req, res, 200, JSON.stringify({ ok: true, gs: bundle.GS_HASH, up: BOOT }));
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/exec')) {
-      const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, 'doGet', 'write');
+      // every open phone pings every few minutes: that writes nothing and must not wait for a save; only ?jobs=1 runs jobs
+      const jobs = url.searchParams.get('jobs') === '1';
+      const r = await runGs('doGet', { parameter: Object.fromEntries(url.searchParams) }, jobs ? 'doGet' : 'ping', jobs ? 'write' : 'read');
       return send(req, res, 200, contentOf(r));
     }
     // the nightly backup (bridge/Bridge.gs pulls it): one table per call, read from Postgres itself
