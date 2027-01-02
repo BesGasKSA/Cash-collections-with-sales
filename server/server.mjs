@@ -65,6 +65,9 @@ const eng = core.createEngine({
   bridge: BRIDGE.url ? BRIDGE : null,
   driveFallback: true,   // slips saved before the move stay in Drive, read through the bridge
   mailQuota: 1500,
+  // the tables held in memory: 66 million characters on 2 Jan 2027 and growing by about 15 a month. Past the budget, whole
+  // tables are dropped and read again, with every save waiting for them. The VM has 12 GB.
+  snapshotBudget: (Number(env.SNAPSHOT_MB) || 320) * 1024 * 1024,
   console: { log: () => {}, info: () => {}, warn: (...a) => console.warn('[gs]', ...a), error: (...a) => console.error('[gs]', ...a) },
   debug: env.ENGINE_DEBUG ? (m, o) => console.error('[engine]', m, JSON.stringify(o).slice(0, 500)) : null
 });
